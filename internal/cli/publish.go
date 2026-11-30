@@ -328,7 +328,14 @@ func newPublishManifestGetCommand(d *Deps) *cobra.Command {
 			return NewExitError(1, fmt.Errorf("write output: %w", werr))
 		}
 		if outPath != "" {
-			if werr := os.WriteFile(outPath, append(b, '\n'), 0o600); werr != nil {
+			// #277: the file is consumed by `publish gate --manifest` and
+			// `publish verify-html --manifest`, which read a bare manifest —
+			// not the {"found":...} wrapper printed on stdout.
+			mb, merr := json.Marshal(m)
+			if merr != nil {
+				return NewExitError(1, fmt.Errorf("marshal manifest: %w", merr))
+			}
+			if werr := os.WriteFile(outPath, append(mb, '\n'), 0o600); werr != nil {
 				return NewExitError(1, fmt.Errorf("write manifest to %s: %w", outPath, werr))
 			}
 		}

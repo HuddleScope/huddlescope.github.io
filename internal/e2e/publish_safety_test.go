@@ -46,7 +46,7 @@ func TestPublishManifest_PutMonotonic_LateRun_Skips(t *testing.T) {
 	}
 
 	// Read back the stored generatedAt.
-	cmd = exec.Command(cli, "publish", "manifest", "get", "--output", "json")
+	cmd = exec.Command(cli, "publish", "manifest", "get") // stdout carries the JSON; --output is a file path (#277)
 	cmd.Env = append(os.Environ(), sqliteEnv(dbPath)...)
 	out, err := cmd.CombinedOutput()
 	if err != nil {
@@ -81,7 +81,7 @@ func TestPublishManifest_PutMonotonic_LateRun_Skips(t *testing.T) {
 	}
 
 	// The late run must NOT regress the stored generatedAt.
-	cmd = exec.Command(cli, "publish", "manifest", "get", "--output", "json")
+	cmd = exec.Command(cli, "publish", "manifest", "get") // stdout carries the JSON; --output is a file path (#277)
 	cmd.Env = append(os.Environ(), sqliteEnv(dbPath)...)
 	out, err = cmd.CombinedOutput()
 	if err != nil {
@@ -121,7 +121,7 @@ func TestPublishManifest_PutV2_BindingFields(t *testing.T) {
 		t.Fatalf("v2 put: %v (%s)", err, out)
 	}
 
-	cmd = exec.Command(cli, "publish", "manifest", "get", "--output", "json")
+	cmd = exec.Command(cli, "publish", "manifest", "get") // stdout carries the JSON; --output is a file path (#277)
 	cmd.Env = append(os.Environ(), sqliteEnv(dbPath)...)
 	out, err := cmd.CombinedOutput()
 	if err != nil {

@@ -328,18 +328,55 @@ func TestPublishManifestGetCommand_Found_WritesOutputFile(t *testing.T) {
 	if err != nil {
 		t.Fatalf("read --output file: %v", err)
 	}
+	// #277: the file is read by `publish gate --manifest` and `publish
+	// verify-html --manifest`, so it must hold the bare manifest, not the
+	// {"found":...} stdout wrapper.
 	var fileManifest domain.DeployedManifest
-	// The file contains {"found":true,"manifest":{...}} — parse the manifest.
-	var wrapper struct {
-		Manifest domain.DeployedManifest `json:"manifest"`
-	}
-	if err := json.Unmarshal(data, &wrapper); err != nil {
+	if err := json.Unmarshal(data, &fileManifest); err != nil {
 		t.Fatalf("--output file not JSON: %v", err)
 	}
-	if wrapper.Manifest.Commit != "abc123" {
-		t.Errorf("--output manifest mismatch: %+v", wrapper.Manifest)
+	if fileManifest.Version != domain.ManifestVersion || fileManifest.Commit != "abc123" || fileManifest.Stories != 5 {
+		t.Errorf("--output file must be the bare manifest, got %s", data)
 	}
-	_ = fileManifest
+}
+
+// TestPublishManifestGetThenGate_RoundTrip (#277): the file written by
+// `manifest get --output` must be accepted by `publish gate --manifest`
+// (the refresh-news workflow chains them).
+func TestPublishManifestGetThenGate_RoundTrip(t *testing.T) {
+	m := domain.DeployedManifest{
+		Version:       domain.ManifestVersion,
+		DeployedAt:    "2026-01-01T00:00:00Z",
+		GeneratedAt:   "2026-01-01T00:00:00Z",
+		Commit:        "abc123",
+		ContentSHA256: "hash123",
+		Stories:       2,
+	}
+	store := &fakeManifestStore{m: &m}
+	manifestPath := filepath.Join(t.TempDir(), "deployed.json")
+
+	get := NewRootCommand(WithNewManifestStore(fakeManifestStoreConstructor(store)))
+	get.SilenceUsage = true
+	get.SilenceErrors = true
+	get.SetOut(&strings.Builder{})
+	get.SetArgs([]string{"publish", "manifest", "get", "--output", manifestPath})
+	if err := get.Execute(); err != nil {
+		t.Fatalf("manifest get: %v", err)
+	}
+
+	candidate := writeCandidate(t, 3, "2026-01-02T00:00:00Z")
+	var gateOut strings.Builder
+	gate := NewRootCommand()
+	gate.SilenceUsage = true
+	gate.SilenceErrors = true
+	gate.SetOut(&gateOut)
+	gate.SetArgs([]string{"publish", "gate", "--candidate", candidate, "--manifest", manifestPath, "--require-manifest"})
+	if err := gate.Execute(); err != nil {
+		t.Fatalf("gate must accept the manifest written by get --output: %v", err)
+	}
+	if !strings.Contains(gateOut.String(), `"verdict":"allow"`) {
+		t.Errorf("want allow verdict, got %s", gateOut.String())
+	}
 }
 
 func TestPublishManifestGetCommand_DBError_FailsClosed(t *testing.T) {
