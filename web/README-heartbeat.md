@@ -54,9 +54,9 @@ A heartbeat is considered stale when:
 
 ### Who writes it
 
-- `cmd/ingest`: writes heartbeat with `attempted_at`, `ingested_at`, status and per-source errors
-- `cmd/export`: reads existing heartbeat, merges publication result with `published_at`
-- Both binaries write to `web/data/heartbeat.json` (configurable via `HSC_HEARTBEAT_FILE`)
+- `huddlescope ingest run`: writes heartbeat with `attempted_at`, `ingested_at`, status and per-source errors
+- `huddlescope export run`: reads existing heartbeat, merges publication result with `published_at`
+- Both commands write to `web/data/heartbeat.json` (configurable via `HSC_HEARTBEAT_FILE`)
 
 ### Who reads it
 

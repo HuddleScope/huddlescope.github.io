@@ -13,9 +13,9 @@ the hand-authored `web/content/stories/_index.md` are tracked.
 
 | Path | Tracking | Contents |
 |------|----------|----------|
-| `web/data/heartbeat.json` | **gitignored / untracked** | Real refresh-run heartbeat (written by `cmd/ingest`/`cmd/export` to the workspace) |
-| `web/data/homepage.json` | **gitignored / untracked** | Homepage snapshot written by `cmd/export` to the workspace |
-| `web/data/feeds.json` | **gitignored / untracked** | Feed-health snapshot written by `cmd/ingest` to the workspace |
+| `web/data/heartbeat.json` | **gitignored / untracked** | Real refresh-run heartbeat (written by `huddlescope ingest run` / `huddlescope export run` to the workspace) |
+| `web/data/homepage.json` | **gitignored / untracked** | Homepage snapshot written by `huddlescope export run` to the workspace |
+| `web/data/feeds.json` | **gitignored / untracked** | Feed-health snapshot written by `huddlescope ingest run` to the workspace |
 | `web/data/deployed.json` | **gitignored / untracked** | Deployed-manifest stamp, re-projected to the workspace by `publish manifest get` (canonical state lives in Turso) |
 | `web/fixtures/homepage.json`, `web/fixtures/feeds.json`, `web/fixtures/content/stories/*.md` | **tracked** | Deterministic 2024 **sample** data, test-only |
 | `web/fixtures/dev/` | gitignored | Local development output when you point ingest/export at it |
@@ -146,7 +146,7 @@ The export contract enforces:
 
 ### Implementation notes
 
-- The Go engine produces `web/data/homepage.json` via `cmd/export/main.go` when a refresh run executes.
+- The Go engine produces `web/data/homepage.json` via `huddlescope export run` when a refresh run executes.
 - This directory is the *only* contract between the engine and the rendering layer.
 - `internal/domain/scoring.go.ClassifyEvidence` maps to `evidenceLevel` one-to-one.
 - Score ordering (desc) is applied by the template; the JSON file itself can be unsorted.

@@ -7,7 +7,7 @@
 // AC-4 safety property at the Go level: a failure must never overwrite the
 // last-good published snapshot, and must produce a visible failure signal.
 //
-// Scope notes (see implementation.md):
+// Scope notes:
 //   - The "retain last-good on empty export" / "deploy real data" / "deploy
 //     labeled empty state" publish decision is implemented as inline bash in
 //     .github/workflows/refresh-news.yml (HS-056), not as a Go function. The

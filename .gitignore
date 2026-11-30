@@ -3,6 +3,15 @@ dist/
 coverage.out
 /huddlescope
 
+# Editor/backup leftovers (issue #269)
+*.bak
+*.orig
+
+# Agent working notes; durable docs belong in docs/ (issue #269)
+/handoff.json
+/implementation.md
+/plan.md
+
 # Legacy entrypoints (deprecated; replaced by unified huddlescope)
 /ingest
 /export

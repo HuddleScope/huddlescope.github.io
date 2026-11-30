@@ -55,8 +55,8 @@ The CI workflow also runs coverage verification in the `coverage` job.
 | internal/config | 100% | 70% ✅ |
 | internal/adapters/storage/memory | 100% | 70% ✅ |
 | internal/adapters/rss | 100% | 70% ✅ |
-| cmd/export (RunExport) | 100% | N/A |
-| cmd/ingest (RunIngest) | 71.1% | N/A |
+| internal/runner (RunExport) | 100% | N/A |
+| internal/runner (RunIngest) | 71.1% | N/A |
 
 ### Future Targets
 

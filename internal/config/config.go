@@ -392,8 +392,9 @@ func (c *Config) applyOverrides(o Overrides) {
 //  1. HSC_SOURCES environment variable (highest priority)
 //  2. Sources file (from SourcesFile or default conf/sources.yaml)
 //
-// If neither provides sources, c.Sources stays empty; the ingest command fails
-// fast in that case (see cmd/ingest). Export does not consume sources.
+// If neither provides sources, c.Sources stays empty; `ingest run` fails fast
+// in that case. Export only uses sources to resolve publication names (#281)
+// and to exclude them from people extraction (#264); it never fetches feeds.
 //
 // A missing or empty sources file is not an error. A file that exists but fails
 // validation (duplicate id, bad URL, etc.) returns that error here so the user
