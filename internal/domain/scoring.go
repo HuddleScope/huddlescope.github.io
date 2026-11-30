@@ -296,7 +296,7 @@ func (s *Scorer) computeImportanceScore(group StoryGroup) float64 {
 	// Collect unique entities
 	entities := make(map[string]bool)
 	for _, a := range group.Articles {
-		for _, e := range a.Entities {
+		for _, e := range a.EntityKeys() {
 			entities[e] = true
 		}
 	}

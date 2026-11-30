@@ -10,8 +10,13 @@ import (
 	"time"
 )
 
-// SnapshotVersion is the current version of the export format.
-const SnapshotVersion = "1"
+// SnapshotVersion is the current version of the export format. Version 2
+// (issue #263) adds per-story teams, people and tags.
+const SnapshotVersion = "2"
+
+// LegacySnapshotVersion is the previous format, still accepted so that
+// artifacts produced before the upgrade can be validated and restored.
+const LegacySnapshotVersion = "1"
 
 // Snapshot represents a deterministic, versioned export of stories and metadata.
 type Snapshot struct {
@@ -36,6 +41,14 @@ type SnapshotStory struct {
 	// an int, so we provide a dedicated string field for template comparisons.
 	EvidenceLevelCSS string         `json:"evidenceLevelCSS,omitempty"`
 	Publishers       []PublisherRef `json:"publishers"`
+	// Structured entities (issue #263): team slugs from conf/teams.yaml and
+	// dynamically extracted people and tags, unioned across the story's
+	// articles. omitempty keeps a story without entities byte-identical to
+	// the v1 format, so the content hash (archive snapshotId) of artifacts
+	// produced before the upgrade still validates.
+	Teams  []string    `json:"teams,omitempty"`
+	People []EntityRef `json:"people,omitempty"`
+	Tags   []EntityRef `json:"tags,omitempty"`
 }
 
 // SnapshotArticle represents a single article (no body, no full content).
@@ -84,6 +97,13 @@ func (story SnapshotStory) Validate() error {
 			return fmt.Errorf("story %s publisher %d has empty URL", story.ID, j)
 		}
 	}
+	for kind, refs := range map[string][]EntityRef{"person": story.People, "tag": story.Tags} {
+		for j, r := range refs {
+			if strings.TrimSpace(r.Slug) == "" || strings.TrimSpace(r.Name) == "" {
+				return fmt.Errorf("story %s %s %d has empty slug or name", story.ID, kind, j)
+			}
+		}
+	}
 	return nil
 }
 
@@ -116,7 +136,7 @@ func BuildSnapshot(
 	}
 
 	// Build stories
-	snapshotStories, err := buildStories(stories, clusters, scorer, now, sourceNameResolver)
+	snapshotStories, err := buildStories(stories, clusters, scorer, now, sourceNameResolver, teamRegistry)
 	if err != nil {
 		return Snapshot{}, fmt.Errorf("build stories: %w", err)
 	}
@@ -139,7 +159,7 @@ func BuildSnapshot(
 	}, nil
 }
 
-func buildStories(stories []Story, clusters []StoryGroup, scorer *Scorer, now time.Time, resolver SourceNameResolver) ([]SnapshotStory, error) {
+func buildStories(stories []Story, clusters []StoryGroup, scorer *Scorer, now time.Time, resolver SourceNameResolver, registry *TeamRegistry) ([]SnapshotStory, error) {
 	if len(clusters) == 0 {
 		return []SnapshotStory{}, nil
 	}
@@ -186,6 +206,7 @@ func buildStories(stories []Story, clusters []StoryGroup, scorer *Scorer, now ti
 			EvidenceLevelCSS: evidence.String(),
 			Publishers:       publishers,
 		})
+		ss[len(ss)-1].Teams, ss[len(ss)-1].People, ss[len(ss)-1].Tags = groupEntities(g, registry)
 	}
 
 	// Sort by ID for determinism
@@ -212,6 +233,29 @@ func snapshotStorySummary(g StoryGroup) string {
 		return g.DisplayHeadline
 	}
 	return g.Headline
+}
+
+// groupEntities returns the union of the group's article teams, people and
+// tags (issue #263). Teams not present in the registry (conf/teams.yaml) are
+// dropped, so only configured teams reach the site. Empty lists are nil and
+// omitted from the JSON.
+func groupEntities(g StoryGroup, registry *TeamRegistry) ([]string, []EntityRef, []EntityRef) {
+	var teams []string
+	var people, tags []EntityRef
+	for _, a := range g.Articles {
+		teams = MergeTeamSlugs(teams, a.Teams)
+		people = MergeEntityRefs(people, a.People)
+		tags = MergeEntityRefs(tags, a.Tags)
+	}
+	var known []string
+	for _, slug := range teams {
+		if registry != nil {
+			if _, ok := registry.Get(slug); ok {
+				known = append(known, slug)
+			}
+		}
+	}
+	return known, people, tags
 }
 
 func buildPublishers(articles []Article, resolver SourceNameResolver) []PublisherRef {
@@ -324,8 +368,8 @@ func (s Snapshot) Render() ([]byte, error) {
 // Validate checks the snapshot for required fields and security constraints.
 func (s Snapshot) Validate() error {
 	// Check version
-	if s.Version != SnapshotVersion {
-		return fmt.Errorf("invalid version %q; must be %q", s.Version, SnapshotVersion)
+	if s.Version != SnapshotVersion && s.Version != LegacySnapshotVersion {
+		return fmt.Errorf("invalid version %q; must be %q or %q", s.Version, SnapshotVersion, LegacySnapshotVersion)
 	}
 
 	// Check required fields
@@ -418,7 +462,10 @@ func (ss SnapshotStory) equal(other SnapshotStory) bool {
 		ss.FirstPublishedAt == other.FirstPublishedAt &&
 		ss.LastPublishedAt == other.LastPublishedAt &&
 		ss.EvidenceLevel == other.EvidenceLevel &&
-		equalPublishers(ss.Publishers, other.Publishers)
+		equalPublishers(ss.Publishers, other.Publishers) &&
+		sliceEqual(ss.Teams, other.Teams) &&
+		entityRefsEqual(ss.People, other.People) &&
+		entityRefsEqual(ss.Tags, other.Tags)
 }
 
 func equalPublishers(a, b []PublisherRef) bool {

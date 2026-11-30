@@ -43,7 +43,7 @@ scored by HS-012 (`internal/domain/scoring.go`). It powers the homepage display.
 
 ```json
 {
-  "version": "1",
+  "version": "2",
   "generatedAt": "2026-11-11T17:00:00Z",
   "stories": [
     {
@@ -57,7 +57,10 @@ scored by HS-012 (`internal/domain/scoring.go`). It powers the homepage display.
       "publishers": [
         { "id": "nfl-com", "name": "NFL.com", "url": "https://www.nfl.com/news/..." },
         { "id": "espn-nfl", "name": "ESPN",    "url": "https://www.espn.com/nfl/..." }
-      ]
+      ],
+      "teams": ["49ers"],
+      "people": [{ "slug": "brock-purdy", "name": "Brock Purdy" }],
+      "tags": [{ "slug": "free-agency", "name": "Free agency" }]
     }
   ],
   "latest": [
@@ -82,7 +85,7 @@ scored by HS-012 (`internal/domain/scoring.go`). It powers the homepage display.
 
 #### Top-level fields
 
-- `version` (required, string): export format version (currently `"1"`).
+- `version` (required, string): export format version (currently `"2"`; `"1"`, without per-story entities, is still accepted so older snapshot artifacts can be validated and restored).
 - `generatedAt` (required, string, RFC3339): snapshot timestamp used for the "Data as of" metadata. Never implies real-time.
 
 #### Story fields (within `stories` array)
@@ -99,6 +102,12 @@ scored by HS-012 (`internal/domain/scoring.go`). It powers the homepage display.
   - `id` (required, string): source identifier.
   - `name` (required, string): publisher display name.
   - `url` (required, string): direct link to the original coverage.
+
+- `teams` (array of strings, version 2): team slugs mentioned by the story's articles. Only slugs defined in `conf/teams.yaml` are exported (issue #263).
+- `people` (array, version 2): people extracted dynamically from the news (NEWS-03); each item has `slug` and `name`. There is no roster in code.
+- `tags` (array, version 2): topic tags extracted dynamically (NEWS-04); each item has `slug` and `name`.
+
+  The three fields are omitted when empty (so a story without entities is byte-identical to version 1 and old artifacts keep their content hash); templates must treat a missing field as an empty list. `people` and `tags` stay empty until their extractors land.
 
 #### Latest articles (within `latest` array)
 

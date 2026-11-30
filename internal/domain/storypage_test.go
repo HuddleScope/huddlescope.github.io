@@ -38,7 +38,7 @@ func TestStorySlugStableWhenAddingLaterSource(t *testing.T) {
 		URL:         "https://espn.com/early",
 		PublishedAt: "2024-01-01T10:00:00Z",
 		FirstSeenAt: "2024-01-01T09:00:00Z",
-		Entities:    []string{"nfl"},
+		Teams:       []string{"nfl"},
 	}
 
 	lateArt := Article{
@@ -49,7 +49,7 @@ func TestStorySlugStableWhenAddingLaterSource(t *testing.T) {
 		URL:         "https://nfl.com/late",
 		PublishedAt: "2024-01-01T12:00:00Z",
 		FirstSeenAt: "2024-01-01T09:00:00Z",
-		Entities:    []string{"nfl"},
+		Teams:       []string{"nfl"},
 	}
 
 	group1 := NewStoryGroup(earlyArt)

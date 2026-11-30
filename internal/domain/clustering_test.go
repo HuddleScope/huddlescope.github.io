@@ -132,7 +132,7 @@ func TestNewArticle(t *testing.T) {
 		Summary:     "<p>Test <b>summary</b></p>",
 		URL:         "https://example.com/test",
 		GUID:        "guid-123",
-		Entities:    []string{"chiefs", "wr"},
+		Teams:       []string{"chiefs", "wr"},
 	}
 
 	article := NewArticle(fe, "article-1", time.Now().UTC().Format(time.RFC3339))
@@ -152,8 +152,8 @@ func TestNewArticle(t *testing.T) {
 	if article.URL != "https://example.com/test" {
 		t.Errorf("URL = %q; want https://example.com/test", article.URL)
 	}
-	if len(article.Entities) != 2 {
-		t.Errorf("Entities length = %d; want 2", len(article.Entities))
+	if len(article.Teams) != 2 {
+		t.Errorf("Entities length = %d; want 2", len(article.Teams))
 	}
 
 	parsed, err := article.ParsePublishedAt()
@@ -168,20 +168,20 @@ func TestNewArticle(t *testing.T) {
 // Tests for Article.HasOverlappingEntity
 func TestArticle_HasOverlappingEntity(t *testing.T) {
 	a1 := Article{
-		ID:       "a1",
-		Entities: []string{"chiefs", "eagles"},
+		ID:    "a1",
+		Teams: []string{"chiefs", "eagles"},
 	}
 	a2 := Article{
-		ID:       "a2",
-		Entities: []string{"eagles", "bills"},
+		ID:    "a2",
+		Teams: []string{"eagles", "bills"},
 	}
 	a3 := Article{
-		ID:       "a3",
-		Entities: []string{"lions", "rams"},
+		ID:    "a3",
+		Teams: []string{"lions", "rams"},
 	}
 	a4 := Article{
-		ID:       "a4",
-		Entities: []string{},
+		ID:    "a4",
+		Teams: []string{},
 	}
 
 	tests := []struct {
@@ -319,7 +319,7 @@ func TestClusterer_Cluster(t *testing.T) {
 		PublishedAt: time.Date(2024, 1, 1, 12, 0, 0, 0, time.UTC),
 		Summary:     "Summary",
 		URL:         "https://espn.com/1",
-		Entities:    []string{"chiefs"},
+		Teams:       []string{"chiefs"},
 	}
 
 	articles := []Article{NewArticle(fe1, "a1", time.Now().UTC().Format(time.RFC3339))}
@@ -343,7 +343,7 @@ func TestClusterer_Cluster_DuplicateCoverage(t *testing.T) {
 		PublishedAt: time.Date(2024, 1, 1, 10, 0, 0, 0, time.UTC),
 		Summary:     "ESPN report",
 		URL:         "https://espn.com/1",
-		Entities:    []string{"chiefs"},
+		Teams:       []string{"chiefs"},
 	}
 
 	fe2 := FeedEntry{
@@ -352,7 +352,7 @@ func TestClusterer_Cluster_DuplicateCoverage(t *testing.T) {
 		PublishedAt: time.Date(2024, 1, 1, 11, 0, 0, 0, time.UTC),
 		Summary:     "Fox Sports report",
 		URL:         "https://foxsports.com/1",
-		Entities:    []string{"chiefs"},
+		Teams:       []string{"chiefs"},
 	}
 
 	fe3 := FeedEntry{
@@ -361,7 +361,7 @@ func TestClusterer_Cluster_DuplicateCoverage(t *testing.T) {
 		PublishedAt: time.Date(2024, 1, 1, 12, 0, 0, 0, time.UTC),
 		Summary:     "CBS Sports report",
 		URL:         "https://cbssports.com/1",
-		Entities:    []string{"chiefs"},
+		Teams:       []string{"chiefs"},
 	}
 
 	articles := []Article{
@@ -391,7 +391,7 @@ func TestClusterer_Cluster_NoFalseMerge(t *testing.T) {
 		PublishedAt: time.Date(2024, 1, 1, 10, 0, 0, 0, time.UTC),
 		Summary:     "Summary 1",
 		URL:         "https://espn.com/1",
-		Entities:    []string{"chiefs"},
+		Teams:       []string{"chiefs"},
 	}
 
 	fe2 := FeedEntry{
@@ -400,7 +400,7 @@ func TestClusterer_Cluster_NoFalseMerge(t *testing.T) {
 		PublishedAt: time.Date(2024, 1, 15, 10, 0, 0, 0, time.UTC), // 14 days later
 		Summary:     "Summary 2",
 		URL:         "https://foxsports.com/1",
-		Entities:    []string{"eagles"},
+		Teams:       []string{"eagles"},
 	}
 
 	articles := []Article{
@@ -454,7 +454,7 @@ func TestClusterer_Cluster_EntityGate(t *testing.T) {
 		PublishedAt: time.Date(2024, 1, 1, 10, 0, 0, 0, time.UTC),
 		Summary:     "Lions win",
 		URL:         "https://detnews.com/1",
-		Entities:    []string{"lions"},
+		Teams:       []string{"lions"},
 	}
 
 	fe2 := FeedEntry{
@@ -463,7 +463,7 @@ func TestClusterer_Cluster_EntityGate(t *testing.T) {
 		PublishedAt: time.Date(2024, 1, 1, 11, 0, 0, 0, time.UTC),
 		Summary:     "Eagles win",
 		URL:         "https://phillynews.com/1",
-		Entities:    []string{"eagles"}, // But different entity
+		Teams:       []string{"eagles"}, // But different entity
 	}
 
 	articles := []Article{
@@ -620,7 +620,7 @@ func TestClusterer_URLFastPath(t *testing.T) {
 		PublishedAt: time.Date(2024, 1, 1, 10, 0, 0, 0, time.UTC),
 		Summary:     "ESPN report",
 		URL:         "https://espn.com/article?id=123&utm_source=news",
-		Entities:    []string{"chiefs"},
+		Teams:       []string{"chiefs"},
 	}
 
 	fe2 := FeedEntry{
@@ -629,7 +629,7 @@ func TestClusterer_URLFastPath(t *testing.T) {
 		PublishedAt: time.Date(2024, 1, 1, 11, 0, 0, 0, time.UTC),
 		Summary:     "ESPN report",
 		URL:         "https://espn.com/article?id=123", // Same canonical URL
-		Entities:    []string{"chiefs"},
+		Teams:       []string{"chiefs"},
 	}
 
 	articles := []Article{
@@ -655,7 +655,7 @@ func TestClusterer_ChangedTitleSameLead(t *testing.T) {
 		PublishedAt: time.Date(2024, 1, 1, 10, 0, 0, 0, time.UTC),
 		Summary:     "The Kansas City Chiefs signed free agent John Doe to a multi-year contract.",
 		URL:         "https://espn.com/1",
-		Entities:    []string{"chiefs"},
+		Teams:       []string{"chiefs"},
 	}
 
 	fe2 := FeedEntry{
@@ -664,7 +664,7 @@ func TestClusterer_ChangedTitleSameLead(t *testing.T) {
 		PublishedAt: time.Date(2024, 1, 1, 11, 0, 0, 0, time.UTC),
 		Summary:     "The Kansas City Chiefs signed free agent John Doe to a multi-year contract.", // Same summary
 		URL:         "https://foxsports.com/1",
-		Entities:    []string{"chiefs"},
+		Teams:       []string{"chiefs"},
 	}
 
 	articles := []Article{
@@ -690,7 +690,7 @@ func TestClusterer_URLMatchSameSource(t *testing.T) {
 		PublishedAt: time.Date(2024, 1, 1, 10, 0, 0, 0, time.UTC),
 		Summary:     "ESPN report",
 		URL:         "https://espn.com/article?id=123",
-		Entities:    []string{"chiefs"},
+		Teams:       []string{"chiefs"},
 	}
 
 	fe2 := FeedEntry{
@@ -699,7 +699,7 @@ func TestClusterer_URLMatchSameSource(t *testing.T) {
 		PublishedAt: time.Date(2024, 1, 1, 11, 0, 0, 0, time.UTC),
 		Summary:     "CBS Sports report",
 		URL:         "https://cbssports.com/article?id=123", // Same canonical URL after www strip
-		Entities:    []string{"chiefs"},
+		Teams:       []string{"chiefs"},
 	}
 
 	articles := []Article{
@@ -872,7 +872,7 @@ func TestClusterer_DisplayTitleDoesNotAffectClustering(t *testing.T) {
 		PublishedAt: time.Date(2024, 1, 1, 10, 0, 0, 0, time.UTC),
 		Summary:     "ESPN report",
 		URL:         "https://espn.com/article?id=1",
-		Entities:    []string{"chiefs"},
+		Teams:       []string{"chiefs"},
 	}
 	fe2 := FeedEntry{
 		Title:       "chiefs sign rb james cook", // all-lowercase variant
@@ -880,7 +880,7 @@ func TestClusterer_DisplayTitleDoesNotAffectClustering(t *testing.T) {
 		PublishedAt: time.Date(2024, 1, 1, 11, 0, 0, 0, time.UTC),
 		Summary:     "CBS Sports report",
 		URL:         "https://cbssports.com/article?id=1",
-		Entities:    []string{"chiefs"},
+		Teams:       []string{"chiefs"},
 	}
 
 	mixed := []Article{

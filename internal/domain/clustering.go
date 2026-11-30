@@ -116,7 +116,18 @@ type Article struct {
 	PublishedAt  string
 	FirstSeenAt  string
 	Author       string // optional author name
-	Entities     []string
+	// Structured entities (issue #263). Clustering uses EntityKeys().
+	Teams  []string
+	People []EntityRef
+	Tags   []EntityRef
+}
+
+// EntityKeys returns the entity keys used by clustering affinity and
+// importance scoring. It is team slugs only, which preserves the pre-#263
+// behaviour; whether people/tags should influence clustering is decided with
+// measurements in NEWS-07 (#268).
+func (a Article) EntityKeys() []string {
+	return a.Teams
 }
 
 // Display returns the display title for the article: the original feed
@@ -141,7 +152,7 @@ func NewArticle(feedEntry FeedEntry, id string, firstSeenAt string) Article {
 		PublishedAt:  feedEntry.PublishedAt.UTC().Format(time.RFC3339),
 		FirstSeenAt:  firstSeenAt,
 		Author:       "",
-		Entities:     feedEntry.Entities,
+		Teams:        feedEntry.Teams,
 	}
 }
 
@@ -161,7 +172,7 @@ func (a Article) ParsePublishedAtOrZero() time.Time {
 
 // HasEntities returns true if the article has at least one entity.
 func (a Article) HasEntities() bool {
-	return len(a.Entities) > 0
+	return len(a.EntityKeys()) > 0
 }
 
 // HasOverlappingEntity checks if the article shares any entity with another.
@@ -169,8 +180,8 @@ func (a Article) HasOverlappingEntity(other *Article) bool {
 	if !a.HasEntities() || !other.HasEntities() {
 		return false
 	}
-	for _, e1 := range a.Entities {
-		for _, e2 := range other.Entities {
+	for _, e1 := range a.EntityKeys() {
+		for _, e2 := range other.EntityKeys() {
 			if NormalizeSourceID(e1) == NormalizeSourceID(e2) {
 				return true
 			}
@@ -182,8 +193,9 @@ func (a Article) HasOverlappingEntity(other *Article) bool {
 // NormalizedEntitySet returns the set of NFC-normalized, non-empty entity
 // slugs for an article. Whitespace-only entities are ignored.
 func (a Article) NormalizedEntitySet() map[string]bool {
-	set := make(map[string]bool, len(a.Entities))
-	for _, e := range a.Entities {
+	keys := a.EntityKeys()
+	set := make(map[string]bool, len(keys))
+	for _, e := range keys {
 		key := NormalizeSourceID(e)
 		if key == "" {
 			continue
@@ -626,7 +638,9 @@ func NewStoryFromGroup(group StoryGroup) Story {
 		GUID:         earliest.URL,
 		CanonicalURL: earliest.URL,
 		DedupeKey:    "",
-		Entities:     earliest.Entities,
+		Teams:        earliest.Teams,
+		People:       earliest.People,
+		Tags:         earliest.Tags,
 		FirstSeenAt:  time.Now().UTC(),
 		UpdatedAt:    time.Now().UTC(),
 		JoinReasons:  group.JoinReasons,

@@ -644,3 +644,43 @@ func (p *countingSnapshotPublisher) Publish(_ context.Context, s domain.Snapshot
 	p.calls++
 	return domain.PublicationResult{Committed: true, Version: s.Version}, nil
 }
+
+// TestRunSnapshot_StructuredEntities (#263): teams, people and tags stored on
+// a story flow into the snapshot; teams outside conf/teams.yaml are dropped.
+func TestRunSnapshot_StructuredEntities(t *testing.T) {
+	repo := storage.NewMemoryRepository()
+	mahomes := domain.EntityRef{Slug: "patrick-mahomes", Name: "Patrick Mahomes"}
+	if _, err := repo.Upsert(domain.Story{
+		ID:          "s1",
+		Title:       "chiefs rally late",
+		Source:      "src-a",
+		PublishedAt: time.Date(2026, 11, 30, 9, 0, 0, 0, time.UTC),
+		Summary:     "Kansas City rallied.",
+		URL:         "https://example.com/chiefs",
+		Teams:       []string{"chiefs", "not-a-configured-team"},
+		People:      []domain.EntityRef{mahomes},
+	}); err != nil {
+		t.Fatalf("Upsert: %v", err)
+	}
+
+	app := New(
+		WithRepository(repo),
+		WithTeamRegistry(domain.NewTeamRegistry(domain.GetTestTeams()...)),
+		WithClusterer(domain.NewClusterer()),
+		WithScorer(domain.NewScorer()),
+	)
+	result := app.RunSnapshot(context.Background(), time.Date(2026, 11, 30, 11, 0, 0, 0, time.UTC))
+	if len(result.Errors) > 0 {
+		t.Fatalf("RunSnapshot: %v", result.Errors)
+	}
+	if len(result.Snapshot.Stories) != 1 {
+		t.Fatalf("want 1 story, got %d", len(result.Snapshot.Stories))
+	}
+	st := result.Snapshot.Stories[0]
+	if len(st.Teams) != 1 || st.Teams[0] != "chiefs" {
+		t.Errorf("Teams = %v; want [chiefs]", st.Teams)
+	}
+	if len(st.People) != 1 || st.People[0] != mahomes {
+		t.Errorf("People = %+v; want [%+v]", st.People, mahomes)
+	}
+}

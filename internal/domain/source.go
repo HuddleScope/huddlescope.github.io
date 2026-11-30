@@ -60,7 +60,7 @@ type FeedEntry struct {
 	Summary     string
 	URL         string
 	GUID        string
-	Entities    []string // normalized team slugs, player names
+	Teams       []string // team slugs from conf/teams.yaml (issue #263)
 }
 
 // AcceptableUse captures publisher acceptable-use posture.
@@ -297,8 +297,8 @@ func DedupeKey(sourceID, guid, url string) string {
 
 // Canonicalize creates a canonical Story from a FeedEntry.
 // FirstSeenAt is set by the Repository on first insertion; callers should leave it zero.
-// Entities are populated from entry.Entities; the dead DefaultTeamRegistry() extraction
-// has been removed as the app layer already re-extracts with the real registry.
+// Teams are copied from entry.Teams; the app layer re-extracts them with the
+// registry loaded from conf/teams.yaml.
 // A description-less entry (empty summary) falls back to the sanitized title so a single
 // malformed feed item cannot poison later snapshot exports (#122).
 func (s Story) Canonicalize(entry FeedEntry) Story {
@@ -321,14 +321,11 @@ func (s Story) Canonicalize(entry FeedEntry) Story {
 		GUID:         strings.TrimSpace(entry.GUID),
 		CanonicalURL: CanonicalURLEntry(entry.URL),
 		DedupeKey:    DedupeKey(entry.Source, entry.GUID, entry.URL),
-		Entities:     entry.Entities, // copy existing entities if any
 	}
 
 	// Defensive copy: ensure we don't alias the entry's backing array
-	if len(entry.Entities) > 0 {
-		copyEntities := make([]string, len(entry.Entities))
-		copy(copyEntities, entry.Entities)
-		story.Entities = copyEntities
+	if len(entry.Teams) > 0 {
+		story.Teams = append([]string(nil), entry.Teams...)
 	}
 
 	return story
@@ -336,7 +333,7 @@ func (s Story) Canonicalize(entry FeedEntry) Story {
 
 // MeaningfulFieldsChanged returns true if some meaningful fields changed.
 // Compares title, display title, summary, canonical URL, publishedAt, GUID, and
-// Entities (order-insensitive). Ignores FirstSeenAt, UpdatedAt, and ID (identity fields).
+// teams/people/tags (order-insensitive). Ignores FirstSeenAt, UpdatedAt, and ID (identity fields).
 func (s Story) MeaningfulFieldsChanged(other Story) bool {
 	if s.Title != other.Title {
 		return true
@@ -362,7 +359,10 @@ func (s Story) MeaningfulFieldsChanged(other Story) bool {
 	if s.GUID != other.GUID {
 		return true
 	}
-	if !sliceEqual(s.Entities, other.Entities) {
+	if !sliceEqual(s.Teams, other.Teams) {
+		return true
+	}
+	if !entityRefsEqual(s.People, other.People) || !entityRefsEqual(s.Tags, other.Tags) {
 		return true
 	}
 	return false

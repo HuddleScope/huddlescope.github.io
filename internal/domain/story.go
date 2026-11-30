@@ -44,9 +44,14 @@ type Story struct {
 	GUID         string
 	CanonicalURL string
 	DedupeKey    string
-	Entities     []string // normalized team slugs, player names (HS-010)
-	FirstSeenAt  time.Time
-	UpdatedAt    time.Time
+	// Structured entities (issue #263 / NEWS-02). Teams are slugs from the
+	// external conf/teams.yaml registry; People and Tags are produced
+	// dynamically by extraction (NEWS-03 / NEWS-04).
+	Teams       []string
+	People      []EntityRef
+	Tags        []EntityRef
+	FirstSeenAt time.Time
+	UpdatedAt   time.Time
 	// JoinReasons records per-article join decisions (AC-3a). Persisted as
 	// "joinReasons" in the story JSON; old payloads without the key unmarshal
 	// to an empty slice (backward compatible).
@@ -79,7 +84,9 @@ func (s Story) MarshalJSON() ([]byte, error) {
 		GUID         string         `json:"guid"`
 		CanonicalURL string         `json:"canonicalURL"`
 		DedupeKey    string         `json:"dedupeKey"`
-		Entities     []string       `json:"entities"`
+		Teams        []string       `json:"teams"`
+		People       []EntityRef    `json:"people"`
+		Tags         []EntityRef    `json:"tags"`
 		FirstSeenAt  string         `json:"firstSeenAt"`
 		UpdatedAt    string         `json:"updatedAt"`
 		JoinReasons  []JoinDecision `json:"joinReasons"`
@@ -96,7 +103,9 @@ func (s Story) MarshalJSON() ([]byte, error) {
 		GUID:         s.GUID,
 		CanonicalURL: s.CanonicalURL,
 		DedupeKey:    s.DedupeKey,
-		Entities:     s.Entities,
+		Teams:        s.Teams,
+		People:       s.People,
+		Tags:         s.Tags,
 		FirstSeenAt:  s.FirstSeenAt.Format(time.RFC3339),
 		UpdatedAt:    s.UpdatedAt.Format(time.RFC3339),
 		JoinReasons:  s.JoinReasons,
@@ -107,23 +116,28 @@ func (s Story) MarshalJSON() ([]byte, error) {
 // Supports both old format (articleIDs) and new format (articleData) for backward compatibility.
 func (s *Story) UnmarshalJSON(data []byte) error {
 	var tmp struct {
-		ID           string         `json:"id"`
-		Title        string         `json:"title"`
-		DisplayTitle string         `json:"displayTitle"`
-		Source       string         `json:"source"`
-		PublishedAt  string         `json:"publishedAt"`
-		Summary      string         `json:"summary"`
-		URL          string         `json:"url"`
-		ArticleData  []Article      `json:"articleData"`
-		ArticleIDs   []string       `json:"articleIDs"`
-		Headline     string         `json:"headline"`
-		GUID         string         `json:"guid"`
-		CanonicalURL string         `json:"canonicalURL"`
-		DedupeKey    string         `json:"dedupeKey"`
-		Entities     []string       `json:"entities"`
-		FirstSeenAt  string         `json:"firstSeenAt"`
-		UpdatedAt    string         `json:"updatedAt"`
-		JoinReasons  []JoinDecision `json:"joinReasons"`
+		ID           string      `json:"id"`
+		Title        string      `json:"title"`
+		DisplayTitle string      `json:"displayTitle"`
+		Source       string      `json:"source"`
+		PublishedAt  string      `json:"publishedAt"`
+		Summary      string      `json:"summary"`
+		URL          string      `json:"url"`
+		ArticleData  []Article   `json:"articleData"`
+		ArticleIDs   []string    `json:"articleIDs"`
+		Headline     string      `json:"headline"`
+		GUID         string      `json:"guid"`
+		CanonicalURL string      `json:"canonicalURL"`
+		DedupeKey    string      `json:"dedupeKey"`
+		Teams        []string    `json:"teams"`
+		People       []EntityRef `json:"people"`
+		Tags         []EntityRef `json:"tags"`
+		// Entities is the legacy (pre-#263) key. In production it only ever
+		// held team slugs, so it is read into Teams.
+		Entities    []string       `json:"entities"`
+		FirstSeenAt string         `json:"firstSeenAt"`
+		UpdatedAt   string         `json:"updatedAt"`
+		JoinReasons []JoinDecision `json:"joinReasons"`
 	}
 	if err := json.Unmarshal(data, &tmp); err != nil {
 		return err
@@ -145,7 +159,12 @@ func (s *Story) UnmarshalJSON(data []byte) error {
 	s.GUID = tmp.GUID
 	s.CanonicalURL = tmp.CanonicalURL
 	s.DedupeKey = tmp.DedupeKey
-	s.Entities = tmp.Entities
+	s.Teams = tmp.Teams
+	if len(tmp.Entities) > 0 {
+		s.Teams = MergeTeamSlugs(tmp.Teams, tmp.Entities)
+	}
+	s.People = tmp.People
+	s.Tags = tmp.Tags
 	t2, err := time.Parse(time.RFC3339, tmp.FirstSeenAt)
 	if err != nil {
 		return err

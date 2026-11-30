@@ -22,7 +22,7 @@ func article(id string, title string, entities ...string) domain.Article {
 		PublishedAt: "2024-01-15T12:00:00Z",
 		FirstSeenAt: "2024-01-15T12:00:00Z",
 		Author:      "Author " + id,
-		Entities:    entities,
+		Teams:       entities,
 	}
 }
 
@@ -148,8 +148,8 @@ func TestUpsertPersistsArticlesAndLinks(t *testing.T) {
 	if stories[0].ArticleData[0].Title != "First article v2" {
 		t.Errorf("hydrated a1 title = %q, want %q", stories[0].ArticleData[0].Title, "First article v2")
 	}
-	if len(stories[0].ArticleData[0].Entities) != 2 {
-		t.Errorf("hydrated a1 entities = %v, want 2", stories[0].ArticleData[0].Entities)
+	if len(stories[0].ArticleData[0].Teams) != 2 {
+		t.Errorf("hydrated a1 entities = %v, want 2", stories[0].ArticleData[0].Teams)
 	}
 }
 
@@ -228,7 +228,7 @@ func TestUpsertArticle(t *testing.T) {
 	a2 := a
 	a2.Title = "Replaced title"
 	a2.Author = "New author"
-	a2.Entities = nil
+	a2.Teams = nil
 	if err := UpsertArticle(repo.db, a2); err != nil {
 		t.Fatalf("package UpsertArticle() error = %v", err)
 	}

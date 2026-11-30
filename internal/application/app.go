@@ -205,20 +205,8 @@ func extractTeams(story domain.Story, registry *domain.TeamRegistry) domain.Stor
 		return story
 	}
 
-	text := story.Title + " " + story.Summary
-	teamSlugs := registry.Extract(text)
-
-	// Merge entities, avoiding duplicates
-	existing := make(map[string]bool)
-	for _, e := range story.Entities {
-		existing[e] = true
-	}
-	for _, slug := range teamSlugs {
-		if !existing[slug] {
-			story.Entities = append(story.Entities, slug)
-		}
-	}
-
+	// Teams come only from the registry loaded from conf/teams.yaml (#263).
+	story.Teams = domain.MergeTeamSlugs(story.Teams, registry.Extract(story.Title+" "+story.Summary))
 	return story
 }
 
@@ -334,21 +322,7 @@ func (a *Application) runIngestWithRegistry(ctx context.Context, result domain.I
 			story := domain.Story{}.Canonicalize(entry)
 
 			// If a custom team registry is configured, re-extract teams
-			if a.teamRegistry != nil {
-				text := story.Title + " " + story.Summary
-				teamSlugs := a.teamRegistry.Extract(text)
-
-				// Merge entities, avoiding duplicates
-				existing := make(map[string]bool)
-				for _, e := range story.Entities {
-					existing[e] = true
-				}
-				for _, slug := range teamSlugs {
-					if !existing[slug] {
-						story.Entities = append(story.Entities, slug)
-					}
-				}
-			}
+			story = extractTeams(story, a.teamRegistry)
 
 			status, err := a.repo.Upsert(story)
 			if err != nil {
@@ -401,7 +375,9 @@ func (a *Application) RunGrouping(ctx context.Context) domain.GroupingResult {
 			URL:          story.URL,
 			PublishedAt:  story.PublishedAt.UTC().Format("2006-01-02T15:04:05Z"),
 			FirstSeenAt:  story.FirstSeenAt.UTC().Format("2006-01-02T15:04:05Z"),
-			Entities:     story.Entities,
+			Teams:        story.Teams,
+			People:       story.People,
+			Tags:         story.Tags,
 		})
 	}
 
@@ -561,7 +537,9 @@ func (a *Application) RunScoring(ctx context.Context, now time.Time) ScoringResu
 			URL:          story.URL,
 			PublishedAt:  story.PublishedAt.UTC().Format("2006-01-02T15:04:05Z"),
 			FirstSeenAt:  story.FirstSeenAt.UTC().Format("2006-01-02T15:04:05Z"),
-			Entities:     story.Entities,
+			Teams:        story.Teams,
+			People:       story.People,
+			Tags:         story.Tags,
 		})
 	}
 
@@ -712,19 +690,7 @@ func (a *Application) runIngestPipeline(ctx context.Context, record domain.RunRe
 			story := domain.Story{}.Canonicalize(entry)
 
 			// Re-extract teams if custom registry configured
-			if a.teamRegistry != nil {
-				teamSlugs := a.teamRegistry.Extract(story.Title + " " + story.Summary)
-				// Merge entities, avoiding duplicates
-				existing := make(map[string]bool)
-				for _, e := range story.Entities {
-					existing[e] = true
-				}
-				for _, slug := range teamSlugs {
-					if !existing[slug] {
-						story.Entities = append(story.Entities, slug)
-					}
-				}
-			}
+			story = extractTeams(story, a.teamRegistry)
 
 			status, err := a.repo.Upsert(story)
 			if err != nil {
@@ -802,7 +768,9 @@ func (a *Application) runGroupAndScorePipeline(ctx context.Context, record domai
 			URL:          story.URL,
 			PublishedAt:  story.PublishedAt.UTC().Format("2006-01-02T15:04:05Z"),
 			FirstSeenAt:  story.FirstSeenAt.UTC().Format("2006-01-02T15:04:05Z"),
-			Entities:     story.Entities,
+			Teams:        story.Teams,
+			People:       story.People,
+			Tags:         story.Tags,
 		})
 	}
 
@@ -891,7 +859,9 @@ func (a *Application) RebuildRanking(ctx context.Context, now time.Time) domain.
 			URL:          story.URL,
 			PublishedAt:  story.PublishedAt.UTC().Format("2006-01-02T15:04:05Z"),
 			FirstSeenAt:  story.FirstSeenAt.UTC().Format("2006-01-02T15:04:05Z"),
-			Entities:     story.Entities,
+			Teams:        story.Teams,
+			People:       story.People,
+			Tags:         story.Tags,
 		})
 	}
 

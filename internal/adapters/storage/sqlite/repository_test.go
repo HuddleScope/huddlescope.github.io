@@ -2,8 +2,11 @@ package sqlite
 
 import (
 	"database/sql"
+	"encoding/json"
 	"os"
 	"path/filepath"
+	"reflect"
+	"strings"
 	"testing"
 	"time"
 
@@ -401,7 +404,7 @@ func TestUpsertEntityChange(t *testing.T) {
 		URL:         "https://example.com/test",
 		GUID:        "guid-entity-1",
 		DedupeKey:   "test-source|guid-entity-1",
-		Entities:    []string{"nfl"},
+		Teams:       []string{"nfl"},
 	}
 
 	status, err := repo.Upsert(baseStory)
@@ -414,7 +417,7 @@ func TestUpsertEntityChange(t *testing.T) {
 
 	// Second upsert with one new entity (same title, etc.)
 	updatedStory := baseStory
-	updatedStory.Entities = []string{"nfl", "nba"}
+	updatedStory.Teams = []string{"nfl", "nba"}
 
 	status, err = repo.Upsert(updatedStory)
 	if err != nil {
@@ -434,7 +437,7 @@ func TestUpsertEntityChange(t *testing.T) {
 	}
 
 	// Verify both entities are present
-	entities := stories[0].Entities
+	entities := stories[0].Teams
 	if len(entities) != 2 {
 		t.Errorf("expected 2 entities, got %d: %v", len(entities), entities)
 	}
@@ -468,7 +471,7 @@ func TestUpsertEntityOrderUnchanged(t *testing.T) {
 		URL:         "https://example.com/order-test",
 		GUID:        "guid-order-1",
 		DedupeKey:   "test-source|guid-order-1",
-		Entities:    []string{"nba", "nfl", "mlb"},
+		Teams:       []string{"nba", "nfl", "mlb"},
 	}
 
 	status, err := repo.Upsert(baseStory)
@@ -481,7 +484,7 @@ func TestUpsertEntityOrderUnchanged(t *testing.T) {
 
 	// Second upsert with identical entities in different order
 	reorderedStory := baseStory
-	reorderedStory.Entities = []string{"mlb", "nba", "nfl"}
+	reorderedStory.Teams = []string{"mlb", "nba", "nfl"}
 
 	status, err = repo.Upsert(reorderedStory)
 	if err != nil {
@@ -755,4 +758,68 @@ func openDBForTest(t *testing.T, path string) (*sql.DB, error) {
 		return nil, err
 	}
 	return db, nil
+}
+
+// TestUpsert_LegacyEntitiesPreservedAsTeams (#263): a row written before the
+// structured-entity model only has "entities" (team slugs) in story_data. A
+// later upsert must keep those teams, add the new people, and rewrite the row
+// in the new format.
+func TestUpsert_LegacyEntitiesPreservedAsTeams(t *testing.T) {
+	repo, err := NewRepository("")
+	if err != nil {
+		t.Fatalf("NewRepository: %v", err)
+	}
+	defer func() { _ = repo.Close() }()
+
+	story := domain.Story{
+		ID:          "legacy-1",
+		Title:       "cowboys and giants trade",
+		Source:      "src",
+		PublishedAt: time.Date(2026, 11, 30, 9, 0, 0, 0, time.UTC),
+		Summary:     "A trade.",
+		URL:         "https://example.org/trade",
+		DedupeKey:   "dk-legacy-1",
+	}
+	if _, err := repo.Upsert(story); err != nil {
+		t.Fatalf("initial Upsert: %v", err)
+	}
+	// Simulate a pre-#263 row: story_data with the legacy "entities" key only.
+	legacy := `{"id":"legacy-1","title":"cowboys and giants trade","source":"src","publishedAt":"2026-11-30T09:00:00Z",` +
+		`"summary":"A trade.","url":"https://example.org/trade","entities":["dallas-cowboys","new-york-giants"],` +
+		`"firstSeenAt":"2026-11-30T09:00:00Z","updatedAt":"2026-11-30T09:00:00Z"}`
+	if _, err := repo.DB().Exec(`UPDATE stories SET story_data = ? WHERE story_key = ?`, legacy, "legacy-1"); err != nil {
+		t.Fatalf("seed legacy story_data: %v", err)
+	}
+
+	story.People = []domain.EntityRef{{Slug: "dak-prescott", Name: "Dak Prescott"}}
+	status, err := repo.Upsert(story)
+	if err != nil {
+		t.Fatalf("Upsert: %v", err)
+	}
+	if status != domain.UpsertUpdated {
+		t.Errorf("status = %v; want updated (a person was added)", status)
+	}
+
+	var data string
+	if err := repo.DB().QueryRow(`SELECT story_data FROM stories WHERE story_key = ?`, "legacy-1").Scan(&data); err != nil {
+		t.Fatalf("read story_data: %v", err)
+	}
+	var stored domain.Story
+	if err := json.Unmarshal([]byte(data), &stored); err != nil {
+		t.Fatalf("unmarshal stored: %v", err)
+	}
+	if want := []string{"dallas-cowboys", "new-york-giants"}; !reflect.DeepEqual(stored.Teams, want) {
+		t.Errorf("Teams = %v; want legacy teams %v preserved", stored.Teams, want)
+	}
+	if len(stored.People) != 1 || stored.People[0].Slug != "dak-prescott" {
+		t.Errorf("People = %+v; want dak-prescott", stored.People)
+	}
+	if strings.Contains(data, `"entities"`) {
+		t.Errorf("rewritten row must use the new format, got %s", data)
+	}
+
+	// Idempotent: the same upsert again is unchanged.
+	if status, err := repo.Upsert(story); err != nil || status != domain.UpsertUnchanged {
+		t.Errorf("repeat Upsert = %v, %v; want unchanged", status, err)
+	}
 }

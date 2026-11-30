@@ -14,8 +14,8 @@ import (
 func seedTwoSameEventStories(t *testing.T, repo *storage.MemoryRepository, now time.Time) {
 	t.Helper()
 	seeds := []domain.Story{
-		{ID: "seed-1", Title: "Dolphins Sign Wide Receiver", Source: "espn", PublishedAt: now.Add(-1 * time.Hour), Entities: []string{"dolphins"}},
-		{ID: "seed-2", Title: "Dolphins Sign Wide Receiver", Source: "fox-sports", PublishedAt: now.Add(-2 * time.Hour), Entities: []string{"dolphins"}},
+		{ID: "seed-1", Title: "Dolphins Sign Wide Receiver", Source: "espn", PublishedAt: now.Add(-1 * time.Hour), Teams: []string{"dolphins"}},
+		{ID: "seed-2", Title: "Dolphins Sign Wide Receiver", Source: "fox-sports", PublishedAt: now.Add(-2 * time.Hour), Teams: []string{"dolphins"}},
 	}
 	for _, s := range seeds {
 		if _, err := repo.Upsert(s); err != nil {

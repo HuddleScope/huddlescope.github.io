@@ -18,7 +18,7 @@ func TestClusterWithDecisions_ReasonCodes(t *testing.T) {
 		PublishedAt: time.Date(2024, 1, 1, 10, 0, 0, 0, time.UTC),
 		Summary:     "report",
 		URL:         "https://espn.com/article?id=123&utm_source=x",
-		Entities:    []string{"chiefs"},
+		Teams:       []string{"chiefs"},
 	}
 	fe2 := FeedEntry{
 		Title:       "Chiefs Add WR John Doe",
@@ -26,7 +26,7 @@ func TestClusterWithDecisions_ReasonCodes(t *testing.T) {
 		PublishedAt: time.Date(2024, 1, 1, 11, 0, 0, 0, time.UTC),
 		Summary:     "report",
 		URL:         "https://espn.com/article?id=123",
-		Entities:    []string{"chiefs"},
+		Teams:       []string{"chiefs"},
 	}
 	articles := []Article{
 		NewArticle(fe1, "a1", time.Now().UTC().Format(time.RFC3339)),
@@ -58,7 +58,7 @@ func TestClusterWithDecisions_ReasonCodes(t *testing.T) {
 		PublishedAt: time.Date(2024, 1, 2, 10, 0, 0, 0, time.UTC),
 		Summary:     "Pittsburgh selected linebacker Marcus Lee in the third round of the draft today.",
 		URL:         "https://espn.example/draft-1",
-		Entities:    []string{"steelers"},
+		Teams:       []string{"steelers"},
 	}
 	fe4 := FeedEntry{
 		Title:       "Steelers Draft Linebacker Marcus Lee To Pittsburgh",
@@ -66,7 +66,7 @@ func TestClusterWithDecisions_ReasonCodes(t *testing.T) {
 		PublishedAt: time.Date(2024, 1, 2, 11, 0, 0, 0, time.UTC),
 		Summary:     "Pittsburgh selected linebacker Marcus Lee in the third round of the draft today.",
 		URL:         "https://foxsports.example/draft-2",
-		Entities:    []string{"steelers"},
+		Teams:       []string{"steelers"},
 	}
 	articles2 := []Article{
 		NewArticle(fe3, "a3", time.Now().UTC().Format(time.RFC3339)),
@@ -185,7 +185,7 @@ func TestCluster_MalformedTimes(t *testing.T) {
 // not block merging.
 func TestCluster_EmptyEntityStrings(t *testing.T) {
 	c := NewClusterer()
-	a1 := Article{ID: "a1", Title: "Same Title Here", SourceID: "s", PublishedAt: "2024-01-01T10:00:00Z", Entities: []string{"  ", "x"}}
+	a1 := Article{ID: "a1", Title: "Same Title Here", SourceID: "s", PublishedAt: "2024-01-01T10:00:00Z", Teams: []string{"  ", "x"}}
 	a2 := Article{ID: "a2", Title: "Same Title Here", SourceID: "s", PublishedAt: "2024-01-01T11:00:00Z"}
 	groups, _ := c.ClusterWithDecisions([]Article{a1, a2})
 	if len(groups) != 1 {
@@ -204,7 +204,7 @@ func TestCluster_ConcurrentSafe(t *testing.T) {
 			Title:       "Shared Team Event Title",
 			SourceID:    "s",
 			PublishedAt: "2024-01-01T10:00:00Z",
-			Entities:    []string{"team"},
+			Teams:       []string{"team"},
 		})
 	}
 	done := make(chan bool, 2)

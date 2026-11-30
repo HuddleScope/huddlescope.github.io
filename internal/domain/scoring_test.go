@@ -198,7 +198,7 @@ func TestScorer_ComputeImportanceScore(t *testing.T) {
 	// No entities (fallback score)
 	single := StoryGroup{
 		ID:       "single",
-		Articles: []Article{{Entities: []string{}}},
+		Articles: []Article{{Teams: []string{}}},
 	}
 	score := s.computeImportanceScore(single)
 	if score != 50 {
@@ -209,7 +209,7 @@ func TestScorer_ComputeImportanceScore(t *testing.T) {
 	five := StoryGroup{
 		ID: "five",
 		Articles: []Article{
-			{Entities: []string{"ne", "nyg", "phi", "dal", "gb"}},
+			{Teams: []string{"ne", "nyg", "phi", "dal", "gb"}},
 		},
 	}
 	score5 := s.computeImportanceScore(five)

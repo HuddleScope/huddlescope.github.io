@@ -196,7 +196,7 @@ func TestMemoryRepositoryUpsertEntityChange(t *testing.T) {
 		URL:         "https://example.com/test",
 		GUID:        "guid-entity-1",
 		DedupeKey:   "test-source|guid-entity-1",
-		Entities:    []string{"nfl"},
+		Teams:       []string{"nfl"},
 	}
 
 	status, err := repo.Upsert(baseStory)
@@ -209,7 +209,7 @@ func TestMemoryRepositoryUpsertEntityChange(t *testing.T) {
 
 	// Second upsert with one new entity (same title, etc.)
 	updatedStory := baseStory
-	updatedStory.Entities = []string{"nfl", "nba"}
+	updatedStory.Teams = []string{"nfl", "nba"}
 
 	status, err = repo.Upsert(updatedStory)
 	if err != nil {
@@ -229,7 +229,7 @@ func TestMemoryRepositoryUpsertEntityChange(t *testing.T) {
 	}
 
 	// Verify both entities are present
-	entities := list[0].Entities
+	entities := list[0].Teams
 	if len(entities) != 2 {
 		t.Errorf("expected 2 entities, got %d: %v", len(entities), entities)
 	}
@@ -255,7 +255,7 @@ func TestMemoryRepositoryUpsertEntityOrderUnchanged(t *testing.T) {
 		URL:         "https://example.com/order-test",
 		GUID:        "guid-order-1",
 		DedupeKey:   "test-source|guid-order-1",
-		Entities:    []string{"nba", "nfl", "mlb"},
+		Teams:       []string{"nba", "nfl", "mlb"},
 	}
 
 	status, err := repo.Upsert(baseStory)
@@ -268,7 +268,7 @@ func TestMemoryRepositoryUpsertEntityOrderUnchanged(t *testing.T) {
 
 	// Second upsert with identical entities in different order
 	reorderedStory := baseStory
-	reorderedStory.Entities = []string{"mlb", "nba", "nfl"}
+	reorderedStory.Teams = []string{"mlb", "nba", "nfl"}
 
 	status, err = repo.Upsert(reorderedStory)
 	if err != nil {
