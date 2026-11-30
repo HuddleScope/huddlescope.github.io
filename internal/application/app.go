@@ -92,6 +92,9 @@ type Application struct {
 	// are not loaded/applied and the engine stays independent of storage).
 	ruleRepository domain.CorrectionRuleRepository
 	lookback       time.Duration
+	// New for issue #262: maximum fraction of stories that may be quarantined
+	// before the snapshot or the story pages are treated as failed (0: none).
+	maxStoryFailureRatio float64
 }
 
 // Option configures the Application.
@@ -167,6 +170,26 @@ func WithStoryPagePublisher(publisher domain.StoryPagePublisher) Option {
 	return func(a *Application) {
 		a.storyPagePublisher = publisher
 	}
+}
+
+// WithMaxStoryFailureRatio sets the maximum fraction of stories that may be
+// quarantined (issue #262). 0 means any per-story failure is fatal.
+func WithMaxStoryFailureRatio(ratio float64) Option {
+	return func(a *Application) {
+		a.maxStoryFailureRatio = ratio
+	}
+}
+
+// ExceedsStoryFailureRatio reports whether failed out of total exceeds the
+// configured per-story failure tolerance (issue #262).
+func (a *Application) ExceedsStoryFailureRatio(failed, total int) bool {
+	if failed == 0 {
+		return false
+	}
+	if total <= 0 {
+		return true
+	}
+	return float64(failed)/float64(total) > a.maxStoryFailureRatio
 }
 
 // WithLookback sets the lookback window for incremental processing (HS-013).

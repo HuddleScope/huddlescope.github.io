@@ -55,6 +55,7 @@ func NewExportRunCommand(d *Deps) *cobra.Command {
 	cmd.Flags().String("data-dir", "", "Output directory for snapshot JSON (empty: use config DataDir)")
 	cmd.Flags().String("data-file", "", "Output filename for snapshot JSON (empty: use config DataFile)")
 	cmd.Flags().String("content-dir", "", "Output directory for story pages (empty: use config HugoContentDir)")
+	cmd.Flags().String("summary", "", "Optional path to write a JSON export summary (published/quarantined story counts and IDs)")
 
 	cmd.RunE = func(cmd *cobra.Command, args []string) error {
 		return runExport(cmd, d)
@@ -69,6 +70,7 @@ func runExport(cmd *cobra.Command, d *Deps) error {
 	dataDir, _ := cmd.Flags().GetString("data-dir")
 	dataFile, _ := cmd.Flags().GetString("data-file")
 	contentDir, _ := cmd.Flags().GetString("content-dir")
+	summaryPath, _ := cmd.Flags().GetString("summary")
 
 	// Create runner
 	r := runner.NewRunner(
@@ -85,6 +87,14 @@ func runExport(cmd *cobra.Command, d *Deps) error {
 
 	// Run export
 	result := r.RunExport(cmd.Context(), dryRun, dataDir, dataFile, contentDir)
+
+	// Issue #262: write the summary even when the export failed, so the
+	// workflow can report which stories were quarantined.
+	if summaryPath != "" {
+		if err := writeExportSummary(summaryPath, buildExportSummary(result)); err != nil {
+			_, _ = fmt.Fprintf(cmd.ErrOrStderr(), "warning: %v\n", err)
+		}
+	}
 
 	if result.Error != nil {
 		return result.Error

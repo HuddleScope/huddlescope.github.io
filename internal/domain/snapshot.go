@@ -55,6 +55,38 @@ type SnapshotTeam struct {
 	Abbreviation string `json:"abbreviation"`
 }
 
+// Validate checks a single snapshot story (issue #262). It is used both by
+// Snapshot.Validate and to quarantine individual invalid stories so that one
+// bad row cannot invalidate the whole snapshot.
+func (story SnapshotStory) Validate() error {
+	if story.ID == "" {
+		return fmt.Errorf("story has empty ID")
+	}
+	if story.Title == "" {
+		return fmt.Errorf("story %s has empty title", story.ID)
+	}
+	if story.Summary == "" {
+		return fmt.Errorf("story %s has empty summary", story.ID)
+	}
+	// Check for potential secret leaks in summary (defense in depth)
+	if isSecretPattern(story.Summary) {
+		return fmt.Errorf("story %s summary appears to contain secrets", story.ID)
+	}
+	// Check for body content (should only have summary)
+	if len(story.Summary) > 1024 {
+		return fmt.Errorf("story %s summary too long (%d chars); likely contains body content", story.ID, len(story.Summary))
+	}
+	for j, pub := range story.Publishers {
+		if pub.ID == "" {
+			return fmt.Errorf("story %s publisher %d has empty ID", story.ID, j)
+		}
+		if pub.URL == "" {
+			return fmt.Errorf("story %s publisher %d has empty URL", story.ID, j)
+		}
+	}
+	return nil
+}
+
 // PublisherRef is a minimal reference to a publisher/source.
 type PublisherRef struct {
 	ID   string `json:"id"`
@@ -309,34 +341,8 @@ func (s Snapshot) Validate() error {
 
 	// Validate each story
 	for i, story := range s.Stories {
-		if story.ID == "" {
-			return fmt.Errorf("story %d has empty ID", i)
-		}
-		if story.Title == "" {
-			return fmt.Errorf("story %d (%s) has empty title", i, story.ID)
-		}
-		if story.Summary == "" {
-			return fmt.Errorf("story %d (%s) has empty summary", i, story.ID)
-		}
-		// Check for potential secret leaks in summary (defense in depth)
-		if isSecretPattern(story.Summary) {
-			return fmt.Errorf("story %d (%s) summary appears to contain secrets", i, story.ID)
-		}
-		// Check for body content (should only have summary)
-		if len(story.Summary) > 1024 {
-			return fmt.Errorf("story %d (%s) summary too long (%d chars); likely contains body content", i, story.ID, len(story.Summary))
-		}
-	}
-
-	// Validate each publisher ref
-	for storyIdx, story := range s.Stories {
-		for j, pub := range story.Publishers {
-			if pub.ID == "" {
-				return fmt.Errorf("story %d publisher %d has empty ID", storyIdx, j)
-			}
-			if pub.URL == "" {
-				return fmt.Errorf("story %d publisher %d has empty URL", storyIdx, j)
-			}
+		if err := story.Validate(); err != nil {
+			return fmt.Errorf("story %d: %w", i, err)
 		}
 	}
 

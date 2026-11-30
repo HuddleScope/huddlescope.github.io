@@ -15,6 +15,15 @@ type SnapshotResult struct {
 	PubResult    domain.PublicationResult
 	StoriesBuilt int
 	Errors       []error
+	// Quarantined lists the stories excluded from the snapshot because they
+	// failed per-story validation (issue #262).
+	Quarantined []QuarantinedStory
+}
+
+// QuarantinedStory identifies a story excluded from publication and why.
+type QuarantinedStory struct {
+	ID     string `json:"id"`
+	Reason string `json:"reason"`
 }
 
 // runSnapshot builds a versioned snapshot and optionally publishes it.
@@ -38,7 +47,12 @@ func (a *Application) runSnapshot(ctx context.Context, now time.Time, dryRun boo
 	}
 
 	// Build the snapshot
-	snapshot, err := a.buildSnapshot(now)
+	snapshot, quarantined, err := a.buildSnapshot(now)
+	result.Quarantined = quarantined
+	if err == nil && a.ExceedsStoryFailureRatio(len(quarantined), len(quarantined)+len(snapshot.Stories)) {
+		err = fmt.Errorf("%d of %d stories quarantined, above the allowed ratio %.2f",
+			len(quarantined), len(quarantined)+len(snapshot.Stories), a.maxStoryFailureRatio)
+	}
 	if err != nil {
 		result.Errors = append(result.Errors, fmt.Errorf("build snapshot failed: %w", err))
 		result.PubResult = domain.PublicationResult{
@@ -106,11 +120,13 @@ func (a *Application) RunSnapshotPreview(ctx context.Context, now time.Time) Sna
 }
 
 // buildSnapshot constructs the domain.Snapshot from stories and scoring.
-func (a *Application) buildSnapshot(now time.Time) (domain.Snapshot, error) {
+// Stories that fail per-story validation are removed and returned as
+// quarantined (issue #262) instead of invalidating the whole snapshot.
+func (a *Application) buildSnapshot(now time.Time) (domain.Snapshot, []QuarantinedStory, error) {
 	// List stories
 	stories, err := a.repo.List()
 	if err != nil {
-		return domain.Snapshot{}, fmt.Errorf("list stories: %w", err)
+		return domain.Snapshot{}, nil, fmt.Errorf("list stories: %w", err)
 	}
 
 	// Exclude stored rows without a usable title (#270): ingest now rejects
@@ -126,7 +142,7 @@ func (a *Application) buildSnapshot(now time.Time) (domain.Snapshot, error) {
 			Stories:     []domain.SnapshotStory{},
 			Latest:      []domain.SnapshotArticle{},
 			Teams:       []domain.SnapshotTeam{},
-		}, nil
+		}, nil, nil
 	}
 
 	// Convert to Articles for clustering
@@ -136,7 +152,7 @@ func (a *Application) buildSnapshot(now time.Time) (domain.Snapshot, error) {
 	groups := a.clusteringEngine.Cluster(articles)
 
 	if len(groups) == 0 {
-		return domain.Snapshot{}, fmt.Errorf("clustering produced no groups from %d stories", len(stories))
+		return domain.Snapshot{}, nil, fmt.Errorf("clustering produced no groups from %d stories", len(stories))
 	}
 
 	// Build the snapshot
@@ -150,16 +166,28 @@ func (a *Application) buildSnapshot(now time.Time) (domain.Snapshot, error) {
 		10, // latest limit
 	)
 	if err != nil {
-		return domain.Snapshot{}, fmt.Errorf("build snapshot domain: %w", err)
+		return domain.Snapshot{}, nil, fmt.Errorf("build snapshot domain: %w", err)
 	}
 
-	// Validate
+	// Quarantine individually invalid stories (issue #262).
+	var quarantined []QuarantinedStory
+	valid := make([]domain.SnapshotStory, 0, len(snapshot.Stories))
+	for _, st := range snapshot.Stories {
+		if verr := st.Validate(); verr != nil {
+			quarantined = append(quarantined, QuarantinedStory{ID: st.ID, Reason: verr.Error()})
+			continue
+		}
+		valid = append(valid, st)
+	}
+	snapshot.Stories = valid
+
+	// Validate the remaining snapshot as a whole
 	if err := snapshot.Validate(); err != nil {
-		return domain.Snapshot{}, fmt.Errorf("snapshot validation failed (stories=%d latest=%d teams=%d): %w",
+		return domain.Snapshot{}, quarantined, fmt.Errorf("snapshot validation failed (stories=%d latest=%d teams=%d): %w",
 			len(snapshot.Stories), len(snapshot.Latest), len(snapshot.Teams), err)
 	}
 
-	return snapshot, nil
+	return snapshot, quarantined, nil
 }
 
 // withTitle returns the stories that have a non-blank title.

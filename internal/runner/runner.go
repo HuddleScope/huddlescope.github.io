@@ -960,6 +960,7 @@ func (r *Runner) RunExport(ctx context.Context, dryRun bool, dataDir, dataFile, 
 		application.WithClusterer(clustering),
 		application.WithScorer(scorer),
 		application.WithSnapshotPublisher(snapshotPublisher),
+		application.WithMaxStoryFailureRatio(cfg.MaxStoryFailureRatio),
 		application.WithStoryPagePublisher(storyPagePublisher),
 	)
 
@@ -1010,6 +1011,10 @@ func (r *Runner) RunExport(ctx context.Context, dryRun bool, dataDir, dataFile, 
 		snapshotResult := app.RunSnapshot(ctx, time.Now())
 		result.SnapshotResult = snapshotResult
 
+		if q := snapshotResult.Quarantined; len(q) > 0 {
+			_, _ = fmt.Fprintf(r.err, "Warning: %d snapshot stories quarantined: %v\n", len(q), q)
+		}
+
 		// #270: a snapshot build/publish error means homepage.json was not
 		// written; fail loudly instead of reporting a successful export.
 		if len(snapshotResult.Errors) > 0 {
@@ -1028,11 +1033,19 @@ func (r *Runner) RunExport(ctx context.Context, dryRun bool, dataDir, dataFile, 
 		if cfg.ShouldPublishSiteData() {
 			storyPagesResult := app.RunStoryPages(ctx, time.Now(), storyPagePublisher)
 			result.StoryPagesResult = storyPagesResult
-			if len(storyPagesResult.Errors) > 0 {
+			// Issue #262: failing pages are quarantined (skipped, reported);
+			// the export only fails above the tolerated failure ratio.
+			failed, built := storyPagesResult.FailedStories, storyPagesResult.PagesBuilt
+			if len(storyPagesResult.Errors) > 0 && (failed == 0 || app.ExceedsStoryFailureRatio(failed, built)) {
 				_, _ = fmt.Fprintf(r.err, "Story pages errors: %v\n", storyPagesResult.Errors)
+				result.Error = fmt.Errorf("%d of %d story pages failed, above the allowed ratio %.2f",
+					failed, built, cfg.MaxStoryFailureRatio)
 				if result.ExitCode == 0 {
 					result.ExitCode = 2
 				}
+			} else if failed > 0 {
+				_, _ = fmt.Fprintf(r.err, "Warning: %d of %d story pages quarantined (within ratio %.2f): %v\n",
+					failed, built, cfg.MaxStoryFailureRatio, storyPagesResult.Errors)
 			}
 		}
 

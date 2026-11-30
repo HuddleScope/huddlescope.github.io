@@ -635,6 +635,7 @@ type publishReport struct {
 	SnapshotID   string                        `json:"snapshot_id,omitempty"`
 	LastIngestAt string                        `json:"last_ingest_at,omitempty"`
 	SourceCommit string                        `json:"source_commit,omitempty"`
+	Export       *exportSummary                `json:"export,omitempty"`
 }
 
 func newPublishReportCommand(d *Deps) *cobra.Command {
@@ -656,9 +657,11 @@ func newPublishReportCommand(d *Deps) *cobra.Command {
 	cmd.Flags().String("last-ingest", "", "Last successful ingest timestamp")
 	cmd.Flags().String("source-commit", "", "Source commit of the validated artifact")
 	cmd.Flags().String("output", "", "Optional path to write the report JSON to")
+	cmd.Flags().String("export-summary", "", "Path to the export run --summary JSON (optional)")
 
 	cmd.RunE = func(cmd *cobra.Command, _ []string) error {
 		gatePath, _ := cmd.Flags().GetString("gate")
+		exportSummaryPath, _ := cmd.Flags().GetString("export-summary")
 		verifyPath, _ := cmd.Flags().GetString("verify")
 		manifestPath, _ := cmd.Flags().GetString("manifest")
 		runID, _ := cmd.Flags().GetString("run-id")
@@ -699,6 +702,13 @@ func newPublishReportCommand(d *Deps) *cobra.Command {
 				return NewExitError(1, fmt.Errorf("parse verify file: %w", err))
 			}
 			rep.Verify = &v
+		}
+		if exportSummaryPath != "" {
+			es, err := readExportSummary(exportSummaryPath)
+			if err != nil {
+				return NewExitError(1, err)
+			}
+			rep.Export = es
 		}
 		if manifestPath != "" {
 			m, err := application.LoadDeployedManifest(manifestPath)

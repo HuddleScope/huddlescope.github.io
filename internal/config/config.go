@@ -100,6 +100,10 @@ type Config struct {
 	TemporalWindow      time.Duration
 	// New for issue #25: minimum entity-set affinity for a scored merge.
 	EntityAffinityMin float64
+	// New for issue #262: maximum fraction of stories that may be quarantined
+	// (invalid snapshot story or failed story page) before export fails.
+	// 0 means no tolerance: any failure fails the export.
+	MaxStoryFailureRatio float64
 	// New for issue #120 (HS-065): retention policy for hot tables.
 	RetentionEnabled    bool
 	RetentionWindowDays int
@@ -158,6 +162,8 @@ const (
 	defaultTemporalWindow      = 48 * time.Hour
 	// New for issue #25: default minimum entity-set affinity.
 	defaultEntityAffinityMin = domain.DefaultEntityAffinityMin
+	// New for issue #262: default per-story failure tolerance (5%).
+	defaultMaxStoryFailureRatio = 0.05
 	// New for issue #120 (HS-065): retention defaults.
 	defaultRetentionEnabled    = true
 	defaultRetentionWindowDays = domain.DefaultRetentionDays
@@ -208,6 +214,8 @@ func LoadWith(configFile string, o Overrides) (Config, error) {
 		SimilarityThreshold: defaultSimilarityThreshold,
 		TemporalWindow:      defaultTemporalWindow,
 		EntityAffinityMin:   defaultEntityAffinityMin,
+		// New for issue #262
+		MaxStoryFailureRatio: defaultMaxStoryFailureRatio,
 		// New for issue #120
 		RetentionEnabled:    defaultRetentionEnabled,
 		RetentionWindowDays: defaultRetentionWindowDays,
@@ -310,6 +318,12 @@ func (c *Config) loadFromEnv() {
 	if v := os.Getenv("HSC_SIMILARITY_THRESHOLD"); v != "" {
 		if f, err := strconv.ParseFloat(v, 64); err == nil {
 			c.SimilarityThreshold = f
+		}
+	}
+	// New for issue #262
+	if v := os.Getenv("HSC_STORY_MAX_FAILURE_RATIO"); v != "" {
+		if f, err := strconv.ParseFloat(v, 64); err == nil {
+			c.MaxStoryFailureRatio = f
 		}
 	}
 	if v := os.Getenv("HSC_CLUSTER_WINDOW"); v != "" {
@@ -791,6 +805,12 @@ func loadEnvFile(path string, cfg *Config) error {
 			} else {
 				return fmt.Errorf("line %d: invalid similarity threshold %q: %v", i+1, value, err)
 			}
+		case "HSC_STORY_MAX_FAILURE_RATIO":
+			if f, err := strconv.ParseFloat(value, 64); err == nil {
+				cfg.MaxStoryFailureRatio = f
+			} else {
+				return fmt.Errorf("line %d: invalid story max failure ratio %q: %v", i+1, value, err)
+			}
 		case "HSC_CLUSTER_WINDOW":
 			if d, err := time.ParseDuration(value); err == nil {
 				cfg.TemporalWindow = d
@@ -926,6 +946,11 @@ func (c Config) Validate() error {
 	// Validate SimilarityThreshold (AC-2: 0 < threshold <= 1)
 	if c.SimilarityThreshold <= 0 || c.SimilarityThreshold > 1 {
 		errs = append(errs, fmt.Errorf("SimilarityThreshold must be in (0, 1]; got %v", c.SimilarityThreshold))
+	}
+
+	// Validate MaxStoryFailureRatio (issue #262: 0 <= ratio < 1)
+	if c.MaxStoryFailureRatio < 0 || c.MaxStoryFailureRatio >= 1 {
+		errs = append(errs, fmt.Errorf("MaxStoryFailureRatio must be in [0, 1); got %v", c.MaxStoryFailureRatio))
 	}
 
 	// Validate TemporalWindow (AC-2: window > 0)
@@ -1140,46 +1165,48 @@ func (c Config) Redacted() Config {
 // Uses value receiver to ensure json.Marshal() works with both cfg and &cfg.
 func (c Config) MarshalJSON() ([]byte, error) {
 	type SafeConfig struct {
-		ConfigFile          string   `json:"ConfigFile"`
-		LogLevel            string   `json:"LogLevel"`
-		UserAgent           string   `json:"UserAgent"`
-		RequestTimeout      int64    `json:"RequestTimeout"`
-		HugoBaseURL         string   `json:"HugoBaseURL"`
-		StorageBackend      string   `json:"StorageBackend"`
-		Env                 string   `json:"Env"`
-		Sources             []Source `json:"Sources"`
-		Teams               []Team   `json:"Teams"`
-		HeartbeatFile       string   `json:"HeartbeatFile"`
-		FeedsFile           string   `json:"FeedsFile"`
-		DataDir             string   `json:"DataDir"`
-		DataFile            string   `json:"DataFile"`
-		HugoContentDir      string   `json:"HugoContentDir"`
-		RetentionEnabled    bool     `json:"RetentionEnabled"`
-		RetentionWindowDays int      `json:"RetentionWindowDays"`
-		PublishSiteData     string   `json:"PublishSiteData"`
-		JSONLog             string   `json:"JSONLog"`
-		FakeNow             string   `json:"FakeNow,omitempty"` // test-only clock (issue #165); non-secret flag marker
+		ConfigFile           string   `json:"ConfigFile"`
+		LogLevel             string   `json:"LogLevel"`
+		UserAgent            string   `json:"UserAgent"`
+		RequestTimeout       int64    `json:"RequestTimeout"`
+		HugoBaseURL          string   `json:"HugoBaseURL"`
+		StorageBackend       string   `json:"StorageBackend"`
+		Env                  string   `json:"Env"`
+		Sources              []Source `json:"Sources"`
+		Teams                []Team   `json:"Teams"`
+		HeartbeatFile        string   `json:"HeartbeatFile"`
+		FeedsFile            string   `json:"FeedsFile"`
+		DataDir              string   `json:"DataDir"`
+		DataFile             string   `json:"DataFile"`
+		HugoContentDir       string   `json:"HugoContentDir"`
+		MaxStoryFailureRatio float64  `json:"MaxStoryFailureRatio"`
+		RetentionEnabled     bool     `json:"RetentionEnabled"`
+		RetentionWindowDays  int      `json:"RetentionWindowDays"`
+		PublishSiteData      string   `json:"PublishSiteData"`
+		JSONLog              string   `json:"JSONLog"`
+		FakeNow              string   `json:"FakeNow,omitempty"` // test-only clock (issue #165); non-secret flag marker
 	}
 	safe := SafeConfig{
-		ConfigFile:          c.ConfigFile,
-		LogLevel:            c.LogLevel,
-		UserAgent:           c.UserAgent,
-		RequestTimeout:      c.RequestTimeout.Nanoseconds(),
-		HugoBaseURL:         c.HugoBaseURL,
-		StorageBackend:      c.StorageBackend,
-		Env:                 c.Env,
-		Sources:             c.Sources,
-		Teams:               c.Teams,
-		HeartbeatFile:       c.HeartbeatFile,
-		FeedsFile:           c.FeedsFile,
-		DataDir:             c.DataDir,
-		DataFile:            c.DataFile,
-		HugoContentDir:      c.HugoContentDir,
-		RetentionEnabled:    c.RetentionEnabled,
-		RetentionWindowDays: c.RetentionWindowDays,
-		PublishSiteData:     c.PublishSiteData,
-		JSONLog:             c.JSONLog,
-		FakeNow:             c.FakeNow,
+		ConfigFile:           c.ConfigFile,
+		LogLevel:             c.LogLevel,
+		UserAgent:            c.UserAgent,
+		RequestTimeout:       c.RequestTimeout.Nanoseconds(),
+		HugoBaseURL:          c.HugoBaseURL,
+		StorageBackend:       c.StorageBackend,
+		Env:                  c.Env,
+		Sources:              c.Sources,
+		Teams:                c.Teams,
+		HeartbeatFile:        c.HeartbeatFile,
+		FeedsFile:            c.FeedsFile,
+		MaxStoryFailureRatio: c.MaxStoryFailureRatio,
+		DataDir:              c.DataDir,
+		DataFile:             c.DataFile,
+		HugoContentDir:       c.HugoContentDir,
+		RetentionEnabled:     c.RetentionEnabled,
+		RetentionWindowDays:  c.RetentionWindowDays,
+		PublishSiteData:      c.PublishSiteData,
+		JSONLog:              c.JSONLog,
+		FakeNow:              c.FakeNow,
 	}
 	return json.Marshal(safe)
 }
