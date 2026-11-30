@@ -40,6 +40,9 @@ apply_fixture_overlay() {
       fi
     done
   fi
+  # web/data is untracked since #247, so a fresh checkout (CI) has no
+  # web/data directory until something creates it.
+  mkdir -p "$DATA_DIR" "$STORIES_DIR"
   cp "$FIXTURES_DIR/homepage.json" "$DATA_DIR/homepage.json"
   cp "$FIXTURES_DIR/feeds.json" "$DATA_DIR/feeds.json"
   cp "$FIXTURES_DIR/content/stories/"*.md "$STORIES_DIR/"
