@@ -15,7 +15,8 @@
         { "id": "nfl-com", "name": "NFL.com", "url": "https://www.nfl.com/news/top-free-agents-2024" },
         { "id": "cbs-nfl", "name": "CBS Sports NFL", "url": "https://www.cbssports.com/nfl/free-agents/" },
         { "id": "the-athletic-nfl", "name": "The Athletic NFL", "url": "https://theathletic.com/nfl/free-agents/" }
-      ]
+      ],
+      "teams": ["chiefs"]
     },
     {
       "id": "pro-bowl-2025-format",
@@ -77,19 +78,22 @@
       "slug": "49ers",
       "name": "San Francisco 49ers",
       "short_name": "49ers",
-      "abbreviation": "SF"
+      "abbreviation": "SF",
+      "division": "nfc west"
     },
     {
       "slug": "chiefs",
       "name": "Kansas City Chiefs",
       "short_name": "Chiefs",
-      "abbreviation": "KC"
+      "abbreviation": "KC",
+      "division": "afc west"
     },
     {
       "slug": "cowboys",
       "name": "Dallas Cowboys",
       "short_name": "Cowboys",
-      "abbreviation": "DAL"
+      "abbreviation": "DAL",
+      "division": "nfc east"
     }
   ]
 }

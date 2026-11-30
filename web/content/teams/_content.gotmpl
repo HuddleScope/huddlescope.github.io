@@ -1,0 +1,18 @@
+{{/*
+  Team term pages (issue #266 / NEWS-05). One page per team in the snapshot
+  team list, which the export builds from conf/teams.yaml — no team data lives
+  in templates or Go code. Creating the term pages here (instead of relying on
+  stories that mention a team) gives every configured team a page, including
+  teams with no recent stories.
+*/}}
+{{ with site.Data.homepage }}
+  {{ range .teams }}
+    {{ $.AddPage (dict
+      "kind" "term"
+      "path" .slug
+      "title" .name
+      "linkTitle" .short_name
+      "params" (dict "abbreviation" .abbreviation "division" (.division | default "") "shortName" .short_name)
+    ) }}
+  {{ end }}
+{{ end }}

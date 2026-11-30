@@ -1,0 +1,3 @@
+{{- /* "afc west" -> "AFC West" (issue #266). Context: division string. */ -}}
+{{- $parts := split . " " -}}
+{{- upper (index $parts 0) }}{{ with after 1 $parts }} {{ title (delimit . " ") }}{{ end -}}

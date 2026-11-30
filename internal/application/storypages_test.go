@@ -767,3 +767,36 @@ func TestRunStoryPages_DisplayTitleEndToEnd(t *testing.T) {
 		t.Errorf("body H1 missing display casing:\n%s", string(data))
 	}
 }
+
+// TestRunStoryPages_TeamsFilteredByRegistry (#266): story pages only carry
+// teams defined in conf/teams.yaml, so stale slugs never create team pages.
+func TestRunStoryPages_TeamsFilteredByRegistry(t *testing.T) {
+	repo := storage.NewMemoryRepository()
+	if _, err := repo.Upsert(domain.Story{
+		ID: "s1", Title: "chiefs beat cowboys", Source: "src", Summary: "Recap.",
+		URL: "https://example.org/1", PublishedAt: time.Date(2026, 11, 30, 9, 0, 0, 0, time.UTC),
+		Teams: []string{"chiefs", "cowboys", "renamed-team"},
+	}); err != nil {
+		t.Fatalf("Upsert: %v", err)
+	}
+	app := New(
+		WithRepository(repo),
+		WithTeamRegistry(domain.NewTeamRegistry(domain.GetTestTeams()...)),
+		WithClusterer(domain.NewClusterer()),
+	)
+	pub := &capturingPagePublisher{}
+	res := app.RunStoryPages(context.Background(), time.Date(2026, 11, 30, 11, 0, 0, 0, time.UTC), pub)
+	if len(res.Errors) > 0 || len(pub.pages) != 1 {
+		t.Fatalf("RunStoryPages: errors=%v pages=%d", res.Errors, len(pub.pages))
+	}
+	if got := pub.pages[0].Teams; len(got) != 2 || got[0] != "chiefs" || got[1] != "cowboys" {
+		t.Errorf("page Teams = %v; want [chiefs cowboys]", got)
+	}
+}
+
+type capturingPagePublisher struct{ pages []domain.StoryDetailPage }
+
+func (p *capturingPagePublisher) Publish(_ context.Context, page domain.StoryDetailPage) error {
+	p.pages = append(p.pages, page)
+	return nil
+}

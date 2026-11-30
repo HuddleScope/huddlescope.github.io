@@ -758,3 +758,37 @@ func TestPublishLongHeadlineSlug(t *testing.T) {
 		t.Fatalf("expected story file: %v", err)
 	}
 }
+
+// TestRenderMarkdownTeams (#266): team slugs become the Hugo `teams`
+// taxonomy in the front matter; a page without teams is unchanged.
+func TestRenderMarkdownTeams(t *testing.T) {
+	page := domain.StoryDetailPage{
+		Slug: "s", Path: "/stories/s/", StoryID: "id", Headline: "Chiefs beat Cowboys",
+		FirstPublishedAt: time.Date(2026, 11, 30, 9, 0, 0, 0, time.UTC),
+		LastPublishedAt:  time.Date(2026, 11, 30, 9, 0, 0, 0, time.UTC),
+		FirstSeenAt:      time.Date(2026, 11, 30, 9, 0, 0, 0, time.UTC),
+	}
+	without, err := RenderMarkdown(page, "https://huddlescope.github.io")
+	if err != nil {
+		t.Fatalf("RenderMarkdown: %v", err)
+	}
+	if strings.Contains(string(without), "teams:") {
+		t.Errorf("a page without teams must not emit the key:\n%s", without)
+	}
+
+	page.Teams = []string{"chiefs", "cowboys"}
+	with, err := RenderMarkdown(page, "https://huddlescope.github.io")
+	if err != nil {
+		t.Fatalf("RenderMarkdown: %v", err)
+	}
+	fm := strings.SplitN(string(with), "---", 3)[1]
+	var parsed struct {
+		Teams []string `yaml:"teams"`
+	}
+	if err := yaml.Unmarshal([]byte(fm), &parsed); err != nil {
+		t.Fatalf("front matter not YAML: %v\n%s", err, fm)
+	}
+	if want := []string{"chiefs", "cowboys"}; len(parsed.Teams) != 2 || parsed.Teams[0] != want[0] || parsed.Teams[1] != want[1] {
+		t.Errorf("front matter teams = %v; want %v", parsed.Teams, want)
+	}
+}

@@ -15,6 +15,7 @@ type Team struct {
 	ShortName    string   // Short name (e.g., "Giants")
 	Abbreviation string   // Official abbreviation (e.g., "NYG")
 	Aliases      []string // Common alternative names and nicknames
+	Division     string   // NFL division from conf/teams.yaml (e.g., "afc east"); optional
 }
 
 // aliasPattern holds a pre-compiled regex for an alias and its slug.
@@ -172,6 +173,22 @@ func (r *TeamRegistry) Count() int {
 	r.mu.RLock()
 	defer r.mu.RUnlock()
 	return len(r.bySlug)
+}
+
+// Known returns the slugs (in input order) that are defined in the registry,
+// i.e. in conf/teams.yaml (issue #266). Unknown or stale slugs are dropped so
+// only configured teams reach the site. A nil registry knows no teams.
+func (r *TeamRegistry) Known(slugs []string) []string {
+	if r == nil {
+		return nil
+	}
+	var known []string
+	for _, slug := range slugs {
+		if _, ok := r.Get(slug); ok {
+			known = append(known, slug)
+		}
+	}
+	return known
 }
 
 // DefaultTeamRegistry returns an empty registry.

@@ -10,9 +10,10 @@
         {{ else if .Params.source }}
         <p class="content-source">Source: {{ .Params.source }}</p>
         {{ end }}
-        <time class="content-date" datetime="{{ .PublishDate.Format "2006-01-02T15:04:05Z07:00" }}">
-          {{ .PublishDate.Format "January 2, 2006" }}
+        <time class="content-date" datetime="{{ .Date.Format "2006-01-02T15:04:05Z07:00" }}">
+          {{ .Date.Format "January 2, 2006" }}
         </time>
+        {{ partial "team-chips.html" .Params.teams }}
       </header>
       
       {{ if .Params.articles }}
