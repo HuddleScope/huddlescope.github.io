@@ -125,7 +125,7 @@ jobs:
       - name: Download snapshot artifact for restore
         id: download-restore-artifact
         if: inputs.restore_artifact != ''
-        uses: actions/download-artifact@v5
+        uses: actions/download-artifact@v8
         with:
           name: ${{ inputs.restore_artifact }}
           path: dist/restore
@@ -517,7 +517,7 @@ jobs:
       # export. Runs after the deploy: a stamp failure never blocks it.
       - name: Download deployed snapshot artifact
         if: success()
-        uses: actions/download-artifact@v5
+        uses: actions/download-artifact@v8
         with:
           name: ${{ inputs.restore_artifact != '' && inputs.restore_artifact || format('site-snapshot-{0}', needs.build.outputs.snapshot_id) }}
           path: dist/deployed-snapshot
