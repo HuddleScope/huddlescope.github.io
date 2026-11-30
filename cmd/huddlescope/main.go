@@ -24,7 +24,10 @@ func main() {
 	)
 
 	// Execute the root command
-	if err := rootCmd.ExecuteContext(ctx); err != nil {
+	if executed, err := rootCmd.ExecuteContextC(ctx); err != nil {
+		// Commands with SilenceErrors keep stdout machine-readable; still
+		// surface their error on stderr (issue #277).
+		cli.ReportSilencedError(executed, err, os.Stderr)
 		// Map sentinel errors to exit codes
 		exitCode := 1
 		if exitErr, ok := err.(*cli.ExitError); ok {

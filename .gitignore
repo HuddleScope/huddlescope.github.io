@@ -63,3 +63,7 @@ scheduler/.wrangler/
 
 # Stale backups
 *.bak
+
+# Issue #277: e2e tests once wrote `manifest get --output json` to a file
+# literally named json; keep any stray copy out of Git.
+internal/e2e/json
