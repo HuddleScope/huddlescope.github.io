@@ -5,6 +5,8 @@ package application
 import (
 	"os"
 	"path/filepath"
+	"regexp"
+	"strconv"
 	"testing"
 
 	"github.com/HuddleScope/huddlescope.github.io/internal/domain"
@@ -190,5 +192,57 @@ func TestValidateRenderedSite_EmptyPublicDir_Error(t *testing.T) {
 	cand := makeSnapshot(t, 3, "2026-01-01T00:00:00Z", "dal")
 	if _, err := ValidateRenderedSite("", cand, nil); err == nil {
 		t.Error("expected error for empty publicDir")
+	}
+}
+
+// TestValidateRenderedSite_CandidateLargerThanHomepage_Pass (#272): the
+// homepage renders only the top HomepageStoryCards stories, so a candidate
+// with many more stories passes when the homepage is full.
+func TestValidateRenderedSite_CandidateLargerThanHomepage_Pass(t *testing.T) {
+	cand := makeSnapshot(t, HomepageStoryCards*5, "2026-01-01T00:00:00Z", "dal")
+	publicDir := t.TempDir()
+	writeRenderedIndex(t, publicDir, "2026-01-01T00:00:00Z", HomepageStoryCards)
+	m := &DeployedManifest{Version: ManifestVersion, Stories: HomepageStoryCards * 100}
+
+	res, err := ValidateRenderedSite(publicDir, cand, m)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if !res.Pass {
+		t.Errorf("expected pass for a full homepage, got reason=%q", res.Reason)
+	}
+}
+
+// TestValidateRenderedSite_HomepageNotFull_Deny (#272): with more candidate
+// stories than the homepage capacity, rendering fewer cards than the capacity
+// is still a regression.
+func TestValidateRenderedSite_HomepageNotFull_Deny(t *testing.T) {
+	cand := makeSnapshot(t, HomepageStoryCards*5, "2026-01-01T00:00:00Z", "dal")
+	publicDir := t.TempDir()
+	writeRenderedIndex(t, publicDir, "2026-01-01T00:00:00Z", HomepageStoryCards-1)
+
+	res, err := ValidateRenderedSite(publicDir, cand, nil)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if res.Pass {
+		t.Error("expected deny: homepage rendered fewer cards than its capacity")
+	}
+}
+
+// TestHomepageStoryCardsMatchesTemplate (#272): HomepageStoryCards must match
+// the number of stories the Hugo homepage template renders, so the verifier
+// and the template cannot drift (NEWS-06 / #267 must change both).
+func TestHomepageStoryCardsMatchesTemplate(t *testing.T) {
+	data, err := os.ReadFile(filepath.Join("..", "..", "web", "layouts", "_default", "home.html"))
+	if err != nil {
+		t.Fatalf("read home template: %v", err)
+	}
+	m := regexp.MustCompile(`\$ranked := first (\d+) \$sorted`).FindSubmatch(data)
+	if m == nil {
+		t.Fatal("home.html must define `$ranked := first N $sorted`")
+	}
+	if got := string(m[1]); got != strconv.Itoa(HomepageStoryCards) {
+		t.Errorf("home.html renders %s story cards; HomepageStoryCards = %d", got, HomepageStoryCards)
 	}
 }

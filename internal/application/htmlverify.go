@@ -9,7 +9,7 @@
 // Verification anchors are bound to the candidate/manifest, not to pixel-
 // stable markup:
 //
-//   - story cards: each story renders as <article class="story-card...">
+//   - story cards: each homepage story renders as <article class="story-card...">
 //   - freshness:   the home "Data as of" note carries
 //     <time datetime="{{ .generatedAt }}">, so the rendered freshness label
 //     must equal the candidate generatedAt
@@ -26,6 +26,13 @@ import (
 	"github.com/HuddleScope/huddlescope.github.io/internal/domain"
 	"github.com/HuddleScope/huddlescope.github.io/internal/snapshot"
 )
+
+// HomepageStoryCards is the number of story cards the homepage template
+// renders at most (featured + ranked: `first 9 $sorted` in
+// web/layouts/_default/home.html). The homepage is a top-N view, so the
+// verifier expects min(stories, HomepageStoryCards) cards (issue #272). A
+// contract test keeps this constant in sync with the template.
+const HomepageStoryCards = 9
 
 // VerifyResult carries the rendered-site verification outcome for the CLI and
 // the diagnostic report. Pass=true means the rendered output may be uploaded
@@ -75,7 +82,7 @@ func ValidateRenderedSite(publicDir string, candidate *domain.Snapshot, m *Deplo
 	checks = append(checks, "index.html present")
 	indexHTML := string(indexData)
 
-	// 2. Story cards: each candidate story renders as <article class="story-card...">.
+	// 2. Story cards: each homepage story renders as <article class="story-card...">.
 	// A skeleton render (0 cards) with a non-empty candidate is a regression.
 	storyCards := strings.Count(indexHTML, `<article class="story-card`)
 	candStories := len(candidate.Stories)
@@ -84,13 +91,13 @@ func ValidateRenderedSite(publicDir string, candidate *domain.Snapshot, m *Deplo
 	// Minimum cards: the candidate is the source of truth for what should be
 	// rendered. The manifest sets a floor for the last validated deployment —
 	// a render below the manifest minimum is a content regression (AC1).
-	minCards := candStories
+	// The homepage only renders the top HomepageStoryCards stories, so both
+	// are capped at that capacity (issue #272).
+	minCards := min(candStories, HomepageStoryCards)
 	manifestStories := 0
 	if m != nil {
 		manifestStories = m.Stories
-		if m.Stories > minCards {
-			minCards = m.Stories
-		}
+		minCards = max(minCards, min(m.Stories, HomepageStoryCards))
 	}
 	if minCards > 0 && storyCards < minCards {
 		return fail("rendered story cards %d below minimum %d (candidate %d, manifest %d)",
