@@ -184,9 +184,28 @@ jobs:
       - name: Export snapshot to Hugo data
         id: export
         if: inputs.restore_artifact == ''
+        # Issue #262: invalid stories and failing story pages are quarantined
+        # (skipped and reported) instead of blocking the whole export; the
+        # export only fails above HSC_STORY_MAX_FAILURE_RATIO (default 5%).
+        # Quarantined stories surface as a warning annotation and in the
+        # publish diagnostic report (via --summary).
         run: |
           echo "Running export pipeline..."
-          ./dist/huddlescope export run
+          set +e
+          ./dist/huddlescope export run --summary dist/export-summary.json
+          EXIT_CODE=$?
+          set -e
+          if [ -f dist/export-summary.json ]; then
+            QUARANTINED=$(jq '.snapshot_quarantined + .story_pages_failed' dist/export-summary.json)
+            if [ "$QUARANTINED" -gt 0 ]; then
+              DETAILS=$(jq -c '{snapshot_quarantined, story_pages_failed, ids: ([.snapshot_quarantined_stories[]?.id] + [.story_page_failures[]?.id])}' dist/export-summary.json)
+              echo "::warning title=Quarantined stories::$DETAILS"
+            fi
+          fi
+          if [ "$EXIT_CODE" -ne 0 ]; then
+            echo "::error::Export failed (exit $EXIT_CODE)"
+            exit "$EXIT_CODE"
+          fi
           echo "Export completed"
 
       # Issue #249 / PUB-03 (AC-1, AC-2, AC-3): bundle the already-exported
@@ -430,6 +449,7 @@ jobs:
             --run-number "${{ github.run_number }}" \
             --commit "${{ github.sha }}" \
             --snapshot-id "${{ steps.package-snapshot.outputs.snapshot_id }}" \
+            --export-summary dist/export-summary.json \
             --output dist/publish-report.json
           cat dist/publish-report.json
 

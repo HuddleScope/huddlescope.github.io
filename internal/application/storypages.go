@@ -36,6 +36,9 @@ type StoryPageResult struct {
 	PagesPublished int
 	FailedStories  int
 	Errors         []error
+	// Failures lists the story pages that could not be built or published,
+	// with the reason (issue #262).
+	Failures []QuarantinedStory
 }
 
 // RunStoryPages builds and publishes story detail pages for all clustered stories.
@@ -115,6 +118,7 @@ func (a *Application) RunStoryPages(ctx context.Context, now time.Time, publishe
 		page, err := domain.BuildStoryDetailPage(group, resolver, now)
 		if err != nil {
 			result.Errors = append(result.Errors, fmt.Errorf("build failed for story group %s: %w", group.ID, err))
+			result.Failures = append(result.Failures, QuarantinedStory{ID: group.ID, Reason: "build failed: " + err.Error()})
 			result.FailedStories++
 			continue
 		}
@@ -122,6 +126,7 @@ func (a *Application) RunStoryPages(ctx context.Context, now time.Time, publishe
 		// Publish the page
 		if err := publisher.Publish(ctx, page); err != nil {
 			result.Errors = append(result.Errors, fmt.Errorf("publish failed for story %s: %w", page.StoryID, err))
+			result.Failures = append(result.Failures, QuarantinedStory{ID: page.StoryID, Reason: "publish failed: " + err.Error()})
 			result.FailedStories++
 			continue
 		}

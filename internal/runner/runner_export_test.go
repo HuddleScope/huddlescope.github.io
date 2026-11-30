@@ -475,3 +475,61 @@ func TestExportFailsWhenSnapshotFails(t *testing.T) {
 	assert.Contains(t, result.Error.Error(), "list exploded")
 	assert.Contains(t, errOut.String(), "list exploded")
 }
+
+// storyPageFailureRunner wires an export whose repository holds two stories
+// and whose "bad-story" page cannot be written (its target path is a
+// directory), so exactly one of two story pages fails (#262).
+func storyPageFailureRunner(t *testing.T, ratio float64) (*Runner, *bytes.Buffer, config.Config) {
+	t.Helper()
+	cfg := exportTestConfig(t, "true", "dev")
+	cfg.MaxStoryFailureRatio = ratio
+
+	repo := storage.NewMemoryRepository()
+	now := time.Now().UTC()
+	for _, s := range []domain.Story{
+		{ID: "good", Title: "Good story", Source: "src-1", Summary: "Fine.", URL: "https://example.invalid/good", PublishedAt: now.Add(-2 * time.Hour)},
+		{ID: "bad", Title: "Bad story", Source: "src-2", Summary: "Broken page.", URL: "https://example.invalid/bad", PublishedAt: now.Add(-time.Hour)},
+	} {
+		_, err := repo.Upsert(s)
+		require.NoError(t, err)
+	}
+	require.NoError(t, os.MkdirAll(filepath.Join(cfg.HugoContentDir, "stories", "bad-story.md"), 0o750))
+
+	errOut := &bytes.Buffer{}
+	r := exportTestRunner(t, cfg, &exportFakeIngestRunRepo{})
+	r.err = errOut
+	r.newRepository = func(config.StorageConfig) (domain.Repository, error) { return repo, nil }
+	return r, errOut, cfg
+}
+
+// TestExportStoryPageFailureWithinRatio (#262): one failing story page within
+// the tolerated ratio does not fail the export; it is reported explicitly and
+// the other pages are still published.
+func TestExportStoryPageFailureWithinRatio(t *testing.T) {
+	r, errOut, cfg := storyPageFailureRunner(t, 0.5)
+
+	result := r.RunExport(context.Background(), false, cfg.DataDir, "homepage.json", cfg.HugoContentDir)
+
+	require.NoError(t, result.Error)
+	assert.Equal(t, 0, result.ExitCode)
+	assert.Equal(t, 1, result.StoryPagesResult.FailedStories)
+	require.Len(t, result.StoryPagesResult.Failures, 1)
+	assert.Contains(t, errOut.String(), "quarantined")
+	_, err := os.Stat(filepath.Join(cfg.HugoContentDir, "stories", "good-story.md"))
+	assert.NoError(t, err, "healthy story page must still be published")
+	_, err = os.Stat(filepath.Join(cfg.DataDir, "homepage.json"))
+	assert.NoError(t, err, "homepage.json must be written")
+}
+
+// TestExportStoryPageFailureAboveRatio (#262): story page failures above the
+// tolerated ratio fail the export with a clear error.
+func TestExportStoryPageFailureAboveRatio(t *testing.T) {
+	r, errOut, cfg := storyPageFailureRunner(t, 0.05)
+
+	result := r.RunExport(context.Background(), false, cfg.DataDir, "homepage.json", cfg.HugoContentDir)
+
+	require.Error(t, result.Error)
+	assert.Equal(t, 2, result.ExitCode)
+	assert.Contains(t, result.Error.Error(), "1 of 2 story pages failed")
+	assert.Contains(t, errOut.String(), "bad-story.md")
+}

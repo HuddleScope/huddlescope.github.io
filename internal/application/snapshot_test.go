@@ -543,3 +543,104 @@ func TestRunSnapshot_EmptyTitleRowStored(t *testing.T) {
 		}
 	}
 }
+
+// quarantineFixture stores one story whose summary fails per-story snapshot
+// validation (too long) next to one healthy story (#262).
+func quarantineFixture(t *testing.T) *storage.MemoryRepository {
+	t.Helper()
+	repo := storage.NewMemoryRepository()
+	stories := []domain.Story{
+		{
+			ID:          "bad",
+			Title:       "chiefs sign veteran safety after injury",
+			Source:      "src-a",
+			PublishedAt: time.Date(2026, 11, 29, 18, 0, 0, 0, time.UTC),
+			Summary:     strings.Repeat("full article body leaked into the summary ", 40),
+			URL:         "https://example.com/chiefs-safety",
+		},
+		{
+			ID:          "healthy",
+			Title:       "bears hoping to hit the ground running",
+			Source:      "src-b",
+			PublishedAt: time.Date(2026, 11, 29, 19, 0, 0, 0, time.UTC),
+			Summary:     "The Bears were back at practice Monday.",
+			URL:         "https://example.com/bears",
+		},
+	}
+	for _, s := range stories {
+		if _, err := repo.Upsert(s); err != nil {
+			t.Fatalf("Upsert failed: %v", err)
+		}
+	}
+	return repo
+}
+
+// TestRunSnapshot_QuarantinesInvalidStoryWithinRatio (#262): an individually
+// invalid story is quarantined (reported, not published) and the rest of the
+// snapshot is still published when the failure ratio is within the limit.
+func TestRunSnapshot_QuarantinesInvalidStoryWithinRatio(t *testing.T) {
+	app := New(
+		WithRepository(quarantineFixture(t)),
+		WithTeamRegistry(domain.NewTeamRegistry()),
+		WithClusterer(domain.NewClusterer()),
+		WithScorer(domain.NewScorer()),
+		WithMaxStoryFailureRatio(0.5),
+	)
+
+	result := app.RunSnapshot(context.Background(), time.Date(2026, 11, 30, 11, 0, 0, 0, time.UTC))
+
+	if len(result.Errors) > 0 {
+		t.Fatalf("RunSnapshot must not fail within the failure ratio: %v", result.Errors)
+	}
+	if !result.PubResult.Committed {
+		t.Error("snapshot must be published")
+	}
+	if len(result.Snapshot.Stories) != 1 || result.Snapshot.Stories[0].Title != "bears hoping to hit the ground running" {
+		t.Fatalf("want only the healthy story, got %+v", result.Snapshot.Stories)
+	}
+	if len(result.Quarantined) != 1 {
+		t.Fatalf("want 1 quarantined story, got %+v", result.Quarantined)
+	}
+	if q := result.Quarantined[0]; q.ID == "" || !strings.Contains(q.Reason, "summary too long") {
+		t.Errorf("quarantine entry must carry the story ID and reason: %+v", q)
+	}
+	if err := result.Snapshot.Validate(); err != nil {
+		t.Fatalf("published snapshot must validate: %v", err)
+	}
+}
+
+// TestRunSnapshot_FailsAboveRatio (#262): when the quarantined fraction
+// exceeds the limit, the snapshot is not published and an error is returned.
+func TestRunSnapshot_FailsAboveRatio(t *testing.T) {
+	pub := &countingSnapshotPublisher{}
+	app := New(
+		WithRepository(quarantineFixture(t)),
+		WithTeamRegistry(domain.NewTeamRegistry()),
+		WithClusterer(domain.NewClusterer()),
+		WithScorer(domain.NewScorer()),
+		WithSnapshotPublisher(pub),
+		WithMaxStoryFailureRatio(0.05),
+	)
+
+	result := app.RunSnapshot(context.Background(), time.Date(2026, 11, 30, 11, 0, 0, 0, time.UTC))
+
+	if len(result.Errors) == 0 {
+		t.Fatal("RunSnapshot must fail when quarantined stories exceed the ratio")
+	}
+	if !strings.Contains(result.Errors[0].Error(), "quarantined") {
+		t.Errorf("error should explain the quarantine: %v", result.Errors[0])
+	}
+	if pub.calls != 0 {
+		t.Errorf("snapshot must not be published above the ratio; publish calls = %d", pub.calls)
+	}
+	if len(result.Quarantined) != 1 {
+		t.Errorf("quarantined stories must still be reported, got %+v", result.Quarantined)
+	}
+}
+
+type countingSnapshotPublisher struct{ calls int }
+
+func (p *countingSnapshotPublisher) Publish(_ context.Context, s domain.Snapshot) (domain.PublicationResult, error) {
+	p.calls++
+	return domain.PublicationResult{Committed: true, Version: s.Version}, nil
+}

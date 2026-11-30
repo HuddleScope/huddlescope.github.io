@@ -1,0 +1,90 @@
+package cli
+
+import (
+	"encoding/json"
+	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/HuddleScope/huddlescope.github.io/internal/application"
+	"github.com/HuddleScope/huddlescope.github.io/internal/domain"
+	"github.com/HuddleScope/huddlescope.github.io/internal/runner"
+)
+
+// TestBuildExportSummary (#262): the export summary carries the per-story
+// quarantine counts and IDs, capped so the report stays small.
+func TestBuildExportSummary(t *testing.T) {
+	failures := make([]application.QuarantinedStory, 0, maxSummaryEntries+10)
+	for i := 0; i < maxSummaryEntries+10; i++ {
+		failures = append(failures, application.QuarantinedStory{ID: fmt.Sprintf("page-%d", i), Reason: "publish failed"})
+	}
+	res := &runner.RunExportResult{
+		SnapshotResult: application.SnapshotResult{
+			Snapshot:    domain.Snapshot{Stories: []domain.SnapshotStory{{ID: "a"}, {ID: "b"}}},
+			Quarantined: []application.QuarantinedStory{{ID: "bad", Reason: "story bad has empty summary"}},
+		},
+		StoryPagesResult: application.StoryPageResult{
+			PagesBuilt:     100,
+			PagesPublished: 100 - len(failures),
+			FailedStories:  len(failures),
+			Failures:       failures,
+		},
+	}
+	res.ExitCode = 0
+
+	s := buildExportSummary(res)
+
+	assert.Equal(t, 0, s.ExitCode)
+	assert.Equal(t, 2, s.SnapshotStories)
+	assert.Equal(t, 1, s.SnapshotQuarantined)
+	assert.Equal(t, []application.QuarantinedStory{{ID: "bad", Reason: "story bad has empty summary"}}, s.SnapshotQuarantinedStories)
+	assert.Equal(t, 100, s.StoryPagesBuilt)
+	assert.Equal(t, len(failures), s.StoryPagesFailed)
+	assert.Len(t, s.StoryPageFailures, maxSummaryEntries, "failure list must be capped")
+}
+
+// TestWriteExportSummary (#262): the summary is written as JSON to the path.
+func TestWriteExportSummary(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "nested", "export-summary.json")
+	require.NoError(t, writeExportSummary(path, exportSummary{ExitCode: 2, StoryPagesFailed: 3}))
+
+	data, err := os.ReadFile(path) //nolint:gosec
+	require.NoError(t, err)
+	var got exportSummary
+	require.NoError(t, json.Unmarshal(data, &got))
+	assert.Equal(t, 2, got.ExitCode)
+	assert.Equal(t, 3, got.StoryPagesFailed)
+}
+
+// TestPublishReport_IncludesExportSummary (#262): publish report embeds the
+// export summary so quarantined stories appear in the diagnostic artifact.
+func TestPublishReport_IncludesExportSummary(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "export-summary.json")
+	require.NoError(t, writeExportSummary(path, exportSummary{
+		SnapshotStories:     10,
+		SnapshotQuarantined: 1,
+		SnapshotQuarantinedStories: []application.QuarantinedStory{
+			{ID: "bad", Reason: "story bad has empty summary"},
+		},
+	}))
+
+	var out strings.Builder
+	cmd := newPublishReportCommand(nil)
+	cmd.SetOut(&out)
+	cmd.SetErr(&strings.Builder{})
+	cmd.SetArgs([]string{"--run-id", "1", "--export-summary", path})
+	require.NoError(t, cmd.Execute())
+
+	var rep struct {
+		Export *exportSummary `json:"export"`
+	}
+	require.NoError(t, json.Unmarshal([]byte(out.String()), &rep))
+	require.NotNil(t, rep.Export, "report must include the export summary")
+	assert.Equal(t, 1, rep.Export.SnapshotQuarantined)
+	assert.Equal(t, "bad", rep.Export.SnapshotQuarantinedStories[0].ID)
+}
