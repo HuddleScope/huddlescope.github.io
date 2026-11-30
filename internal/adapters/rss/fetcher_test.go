@@ -770,3 +770,32 @@ func TestHTTPFetcher_EmptyDescriptionAndContent(t *testing.T) {
 		t.Errorf("Canonicalize summary = %q; want sanitized title", story.Summary)
 	}
 }
+
+// TestHTTPFetcher_SkipsUntitledItems (#270): feed items without a usable title
+// (empty, whitespace-only or missing) must never become entries, because one
+// stored untitled row invalidates the homepage snapshot.
+func TestHTTPFetcher_SkipsUntitledItems(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		data, _ := os.ReadFile("testdata/rss_untitled.xml")
+		w.Header().Set("Content-Type", "application/rss+xml")
+		w.Write(data) //nolint:errcheck
+	}))
+	defer server.Close()
+
+	fetcher := NewHTTPFetcher(domain.FeedSource{ID: "test", URL: server.URL})
+
+	result, err := fetcher.FetchFeed(context.Background())
+	if err != nil {
+		t.Fatalf("FetchFeed() returned error: %v", err)
+	}
+
+	if len(result.Entries) != 1 {
+		t.Fatalf("Expected 1 titled entry, got %d: %+v", len(result.Entries), result.Entries)
+	}
+	if result.Entries[0].Title != "Test Entry 1" {
+		t.Errorf("Entry Title = %q; want %q", result.Entries[0].Title, "Test Entry 1")
+	}
+	if result.SkippedUntitled != 3 {
+		t.Errorf("SkippedUntitled = %d; want 3", result.SkippedUntitled)
+	}
+}

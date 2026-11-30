@@ -488,3 +488,58 @@ func titlesOfArticles(articles []domain.SnapshotArticle) []string {
 	}
 	return out
 }
+
+// TestRunSnapshot_EmptyTitleRowStored (#270): untitled rows already stored in
+// the DB (yahoo-sports-nfl video items) must be excluded from the snapshot
+// instead of invalidating it, so homepage.json is still written.
+func TestRunSnapshot_EmptyTitleRowStored(t *testing.T) {
+	repo := storage.NewMemoryRepository()
+
+	stories := []domain.Story{
+		{
+			ID:          "f1a59125-52c0-4ca5-9bba-6b0ce3e93a15",
+			Title:       "",
+			Source:      "yahoo-sports-nfl",
+			PublishedAt: time.Date(2026, 11, 29, 18, 8, 6, 0, time.UTC),
+			Summary:     "",
+			URL:         "https://sports.yahoo.com/video/is-jakobi-meyers-a-must-start-in-week-12-163621114.html",
+		},
+		{
+			ID:          "healthy",
+			Title:       "bears hoping to hit the ground running",
+			Source:      "official-chi",
+			PublishedAt: time.Date(2026, 11, 29, 19, 30, 45, 0, time.UTC),
+			Summary:     "The Bears were back at practice Monday.",
+			URL:         "https://www.chicagobears.com/news/bears-hoping-to-hit-the-ground-running-after-bye-week",
+		},
+	}
+	for _, s := range stories {
+		if _, err := repo.Upsert(s); err != nil {
+			t.Fatalf("Upsert failed: %v", err)
+		}
+	}
+
+	app := New(
+		WithRepository(repo),
+		WithTeamRegistry(domain.NewTeamRegistry()),
+		WithClusterer(domain.NewClusterer()),
+		WithScorer(domain.NewScorer()),
+	)
+
+	result := app.RunSnapshot(context.Background(), time.Date(2026, 11, 30, 11, 0, 0, 0, time.UTC))
+
+	if len(result.Errors) > 0 {
+		t.Fatalf("RunSnapshot must not fail with a stored untitled row: %v", result.Errors)
+	}
+	if err := result.Snapshot.Validate(); err != nil {
+		t.Fatalf("published snapshot must validate: %v", err)
+	}
+	if len(result.Snapshot.Stories) != 1 {
+		t.Fatalf("want only the titled story in the snapshot, got %d", len(result.Snapshot.Stories))
+	}
+	for _, a := range result.Snapshot.Latest {
+		if strings.TrimSpace(a.Title) == "" {
+			t.Errorf("latest must not include untitled articles: %+v", a)
+		}
+	}
+}

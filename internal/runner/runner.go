@@ -1010,6 +1010,16 @@ func (r *Runner) RunExport(ctx context.Context, dryRun bool, dataDir, dataFile, 
 		snapshotResult := app.RunSnapshot(ctx, time.Now())
 		result.SnapshotResult = snapshotResult
 
+		// #270: a snapshot build/publish error means homepage.json was not
+		// written; fail loudly instead of reporting a successful export.
+		if len(snapshotResult.Errors) > 0 {
+			err := fmt.Errorf("snapshot failed: %w", errors.Join(snapshotResult.Errors...))
+			_, _ = fmt.Fprintf(r.err, "Error: %v\n", err)
+			result.Error = err
+			result.ExitCode = 1
+			return result
+		}
+
 		// Issue #247 / PUB-01 (plan D2): re-project the story pages into the
 		// workspace (web/content/stories/*.md) so a fresh checkout's
 		// `export run` reproduces the full Hugo workspace (web/data + story
