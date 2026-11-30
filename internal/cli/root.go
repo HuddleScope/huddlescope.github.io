@@ -97,6 +97,7 @@ For more information, visit https://huddlescope.github.io/
 	rootCmd.AddCommand(NewRetentionCommand(d))
 	rootCmd.AddCommand(NewConfigCommand(d))
 	rootCmd.AddCommand(NewPublishCommand(d))
+	rootCmd.AddCommand(NewPeopleCommand(d))
 	rootCmd.AddCommand(NewVersionCommand(d))
 
 	return rootCmd

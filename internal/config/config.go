@@ -71,9 +71,12 @@ type Team struct {
 
 // Config holds the application configuration.
 type Config struct {
-	ConfigFile       string
-	SourcesFile      string // Path to YAML sources file (optional)
-	TeamsFile        string // Path to YAML teams file (optional)
+	ConfigFile  string
+	SourcesFile string // Path to YAML sources file (optional)
+	TeamsFile   string // Path to YAML teams file (optional)
+	// New for issue #264: YAML file tuning dynamic people extraction.
+	EntitiesFile     string
+	People           domain.PeopleConfig
 	LogLevel         string
 	UserAgent        string
 	RequestTimeout   time.Duration
@@ -150,6 +153,7 @@ const (
 	defaultStorageBackend = "memory"
 	defaultStoragePath    = "data/huddlescope.db"
 	defaultTeamsFile      = "conf/teams.yaml"
+	defaultEntitiesFile   = "conf/entities.yaml"
 	defaultEnv            = "dev"
 	defaultLookbackWindow = 24 * time.Hour
 	defaultHeartbeatFile  = "web/data/heartbeat.json"
@@ -199,6 +203,7 @@ func LoadWith(configFile string, o Overrides) (Config, error) {
 		LogLevel:       defaultLogLevel,
 		UserAgent:      defaultUserAgent,
 		TeamsFile:      defaultTeamsFile,
+		EntitiesFile:   defaultEntitiesFile,
 		RequestTimeout: defaultRequestTimeout,
 		HugoBaseURL:    defaultHugoBaseURL,
 		StorageBackend: defaultStorageBackend,
@@ -242,6 +247,11 @@ func LoadWith(configFile string, o Overrides) (Config, error) {
 
 	// Parse teams after all env vars are loaded
 	if err := cfg.parseTeams(); err != nil {
+		return cfg, err
+	}
+
+	// Parse entity extraction tuning (issue #264)
+	if err := cfg.parseEntities(); err != nil {
 		return cfg, err
 	}
 
@@ -308,6 +318,9 @@ func (c *Config) loadFromEnv() {
 	}
 	if v := os.Getenv("HSC_TEAMS_FILE"); v != "" {
 		c.TeamsFile = v
+	}
+	if v := os.Getenv("HSC_ENTITIES_FILE"); v != "" {
+		c.EntitiesFile = v
 	}
 	if v := os.Getenv("HSC_LOOKBACK"); v != "" {
 		if d, err := time.ParseDuration(v); err == nil {
@@ -425,6 +438,59 @@ func (c *Config) parseSources() error {
 	c.Sources = sources
 
 	return nil
+}
+
+// parseEntities loads the people-extraction tuning from EntitiesFile
+// (default conf/entities.yaml, issue #264). A missing file leaves the zero
+// configuration (extraction still works, with less filtering); a malformed
+// file is an error.
+func (c *Config) parseEntities() error {
+	if c.EntitiesFile == "" {
+		c.EntitiesFile = defaultEntitiesFile
+	}
+	data, err := os.ReadFile(c.EntitiesFile) // #nosec G304: operator-provided config path
+	if err != nil {
+		if os.IsNotExist(err) {
+			return nil
+		}
+		return fmt.Errorf("failed to read entities file %q: %w", c.EntitiesFile, err)
+	}
+	var raw struct {
+		People struct {
+			MinSources   int               `yaml:"min_sources"`
+			RolePrefixes []string          `yaml:"role_prefixes"`
+			Stopwords    []string          `yaml:"stopwords"`
+			BlockedNames []string          `yaml:"blocked_names"`
+			Aliases      map[string]string `yaml:"aliases"`
+		} `yaml:"people"`
+	}
+	if err := yaml.Unmarshal(data, &raw); err != nil {
+		return fmt.Errorf("failed to parse entities file %q: %w", c.EntitiesFile, err)
+	}
+	if raw.People.MinSources < 0 {
+		return fmt.Errorf("entities file %q: people.min_sources must be >= 0", c.EntitiesFile)
+	}
+	c.People = domain.PeopleConfig{
+		MinSources:   raw.People.MinSources,
+		RolePrefixes: raw.People.RolePrefixes,
+		Stopwords:    raw.People.Stopwords,
+		BlockedNames: raw.People.BlockedNames,
+		Aliases:      raw.People.Aliases,
+	}
+	return nil
+}
+
+// PersonExtractor builds the people extractor from the entities tuning, the
+// team registry (conf/teams.yaml) and the configured source names (issue #264).
+func (c Config) PersonExtractor(teams *domain.TeamRegistry) *domain.PersonExtractor {
+	var names []string
+	for _, s := range c.Sources {
+		names = append(names, s.Name)
+		if s.Publication != "" {
+			names = append(names, s.Publication)
+		}
+	}
+	return domain.NewPersonExtractor(c.People, teams, names)
 }
 
 // parseTeams parses teams from the Teams field (set by loadFromEnv).
@@ -844,6 +910,8 @@ func loadEnvFile(path string, cfg *Config) error {
 			cfg.SourcesFile = value
 		case "HSC_TEAMS_FILE":
 			cfg.TeamsFile = value
+		case "HSC_ENTITIES_FILE":
+			cfg.EntitiesFile = value
 		case "HSC_PUBLISH_SITE_DATA":
 			cfg.PublishSiteData = strings.ToLower(value)
 		case "HSC_JSON_LOG":

@@ -961,6 +961,8 @@ func (r *Runner) RunExport(ctx context.Context, dryRun bool, dataDir, dataFile, 
 		// publication names from conf/sources.yaml for the snapshot and
 		// story pages; export never fetches feeds.
 		application.WithRegistry(cfg.SourceRegistry()),
+		// Dynamic people extraction (issue #264), tuned by conf/entities.yaml.
+		application.WithPersonExtractor(cfg.PersonExtractor(teamRegistry)),
 		application.WithClusterer(clustering),
 		application.WithScorer(scorer),
 		application.WithSnapshotPublisher(snapshotPublisher),

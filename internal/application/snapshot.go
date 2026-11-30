@@ -133,6 +133,7 @@ func (a *Application) buildSnapshot(now time.Time) (domain.Snapshot, []Quarantin
 	// them, but rows written before that fix must not invalidate the whole
 	// snapshot.
 	stories = withTitle(stories)
+	stories = a.withPeople(stories)
 
 	if len(stories) == 0 {
 		// Empty snapshot
@@ -188,6 +189,24 @@ func (a *Application) buildSnapshot(now time.Time) (domain.Snapshot, []Quarantin
 	}
 
 	return snapshot, quarantined, nil
+}
+
+// withPeople attaches the dynamically extracted people (issue #264) to each
+// story when a person extractor is configured. Stored people are kept and
+// merged; nothing is written back to the repository.
+func (a *Application) withPeople(stories []domain.Story) []domain.Story {
+	if a.personExtractor == nil {
+		return stories
+	}
+	assigned, _ := a.personExtractor.AssignPeople(stories)
+	out := make([]domain.Story, len(stories))
+	for i, s := range stories {
+		if refs := assigned[s.ID]; len(refs) > 0 {
+			s.People = domain.MergeEntityRefs(s.People, refs)
+		}
+		out[i] = s
+	}
+	return out
 }
 
 // withTitle returns the stories that have a non-blank title.

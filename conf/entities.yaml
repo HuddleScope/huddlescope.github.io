@@ -1,0 +1,305 @@
+# HuddleScope dynamic entity extraction (issue #264 / NEWS-03)
+#
+# People are NOT listed here: they are extracted dynamically from news titles
+# and summaries. This file only tunes the heuristics, so changing it changes
+# the output without a code change.
+#
+#   min_sources:    distinct sources that must mention a candidate (in
+#                   sentence-cased text) before it is published as a person,
+#                   unless a strong signal (role, team possessive, quote) exists
+#   role_prefixes:  single words that mark the following name as a person
+#   stopwords:      words that can never be part of a person's name
+#   blocked_names:  name-like phrases that are not people
+#   aliases:        variant -> canonical name
+#
+# Team names, cities and aliases come from conf/teams.yaml and publication
+# names from conf/sources.yaml; they never need to be repeated here.
+
+people:
+  min_sources: 2
+
+  role_prefixes:
+    # positions
+    - QB
+    - RB
+    - FB
+    - WR
+    - TE
+    - OT
+    - LT
+    - RT
+    - OG
+    - LG
+    - RG
+    - OL
+    - DL
+    - DE
+    - DT
+    - EDGE
+    - LB
+    - ILB
+    - OLB
+    - CB
+    - DB
+    - S
+    - FS
+    - SS
+    - K
+    - P
+    - LS
+    - quarterback
+    - receiver
+    - wideout
+    - tackle
+    - guard
+    - center
+    - linebacker
+    - cornerback
+    - safety
+    - kicker
+    - punter
+    - rookie
+    - veteran
+    - star
+    # staff
+    - coach
+    - HC
+    - OC
+    - DC
+    - GM
+    - owner
+    - coordinator
+    - president
+    - commissioner
+    - analyst
+    - insider
+    - reporter
+
+  stopwords:
+    # weekdays and months
+    - Monday
+    - Tuesday
+    - Wednesday
+    - Thursday
+    - Friday
+    - Saturday
+    - Sunday
+    - January
+    - February
+    - March
+    - April
+    - May
+    - June
+    - July
+    - August
+    - September
+    - October
+    - November
+    - December
+    # league, competition and broadcast words
+    - NFL
+    - NFC
+    - AFC
+    - NBA
+    - MLB
+    - NHL
+    - NCAA
+    - ESPN
+    - Week
+    - Weeks
+    - Season
+    - Preseason
+    - Postseason
+    - Playoff
+    - Playoffs
+    - Wild
+    - Card
+    - Divisional
+    - Championship
+    - Super
+    - Bowl
+    - Pro
+    - Thanksgiving
+    - Christmas
+    - Night
+    - Football
+    - Game
+    - Games
+    - Draft
+    - Combine
+    - Trade
+    - Deadline
+    - Free
+    - Agency
+    - Agent
+    - Agents
+    - Rookie
+    - Rookies
+    - Injury
+    - Injuries
+    - Report
+    - Roster
+    - Practice
+    - Camp
+    - Training
+    - Odds
+    - Picks
+    - Pick
+    - Props
+    - Prediction
+    - Predictions
+    - Preview
+    - Recap
+    - Grades
+    - Takeaways
+    - Things
+    - News
+    - Notes
+    - Mailbag
+    - Inbox
+    - Podcast
+    - Live
+    - Updates
+    - Update
+    - Rankings
+    - Ranking
+    - Power
+    - Mock
+    - Fantasy
+    - Betting
+    - Bets
+    - Promo
+    - Code
+    - Bonus
+    - Standings
+    - Picture
+    - Stats
+    - Studs
+    - Duds
+    - Winners
+    - Losers
+    - Overreaction
+    - Instant
+    - Analysis
+    - Film
+    - Room
+    - Mixtape
+    - Roundup
+    - Watch
+    - How
+    - What
+    - Who
+    - Why
+    - When
+    - Where
+    - Which
+    - The
+    - A
+    - An
+    - And
+    - Or
+    - Of
+    - For
+    - In
+    - On
+    - At
+    - To
+    - Vs
+    - Vs.
+    - With
+    - After
+    - Before
+    - Late
+    - Work
+    - Day
+    - Field
+    - Stadium
+    - East
+    - West
+    - North
+    - South
+    - Conference
+    - Division
+    - League
+    - Hall
+    - Fame
+    - Offense
+    - Defense
+    - Special
+    - Teams
+    - Head
+    - Coach
+    - Coaches
+    - General
+    - Manager
+    - Insider
+    - Sources
+    - Source
+    - Opinion
+    - Exclusive
+    - Breaking
+    - Official
+    - Reacts
+    - React
+    - Fans
+    - Key
+    - Ball
+    - Balls
+    - Mid
+    - Year
+    - Comeback
+    - Player
+    - Players
+    - Matchup
+    - Lines
+    - Opening
+    - Early
+    - Final
+    - Score
+    - Scores
+    - Highlights
+    - Takeaway
+    - Pregame
+    - Postgame
+    - Halftime
+    - Quarter
+    - Snap
+    - Counts
+    - Count
+    - Kalshi
+    - DraftKings
+    - FanDuel
+    - BetMGM
+    - Caesars
+    - Bet365
+    - Fanatics
+    - Hoops
+    - World
+    - Dynasty
+    - City
+    - Out
+    - Questionable
+    - Doubtful
+
+  blocked_names:
+    - Monday Night Football
+    - Sunday Night Football
+    - Thursday Night Football
+    - Hall of Fame
+    - Pro Football Focus
+    - Pro Football Talk
+    - Next Gen Stats
+    - Prime Video
+    - Red Zone
+    - SB Nation
+    - Daily Slop
+    - Big Ten
+    - Big 12
+    - United States
+    - Santa Clara
+    - Chair Emeritus
+    - Salvation Army
+    - Estadio Azteca
+    - Depth Chart
+
+  aliases: {}

@@ -95,6 +95,8 @@ type Application struct {
 	// New for issue #262: maximum fraction of stories that may be quarantined
 	// before the snapshot or the story pages are treated as failed (0: none).
 	maxStoryFailureRatio float64
+	// New for issue #264: dynamic people extraction applied at export time.
+	personExtractor *domain.PersonExtractor
 }
 
 // Option configures the Application.
@@ -169,6 +171,15 @@ func WithSnapshotPublisher(publisher domain.SnapshotPublisher) Option {
 func WithStoryPagePublisher(publisher domain.StoryPagePublisher) Option {
 	return func(a *Application) {
 		a.storyPagePublisher = publisher
+	}
+}
+
+// WithPersonExtractor enables dynamic people extraction (issue #264): at
+// export time, published people are attached to each story before the
+// snapshot is built. Nil disables it.
+func WithPersonExtractor(e *domain.PersonExtractor) Option {
+	return func(a *Application) {
+		a.personExtractor = e
 	}
 }
 
