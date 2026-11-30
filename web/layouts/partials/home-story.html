@@ -27,6 +27,8 @@
 
   {{ with $story.summary }}<p class="story-summary">{{ . }}</p>{{ end }}
 
+  {{ partial "team-chips.html" $story.teams }}
+
   <div class="story-source">
     {{- $len := len $publishers }}
     {{- if gt $len 1 }}

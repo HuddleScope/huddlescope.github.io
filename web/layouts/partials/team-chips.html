@@ -1,0 +1,18 @@
+{{- /*
+  Team chips (issue #266). Context: a list of team slugs (front matter
+  `teams` or a snapshot story's `teams`). Each chip links to the team page;
+  slugs without a team page are skipped.
+*/ -}}
+{{- $chips := slice }}
+{{- range . }}
+  {{- with site.GetPage (printf "/teams/%s" .) }}
+    {{- $chips = $chips | append . }}
+  {{- end }}
+{{- end }}
+{{- with $chips }}
+<ul class="team-chips" aria-label="Teams">
+  {{- range . }}
+  <li><a class="team-chip" href="{{ .RelPermalink }}" title="{{ .Title }}">{{ .LinkTitle }}</a></li>
+  {{- end }}
+</ul>
+{{- end }}

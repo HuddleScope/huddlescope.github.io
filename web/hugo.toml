@@ -14,7 +14,21 @@ description = "Independent NFL news discovery and story aggregation"
 
 # Content types
 hasCJKLanguage = false
-disableKinds = ["taxonomy", "term"]
+# Taxonomy/term pages are enabled for the teams taxonomy (issue #266).
+
+# Taxonomies: only teams for now. Term pages are created from the snapshot
+# team list (conf/teams.yaml) by content/teams/_content.gotmpl.
+[taxonomies]
+  team = "teams"
+
+# Dates (issue #266): generated story pages carry firstPublished /
+# lastPublished / firstSeen instead of `date`. `date` (display and sorting)
+# is the last publication; `publishDate` is firstSeen, which is always in the
+# past at build time, so a feed with a wrong clock never hides a story as
+# "future" content.
+[frontmatter]
+  date = ["date", "lastPublished", "firstPublished"]
+  publishDate = ["publishDate", "firstSeen", "date"]
 
 # Permalinks
 [permalinks]
@@ -64,6 +78,12 @@ enableEmoji = false
     weight = 20
 
   [[menu.main]]
+    identifier = "teams"
+    name = "Teams"
+    url = "/teams/"
+    weight = 25
+
+  [[menu.main]]
     identifier = "sources"
     name = "Sources"
     url = "/sources/"
@@ -83,6 +103,10 @@ enableEmoji = false
 
 # Disable external services (analytics, disqus)
 [services]
+  # RSS feeds (site, stories and one per team, issue #266) carry the 50 most
+  # recent entries instead of every page (the site feed was ~12 MB).
+  [services.rss]
+    limit = 50
   [services.analytics]
     disable = true
   [services.disqus]

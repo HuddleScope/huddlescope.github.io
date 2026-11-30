@@ -1,0 +1,37 @@
+{{ define "main" }}
+  {{ $total := len .Pages }}
+  <section class="content-list team-page" aria-labelledby="team-heading">
+    <header class="team-hero">
+      {{ with .Params.abbreviation }}<span class="team-mark" aria-hidden="true">{{ . }}</span>{{ end }}
+      <div class="team-hero-text">
+        <h1 class="content-title" id="team-heading">{{ .Title }}</h1>
+        <p class="team-facts">
+          {{ with .Params.division }}<a href="{{ "teams/" | relURL }}#{{ . | urlize }}">{{ partial "division-name.html" . }}</a>{{ end }}
+          <span>{{ $total }} {{ if eq $total 1 }}story{{ else }}stories{{ end }}</span>
+          {{ with .OutputFormats.Get "rss" }}<a href="{{ .RelPermalink }}" type="application/rss+xml">RSS feed</a>{{ end }}
+        </p>
+      </div>
+    </header>
+
+    {{ if gt $total 0 }}
+      {{ $pager := .Paginate (.Pages.ByDate.Reverse) 20 }}
+      <div class="list-grid">
+        {{ range $pager.Pages }}
+          {{ partial "story.html" . }}
+        {{ end }}
+      </div>
+      {{ if gt $pager.TotalPages 1 }}
+      <nav class="pager" aria-label="{{ .Title }} stories pages">
+        {{ with $pager.Prev }}<a class="pager-link" href="{{ .URL }}" rel="prev">Newer stories</a>{{ end }}
+        <span class="pager-status">Page {{ $pager.PageNumber }} of {{ $pager.TotalPages }}</span>
+        {{ with $pager.Next }}<a class="pager-link" href="{{ .URL }}" rel="next">Older stories</a>{{ end }}
+      </nav>
+      {{ end }}
+    {{ else }}
+      <div class="no-content">
+        <p>No stories mention the {{ .Params.shortName | default .Title }} right now. Stories appear here as soon as a publisher covers them.</p>
+        <p><a href="{{ "stories/" | relURL }}">Browse all stories</a> or <a href="{{ "teams/" | relURL }}">pick another team</a>.</p>
+      </div>
+    {{ end }}
+  </section>
+{{ end }}

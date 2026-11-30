@@ -8,6 +8,7 @@ headline = "Top free agents 2024"
 firstPublished = "2024-03-10T10:00:00Z"
 lastPublished = "2024-03-15T14:00:00Z"
 firstSeen = "2024-03-10T09:00:00Z"
+teams = ["chiefs"]
 
 [[articles]]
   source = "ESPN"

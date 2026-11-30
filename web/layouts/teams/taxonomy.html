@@ -1,0 +1,53 @@
+{{ define "main" }}
+  <section class="content-list teams-index" aria-labelledby="teams-heading">
+    <h1 class="content-title" id="teams-heading">Teams</h1>
+    <p class="content-intro">Follow the news for a single team. Each page collects every story that mentions it, newest first.</p>
+
+    {{ $byDivision := dict }}
+    {{ range .Pages }}
+      {{ $div := .Params.division | default "other" }}
+      {{ $byDivision = merge $byDivision (dict $div ((index $byDivision $div) | default slice | append .)) }}
+    {{ end }}
+
+    {{ if .Pages }}
+    <div class="teams-conferences">
+      {{ range $conf := slice "afc" "nfc" }}
+        <div class="teams-conference">
+          <h2 class="teams-conference-name">{{ upper $conf }}</h2>
+          {{ range $div, $teams := $byDivision }}
+            {{ if hasPrefix $div (printf "%s " $conf) }}
+            <section class="teams-division" id="{{ $div | urlize }}" aria-label="{{ title $div }}">
+              <h3 class="teams-division-name">{{ title (strings.TrimPrefix (printf "%s " $conf) $div) }}</h3>
+              <ul class="teams-list">
+                {{ range sort $teams "Title" }}
+                <li>
+                  <a class="teams-link" href="{{ .RelPermalink }}">
+                    <span class="teams-abbr" aria-hidden="true">{{ .Params.abbreviation }}</span>
+                    <span class="teams-name">{{ .Title }}</span>
+                    <span class="teams-count">{{ len .Pages }} {{ if eq (len .Pages) 1 }}story{{ else }}stories{{ end }}</span>
+                  </a>
+                </li>
+                {{ end }}
+              </ul>
+            </section>
+            {{ end }}
+          {{ end }}
+        </div>
+      {{ end }}
+    </div>
+    {{ with index $byDivision "other" }}
+    <section class="teams-division" aria-label="Other teams">
+      <ul class="teams-list">
+        {{ range sort . "Title" }}
+        <li><a class="teams-link" href="{{ .RelPermalink }}"><span class="teams-abbr" aria-hidden="true">{{ .Params.abbreviation }}</span><span class="teams-name">{{ .Title }}</span><span class="teams-count">{{ len .Pages }} {{ if eq (len .Pages) 1 }}story{{ else }}stories{{ end }}</span></a></li>
+        {{ end }}
+      </ul>
+    </section>
+    {{ end }}
+    {{ else }}
+    <div class="no-content">
+      <p>No teams are configured yet.</p>
+    </div>
+    {{ end }}
+  </section>
+{{ end }}

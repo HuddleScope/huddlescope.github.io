@@ -130,6 +130,13 @@ jobs:
           sudo mv hugo /usr/local/bin/
           echo "Hugo version: $(hugo version)"
 
+      # Build the site from the committed fixtures with the production Hugo
+      # version and run the site assertions (issue #266). Offline: no Turso,
+      # no feeds. Catches template/config regressions on the PR instead of in
+      # the scheduled refresh.
+      - name: Site verification (fixtures, Hugo)
+        run: bash scripts/site-test.sh
+
       - name: Verify binaries
         run: ls -la dist/
 

@@ -66,6 +66,9 @@ type SnapshotTeam struct {
 	Name         string `json:"name"`
 	ShortName    string `json:"short_name"`
 	Abbreviation string `json:"abbreviation"`
+	// Division (issue #266) groups the /teams/ index. omitempty keeps a team
+	// without division byte-identical to the v1 format (content hash).
+	Division string `json:"division,omitempty"`
 }
 
 // Validate checks a single snapshot story (issue #262). It is used both by
@@ -247,15 +250,7 @@ func groupEntities(g StoryGroup, registry *TeamRegistry) ([]string, []EntityRef,
 		people = MergeEntityRefs(people, a.People)
 		tags = MergeEntityRefs(tags, a.Tags)
 	}
-	var known []string
-	for _, slug := range teams {
-		if registry != nil {
-			if _, ok := registry.Get(slug); ok {
-				known = append(known, slug)
-			}
-		}
-	}
-	return known, people, tags
+	return registry.Known(teams), people, tags
 }
 
 func buildPublishers(articles []Article, resolver SourceNameResolver) []PublisherRef {
@@ -344,6 +339,7 @@ func buildTeams(registry *TeamRegistry) []SnapshotTeam {
 			Name:         t.Name,
 			ShortName:    t.ShortName,
 			Abbreviation: t.Abbreviation,
+			Division:     t.Division,
 		})
 	}
 

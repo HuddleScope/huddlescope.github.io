@@ -34,8 +34,11 @@ type StoryDetailPage struct {
 	// Status is the story lifecycle state (issue #26, AC-2). Zero value = active.
 	Status StoryStatus
 	// Aliases are identities of stories merged into this one (issue #26, AC-2).
-	Aliases          []StoryAlias
-	Headline         string
+	Aliases  []StoryAlias
+	Headline string
+	// Teams are the team slugs of the story's articles (issue #266); they
+	// become the Hugo `teams` taxonomy so each team page lists the story.
+	Teams            []string
 	FirstPublishedAt time.Time
 	LastPublishedAt  time.Time
 	FirstSeenAt      time.Time
@@ -144,6 +147,7 @@ func BuildStoryDetailPage(group StoryGroup, resolver SourceNameResolver, now tim
 		Status:           group.Status,
 		Aliases:          group.Aliases,
 		Headline:         displayHeadline,
+		Teams:            groupTeams(group),
 		FirstPublishedAt: group.FirstPublishedAt,
 		LastPublishedAt:  group.LastPublishedAt,
 		FirstSeenAt:      now.UTC(),
@@ -151,6 +155,15 @@ func BuildStoryDetailPage(group StoryGroup, resolver SourceNameResolver, now tim
 	}
 
 	return page, nil
+}
+
+// groupTeams returns the sorted union of the group's article team slugs.
+func groupTeams(group StoryGroup) []string {
+	var teams []string
+	for _, a := range group.Articles {
+		teams = MergeTeamSlugs(teams, a.Teams)
+	}
+	return teams
 }
 
 // pickRepresentative selects the article with the earliest PublishedAt.

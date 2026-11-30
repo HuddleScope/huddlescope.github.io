@@ -1252,6 +1252,7 @@ func (c Config) ToDomainTeams() []domain.Team {
 			ShortName:    t.ShortName,
 			Abbreviation: t.Abbreviation,
 			Aliases:      t.Aliases,
+			Division:     t.Division,
 		}
 		teams = append(teams, dt)
 	}

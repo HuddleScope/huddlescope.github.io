@@ -601,3 +601,12 @@ func TestLoadTeamsFromYAMLFile(t *testing.T) {
 		t.Errorf("Teams = %v; want ny-giants", cfg.Teams)
 	}
 }
+
+// TestConfigToDomainTeamsDivision (#266): the division from conf/teams.yaml
+// reaches the domain so the /teams/ index can be grouped by division.
+func TestConfigToDomainTeamsDivision(t *testing.T) {
+	cfg := Config{Teams: []Team{{Slug: "buffalo-bills", Name: "Buffalo Bills", ShortName: "Bills", Abbreviation: "BUF", Division: "afc east"}}}
+	if got := cfg.ToDomainTeams(); len(got) != 1 || got[0].Division != "afc east" {
+		t.Errorf("ToDomainTeams() = %+v; want division afc east", got)
+	}
+}

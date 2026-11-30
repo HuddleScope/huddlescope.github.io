@@ -168,6 +168,36 @@ fi
 
 log "PASS: HS-016 multi-source story structure (story page exists)"
 
+# Issue #266 / NEWS-05: team pages driven by the snapshot team list
+# (conf/teams.yaml in production; the fixture lists 49ers, cowboys, chiefs).
+if [[ ! -f "$WEB_DIR/public/teams/index.html" ]] || ! grep -q 'class="teams-conference-name">AFC' "$WEB_DIR/public/teams/index.html"; then
+  log "FAIL: teams/index.html missing or not grouped by conference"
+  exit 1
+fi
+for team in 49ers cowboys chiefs; do
+  if [[ ! -f "$WEB_DIR/public/teams/$team/index.html" ]] || [[ ! -f "$WEB_DIR/public/teams/$team/index.xml" ]]; then
+    log "FAIL: team page or RSS feed missing for $team"
+    exit 1
+  fi
+done
+if ! grep -q 'class="team-mark"' "$WEB_DIR/public/teams/chiefs/index.html" || ! grep -q 'top-free-agents-2024' "$WEB_DIR/public/teams/chiefs/index.html"; then
+  log "FAIL: chiefs team page must show its header and list its story"
+  exit 1
+fi
+if ! grep -q 'No stories mention' "$WEB_DIR/public/teams/cowboys/index.html"; then
+  log "FAIL: a team without stories must render the empty state"
+  exit 1
+fi
+if ! grep -q 'href="/teams/chiefs/"' "$WEB_DIR/public/stories/top-free-agents-2024/index.html"; then
+  log "FAIL: story page must link its team chip to the team page"
+  exit 1
+fi
+if ! grep -q '/teams/chiefs/' "$WEB_DIR/public/sitemap.xml"; then
+  log "FAIL: team pages must be in the sitemap"
+  exit 1
+fi
+log "PASS: NEWS-05 team pages (index, per-team pages, RSS, empty state, chips, sitemap)"
+
 # Verify at least one source page exists
 if [[ ! -f "$WEB_DIR/public/sources/index.html" ]]; then
   log "FAIL: sources/index.html not found"

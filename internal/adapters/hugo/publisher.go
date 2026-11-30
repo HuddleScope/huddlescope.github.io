@@ -106,6 +106,14 @@ func RenderMarkdown(page domain.StoryDetailPage, baseURL string) ([]byte, error)
 			fmt.Fprintf(&buf, "  - %s\n", yamlString(string(a.Slug)))
 		}
 	}
+	// teams taxonomy (issue #266): only rendered when set, so a page without
+	// teams is byte-identical to earlier output.
+	if len(page.Teams) > 0 {
+		fmt.Fprintf(&buf, "teams:\n")
+		for _, t := range page.Teams {
+			fmt.Fprintf(&buf, "  - %s\n", yamlString(t))
+		}
+	}
 	fmt.Fprintf(&buf, "generator: %s\n", generatorValue)
 	fmt.Fprintf(&buf, "firstPublished: %s\n", formatTime(page.FirstPublishedAt))
 	fmt.Fprintf(&buf, "lastPublished: %s\n", formatTime(page.LastPublishedAt))

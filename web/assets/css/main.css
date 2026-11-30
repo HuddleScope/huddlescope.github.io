@@ -1440,3 +1440,177 @@ button:focus-visible {
     font-size: 1.6rem;
   }
 }
+
+/* Teams (issue #266 / NEWS-05): team chips, the /teams/ index grouped by
+   conference and division, and the per-team page. */
+.team-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  list-style: none;
+  margin: 0.6rem 0 0;
+  padding: 0;
+}
+
+.team-chip {
+  display: inline-block;
+  padding: 0.12rem 0.5rem;
+  border: 1px solid #c4e1e3;
+  border-radius: 4px;
+  background: #ecf7f7;
+  color: var(--accent-dark);
+  font-size: 0.78rem;
+  font-weight: 650;
+  line-height: 1.5;
+  text-decoration: none;
+}
+
+.team-chip:hover {
+  border-color: var(--accent);
+  background: #dff1f2;
+}
+
+.story-meta .team-chips {
+  margin: 0 0.5rem 0 0;
+}
+
+.teams-conferences {
+  display: grid;
+  gap: 2rem;
+  margin-top: 1.5rem;
+}
+
+.teams-conference-name {
+  margin: 0 0 0.5rem;
+  padding-bottom: 0.4rem;
+  border-bottom: 3px solid var(--accent);
+  font-size: clamp(1.5rem, 3vw, 2rem);
+  font-weight: 850;
+  letter-spacing: 0.02em;
+  color: var(--ink);
+}
+
+.teams-division {
+  margin-top: 1.25rem;
+}
+
+.teams-division-name {
+  margin: 0 0 0.35rem;
+  font-size: 1rem;
+  font-weight: 750;
+  color: #2d4156;
+}
+
+.teams-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--line);
+}
+
+.teams-link {
+  display: grid;
+  grid-template-columns: 3.2rem minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 0.75rem;
+  padding: 0.55rem 0.5rem;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.teams-link:hover {
+  background: var(--panel);
+}
+
+.teams-link:hover .teams-name {
+  color: var(--accent-dark);
+  text-decoration: underline;
+}
+
+.teams-abbr {
+  font-weight: 800;
+  color: var(--accent-dark);
+  font-variant-numeric: tabular-nums;
+}
+
+.teams-name {
+  font-weight: 600;
+}
+
+.teams-count {
+  color: var(--muted);
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+
+.team-hero {
+  display: flex;
+  align-items: center;
+  gap: clamp(1rem, 3vw, 1.75rem);
+  margin-bottom: 1.75rem;
+  padding-bottom: 1.25rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.team-mark {
+  flex: none;
+  font-size: clamp(3rem, 10vw, 5.5rem);
+  font-weight: 850;
+  line-height: 0.9;
+  letter-spacing: -0.04em;
+  color: var(--accent);
+}
+
+.team-hero-text .content-title {
+  margin: 0;
+}
+
+.team-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1.1rem;
+  margin: 0.5rem 0 0;
+  color: var(--muted);
+}
+
+.pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-top: 1.75rem;
+}
+
+.pager-link {
+  padding: 0.45rem 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: 0.45rem;
+  background: var(--panel);
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.pager-link:hover {
+  border-color: var(--accent);
+}
+
+.pager-status {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+@media (min-width: 48rem) {
+  .teams-conferences {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 3rem;
+  }
+}
+
+@media (max-width: 30rem) {
+  .team-hero {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}

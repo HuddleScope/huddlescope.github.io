@@ -118,6 +118,10 @@ func (a *Application) RunStoryPages(ctx context.Context, now time.Time, publishe
 	for _, group := range groups {
 		// Build the story detail page
 		page, err := domain.BuildStoryDetailPage(group, resolver, now)
+		if err == nil {
+			// Only teams configured in conf/teams.yaml get a team page (#266).
+			page.Teams = a.teamRegistry.Known(page.Teams)
+		}
 		if err != nil {
 			result.Errors = append(result.Errors, fmt.Errorf("build failed for story group %s: %w", group.ID, err))
 			result.Failures = append(result.Failures, QuarantinedStory{ID: group.ID, Reason: "build failed: " + err.Error()})
