@@ -145,7 +145,7 @@ func BuildSnapshot(
 	}
 
 	// Collect latest articles (from stories' ArticleIDs)
-	latestArticles, err := buildLatestArticles(stories, latestLimit)
+	latestArticles, err := buildLatestArticles(stories, latestLimit, sourceNameResolver)
 	if err != nil {
 		return Snapshot{}, fmt.Errorf("build latest: %w", err)
 	}
@@ -253,6 +253,15 @@ func groupEntities(g StoryGroup, registry *TeamRegistry) ([]string, []EntityRef,
 	return registry.Known(teams), people, tags
 }
 
+// resolveSourceName returns the publication name for a source ID (#281),
+// falling back to the ID when there is no resolver.
+func resolveSourceName(resolver SourceNameResolver, sourceID string) string {
+	if resolver == nil {
+		return sourceID
+	}
+	return resolver.Resolve(sourceID)
+}
+
 func buildPublishers(articles []Article, resolver SourceNameResolver) []PublisherRef {
 	seen := make(map[string]bool)
 	var refs []PublisherRef
@@ -278,7 +287,7 @@ func buildPublishers(articles []Article, resolver SourceNameResolver) []Publishe
 	return refs
 }
 
-func buildLatestArticles(stories []Story, limit int) ([]SnapshotArticle, error) {
+func buildLatestArticles(stories []Story, limit int, resolver SourceNameResolver) ([]SnapshotArticle, error) {
 	if len(stories) == 0 {
 		return nil, nil
 	}
@@ -291,7 +300,7 @@ func buildLatestArticles(stories []Story, limit int) ([]SnapshotArticle, error) 
 		}
 		articles = append(articles, SnapshotArticle{
 			SourceID:    NormalizeSourceID(s.Source),
-			SourceName:  s.Source, // use raw source ID as name when no resolver
+			SourceName:  resolveSourceName(resolver, s.Source),
 			Title:       s.Display(),
 			URL:         s.URL,
 			PublishedAt: s.PublishedAt.UTC().Format(time.RFC3339),

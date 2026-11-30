@@ -533,3 +533,28 @@ func TestExportStoryPageFailureAboveRatio(t *testing.T) {
 	assert.Contains(t, result.Error.Error(), "1 of 2 story pages failed")
 	assert.Contains(t, errOut.String(), "bad-story.md")
 }
+
+// TestExportUsesPublicationNames (#281): export loads the source registry so
+// the snapshot carries publication names from conf/sources.yaml, not IDs.
+func TestExportUsesPublicationNames(t *testing.T) {
+	t.Parallel()
+
+	cfg := exportTestConfig(t, "false", "dev")
+	cfg.Sources = []config.Source{{ID: "src-1", Name: "Test Feed", Publication: "Test Publication", URL: "https://example.invalid/feed.xml", Enabled: true}}
+	repo := storage.NewMemoryRepository()
+	_, err := repo.Upsert(domain.Story{ID: "s1", Title: "Story", Source: "src-1", Summary: "Summary.", URL: "https://example.invalid/s1", PublishedAt: time.Now().UTC().Add(-time.Hour)})
+	require.NoError(t, err)
+
+	r := exportTestRunner(t, cfg, &exportFakeIngestRunRepo{})
+	r.newRepository = func(config.StorageConfig) (domain.Repository, error) { return repo, nil }
+	result := r.RunExport(context.Background(), false, cfg.DataDir, "homepage.json", cfg.HugoContentDir)
+	require.NoError(t, result.Error)
+
+	data, err := os.ReadFile(filepath.Join(cfg.DataDir, "homepage.json")) //nolint:gosec
+	require.NoError(t, err)
+	var snap domain.Snapshot
+	require.NoError(t, json.Unmarshal(data, &snap))
+	require.Len(t, snap.Stories, 1)
+	require.Len(t, snap.Stories[0].Publishers, 1)
+	assert.Equal(t, "Test Publication", snap.Stories[0].Publishers[0].Name)
+}

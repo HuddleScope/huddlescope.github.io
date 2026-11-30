@@ -41,7 +41,7 @@
         {{- end }}
       </ul>
     {{- else if eq $len 1 }}
-      <span class="story-source-single">From <a href="{{ $primary.url }}" rel="noopener nofollow">{{ $primary.name | replaceRE "-" " " | humanize }}</a></span>
+      <span class="story-source-single">From <a href="{{ $primary.url }}" rel="noopener nofollow">{{ $primary.name }}</a></span>
     {{- end }}
   </div>
 

@@ -201,6 +201,31 @@ if ! grep -q '/teams/chiefs/' "$WEB_DIR/public/sitemap.xml"; then
 fi
 log "PASS: NEWS-05 team pages (index, per-team pages, RSS, empty state, chips, sitemap)"
 
+# Issue #281: story detail pages are readable (no internal ID, no raw
+# timestamps as text) and publisher names are shown as exported.
+DETAIL="$WEB_DIR/public/stories/top-free-agents-2024/index.html"
+if grep -q 'Multi-source story' "$DETAIL" || grep -q 'ID: top-free-agents' "$DETAIL"; then
+  log "FAIL: story page must not show the internal story ID"
+  exit 1
+fi
+if ! grep -q 'Reported by' "$DETAIL" || ! grep -q 'id="coverage-heading"' "$DETAIL"; then
+  log "FAIL: story page must show the publisher count and the coverage list"
+  exit 1
+fi
+if grep -qE '>[^<]*[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}' "$DETAIL"; then
+  log "FAIL: story page shows a raw RFC3339 timestamp as text"
+  exit 1
+fi
+if grep -rlq 'January 1, 0001' "$WEB_DIR/public" --include=index.html; then
+  log "FAIL: a page shows a zero date (January 1, 0001)"
+  exit 1
+fi
+if grep -q 'Nfl\.com' "$WEB_DIR/public/index.html"; then
+  log "FAIL: publisher names must not be re-cased by the templates"
+  exit 1
+fi
+log "PASS: #281 readable story pages (no internal ID, human dates, publisher names)"
+
 # Verify at least one source page exists
 if [[ ! -f "$WEB_DIR/public/sources/index.html" ]]; then
   log "FAIL: sources/index.html not found"

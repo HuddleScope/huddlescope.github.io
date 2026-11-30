@@ -893,3 +893,22 @@ func TestSnapshotContentHash_V1ArtifactsUnchanged(t *testing.T) {
 		t.Errorf("v1 snapshot must re-marshal unchanged (content hash stability)\n got: %s\nwant: %s", b, v1)
 	}
 }
+
+// TestBuildSnapshot_LatestUsesPublicationNames (#281): the latest-updates
+// list shows the resolved publication name, not the source ID.
+func TestBuildSnapshot_LatestUsesPublicationNames(t *testing.T) {
+	now := time.Date(2026, 11, 30, 12, 0, 0, 0, time.UTC)
+	pub := now.Add(-time.Hour)
+	stories := []Story{{ID: "s1", Title: "bills win", Source: "official-buf", Summary: "Recap.", URL: "https://example.org/1", PublishedAt: pub}}
+	groups := []StoryGroup{{ID: "g1", Headline: "bills win", FirstPublishedAt: pub, LastPublishedAt: pub,
+		Articles: []Article{{ID: "s1", SourceID: "official-buf", Title: "bills win", Summary: "Recap.", URL: "https://example.org/1", PublishedAt: pub.Format(time.RFC3339)}}}}
+	resolver := NewStaticSourceResolver(map[string]string{"official-buf": "Buffalo Bills official"})
+
+	snap, err := BuildSnapshot(stories, groups, NewScorer(), now, resolver, NewTeamRegistry(), 10)
+	if err != nil {
+		t.Fatalf("BuildSnapshot: %v", err)
+	}
+	if len(snap.Latest) != 1 || snap.Latest[0].SourceName != "Buffalo Bills official" {
+		t.Errorf("Latest = %+v; want source_name Buffalo Bills official", snap.Latest)
+	}
+}
