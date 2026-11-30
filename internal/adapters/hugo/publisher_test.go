@@ -792,3 +792,35 @@ func TestRenderMarkdownTeams(t *testing.T) {
 		t.Errorf("front matter teams = %v; want %v", parsed.Teams, want)
 	}
 }
+
+// TestRenderMarkdownPeopleTags (#264/#265): people and topic slugs become the
+// Hugo `people` and `tags` taxonomies; absent when empty.
+func TestRenderMarkdownPeopleTags(t *testing.T) {
+	page := domain.StoryDetailPage{
+		Slug: "s", Path: "/stories/s/", StoryID: "id", Headline: "Burrow returns",
+		FirstPublishedAt: time.Date(2026, 11, 30, 9, 0, 0, 0, time.UTC),
+		LastPublishedAt:  time.Date(2026, 11, 30, 9, 0, 0, 0, time.UTC),
+		FirstSeenAt:      time.Date(2026, 11, 30, 9, 0, 0, 0, time.UTC),
+		People:           []domain.EntityRef{{Slug: "joe-burrow", Name: "Joe Burrow"}},
+		Tags:             []domain.EntityRef{{Slug: "injury", Name: "Injury"}},
+	}
+	out, err := RenderMarkdown(page, "https://huddlescope.github.io")
+	if err != nil {
+		t.Fatalf("RenderMarkdown: %v", err)
+	}
+	var fm struct {
+		People []string `yaml:"people"`
+		Tags   []string `yaml:"tags"`
+	}
+	if err := yaml.Unmarshal([]byte(strings.SplitN(string(out), "---", 3)[1]), &fm); err != nil {
+		t.Fatalf("front matter: %v", err)
+	}
+	if len(fm.People) != 1 || fm.People[0] != "joe-burrow" || len(fm.Tags) != 1 || fm.Tags[0] != "injury" {
+		t.Errorf("front matter people=%v tags=%v", fm.People, fm.Tags)
+	}
+	page.People, page.Tags = nil, nil
+	out, _ = RenderMarkdown(page, "https://huddlescope.github.io")
+	if strings.Contains(string(out), "people:") || strings.Contains(string(out), "tags:") {
+		t.Errorf("empty people/tags must not be emitted:\n%s", out)
+	}
+}

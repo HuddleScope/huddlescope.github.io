@@ -9,6 +9,8 @@ firstPublished = "2024-03-10T10:00:00Z"
 lastPublished = "2024-03-15T14:00:00Z"
 firstSeen = "2024-03-10T09:00:00Z"
 teams = ["chiefs"]
+people = ["patrick-mahomes"]
+tags = ["free-agency"]
 
 [[articles]]
   source = "ESPN"

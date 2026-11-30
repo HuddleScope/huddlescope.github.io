@@ -95,5 +95,12 @@
       "abbreviation": "DAL",
       "division": "nfc east"
     }
+  ],
+  "people": [{ "slug": "patrick-mahomes", "name": "Patrick Mahomes" }],
+  "tags": [{ "slug": "free-agency", "name": "Free agency" }],
+  "tagCloud": [
+    { "kind": "team", "slug": "chiefs", "name": "Chiefs", "stories": 3, "weight": 5 },
+    { "kind": "topic", "slug": "free-agency", "name": "Free agency", "stories": 2, "weight": 4 },
+    { "kind": "person", "slug": "patrick-mahomes", "name": "Patrick Mahomes", "stories": 1, "weight": 2 }
   ]
 }

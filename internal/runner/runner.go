@@ -963,6 +963,8 @@ func (r *Runner) RunExport(ctx context.Context, dryRun bool, dataDir, dataFile, 
 		application.WithRegistry(cfg.SourceRegistry()),
 		// Dynamic people extraction (issue #264), tuned by conf/entities.yaml.
 		application.WithPersonExtractor(cfg.PersonExtractor(teamRegistry)),
+		// Dynamic topic tags and the tag cloud (issue #265).
+		application.WithTopicExtractor(cfg.TopicExtractor(teamRegistry)),
 		application.WithClusterer(clustering),
 		application.WithScorer(scorer),
 		application.WithSnapshotPublisher(snapshotPublisher),

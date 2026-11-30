@@ -105,9 +105,14 @@ scored by HS-012 (`internal/domain/scoring.go`). It powers the homepage display.
 
 - `teams` (array of strings, version 2): team slugs mentioned by the story's articles. Only slugs defined in `conf/teams.yaml` are exported (issue #263).
 - `people` (array, version 2): people extracted dynamically from the news at export time (issue #264); each item has `slug` and `name`. There is no roster: candidates come from capitalised names in titles and summaries, filtered by `conf/entities.yaml`, team names (`conf/teams.yaml`) and publication names (`conf/sources.yaml`), and are published only with a strong signal (role, team possessive, quote) or mentions from several sources. Inspect with `huddlescope people report`.
-- `tags` (array, version 2): topic tags extracted dynamically (NEWS-04); each item has `slug` and `name`.
+- `tags` (array, version 2): topic tags extracted dynamically from headlines at export time (issue #265); each item has `slug` and `name`. A one- or two-word term becomes a topic when enough stories from enough sources use it (`conf/entities.yaml`, section `tags`). Inspect with `huddlescope tags report`.
 
-  The three fields are omitted when empty (so a story without entities is byte-identical to version 1 and old artifacts keep their content hash); templates must treat a missing field as an empty list. `tags` stay empty until their extractor lands (NEWS-04).
+  The three fields are omitted when empty (so a story without entities is byte-identical to version 1 and old artifacts keep their content hash); templates must treat a missing field as an empty list.
+
+#### Entity indexes and tag cloud (top level, issue #265)
+
+- `people`, `tags` (arrays of `{slug, name}`, optional): every person and topic used by at least one story; the site creates one page per entry.
+- `tagCloud` (array, optional): what is being talked about now. Each item has `kind` (`team` | `person` | `topic`), `slug`, `name`, `stories` (distinct stories updated within `cloud_window`) and `weight` (1-5, by rank). Teams, people and topics are capped per kind (`cloud_max`); topics must also be trending (`min_trend`). Ordered alphabetically for display.
 
 #### Latest articles (within `latest` array)
 

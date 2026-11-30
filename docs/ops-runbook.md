@@ -992,6 +992,25 @@ Fix false positives by adding words to `people.stopwords` or full phrases to
 `TestPeopleCorpusPrecision` (220 hand-labelled headlines,
 `internal/domain/testdata/people_corpus.yaml`, precision >= 0.9).
 
+## Topic tags and tag cloud tuning (issue #265)
+
+Topic tags are one- or two-word terms extracted from headlines at export time
+(after people, whose name words are never topics). A two-word term is
+published when `min_stories` stories from `min_sources` sources use it; a
+one-word term needs `min_stories_single` (frequent single words are mostly
+verbs). The tag cloud ranks teams, people and topics by distinct stories
+updated within `cloud_window`, capped per kind by `cloud_max`; topics must
+also be trending (`min_trend`).
+
+```bash
+huddlescope tags report --config .env --published   # current topics
+huddlescope tags report --config .env --limit 100   # candidates, incl. rejected
+```
+
+Tune the `tags` section of `conf/entities.yaml`: `stopwords` (never part of a
+topic), `single_stopwords` (allowed in two-word topics only, e.g. "power" for
+"power ranking"), `banned` (full terms) and `synonyms`. No code change needed.
+
 ## Correction rules: story lifecycle and aliases (issue #26)
 
 Correction rules are stored overrides applied after clustering. Issue #26 adds

@@ -49,3 +49,27 @@ func TestRepoEntitiesFileParses(t *testing.T) {
 		t.Errorf("conf/entities.yaml looks empty: %+v", c.People)
 	}
 }
+
+// TestParseEntitiesTags (#265): the tags section loads, and invalid windows
+// or negative thresholds are errors.
+func TestParseEntitiesTags(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "entities.yaml")
+	_ = os.WriteFile(path, []byte("tags:\n  min_stories: 5\n  min_stories_single: 40\n  min_sources: 2\n  cloud_size: 20\n  cloud_window: 24h\n  min_trend: 1.5\n  stopwords: [the]\n  single_stopwords: [power]\n  banned: [promo code]\n  synonyms:\n    injuries: injury\n"), 0o600)
+	c := Config{EntitiesFile: path}
+	if err := c.parseEntities(); err != nil {
+		t.Fatalf("parseEntities: %v", err)
+	}
+	tp := c.Topics
+	if tp.MinStories != 5 || tp.MinStoriesSingle != 40 || tp.MinSources != 2 || tp.CloudSize != 20 || tp.CloudWindow.Hours() != 24 || tp.MinTrend != 1.5 ||
+		len(tp.SingleStopwords) != 1 || tp.Synonyms["injuries"] != "injury" {
+		t.Errorf("Topics = %+v", tp)
+	}
+	for _, bad := range []string{"tags:\n  cloud_window: soon\n", "tags:\n  min_trend: -1\n"} {
+		p := filepath.Join(dir, "bad.yaml")
+		_ = os.WriteFile(p, []byte(bad), 0o600)
+		if err := (&Config{EntitiesFile: p}).parseEntities(); err == nil {
+			t.Errorf("expected an error for %q", bad)
+		}
+	}
+}

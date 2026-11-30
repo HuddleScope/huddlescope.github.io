@@ -1,0 +1,14 @@
+{{- /*
+  Tag cloud (issue #265): the snapshot tagCloud (teams, people and topics
+  ranked by recent stories, computed at export). Display order is
+  alphabetical; the weight (1-5) sets the size. Context: unused.
+*/ -}}
+{{- with site.Data.homepage.tagCloud }}
+<ul class="tag-cloud" aria-label="Trending teams, people and topics">
+  {{- range . }}
+    {{- $section := "tags" }}
+    {{- if eq .kind "team" }}{{ $section = "teams" }}{{ else if eq .kind "person" }}{{ $section = "people" }}{{ end }}
+  <li><a class="tag-cloud-item tag-weight-{{ .weight }} tag-kind-{{ .kind }}" href="{{ printf "%s/%s/" $section .slug | relURL }}" title="{{ .stories }} recent {{ if eq .stories 1 }}story{{ else }}stories{{ end }}">{{ .name }}</a></li>
+  {{- end }}
+</ul>
+{{- end }}

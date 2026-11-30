@@ -38,7 +38,11 @@ type StoryDetailPage struct {
 	Headline string
 	// Teams are the team slugs of the story's articles (issue #266); they
 	// become the Hugo `teams` taxonomy so each team page lists the story.
-	Teams            []string
+	Teams []string
+	// People and Tags (issues #264/#265) become the Hugo `people` and `tags`
+	// taxonomies.
+	People           []EntityRef
+	Tags             []EntityRef
 	FirstPublishedAt time.Time
 	LastPublishedAt  time.Time
 	FirstSeenAt      time.Time
@@ -148,6 +152,8 @@ func BuildStoryDetailPage(group StoryGroup, resolver SourceNameResolver, now tim
 		Aliases:          group.Aliases,
 		Headline:         displayHeadline,
 		Teams:            groupTeams(group),
+		People:           groupRefs(group, func(a Article) []EntityRef { return a.People }),
+		Tags:             groupRefs(group, func(a Article) []EntityRef { return a.Tags }),
 		FirstPublishedAt: group.FirstPublishedAt,
 		LastPublishedAt:  group.LastPublishedAt,
 		FirstSeenAt:      now.UTC(),
@@ -164,6 +170,16 @@ func groupTeams(group StoryGroup) []string {
 		teams = MergeTeamSlugs(teams, a.Teams)
 	}
 	return teams
+}
+
+// groupRefs returns the union (by slug) of an entity list over the group's
+// articles.
+func groupRefs(group StoryGroup, get func(Article) []EntityRef) []EntityRef {
+	var refs []EntityRef
+	for _, a := range group.Articles {
+		refs = MergeEntityRefs(refs, get(a))
+	}
+	return refs
 }
 
 // pickRepresentative selects the article with the earliest PublishedAt.

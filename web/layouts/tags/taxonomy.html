@@ -1,0 +1,24 @@
+{{ define "main" }}
+  <section class="content-list" aria-labelledby="topics-heading">
+    <h1 class="content-title" id="topics-heading">Topics</h1>
+    <p class="content-intro">What NFL coverage is about right now, and every topic HuddleScope tracks. Topics come from the headlines themselves; nothing is picked by hand.</p>
+    {{ with site.Data.homepage.tagCloud }}
+    <section class="topics-trending" aria-labelledby="trending-heading">
+      <h2 id="trending-heading">Trending in the last two days</h2>
+      {{ partial "tag-cloud.html" . }}
+    </section>
+    {{ end }}
+    {{ if .Pages }}
+    <section aria-labelledby="all-topics-heading">
+      <h2 id="all-topics-heading">All topics</h2>
+      <ul class="entity-index">
+        {{ range sort .Pages "Title" }}
+        <li><a href="{{ .RelPermalink }}">{{ .Title }}</a> <span class="teams-count">{{ len .Pages }}</span></li>
+        {{ end }}
+      </ul>
+    </section>
+    {{ else }}
+    <div class="no-content"><p>No topics yet. They appear once several publishers cover the same subject.</p></div>
+    {{ end }}
+  </section>
+{{ end }}

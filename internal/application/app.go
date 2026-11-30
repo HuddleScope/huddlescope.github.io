@@ -97,6 +97,8 @@ type Application struct {
 	maxStoryFailureRatio float64
 	// New for issue #264: dynamic people extraction applied at export time.
 	personExtractor *domain.PersonExtractor
+	// New for issue #265: dynamic topic tags and the tag cloud.
+	topicExtractor *domain.TopicExtractor
 }
 
 // Option configures the Application.
@@ -180,6 +182,14 @@ func WithStoryPagePublisher(publisher domain.StoryPagePublisher) Option {
 func WithPersonExtractor(e *domain.PersonExtractor) Option {
 	return func(a *Application) {
 		a.personExtractor = e
+	}
+}
+
+// WithTopicExtractor enables dynamic topic tags and the tag cloud (issue
+// #265) at export time. Nil disables them.
+func WithTopicExtractor(e *domain.TopicExtractor) Option {
+	return func(a *Application) {
+		a.topicExtractor = e
 	}
 }
 

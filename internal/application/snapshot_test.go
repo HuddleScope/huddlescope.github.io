@@ -2,6 +2,7 @@ package application
 
 import (
 	"context"
+	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -719,5 +720,52 @@ func TestRunSnapshot_DynamicPeople(t *testing.T) {
 	}
 	if got := people["ravens notebook"]; len(got) != 0 {
 		t.Errorf("ravens story people = %+v; want none (single-source normal mention)", got)
+	}
+}
+
+// TestRunSnapshot_TopicsIndexesAndCloud (#265): topics are attached at export
+// time and the snapshot carries the people/tag indexes and the tag cloud.
+func TestRunSnapshot_TopicsIndexesAndCloud(t *testing.T) {
+	repo := storage.NewMemoryRepository()
+	now := time.Date(2026, 11, 30, 12, 0, 0, 0, time.UTC)
+	titles := []string{"Practice squad shuffle", "New practice squad signing", "Practice squad moves"}
+	for i, title := range titles {
+		_, err := repo.Upsert(domain.Story{
+			ID: fmt.Sprintf("s%d", i), Title: title, Source: fmt.Sprintf("src-%d", i),
+			Summary: "Bengals quarterback Joe Burrow watched.", URL: fmt.Sprintf("https://example.com/%d", i),
+			PublishedAt: now.Add(-time.Duration(i+1) * time.Hour),
+		})
+		if err != nil {
+			t.Fatalf("Upsert: %v", err)
+		}
+	}
+	app := New(
+		WithRepository(repo),
+		WithTeamRegistry(domain.NewTeamRegistry()),
+		WithClusterer(domain.NewClusterer()),
+		WithScorer(domain.NewScorer()),
+		WithPersonExtractor(domain.NewPersonExtractor(domain.PeopleConfig{RolePrefixes: []string{"quarterback"}}, domain.NewTeamRegistry(), nil)),
+		WithTopicExtractor(domain.NewTopicExtractor(domain.TopicConfig{MinStories: 2, MinSources: 2, MinStoriesSingle: 10, CloudSize: 10, CloudWindow: 48 * time.Hour}, domain.NewTeamRegistry())),
+	)
+	result := app.RunSnapshot(context.Background(), now)
+	if len(result.Errors) > 0 {
+		t.Fatalf("RunSnapshot: %v", result.Errors)
+	}
+	snap := result.Snapshot
+	if len(snap.Tags) != 1 || snap.Tags[0].Slug != "practice-squad" {
+		t.Errorf("tag index = %+v; want [practice-squad]", snap.Tags)
+	}
+	if len(snap.People) != 1 || snap.People[0].Slug != "joe-burrow" {
+		t.Errorf("people index = %+v; want [joe-burrow]", snap.People)
+	}
+	kinds := map[string]bool{}
+	for _, c := range snap.TagCloud {
+		kinds[c.Kind+":"+c.Slug] = true
+	}
+	if !kinds["topic:practice-squad"] || !kinds["person:joe-burrow"] {
+		t.Errorf("tag cloud = %+v; want practice squad and Joe Burrow", snap.TagCloud)
+	}
+	if err := snap.Validate(); err != nil {
+		t.Fatalf("snapshot must validate: %v", err)
 	}
 }
