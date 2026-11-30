@@ -57,7 +57,7 @@
                 {{ range first 5 $latest }}
                   <li class="latest-item">
                     <a href="{{ .url }}" rel="noopener nofollow">{{ .title }}</a>
-                    <p class="latest-meta"><span>{{ .source_name | replaceRE "-" " " | humanize }}</span><span aria-hidden="true">·</span><time datetime="{{ .published_at }}">{{ time.Format "Jan 2 · 15:04" .published_at }}</time></p>
+                    <p class="latest-meta"><span>{{ .source_name }}</span><span aria-hidden="true">·</span><time datetime="{{ .published_at }}">{{ time.Format "Jan 2 · 15:04" .published_at }}</time></p>
                   </li>
                 {{ end }}
               </ol>

@@ -800,3 +800,44 @@ func (p *capturingPagePublisher) Publish(_ context.Context, page domain.StoryDet
 	p.pages = append(p.pages, page)
 	return nil
 }
+
+// TestRunStoryPages_PublicationNames (#281): story pages show the publication
+// name from conf/sources.yaml, also for sources that are now disabled, and
+// fall back to the source ID for unknown sources.
+func TestRunStoryPages_PublicationNames(t *testing.T) {
+	repo := storage.NewMemoryRepository()
+	pub := time.Date(2026, 11, 27, 6, 59, 40, 0, time.UTC)
+	for _, s := range []domain.Story{
+		{ID: "a", Title: "bills special teams win", Source: "official-buf", Summary: "Recap.", URL: "https://example.org/a", PublishedAt: pub},
+		{ID: "b", Title: "chiefs lose on thanksgiving", Source: "old-feed", Summary: "Recap.", URL: "https://example.org/b", PublishedAt: pub},
+		{ID: "c", Title: "unrelated waiver claim", Source: "unknown-feed", Summary: "Recap.", URL: "https://example.org/c", PublishedAt: pub},
+	} {
+		if _, err := repo.Upsert(s); err != nil {
+			t.Fatalf("Upsert: %v", err)
+		}
+	}
+	registry, err := domain.NewFeedRegistry(
+		domain.FeedSource{ID: "official-buf", Name: "Buffalo Bills (official)", Publication: "Buffalo Bills official", URL: "https://example.org/buf.xml", Enabled: true},
+		domain.FeedSource{ID: "old-feed", Name: "Old Feed", Publication: "Old Publication", URL: "https://example.org/old.xml", Enabled: false},
+	)
+	if err != nil {
+		t.Fatalf("NewFeedRegistry: %v", err)
+	}
+	app := New(WithRepository(repo), WithRegistry(registry), WithClusterer(domain.NewClusterer()))
+	cap := &capturingPagePublisher{}
+	if res := app.RunStoryPages(context.Background(), time.Now(), cap); len(res.Errors) > 0 {
+		t.Fatalf("RunStoryPages: %v", res.Errors)
+	}
+	names := map[string]string{}
+	for _, p := range cap.pages {
+		for _, a := range p.Articles {
+			names[a.SourceID] = a.SourceName
+		}
+	}
+	want := map[string]string{"official-buf": "Buffalo Bills official", "old-feed": "Old Publication", "unknown-feed": "unknown-feed"}
+	for id, w := range want {
+		if names[id] != w {
+			t.Errorf("source %s name = %q; want %q", id, names[id], w)
+		}
+	}
+}

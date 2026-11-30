@@ -201,13 +201,14 @@ func withTitle(stories []domain.Story) []domain.Story {
 	return kept
 }
 
-// sourceNameResolver returns a SourceNameResolver for this application.
+// sourceNameResolver maps source IDs to the publication name from
+// conf/sources.yaml (issue #281). All configured sources are mapped, including
+// disabled ones, because stored stories may come from a source that has since
+// been disabled. Unknown sources fall back to their ID.
 func (a *Application) sourceNameResolver() domain.SourceNameResolver {
-	// For now, return a static resolver with the source IDs as names.
-	// In production, this would map source IDs to display names from config.
 	resolver := domain.NewStaticSourceResolver(map[string]string{})
 	if a.registry != nil {
-		for _, src := range a.registry.Enabled() {
+		for _, src := range a.registry.All() {
 			// Use Publication as name if available, otherwise use ID
 			name := src.ID
 			if src.Publication != "" {

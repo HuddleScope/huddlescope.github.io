@@ -1,46 +1,54 @@
 {{ define "main" }}
   <section class="content-single">
     <article>
+      {{ if .Params.articles }}
+      {{/* Generated multi-source story page (issue #281): readable header and
+           one entry per publisher. The internal story key (storyID) stays in
+           the front matter for identity but is never shown. */}}
+      {{ $names := slice }}
+      {{ range .Params.articles }}{{ if not (in $names .source) }}{{ $names = $names | append .source }}{{ end }}{{ end }}
+      <header class="story-detail-header">
+        {{ if in (slice "archived" "closed") .Params.status }}
+        <p class="story-detail-archived">This story is archived. Reporting on it is no longer being tracked.</p>
+        {{ end }}
+        <h1 class="content-title">{{ .Title }}</h1>
+        <p class="story-detail-meta">
+          <span>{{ if gt (len $names) 1 }}Reported by {{ len $names }} publishers{{ else }}Reported by {{ index $names 0 }}{{ end }}</span>
+          {{ with .Params.firstPublished }}
+          <span>First reported <time datetime="{{ time.Format "2006-01-02T15:04:05Z07:00" . }}">{{ time.Format "January 2, 2006" . }}</time></span>
+          {{ end }}
+          {{ if and .Params.lastPublished (ne (time.Format "2006-01-02T15:04" .Params.lastPublished) (time.Format "2006-01-02T15:04" (.Params.firstPublished | default .Params.lastPublished))) }}
+          <span>Updated <time datetime="{{ time.Format "2006-01-02T15:04:05Z07:00" .Params.lastPublished }}">{{ time.Format "January 2, 2006, 15:04 UTC" .Params.lastPublished }}</time></span>
+          {{ end }}
+        </p>
+        {{ partial "team-chips.html" .Params.teams }}
+      </header>
+
+      <section class="story-coverage-detail" aria-labelledby="coverage-heading">
+        <h2 id="coverage-heading">Coverage</h2>
+        <p class="content-intro">HuddleScope links to the original reporting; read the full articles on each publisher's site.</p>
+        <ol class="coverage-list">
+          {{ range .Params.articles }}
+          <li class="coverage-item">
+            <span class="coverage-publisher">{{ .source }}</span>
+            <a class="coverage-headline" href="{{ .sourceURL }}" target="_blank" rel="noopener noreferrer">{{ .title }}</a>
+            {{ with .published }}<time class="coverage-date" datetime="{{ time.Format "2006-01-02T15:04:05Z07:00" . }}">{{ time.Format "January 2, 2006, 15:04 UTC" . }}</time>{{ end }}
+          </li>
+          {{ end }}
+        </ol>
+      </section>
+      {{ else }}
+      {{/* Single-source story */}}
       <header>
         <h1 class="content-title">{{ .Title }}</h1>
-        {{ if .Params.storyID }}
-        <p class="content-source">
-          <strong>Multi-source story</strong> (ID: {{ .Params.storyID }})
-        </p>
-        {{ else if .Params.source }}
-        <p class="content-source">Source: {{ .Params.source }}</p>
-        {{ end }}
+        {{ with .Params.source }}<p class="content-source">Source: {{ . }}</p>{{ end }}
+        {{ if not .Date.IsZero }}
         <time class="content-date" datetime="{{ .Date.Format "2006-01-02T15:04:05Z07:00" }}">
           {{ .Date.Format "January 2, 2006" }}
         </time>
+        {{ end }}
         {{ partial "team-chips.html" .Params.teams }}
       </header>
-      
-      {{ if .Params.articles }}
-      {{/* Multi-source story detail */}}
-      <div class="content-body">
-        <p class="content-intro">This page aggregates reporting from multiple sources on this story.</p>
-        
-        <h2>Reporting Sources</h2>
-        <ul class="content-sources-list">
-          {{ range .Params.articles }}
-          <li class="content-source-item">
-            <h3>{{ .source }}</h3>
-            <p><strong>Title:</strong> <a href="{{ .sourceURL }}">{{ .title }}</a></p>
-            <p><strong>Published:</strong> {{ .published }}</p>
-            <p><a href="{{ .sourceURL }}" target="_blank" rel="noopener noreferrer">View original article</a></p>
-          </li>
-          {{ end }}
-        </ul>
-        
-        <h2>Story Timeline</h2>
-        <ul class="content-timeline">
-          <li><strong>First published:</strong> {{ .Params.firstPublished }}</li>
-          <li><strong>Last published:</strong> {{ .Params.lastPublished }}</li>
-        </ul>
-      </div>
-      {{ else }}
-      {{/* Single-source story */}}
       <div class="content-body">
         {{ .Content }}
       </div>

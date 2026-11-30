@@ -8,16 +8,18 @@
       <a href="{{ .Params.sourceURL | default "/sources/" }}">{{ .Params.source }}</a>
     </p>
     {{ end }}
+    {{ if not .Date.IsZero }}
     <time class="story-date" datetime="{{ .Date.Format "2006-01-02T15:04:05Z07:00" }}">
       {{ .Date.Format "January 2, 2006" }}
     </time>
+    {{ end }}
   </header>
   {{ with .Params.articles }}
     {{/* Generated multi-source story page (issue #266): list who covered it
          instead of rendering the page body (its Markdown heading and
          boilerplate) as the card summary. */}}
     {{ $names := slice }}
-    {{ range . }}{{ $n := .source | replaceRE "-" " " | humanize }}{{ if not (in $names $n) }}{{ $names = $names | append $n }}{{ end }}{{ end }}
+    {{ range . }}{{ $n := .source }}{{ if not (in $names $n) }}{{ $names = $names | append $n }}{{ end }}{{ end }}
     <p class="story-summary">
       {{ if gt (len $names) 1 }}Covered by {{ len $names }} publishers: {{ delimit (first 3 $names) ", " }}{{ if gt (len $names) 3 }} and {{ sub (len $names) 3 }} more{{ end }}.
       {{ else }}From {{ index $names 0 }}.{{ end }}

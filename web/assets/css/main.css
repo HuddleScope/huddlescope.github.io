@@ -1614,3 +1614,75 @@ button:focus-visible {
     align-items: flex-start;
   }
 }
+
+/* Story detail (issue #281): readable header and per-publisher coverage. */
+.story-detail-header {
+  margin-bottom: 2rem;
+  padding-bottom: 1.25rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.story-detail-header .content-title {
+  margin-top: 0;
+  max-width: 48rem;
+}
+
+.story-detail-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1.25rem;
+  margin: 0.5rem 0 0;
+  color: var(--muted);
+}
+
+.story-detail-archived {
+  margin: 0 0 1rem;
+  padding: 0.6rem 0.85rem;
+  border-left: 4px solid #b7791f;
+  background: #fdf6e3;
+  color: #5c4310;
+}
+
+.story-coverage-detail h2 {
+  margin-top: 0;
+  font-size: 1.25rem;
+}
+
+.coverage-list {
+  list-style: none;
+  margin: 1rem 0 0;
+  padding: 0;
+  max-width: 48rem;
+}
+
+.coverage-item {
+  display: grid;
+  gap: 0.2rem;
+  padding: 1rem 1.15rem;
+  margin-bottom: 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 0.65rem;
+  background: var(--panel);
+}
+
+.coverage-publisher {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--accent-dark);
+}
+
+.coverage-headline {
+  font-size: 1.08rem;
+  font-weight: 650;
+  line-height: 1.35;
+  color: var(--ink);
+}
+
+.coverage-headline:hover {
+  color: var(--accent-dark);
+}
+
+.coverage-date {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
