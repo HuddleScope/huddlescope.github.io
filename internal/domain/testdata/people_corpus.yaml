@@ -1,0 +1,888 @@
+# Labelled people corpus (issue #264 / NEWS-03).
+#
+# 220 real headlines with the first sentence of their summary, sampled from
+# production on 2026-11-30. `people` lists every real person named with first
+# and last name in title or summary (hand-labelled before running the
+# extractor). Surname-only mentions, nicknames and truncated names are not
+# labelled. Used by TestPeopleCorpusPrecision.
+items:
+  - source: "pfn"
+    title: "‘A Horrendous Head Coach,’ ‘There’s Too Many Red Flags’ — NFL Fans Take Aim at Jesse Minter After Ravens Blow Another Double-Digit Lead"
+    summary: "Fans took aim at Jesse Minter after the Ravens squandered another double-digit lead in their Week 12 loss to the Texans."
+    people: ["Jesse Minter"]
+  - source: "yahoo-sports-nfl"
+    title: "Browns inactives for Week 12"
+    summary: "Browns announce seven inactives ahead of Week 12 game"
+    people: []
+  - source: "official-sea"
+    title: "Seahawks 'Very Upset' After Loss To 49ers, But Confident They Can 'Close This Thing Out Right'"
+    summary: "The Seahawks were frustrated after losing a 14-point lead in a Week 12 loss to the 49ers, but are confident they can right the ship and finish the season strong."
+    people: []
+  - source: "hogshaven"
+    title: "Commanders report card: Team grades in NFL Week 12 win vs. Cardinals"
+    summary: "The Commanders emerged from a strange Sunday in Arizona with their third straight victory."
+    people: []
+  - source: "official-ind"
+    title: "Despite loss to Giants, the Colts run game came to life Sunday"
+    summary: "The Colts rushed for a season-high 188 yards."
+    people: []
+  - source: "pft-nbc"
+    title: "Joe Burrow on ankle injury: \"I'll be alright\""
+    summary: "Bengals quarterback Joe Burrow suffered an ankle injury during Sunday's victory over the Saints, but it doesn't sound like a significant concern."
+    people: ["Joe Burrow"]
+  - source: "yahoo-sports-nfl"
+    title: "Eagles snap counts: Adjusting after Dallas Goedert left Thanksgiving game"
+    summary: "Here's a complete look at Eagles' snap counts from their 39-38 win over the Cowboys on Thanksgiving."
+    people: ["Dallas Goedert"]
+  - source: "official-cle"
+    title: "Deshaun Watson sustains significant injury in Week 12 against the Raiders | 3 Big Takeaways"
+    summary: "Jared Verse makes his presence known as he records first sack of the season"
+    people: ["Deshaun Watson", "Jared Verse"]
+  - source: "yahoo-sports-nfl"
+    title: "Saints fall to 3-8 after embarrassing loss to the Bengals"
+    summary: "The Saints have now lost four of their last five games."
+    people: []
+  - source: "pfn"
+    title: "‘He’s Fully Tanking,’ ‘It’s a Lost Season’ — Falcons Fans React to Kevin Stefanski’s Plan With Michael Penix Jr. After Loss vs. Vikings"
+    summary: "Falcons fans questioned Kevin Stefanski’s decision to stick with Michael Penix Jr."
+    people: ["Kevin Stefanski", "Michael Penix Jr."]
+  - source: "yahoo-sports-nfl"
+    title: "49ers’ Kyle Juszczyk says Seahawks defender threatened to spit on his wife"
+    summary: "Kyle Juszczyk and members of the Seattle Seahawks had to be separated following the San Francisco 49ers’ comeback win on Sunday because Juszczyk thought a line was crossed."
+    people: ["Kyle Juszczyk"]
+  - source: "yahoo-sports-nfl"
+    title: "Here is where the Cowboys fit in the NFC East division race after Sunday"
+    summary: "Where do the Dallas Cowboys fit in the NFC East standings?"
+    people: []
+  - source: "pfn"
+    title: "‘I Appreciate the Whole Family’ — Fernando Mendoza Reacts to Viral Image of Kirk Cousins’ Living Room Setup for Raiders-Browns"
+    summary: "Fernando Mendoza calls Kirk Cousins “Uncle Kirk” after seeing his former mentor watch his first NFL win from home."
+    people: ["Fernando Mendoza", "Kirk Cousins"]
+  - source: "yahoo-sports-nfl"
+    title: "Saints vs. Packers odds: Opening lines for Week 13 matchup"
+    summary: "What are the odds as the Saints return home to the dome for a matchup with the Packers this weekend?"
+    people: []
+  - source: "pft-nbc"
+    title: "Mike Macdonald won't say whether a quarterback change is on the table"
+    summary: "Yes, intentions can change."
+    people: ["Mike Macdonald"]
+  - source: "yahoo-sports-nfl"
+    title: "Browns QB Deshaun Watson suffers injury vs. Raiders"
+    summary: "The Browns’ miracle season took a hit on Sunday night with an apparent serious injury to Deshaun Watson."
+    people: ["Deshaun Watson"]
+  - source: "yahoo-sports-nfl"
+    title: "Here’s where the Broncos stand right now in the AFC playoff picture"
+    summary: "A look at the AFC Playoff picture after Sunday’s games involving the division leaders."
+    people: []
+  - source: "prideofdetroit"
+    title: "Lions playoff picture: Detroit gets help, creates cushion for postseason"
+    summary: "The Detroit Lions lost on Thanksgiving to the Chicago Bears which upended the NFC North race, but on Sunday they held onto their playoff spot despite the Minnesota Vikings winning."
+    people: []
+  - source: "yahoo-sports-nfl"
+    title: "Browns vs. Raiders weather updates: Rain to impact 'SNF' game"
+    summary: "The Browns and Raiders are set to battle on \"Sunday Night Football\" in Week 12 and the forecast says rain will play a factor."
+    people: []
+  - source: "official-nyg"
+    title: "John Harbaugh becomes 13th head coach in 200-win club"
+    summary: "John Harbaugh, who has 187 victories in the regular season and 13 in the postseason, is now the 13th member of the 200-win club in NFL history."
+    people: ["John Harbaugh"]
+  - source: "official-cin"
+    title: "Postgame Quick Hits | Bengals Ride Defense, Money Mac And Burrow's Deep Cast For A Different Kind Of Win"
+    summary: "Thoughts off the Bengals' 19-9 win over the Saints, featuring Dax Hill's record game, Boye Mafe's sack of the NFL lead and Barrett Carter winning one for his friend Fiona."
+    people: ["Dax Hill", "Boye Mafe", "Barrett Carter"]
+  - source: "yahoo-sports-nfl"
+    title: "Christian McCaffrey on Seattle insults: \"That's every week for me\""
+    summary: "After Sunday's game against the Seahawks, 49ers fullback Kyle Juszczyk explained that Seattle safety Nick Emmanwori hurled some insults regarding Juszczyk's wife."
+    people: ["Christian McCaffrey", "Kyle Juszczyk", "Nick Emmanwori"]
+  - source: "yahoo-sports-nfl"
+    title: "4 moments that defined the Patriots’ win over the Chargers"
+    summary: "Relive the crucial moments from the Patriots’ win in Week 12."
+    people: []
+  - source: "yahoo-sports-nfl"
+    title: "Beaks & Geeks: Cardinals, Commanders Winners & Losers: Arizona’s turnovers give game away"
+    summary: "Two bad teams with only pride at stake"
+    people: []
+  - source: "yahoo-sports-nfl"
+    title: "Anthony Richardson showed real growth against the Giants, but the toughest tests are still ahead"
+    summary: "Richardson's running ability and improved decision-making gave the Colts a spark, but 5 games will determine his future."
+    people: ["Anthony Richardson"]
+  - source: "pfn"
+    title: "‘Jets Are the Laughing Stock of the League,’ ‘Wake Up Call To Sell the Team’ — NFL Fans React to Insider Claiming Mike Tomlin Won’t Coach New York"
+    summary: "NFL fans react as analyst claims Mike Tomlin won’t coach the New York Jets even if the franchise offers him $82 billion."
+    people: ["Mike Tomlin"]
+  - source: "yardbarker-nfl"
+    title: "49ers' Kyle Juszczyk claims that Seahawks' Nick Emmanwori made vulgar comments about his wife during postgame fight"
+    summary: "Another chapter was written in the ongoing San Francisco 49ers-Seattle Seahawks rivalry on Sunday after the Niners rallied from a 14-point deficit for a 20-17 win."
+    people: ["Kyle Juszczyk", "Nick Emmanwori"]
+  - source: "yahoo-sports-nfl"
+    title: "Joe Milton's magical performance leads Eagles to historic comeback vs. Cowboys"
+    summary: "He joined the Eagles 41 days ago."
+    people: ["Joe Milton"]
+  - source: "yahoo-sports-nfl"
+    title: "Jaguars Winners & Losers From Week 12: Jaguars Win But Injuries Keep Mounting"
+    summary: "Josh Hines-Allen and Jordan Davis both get sacks as Jacksonville sweeps the Titans."
+    people: ["Josh Hines-Allen", "Jordan Davis"]
+  - source: "yahoo-sports-nfl"
+    title: "Why Kyle Shanahan is the greatest offensive architect of his era"
+    summary: "The San Francisco 49ers are 10-1 and their brilliant head coach already looks like he belongs in the Hall of Fame"
+    people: ["Kyle Shanahan"]
+  - source: "yahoo-sports-nfl"
+    title: "Rams vs. Chiefs odds: Opening lines for Week 13 matchup"
+    summary: "The Rams are underdogs against the Chiefs according to FanDuel"
+    people: []
+  - source: "pfn"
+    title: "‘Ravens OC Isn’t Very Smart’ — Shannon Sharpe Rips Declan Doyle’s Decision-Making Regarding Derrick Henry"
+    summary: "Shannon Sharpe criticizes Ravens OC Declan Doyle for his choice of run calls for RB Derrick Henry amid their overtime loss to the Texans."
+    people: ["Shannon Sharpe", "Declan Doyle", "Derrick Henry"]
+  - source: "pff"
+    title: "NFL Week 12 Recap: New York Giants 34, Indianapolis Colts 30"
+    summary: "The New York Giants held off the Indianapolis Colts 34–30 in Week 12 on November 29, 2026."
+    people: []
+  - source: "yardbarker-nfl"
+    title: "Steelers HC Mike McCarthy reportedly dared Aaron Rodgers to 'expose everything' before QB's release"
+    summary: "Rodgers went scorched earth on McCarthy before the Steelers released him."
+    people: ["Mike McCarthy", "Aaron Rodgers"]
+  - source: "pft-nbc"
+    title: "Joe Burrow strengthens MVP position despite subpar day (and Jahmyr Gibbs is lurking)"
+    summary: "The fumes of Joe Burrow's five-game heater continue to fuel his case for MVP."
+    people: ["Joe Burrow", "Jahmyr Gibbs"]
+  - source: "yahoo-sports-nfl"
+    title: "NY Giants at Indianapolis Colts: The Giants survive to beat the Colts"
+    summary: "This is a game the Giants need to win."
+    people: []
+  - source: "pft-nbc"
+    title: "Rhamondre Stevenson scores four touchdowns as Patriots blow out Chargers"
+    summary: "The Patriots' backup quarterback, Tommy DeVito, played well."
+    people: ["Rhamondre Stevenson", "Tommy DeVito"]
+  - source: "yahoo-sports-nfl"
+    title: "Browns coach snaps at reporter over Deshaun Watson injury questions: ‘F–k me’"
+    summary: "Todd Monken couldn't finish a thought and finally had enough."
+    people: ["Deshaun Watson", "Todd Monken"]
+  - source: "skysports-nfl"
+    title: "Brady LOVES it! JSN races in for brilliant 56-yard TD!"
+    summary: "Jaxon Smith-Njigba races in for a brilliant 56-yard TD, which Tom Brady loved on commentary!"
+    people: ["Jaxon Smith-Njigba", "Tom Brady"]
+  - source: "yahoo-sports-nfl"
+    title: "Browns star Deshaun Watson carted off field after scary helmet-to-helmet hit in potential injury disaster"
+    summary: "Browns quarterback Deshaun Watson was carted off the field after taking a vicious hit to the head while trying to run out of bounds."
+    people: ["Deshaun Watson"]
+  - source: "pfn"
+    title: "‘Insane,’ ‘This Was Necessary’ — CFB Fans React As Cal Fires Head Coach Tosh Lupoi After Just 1 Season"
+    summary: "CFB fans reacted after Cal fired Tosh Lupoi following just one season, ending his tenure after a disappointing 4-8 campaign in 2026."
+    people: ["Tosh Lupoi"]
+  - source: "official-gb"
+    title: "Inbox: The Packers couldn't have done better"
+    summary: "The invitation must be earned"
+    people: []
+  - source: "pfrumors"
+    title: "Chiefs To Bench K Harrison Butker, Promote Justin Tucker"
+    summary: "The Chiefs are making a change at kicker."
+    people: ["Harrison Butker", "Justin Tucker"]
+  - source: "yardbarker-nfl"
+    title: "NFL Week 12 winners, losers: Texans, Patriots stay alive; 49ers deliver statement"
+    summary: "It is time to take a look at some of the biggest winners and losers of the NFL's Week 12 schedule."
+    people: []
+  - source: "yahoo-sports-nfl"
+    title: "Texans are the betting favorites to earn the seventh and final AFC playoff berth"
+    summary: "Right now, the Texans are on the outside looking in at the NFL playoff race."
+    people: []
+  - source: "yardbarker-nfl"
+    title: "Shane Steichen declines to explain why Colts didn't sit Daniel Jones for Anthony Richardson Sr. sooner"
+    summary: "Steichen declined to explain why he waited so long to make a quarterback change this fall."
+    people: ["Shane Steichen", "Daniel Jones", "Anthony Richardson Sr."]
+  - source: "yahoo-sports-nfl"
+    title: "The Bear’s Den: Bears look towards Jacksonville Jaguars challenge this week"
+    summary: "The Bears had the weekend off (more or less), and only the Minnesota Vikings kept pace in the NFCN race.﻿"
+    people: []
+  - source: "yahoo-sports-nfl"
+    title: "Seahawks injury update: Anthony Bradford returns after hurting knee vs. 49ers"
+    summary: "Rookie Beau Stephens slotted in at right guard for Seattle."
+    people: ["Anthony Bradford", "Beau Stephens"]
+  - source: "yahoo-sports-nfl"
+    title: "Myles Price Makes History with Touchdown Against Falcons"
+    summary: "A truly unique season for #4"
+    people: ["Myles Price"]
+  - source: "hogshaven"
+    title: "Commanders: Does news about Antonio Williams’ knee change Aiyuk timeline?"
+    summary: "The Daily Slop – 30 November 2026 Editor’s note: Each day, Hogs Haven compiles a collection of articles, podcasts & tweets from around the web to keep you in touch with the Command"
+    people: ["Antonio Williams"]
+  - source: "nfltraderrumors"
+    title: "Eagles Likely To Tender QB Joe Milton As Restricted Free Agent This Offseason"
+    summary: "Zach Berman of The Athletic expects the Eagles to use a restricted free agent tender on QB Joe Milton this offseason."
+    people: ["Joe Milton", "Zach Berman"]
+  - source: "pft-nbc"
+    title: "Colts enter bye at 3-9, and there's no reason to think Shane Steichen will be fired"
+    summary: "On one hand, the Colts blew a 10-point lead at home against the Giants on Sunday — the same as they had six weeks earlier against the Titans."
+    people: ["Shane Steichen"]
+  - source: "yahoo-sports-nfl"
+    title: "Major positives emerged from the Colts loss to the Giants"
+    summary: "Two players greatly impressed for the Colts."
+    people: []
+  - source: "pfn"
+    title: "What Happened to Cris Collinsworth? Latest on Why the NBC Broadcaster Was Replaced on Week 12 Sunday Night Football"
+    summary: "In an interesting turn of events, Cris Collinsworth will not be in the booth to call Raiders vs."
+    people: ["Cris Collinsworth"]
+  - source: "cbs-nfl"
+    title: "Week 12 NFL betting promos: Get nearly $4,000 in bonuses from betting apps, sportsbooks for today's games"
+    summary: "Top Week 12 NFL betting apps include DraftKings, FanDuel, BetMGM, bet365, Caesars, Fanatics Sportsbook and Hard Rock Bet"
+    people: []
+  - source: "official-nyg"
+    title: "🎥 Highlights: New York Giants 34, Indianapolis Colts 30"
+    summary: "Watch the top plays from the Giants' Week 12 victory against the Indianapolis Colts."
+    people: []
+  - source: "yahoo-sports-nfl"
+    title: "Giants WR Xavier Gipson first player with punt return, rushing TDs in same game since 2015"
+    summary: "The Giants were trailing by three when they forced a punt with around seven minutes left to play in Indianapolis on Sunday and they didn't need their offense to take the field to f"
+    people: ["Xavier Gipson"]
+  - source: "cbs-nfl"
+    title: "Best Kalshi promo code CBSSPORTS55: Claim $55 bonus for Raiders vs. Browns, NFL Sunday Night Football"
+    summary: "New Kalshi users can get a $55 bonus after making $25+ in trades on Sunday's NFL games"
+    people: []
+  - source: "yahoo-sports-nfl"
+    title: "NFL news, live updates: Deshaun Watson suffers 'significant' knee injury in Week 12, Shedeur Sanders next man up"
+    summary: "Follow along with the latest NFL news coming out of Week 12."
+    people: ["Deshaun Watson", "Shedeur Sanders"]
+  - source: "yahoo-sports-nfl"
+    title: "C.J. Stroud on playoff push: We've been here before, we know we can do it"
+    summary: "The Texans' playoff hopes looked like they might be on life support a couple of times during Sunday's game against the Ravens, but they were resuscitated by the time the final whis"
+    people: ["C.J. Stroud"]
+  - source: "yahoo-sports-nfl"
+    title: "The 3 clutch throws that earned Fernando Mendoza first win: ‘In his DNA’"
+    summary: "Six times Sunday night, the Browns put Fernando Mendoza on the ground."
+    people: ["Fernando Mendoza"]
+  - source: "prideofdetroit"
+    title: "Lions vs. Falcons odds: Opening lines for Week 13 matchup"
+    summary: "The Detroit Lions (8-3) will be on the road in Week 13, traveling to Atlanta to take on a 3-8 Falcons team that went winless in November."
+    people: []
+  - source: "pfn"
+    title: "‘One of the Most Frustrating QBs,’ ‘Single-Handedly Blew This Game’ — NFL World Pins Blame on Michael Penix Jr. for Falcons’ Loss to Vikings"
+    summary: "After turning the ball over four times against the Vikings, the NFL world was quick to turn on Falcons QB Michael Penix Jr."
+    people: ["Michael Penix Jr."]
+  - source: "pft-nbc"
+    title: "Treylon Burks questionable to return with hip injury"
+    summary: "Commanders receiver Treylon Burks was carted to the locker room from the sideline and is officially questionable to return with a hip injury."
+    people: ["Treylon Burks"]
+  - source: "pfn"
+    title: "‘(Jason) Garrett Doesn’t Even Know Basic Rules’ — Ex-NFL Boss Fails To See Why NBC Thought Ex-Cowboys HC Could Replace Cris Collinsworth on SNF"
+    summary: "Joe Banner questioned Jason Garrett's NFL knowledge and criticized his commentary as he fills in for Cris Collinsworth on NBC's SNF."
+    people: ["Jason Garrett", "Cris Collinsworth", "Joe Banner"]
+  - source: "yahoo-sports-nfl"
+    title: "3 reasons why the Jaguars beat the Titans — again"
+    summary: "The Jaguars bounced back against the Titans, moving to 8-3 on the year"
+    people: []
+  - source: "pfn"
+    title: "‘Everyone Is Going to Crush Sam Darnold,’ ‘I’m Blaming the Play Design’ — Former NFL MVP Refuses To Point The Finger at Seahawks QB in Loss to 49ers"
+    summary: "Kurt Warner came to Sam Darnold's defense after a late interception against the 49ers, while Mike Macdonald stayed noncommittal on his quarterback."
+    people: ["Sam Darnold", "Kurt Warner", "Mike Macdonald"]
+  - source: "yahoo-sports-nfl"
+    title: "NFL coaches keep gambling on fourth down. Here's why they should gamble even more"
+    summary: "Two failed fourth-down gambles on Thanksgiving reignited the debate over the NFL's growing reliance on analytics."
+    people: []
+  - source: "yahoo-sports-nfl"
+    title: "Brock Purdy or Mac Jones? Kyle Shanahan reveals what NFC West lead means for QB position"
+    summary: "49ers starting quarterback Brock Purdy didn’t play Sunday, but his injured ankle was healthy enough for him to be on the sideline helping out his 49ers teammates as they came..."
+    people: ["Brock Purdy", "Mac Jones", "Kyle Shanahan"]
+  - source: "pfn"
+    title: "Patriots Playoff Picture: How New England’s Win Against Chargers Boosts Playoff Chances"
+    summary: "The Patriots moved to 6-5 by beating the Chargers, and they made the playoffs in 40% of the simulated seasons that included a win in Los Angeles."
+    people: []
+  - source: "pff"
+    title: "NFL Week 12 Recap: New Orleans Saints 9, Cincinnati Bengals 19"
+    summary: "The Cincinnati Bengals beat the New Orleans Saints 19–9 in Week 12 on November 29, 2026."
+    people: []
+  - source: "official-nyg"
+    title: "📸 Every John Harbaugh victory as head coach"
+    summary: "View photos from every win of John Harbaugh's career as head coach."
+    people: ["John Harbaugh"]
+  - source: "pfn"
+    title: "‘Horse Collar Tackle Missed, How?’ — Hall of Famer Joins Outrage Against NFL Refs as ‘Dangerous Play’ Flies Under the Radar in 49ers-Seahawks"
+    summary: "The San Francisco 49ers escaped with a 20-17 comeback win over the Seattle Seahawks on Sunday."
+    people: []
+  - source: "skysports-nfl"
+    title: "The NFL takes over Sky Sports! Watch EVERY game live on Sky in Week 13"
+    summary: "Welcome to the ultimate NFL weekend - with every single Week 13 game available to watch live on Sky Sports!"
+    people: []
+  - source: "yardbarker-nfl"
+    title: "NFL Week 12 lowlights: Another Ravens collapse, Saints coaching 'malpractice' and more"
+    summary: "The Thanksgiving holiday weekend was far from a joyous occasion for several around the NFL."
+    people: []
+  - source: "pfn"
+    title: "‘Dude Is Legitimately Bad,’ ‘Has Become an Embarrassment’ — NFL Fans React to Sauce Gardner’s Struggles for Colts vs. Giants"
+    summary: "After acquiring CB Sauce Gardner ahead of the 2025 trade deadline, Colts fans have not been thrilled as he's struggled since arriving in Indianapolis."
+    people: ["Sauce Gardner"]
+  - source: "yahoo-sports-nfl"
+    title: "Roob's Eagles Observations: Pondering Joe Milton's future after Cowboys comeback"
+    summary: "What's next for Milton after his Thanksgiving heroics?"
+    people: ["Joe Milton"]
+  - source: "yardbarker-nfl"
+    title: "Will Anderson Jr. suffers eye injury vs. Ravens, putting more pressue on underwhelming Texans defense"
+    summary: "A Will Anderson Jr."
+    people: ["Will Anderson Jr."]
+  - source: "walterfootball"
+    title: "Monday Morning Draft – Week 12 2026"
+    summary: "Race for the No."
+    people: []
+  - source: "official-cle"
+    title: "Browns announce inactives for Week 12 vs. the Raiders"
+    summary: "The Browns host the Raiders on Sunday Night Football at Huntington Bank Field in Week 12"
+    people: []
+  - source: "pft-nbc"
+    title: "Sunday Night Football: Jerry Jeudy TD gives Browns 10-3 halftime lead"
+    summary: "Once again, Cleveland's offense came alive with a two-minute drive in the second quarter."
+    people: ["Jerry Jeudy"]
+  - source: "yardbarker-nfl"
+    title: "Jay Glazer dispels rumors linking Jets with Mike Tomlin, Vikings' Kevin O'Connell"
+    summary: "The Jets have won back-to-back games to improve to 4-8."
+    people: ["Jay Glazer", "Mike Tomlin", "Kevin O'Connell"]
+  - source: "pfn"
+    title: "‘Insane,’ ‘Bro’s Earned $333M and That’s His TV?’ — NFL Fans Have Questions About Kirk Cousins’ Living Room Setup for Raiders-Browns"
+    summary: "NFL fans joke about Kirk Cousins’ TV and couch setup after NBC shows the Vikings quarterback watching the Raiders-Browns game."
+    people: ["Kirk Cousins"]
+  - source: "yahoo-sports-nfl"
+    title: "Derrick Henry melts down on bench as Ravens author another collapse for seventh straight loss"
+    summary: "Frustration is boiling over in Baltimore."
+    people: ["Derrick Henry"]
+  - source: "pft-nbc"
+    title: "Jesse Minter: Not starting Marlon Humphrey was a football decision"
+    summary: "Cornerback Marlon Humphrey was back in uniform for the Ravens on Sunday, but he was not back to the role he was playing before he was deactivated in Week 11."
+    people: ["Jesse Minter", "Marlon Humphrey"]
+  - source: "pfn"
+    title: "‘Utterly Ridiculous,’ ‘Refs Gotta Get It Together’ — Outrage Erupts After Saints WR’s Controversial TD Draws Comparison to Rashee Rice’s Overturned Catch"
+    summary: "Fans questioned NFL officiating after Devaughn Vele’s touchdown survived review, drawing comparisons to Rashee Rice’s overturned Thanksgiving catch."
+    people: ["Rashee Rice", "Devaughn Vele"]
+  - source: "official-ne"
+    title: "Game Notes: Rhamondre Stevenson Becomes First Player in the NFL this Season with Four Total Touchdowns in a Single Game"
+    summary: "Game notes and stats from the Patriots Week 12 game against the Los Angeles Chargers on Sunday, November 29, 2026."
+    people: ["Rhamondre Stevenson"]
+  - source: "yahoo-sports-nfl"
+    title: "Packers could use another ‘Run the Table’ 10 years later"
+    summary: "Can the 2026 Packers find a way to evoke memories of the 2016 squad’s sprint to the finish?"
+    people: []
+  - source: "official-lv"
+    title: "Game Recap: Raiders hang tough in physical road win over Browns"
+    summary: "The Raiders leave Cleveland with a hard fought 16-13 victory, fueled by their defense and special teams in primetime matchup."
+    people: []
+  - source: "yahoo-sports-nfl"
+    title: "Deshaun Watson's injury jeopardizes Browns' season ... and bails them out of dilemma | Opinion"
+    summary: "Deshaun Watson's \"significant\" knee injury puts the Browns' trajectory in question, but don't count Cleveland out just yet."
+    people: ["Deshaun Watson"]
+  - source: "pfn"
+    title: "‘Drew Lock Wins Them That Game’ — Calls Mount for Seahawks to ‘Bench Sam Darnold’ After 9-Sack Performance in Loss to 49ers"
+    summary: "The Seahawks blew a two-possession halftime lead against the 49ers, and pressure is mounting on Sam Darnold to be benched."
+    people: ["Drew Lock", "Sam Darnold"]
+  - source: "yahoo-sports-nfl"
+    title: "NFL winners and losers from Week 12: Sesame St. and Waiting all week for Sunday night"
+    summary: "Well, that was a week of football."
+    people: []
+  - source: "yardbarker-nfl"
+    title: "NFL fines Bills' Josh Allen for controversial in-game incident vs. Dolphins"
+    summary: "The NFL has made its decision on whether Buffalo Bills quarterback Josh Allen will face disciplinary action for a controversial moment during the team's win over the Miami Dolphins"
+    people: ["Josh Allen"]
+  - source: "pfn"
+    title: "NFL Draft Order: No. 1 Overall Pick Odds Updated After Chargers’ Week 12 Loss"
+    summary: "The Chargers' loss to the Patriots lifts their chance at the No."
+    people: []
+  - source: "yahoo-sports-nfl"
+    title: "Raiders’ Fernando Mendoza shows grit in ugly first NFL win"
+    summary: "It wasn’t pretty."
+    people: ["Fernando Mendoza"]
+  - source: "yahoo-sports-nfl"
+    title: "Forgotten and left behind, Washington is somehow putting together a playoff stretch run"
+    summary: "Buried earlier this season, the Commanders have found new life and are, somehow, in a playoff chase."
+    people: []
+  - source: "yahoo-sports-nfl"
+    title: "Los Angeles Chargers news: Bolts earn failing grade in loss to Patriots"
+    summary: "The Chargers likely came into Sunday’s matchup with low expectations for the offense given that this was set to be D.J."
+    people: []
+  - source: "yahoo-sports-nfl"
+    title: "Deshaun Watson injury update sounds grim as Browns’ playoff hopes fall on Shedeur Sanders"
+    summary: "Head coach Todd Monken described Watson's injury as \"significant\" after the loss and said \"it does not look good.\""
+    people: ["Deshaun Watson", "Shedeur Sanders", "Todd Monken"]
+  - source: "pfn"
+    title: "‘His Brain Don’t Work Normal,’ ‘Should Just Not Talk to Him’ — Austin Reaves, Walker Kessler Spell Out Dangers of Fans Feeding Luka Dončić’s Competitive Fire"
+    summary: "Austin Reaves and Walker Kessler warn opposing fans against fueling Luka Dončić after the Lakers star drops 38 points to silence Grizzlies fans."
+    people: ["Austin Reaves", "Walker Kessler", "Luka Dončić"]
+  - source: "yahoo-sports-nfl"
+    title: "Here is where the Lions fit in the NFC playoff picture after Sunday"
+    summary: "Where do the Detroit Lions fit in the NFC playoff picture and the NFC North standings?"
+    people: []
+  - source: "pfn"
+    title: "‘The Rules for Wemby Look Different,’ ‘Dangerous Push’ – NBA Fans Clash As Victor Wembanyama Gets Free Throws After Colliding With His Own Teammate"
+    summary: "Victor Wembanyama's controversial free-throw call against the Celtics sparks debate among NBA fans."
+    people: ["Victor Wembanyama"]
+  - source: "hogshaven"
+    title: "The good (and some bad) from Commanders six-takeaway day vs. Cardinals"
+    summary: "Jeremy Reaves stepped to the podium after Washington’s 27-17 victory over the Arizona Cardinals and was immediately asked about the five takeaways generated on defense."
+    people: ["Jeremy Reaves"]
+  - source: "cbs-nfl"
+    title: "Best Kalshi promo code CBSSPORTS55: Claim $55 bonus for Panthers vs. Buccaneers, NFL Monday Night Football"
+    summary: "New Kalshi users can get a $55 bonus after making $25+ in trades on Monday's games"
+    people: []
+  - source: "yahoo-sports-nfl"
+    title: "7 winners and losers from the Patriots’ win over the Chargers"
+    summary: "Rhamondre Stevenson, Hunter Henry, and other noteworthy players from Week 12."
+    people: ["Rhamondre Stevenson", "Hunter Henry"]
+  - source: "pft-nbc"
+    title: "Jaxon Smith-Njigba's 11th touchdown of 2026 puts Seahawks up 14-3"
+    summary: "Everyone facing the Seahawks knows that they want to get the ball to wide receiver Jaxon Smith-Njigba and everyone facing the Seahawks tries to stop that from happening, but no one"
+    people: ["Jaxon Smith-Njigba"]
+  - source: "pft-nbc"
+    title: "Chargers QB DJ Uiagalelei loses two fumbles, Rhamondre Stevenson scores two Patriots TDs"
+    summary: "Chargers quarterback DJ Uiagalelei is not having a good first start."
+    people: ["DJ Uiagalelei", "Rhamondre Stevenson"]
+  - source: "cbs-nfl"
+    title: "Raiders vs. Browns odds, NFL Week 12 predictions: Use Polymarket promo code CBSSPORTS to get a $25 bonus"
+    summary: "Use the latest Polymarket promo code to make Raiders vs."
+    people: []
+  - source: "yahoo-sports-nfl"
+    title: "Which playoff seed will the Detroit Lions finish with?"
+    summary: "Which playoff seed do you think the Detroit Lions will end up with?"
+    people: []
+  - source: "bigblueview"
+    title: "What did we learn from the Giants’ 34-30 victory over the Indianapolis Colts?"
+    summary: "Well … The New York Giants won another game on Sunday, their second straight since the bye."
+    people: []
+  - source: "nfltraderrumors"
+    title: "Deshaun Watson Carted Off With Apparent Leg Injury"
+    summary: "Browns QB Deshaun Watson took a big hit on the sideline while scrambling for yards in the fourth quarter of Sunday’s game against the Raiders."
+    people: ["Deshaun Watson"]
+  - source: "yahoo-sports-nfl"
+    title: "Tyler Shough says right shoulder is sore, more tests coming Monday"
+    summary: "Saints quarterback Tyler Shough was able to finish Sunday's loss to the Bengals after hurting his right shoulder, but he'll have more tests to make sure he avoided a serious injury"
+    people: ["Tyler Shough"]
+  - source: "walterfootball"
+    title: "NFL Picks Against the Spread: Week 12, 2026 – Early Games"
+    summary: "NFL Picks (Preseason 2026): 5-7 (-$420) NFL Picks (Week 1, 2026): 6-9-1 (+$740) NFL Picks (Week 2, 2026): 10-6 (-$1,395) NFL Picks (Week 3, 2026): 6-9-1 (-$795) NFL Picks (Week 4, "
+    people: []
+  - source: "pft-nbc"
+    title: "Nick Emmanwori responds to Kyle Juszczyk saying his trash talk crossed the line"
+    summary: "Seahawks safety Nick Emmanwori and 49ers fullback Kyle Juszczyk exchanged unpleasantries with one another on the field after the Niners' 20-17 home win on Sunday and the sparring i"
+    people: ["Nick Emmanwori", "Kyle Juszczyk"]
+  - source: "yahoo-sports-nfl"
+    title: "Eagles injury update: Dallas Goedert ruled out vs. Cowboys"
+    summary: "After Cooper DeJean went down in the first quarter, another Eagle has an injury status early in the game."
+    people: ["Dallas Goedert", "Cooper DeJean"]
+  - source: "yahoo-sports-nfl"
+    title: "Inside the Tape: Joe Milton makes the impossible look routine against Dallas"
+    summary: "Joe Milton finished 21-for-31 for 331 yards and three touchdown passes."
+    people: ["Joe Milton"]
+  - source: "cbs-nfl"
+    title: "Jets' David Bailey has eyes set on Defensive Player of the Year campaign in dominant rookie season"
+    summary: "Bailey's two sacks in Week 12 placed him in rare company."
+    people: ["David Bailey"]
+  - source: "yahoo-sports-nfl"
+    title: "Here is where the Seahawks are in the NFC playoff picture"
+    summary: "Here’s where the Seahawks stand in the NFC playoff picture after another loss to the 49ers."
+    people: []
+  - source: "yahoo-sports-nfl"
+    title: "Booms and Busts: Colts offense shows signs of fantasy football hope in Week 12"
+    summary: "Fantasy football analyst Scott Pianowski examines the winners and losers from Week 12's Sunday action."
+    people: ["Scott Pianowski"]
+  - source: "yardbarker-nfl"
+    title: "'SNF' takeaways: Fernando Mendoza wins first game as Raiders outlast Browns after QB Deshaun Watson exits with 'significant' injury"
+    summary: "Despite the adverse weather conditions and a suffocating defense on the other side, rookie Fernando Mendoza came away with his first win as the Las Vegas Raiders escaped with a 16-"
+    people: ["Fernando Mendoza", "Deshaun Watson"]
+  - source: "pft-nbc"
+    title: "Anthony Richardson: I didn't surprise myself, I know what I'm capable of"
+    summary: "Anthony Richardson's first start since the 2024 season ended with a loss, but nothing about his or the overall offensive performance suggested the Colts were wrong to elevate him t"
+    people: ["Anthony Richardson"]
+  - source: "yahoo-sports-nfl"
+    title: "4-star EDGE Wyatt Smith shuts down recruitment, will sign with Ohio State"
+    summary: "Fort Lauderdale (Fla.) St."
+    people: ["Wyatt Smith"]
+  - source: "yahoo-sports-nfl"
+    title: "Miami Dolphins news roundup: Jets loss review, Austin Jackson update, and injury news"
+    summary: "A collection of Miami Dolphins news from around the web looking back at the Week 12 loss to the Jets, changes around Austin Jackson, and injuries to Malik Washington and Ollie Gord"
+    people: ["Austin Jackson", "Malik Washington"]
+  - source: "pfn"
+    title: "‘Kirk Herbstreit Should Be Embarrassed,’ ‘Disgusting Job’ — CFB Fans Take Issue With ESPN Star’s Alabama Bias During Iron Bowl Coverage"
+    summary: "Fans criticized Kirk Herbstreit’s Iron Bowl commentary, accusing the ESPN analyst of favoring Alabama during Auburn’s 30-23 rivalry win."
+    people: ["Kirk Herbstreit"]
+  - source: "yahoo-sports-nfl"
+    title: "Detroit Lions stock report: 13 risers, 9 fallers against the Bears"
+    summary: "The biggest risers and fallers from the Detroit Lions' crummy Thanksgiving collapse against the Bears."
+    people: []
+  - source: "pft-nbc"
+    title: "Judge in Jon Gruden's case against NFL believes he's being \"gaslit\" by Gruden"
+    summary: "Former NFL coach Jon Gruden fought to have his case against the league and Commissioner Roger Goodell resolved in open court."
+    people: ["Jon Gruden", "Roger Goodell"]
+  - source: "nfltraderrumors"
+    title: "NFC Notes: Puka Nacua, Kirk Cousins, Cardinals, Rams, Vikings"
+    summary: "Cardinals The Cardinals fired DC Nick Rallis and promoted Teryl Austin to interim head coach."
+    people: ["Puka Nacua", "Kirk Cousins", "Nick Rallis", "Teryl Austin"]
+  - source: "yahoo-sports-nfl"
+    title: "NFL playoff picture: How Week 12 shaped the run to the postseason"
+    summary: "Here is a current look at the NFL playoff picture ahead of Panthers-Buccaneers"
+    people: []
+  - source: "official-bal"
+    title: "The Breakdown: Ravens Fall Again Late in Houston"
+    summary: "All three facets will shoulder some blame for Baltimore’s Week 12 overtime loss in Houston."
+    people: []
+  - source: "yahoo-sports-nfl"
+    title: "After loss to Texans, Ravens positioned for No. 9 pick in 2027 Draft"
+    summary: "The Ravens lost their seventh straight game on Sunday, tanking their playoff chances but boosting their 2027 draft slot."
+    people: []
+  - source: "yahoo-sports-nfl"
+    title: "Seahawks noncommittal to Sam Darnold remaining starting QB after loss to 49ers"
+    summary: "A second-half collapse against the 49ers in Week 12 has prompted an existential crisis at the quarterback position for the Seahawks."
+    people: ["Sam Darnold"]
+  - source: "yahoo-sports-nfl"
+    title: "A year removed from the Super Bowl, the Seahawks are in dreaded quarterback uncertainty"
+    summary: "The collapse of Sam Darnold has once again put the Seahawks in a very uncomfortable spot at quarterback."
+    people: ["Sam Darnold"]
+  - source: "yahoo-sports-nfl"
+    title: "Rhamondre Stevenson matches Patriots record with 4 touchdowns in blowout win over Chargers"
+    summary: "Stevenson is the third player in Patriots history to record a four-touchdown game, joining Randy Moss and Jonas Gray."
+    people: ["Rhamondre Stevenson", "Randy Moss", "Jonas Gray"]
+  - source: "official-bal"
+    title: "Late for Work: Pundits React to Ravens' Overtime Loss to Texans"
+    summary: "The Ravens’ play call inside the 1-yard-line is questioned."
+    people: []
+  - source: "cbs-nfl"
+    title: "Buccaneers vs. Panthers prediction: Tampa Bay looks to cut into Carolina's NFC South lead on 'MNF'"
+    summary: "How to watch, what to know and a prediction for the Monday night contest in Tampa Bay"
+    people: []
+  - source: "bigblueview"
+    title: "NFC Playoff Picture: Giants beat Colts, maintain NFC East lead"
+    summary: "The New York Giants are celebrating a 34-30 victory against the Indianapolis Colts in Week 12 inside Lucas Oil Stadium."
+    people: []
+  - source: "cbs-nfl"
+    title: "Buccaneers-Panthers odds, predictions: Use Polymarket promo code CBSSPORTS to get $25 bonus for NFL Week 12"
+    summary: "Use the latest Polymarket promo code to make Monday Night Football predictions in NFL Week 12"
+    people: []
+  - source: "pfn"
+    title: "‘Prayers, My Brother’ — Deion Sanders Jr., NFL World Concerned As Browns’ Deshaun Watson Suffers Potential Season-Ending Injury vs. Raiders"
+    summary: "The NFL world reacted after veteran quarterback Deshaun Watson suffered an injury during the Browns' Week 12 loss to the Raiders."
+    people: ["Deion Sanders Jr.", "Deshaun Watson"]
+  - source: "pfn"
+    title: "‘Has a Serious Chance’ – NBA Champion Believes Victor Wembanyama Could Challenge Michael Jordan and LeBron James in GOAT Debate"
+    summary: "Brian Scalabrine lays out why Victor Wembanyama could one day challenge Michael Jordan and LeBron James in the greatest-of-all-time debate."
+    people: ["Victor Wembanyama", "Michael Jordan", "LeBron James", "Brian Scalabrine"]
+  - source: "yardbarker-nfl"
+    title: "The 'Last 10-TD season by NFL team' quiz"
+    summary: "How many of the players with the most recent 10-touchdown (non-passing) season by NFL team can you name in five minutes?"
+    people: []
+  - source: "yahoo-sports-nfl"
+    title: "Kansas City Chiefs roster"
+    summary: "The up-to-date team roster, including contract and salary cap information."
+    people: []
+  - source: "official-jax"
+    title: "Five Key Plays That Defined Jaguars' 37-20 Win Over Titans"
+    summary: "Correspondent John Shipley examines five key plays from the Jaguars’ 37-20 victory over the Tennessee Titans in a 2026 Week 12 game at EverBank Stadium Sunday"
+    people: ["John Shipley"]
+  - source: "pft-nbc"
+    title: "At 4-24, Cam Ward has most QB losses in first two seasons since 1950"
+    summary: "The Titans lost again on Sunday, falling to 1-10 for the second straight season."
+    people: ["Cam Ward"]
+  - source: "official-hou"
+    title: "\"Whatever It Takes\": How the Texans Rallied From 14 Down to Beat the Ravens"
+    summary: "DeMeco Ryans leaned on Romans 8:28, backups like Jake Hummel and Jadeveon Clowney answered the call, and C.J."
+    people: ["DeMeco Ryans", "Jake Hummel", "Jadeveon Clowney"]
+  - source: "yahoo-sports-nfl"
+    title: "Walker Little Feared to Have Reported Season-Ending Injury"
+    summary: "Walker Little's knee injury could leave the Jaguars searching for answers at left tackle again."
+    people: ["Walker Little"]
+  - source: "yahoo-sports-nfl"
+    title: "Browns, Raiders winners, losers: Cleveland can’t pull out Week 12 comeback"
+    summary: "Every game means something from this point on as the Cleveland Browns lose to the Las Vegas Raiders."
+    people: []
+  - source: "yahoo-sports-nfl"
+    title: "NFL playoff picture Week 12: 49ers sweep Seahawks out of NFC West contention and into hot water"
+    summary: "Where the projected NFL playoff picture stands with Week 12 nearly complete."
+    people: []
+  - source: "arrowheadpride"
+    title: "Overreaction Monday: Are the Chiefs still contenders?"
+    summary: "After the Kansas City Chiefs’ Week 12 loss to the Buffalo Bills, we checked the comments on X to find the strongest reactions to the game."
+    people: []
+  - source: "pfn"
+    title: "‘Downgraded This Game,’ ‘I’d Rather Have Jason Garrett’ — NFL Fans Have Mixed Reactions to Cris Collinsworth’s Absence on Week 12 SNF"
+    summary: "Cris Collinsworth's absence from NBC's Raiders-Browns broadcast sparked criticism and praise as fans debated Jason Garrett's commentary."
+    people: ["Cris Collinsworth", "Jason Garrett"]
+  - source: "pff"
+    title: "College football Week 13: 20 observations from around the country"
+    summary: "20 data-driven observations from college football Week 13, from PFF grades and advanced metrics."
+    people: []
+  - source: "pft-nbc"
+    title: "Seahawks stretch lead to 17-3 before halftime"
+    summary: "The first half of Sunday's game at Levi's Stadium has gone about as well as the Seahawks' trip to the stadium for the Super Bowl in February."
+    people: []
+  - source: "official-cin"
+    title: "Everything The Bengals Said After Week 12 Against the Saints"
+    summary: "Read everything the Bengals said after Week 12 against the Saints."
+    people: []
+  - source: "pfrumors"
+    title: "Seahawks HC Mike Macdonald Noncommittal On QB Situation"
+    summary: "As the Seahawks expected, quarterback Sam Darnold returned to the lineup in Week 12."
+    people: ["Mike Macdonald", "Sam Darnold"]
+  - source: "yahoo-sports-nfl"
+    title: "Monday Night Football: How to watch the Carolina Panthers vs. Tampa Bay Buccaneers game tonight, start time, where to stream and more"
+    summary: "Find out how to watch this week's Monday Night Football game without cable"
+    people: []
+  - source: "ninersnation"
+    title: "49ers’ Kyle Juszczyk accuses Seahawks player of making derogatory comments about his wife"
+    summary: "In rivalries, trash talk is normal."
+    people: ["Kyle Juszczyk"]
+  - source: "pfrumors"
+    title: "Texans DE Will Anderson Jr. Exits Week 12 With Eye Injury"
+    summary: "The Texans were already without Danielle Hunter entering Sunday’s game, and their pass rush depth was dealt an early blow against the Ravens."
+    people: ["Will Anderson Jr.", "Danielle Hunter"]
+  - source: "yahoo-sports-nfl"
+    title: "49ers fan flips superstar the double bird after Seahawks touchdown"
+    summary: "A Seattle Seahawks fan flips off Jaxon Smith-Njigba during a comeback victory.Jaxon Smith-Njigba nearly silenced the entire crowd at Levi’s Stadium when he hauled in his 56-yard to"
+    people: ["Jaxon Smith-Njigba"]
+  - source: "yardbarker-nfl"
+    title: "Jay Glazer does not 'believe' Patriots would part ways with HC Mike Vrabel after season"
+    summary: "New England will next host the 10-1 Buffalo Bills for what could prove to be a statement game for either club on Dec."
+    people: ["Jay Glazer", "Mike Vrabel"]
+  - source: "yahoo-sports-nfl"
+    title: "Jake Elliott proves again he's one of the great long-distance kickers in history"
+    summary: "Elliot is the second kicker in NFL history with two last-minute 59-yard game winners while trailing."
+    people: ["Jake Elliott"]
+  - source: "official-car"
+    title: "Small changes in Jaelan Phillips routine are making a big difference for Panthers"
+    summary: "The Panthers' pass-rusher is constantly evolving his daily routine, looking for every little edge that can give him an advantage."
+    people: ["Jaelan Phillips"]
+  - source: "official-bal"
+    title: "Game Recap: Ravens Fall to Texans in Overtime"
+    summary: "Baltimore allowed 13 unanswered points to end the game and is 4-8 entering its bye week."
+    people: []
+  - source: "yahoo-sports-nfl"
+    title: "New York Jets News: NYJ now has a Flicker of Hope for the Playoffs: Buckle Your Seatbelts"
+    summary: "Your daily links to the New York Jets"
+    people: []
+  - source: "official-lac"
+    title: "Game Recap: Chargers Fall to New England in Week 12 Home Game"
+    summary: "The Chargers are now 1-10 and prepare to hit the road as they visit the Buccaneers in Week 13"
+    people: []
+  - source: "official-ne"
+    title: "Game Observations: 8 takeaways from the Patriots blowout win over the Chargers in Week 12"
+    summary: "Tommy DeVito and Rhamondre Stevenson led the Patriots to a 35-10 victory over the Chargers on Sunday."
+    people: ["Tommy DeVito", "Rhamondre Stevenson"]
+  - source: "yahoo-sports-nfl"
+    title: "Giants-Colts: 5 plays of importance in the Giants’ Week 12 victory"
+    summary: "The Giants escape Indianapolis with a victory."
+    people: []
+  - source: "yahoo-sports-nfl"
+    title: "Where the Patriots stand in the AFC playoff hunt after Week 12"
+    summary: "Where do the Patriots fit in the AFC playoff standings after Week 12?"
+    people: []
+  - source: "yahoo-sports-nfl"
+    title: "NFL predictions: Can the Panthers lift the weight of expectations vs the Bucs"
+    summary: "Will there be a three-game winning streak or a lost championship opportunity?"
+    people: []
+  - source: "ninersnation"
+    title: "49ers podcast: The Niners buried their Seattle demons in one half"
+    summary: "Did you miss me?"
+    people: []
+  - source: "pfn"
+    title: "Can the Texans Still Make the Playoffs? AFC South Standings Have Houston at 5-6 After Beating the Ravens"
+    summary: "The Texans can still make the playoffs after beating the Ravens, though at 5-6 they trail the Jaguars by three games and sit outside the wild-card spots."
+    people: []
+  - source: "yahoo-sports-nfl"
+    title: "Browns QB Deshaun Watson injured late in Week 12 versus Raiders, carted off"
+    summary: "Cleveland Browns QB Deshaun Watson was injured late in Week 12 versus the Raiders."
+    people: ["Deshaun Watson"]
+  - source: "yahoo-sports-nfl"
+    title: "Cowboys vs. Seahawks odds: Opening lines for Week 13 matchup"
+    summary: "Next week isn’t going to be fun."
+    people: []
+  - source: "yahoo-sports-nfl"
+    title: "Vikings Week 12 Stock Market Report"
+    summary: "The Minnesota Vikings got off to an early lead 14-0 against the Atlanta Falcons on the strength of an opening kickoff returned for a touchdown by Myles Price and a rare opening dri"
+    people: ["Myles Price"]
+  - source: "yardbarker-nfl"
+    title: "49ers defense shows up when needed the most in comeback win over Seahawks"
+    summary: "Leave it to the San Francisco pass rush, who entered with only 17 sacks on the NFL season, to terrorize Sam Darnold in the backfield and stymie a Seattle offense that had its way i"
+    people: ["Sam Darnold"]
+  - source: "buffalorumblings"
+    title: "Bills Playoff Picture: AFC shake up at the top following Broncos loss, Jaguars win"
+    summary: "The Buffalo Bills won their game on Thursday so we knew they would be in first place in the AFC leaving Week 12."
+    people: []
+  - source: "cbs-nfl"
+    title: "Cover 32: Add Falcons to 7 teams in QB market, plus game balls, biggest gaffes from Week 12"
+    summary: "Tyler Sullivan dives into all of the biggest items from Week 12 in the NFL, including Rhamondre Stevenson's four-touchdown explosion and David Bailey's DROY pursuit"
+    people: ["Tyler Sullivan", "Rhamondre Stevenson", "David Bailey"]
+  - source: "skysports-nfl"
+    title: "Tempers flare! Scuffle breaks out after 49ers beat Seahawks"
+    summary: "A scuffle broke out between players after the San Francisco beat the Seattle Seahawks."
+    people: []
+  - source: "pfn"
+    title: "NFC West Playoff Picture: Are the 49ers Super Bowl Favorites After Seahawks Win?"
+    summary: "With the 49ers' victory over the Seahawks on Sunday, Pro Football Network's Playoff Meter gives San Francisco a 99% chance to win the division."
+    people: []
+  - source: "yahoo-sports-nfl"
+    title: "5 momentous plays in Week 12: Red-zone failures cost Colts, Ravens, Saints; Darnold's back-breaking INT"
+    summary: "Red-zone failures were a big theme in Week 12."
+    people: []
+  - source: "pff"
+    title: "Statistical Review of NFL Week 12"
+    summary: "Go beyond the box score with PFF’s NFL Week 12 data visualizations, breaking down every game through scoring opportunities, drive efficiency, passing, receiving, rushing, special t"
+    people: []
+  - source: "official-cin"
+    title: "'We Just Need A Blade Of Grass Bengals' Mow Down Saints To Clear First Place"
+    summary: "A look back at Sunday's win over the Saints at Paycor Stadium."
+    people: []
+  - source: "yahoo-sports-nfl"
+    title: "Where are the Vikings in the playoff picture after Sunday?"
+    summary: "The Vikings are definitely in playoff position, but where are they on the list?"
+    people: []
+  - source: "nfltraderrumors"
+    title: "Head Coach Hot Seat Update"
+    summary: "Barring something drastic in the next 24 hours, this will be the first time since 2017 that the NFL has made it into December without an in-season head coaching change."
+    people: []
+  - source: "yahoo-sports-nfl"
+    title: "Deebo Samuel's shoulder \"really hurting\" after late injury Sunday"
+    summary: "49ers wide receiver Deebo Samuel had a big hand in the team's comeback win over the Seahawks on Sunday, but he wasn't on the field for the team's final offensive drive."
+    people: ["Deebo Samuel"]
+  - source: "official-sea"
+    title: "Injury Updates From Seahawks' Week 12 Loss To 49ers"
+    summary: "Injury updates from Seahawks coach Mike Macdonald after his team’s Week 12 loss to the 49ers."
+    people: ["Mike Macdonald"]
+  - source: "pff"
+    title: "NFL Week 12 Recap: New York Jets 23, Miami Dolphins 12"
+    summary: "The New York Jets beat the Miami Dolphins 23–12 in Week 12 on November 29, 2026."
+    people: []
+  - source: "nfltraderrumors"
+    title: "Browns Fear QB Deshaun Watson Tore ACL Again"
+    summary: "Ian Rapoport reports that Browns QB Deshaun Watson was admitted to University Hospitals as a precaution after injuring his left knee on Sunday night."
+    people: ["Deshaun Watson", "Ian Rapoport"]
+  - source: "yahoo-sports-nfl"
+    title: "Jaguars fear left tackle Walker Little will miss the rest of the season with knee injury"
+    summary: "The Jaguars have lost the player responsible for protecting Trevor Lawrence's blind side."
+    people: ["Walker Little", "Trevor Lawrence"]
+  - source: "yardbarker-nfl"
+    title: "Ravens may need total overhaul as losing mindset takes over"
+    summary: "The Baltimore Ravens did it again on Sunday."
+    people: []
+  - source: "yahoo-sports-nfl"
+    title: "Raiders-Browns: 17 things we learned"
+    summary: "Las Vegas improves to 5-7"
+    people: []
+  - source: "yahoo-sports-nfl"
+    title: "Eagles vs. Cardinals odds: Opening lines for Week 13 matchup"
+    summary: "Are you betting on the Birds?"
+    people: []
+  - source: "pfn"
+    title: "‘It Was Always Jaylen Brown’s Team,’ ‘One-Dimensional’ — NBA Fans Pull No Punches As Jayson Tatum, Celtics Suffer 6th Loss in 7 Games"
+    summary: "NBA fans rip the Celtics' style of play and question the Paul George trade as Boston's early-season rough patch continues."
+    people: ["Jaylen Brown", "Jayson Tatum", "Paul George"]
+  - source: "yahoo-sports-nfl"
+    title: "Giants vs. 49ers odds: Opening lines for Week 13 matchup"
+    summary: "The NY Giants open as underdogs at home against the San Francisco 49ers"
+    people: []
+  - source: "pft-nbc"
+    title: "49ers tie Seahawks after Sam Darnold interception"
+    summary: "Sam Darnold's 10th interception of the season proved to be a costly one for the Seahawks."
+    people: ["Sam Darnold"]
+  - source: "yahoo-sports-nfl"
+    title: "49ers-Seahawks tension spills over into Trent Williams bodyslam, swarming postgame scuffle"
+    summary: "An in-game body slam and lingering tensions resulted in postgame shenanigans after San Francisco's come-from-behind win."
+    people: ["Trent Williams"]
+  - source: "pfrumors"
+    title: "Jaguars Fear Season-Ending Knee Injury For LT Walker Little"
+    summary: "The Jaguars’ offensive line was dealt another blow yesterday."
+    people: ["Walker Little"]
+  - source: "pfn"
+    title: "‘Gonna Be a Rude Awakening,’ ‘You Can’t Survive That Way’ — Knicks Coach Mike Brown Issues Blunt Playoff Warning After Blowout Loss to Hawks"
+    summary: "Knicks head coach Mike Brown offered some harsh reality checks to his team after defending champions fell to the Atlanta Hawks."
+    people: ["Mike Brown"]
+  - source: "pff"
+    title: "NFL scores and recaps for every Week 12 game"
+    summary: "PFF NFL game recaps have been reimagined to deliver more value than ever."
+    people: []
+  - source: "pff"
+    title: "NFL Week 12 Recap: New England Patriots 35, Los Angeles Chargers 10"
+    summary: "The New England Patriots routed the Los Angeles Chargers 35–10 in Week 12 on November 29, 2026."
+    people: []
+  - source: "pfn"
+    title: "‘Defeatist Mentality,’ ‘SGA Is Not That Guy’ — Basketball Fans Rip Shai Gilgeous-Alexander Over Bleak Thunder Admission"
+    summary: "Shai Gilgeous-Alexander faces criticism after his blunt comments on the Thunder's struggles following a fourth straight loss."
+    people: ["Shai Gilgeous-Alexander"]
+  - source: "yahoo-sports-nfl"
+    title: "Patriots vs. Bills opening odds: Pats massive underdogs in AFC East clash"
+    summary: "Spread, money line and over/under for Patriots vs."
+    people: []
+  - source: "yahoo-sports-nfl"
+    title: "Browns QB options after Deshaun Watson suffers 'significant' knee injury"
+    summary: "The Browns lost QB Deshaun Watson to a \"significant\" injury."
+    people: ["Deshaun Watson"]
+  - source: "yahoo-sports-nfl"
+    title: "Matthew Stafford makes candid admission about Patrick Mahomes"
+    summary: "Rams quarterback Matthew Stafford reveals his admiration for Patrick Mahomes and admits he can only dream of doing some of the things the Chiefs star can do."
+    people: ["Matthew Stafford", "Patrick Mahomes"]
+  - source: "pfn"
+    title: "‘This Is Power,’ ‘They’re Finally Understanding’ — NBA Fans React As Grizzlies Supporter Shuts Down Trash Talk Aimed at Lakers Star Luka Dončić"
+    summary: "Fans see a sign of Luka Dončić's hold on road crowds in a clip of a Grizzlies supporter stepping in for the Lakers star in Memphis."
+    people: ["Luka Dončić"]
+  - source: "yahoo-sports-nfl"
+    title: "Disgraced kicker's NFL comeback is as unsurprising as it is insensitive | Opinion"
+    summary: "The optics of the switch of kickers for the Kansas City Chiefs couldn’t be much worse, writes columnist Jarrett Bell."
+    people: ["Jarrett Bell"]
+  - source: "yahoo-sports-nfl"
+    title: "Deshaun Watson injury update as Browns QB taken to hospital with 'significant' knee injury"
+    summary: "In the closing minutes of a loss to the Raiders, Deshaun Watson suffered what Browns coach Todd Monken called a \"significant\" knee injury."
+    people: ["Deshaun Watson", "Todd Monken"]
+  - source: "official-pit"
+    title: "Mike McCarthy Press Conference to air weekly on Steelers digital platforms"
+    summary: "The weekly Mike McCarthy Press Conference will air every Monday and be available on Steelers digital platforms"
+    people: ["Mike McCarthy"]
+  - source: "official-min"
+    title: "Mailbag: Fans' Reactions After Vikings Clip Falcons to Improve to 8-3"
+    summary: "Mailbag: Fans' Reactions After Vikings Clip Falcons to Improve to 8-3"
+    people: []
+  - source: "nfltraderrumors"
+    title: "AFC Notes: Jim Harbaugh, Justice Hill, Chargers, Chiefs, Ravens"
+    summary: "Chargers The Chargers have had multiple different players wear the green dot as their defense’s signal caller this season."
+    people: ["Jim Harbaugh", "Justice Hill"]
+  - source: "pft-nbc"
+    title: "Kyle Juszczyk: Nick Emmanwori crossed the line with trash talk"
+    summary: "After the final whistle in the 49ers' 20-17 win over the Seahawks, players from both teams could be seen jawing and jostling with one another on the field."
+    people: ["Kyle Juszczyk", "Nick Emmanwori"]
+  - source: "official-sf"
+    title: "49ers Storm Back to Complete Season Sweep of Seahawks in 20-17 Victory; Takeaways from #SEAvsSF"
+    summary: "The San Francisco 49ers delivered a nine-sack performance to secure the win over the Seahawks at Levi's® Stadium."
+    people: []
+  - source: "thephinsider"
+    title: "The Good, Bad & Ugly from the Miami Dolphins Week 12 loss to the New York Jets"
+    summary: "Earlier this season, the Miami Dolphins earned their lone victory by defeating the New York Jets on the road."
+    people: []
+  - source: "yahoo-sports-nfl"
+    title: "Two grabs for DeMario Douglas in Week 12"
+    summary: "New England Patriots WR DeMario Douglas quiet in Week 12 win over Chargers"
+    people: ["DeMario Douglas"]
+  - source: "pfrumors"
+    title: "No Teams Have Expressed Interest In QB Aaron Rodgers; Latest On Steelers HC Mike McCarthy"
+    summary: "The Steelers’ decision to waive Aaron Rodgers earlier this week was shocking."
+    people: ["Aaron Rodgers", "Mike McCarthy"]
+  - source: "yahoo-sports-nfl"
+    title: "NFL draft 2027: Titans, Chargers, and Dolphins fighting for No. 1"
+    summary: "The Titans, Chargers, and Dolphins are all in the fight for the No."
+    people: []
+  - source: "skysports-nfl"
+    title: "Trickery and a huge hit! This play had everything!"
+    summary: "Trickery and a huge hit!"
+    people: []
+  - source: "yahoo-sports-nfl"
+    title: "Here’s where the Bears sit in the NFC playoff standings after Sunday"
+    summary: "Where do the Chicago Bears stand in the NFC playoffs after Sunday’s games?"
+    people: []
+  - source: "nfltraderrumors"
+    title: "NFC Notes: Micah Parsons, Jeffery Simmons, Bears, Lions, Packers"
+    summary: "Bears The Lions were penalized four times for false starts against the Bears in their Thanksgiving loss, leading to accusations that Chicago illegally simulated Detroit’s snap coun"
+    people: ["Micah Parsons", "Jeffery Simmons"]
+  - source: "yahoo-sports-nfl"
+    title: "Sunday Night Football: Fernando Mendoza gets first win, Raiders defeat Browns 16-13"
+    summary: "Fernando Mendoza has win No."
+    people: ["Fernando Mendoza"]
+  - source: "yahoo-sports-nfl"
+    title: "Instant analysis from Patriots’ win over Chargers"
+    summary: "Observations from Week 12 at SoFi Stadium."
+    people: []
+  - source: "yahoo-sports-nfl"
+    title: "49ers star defender exits Seahawks game"
+    summary: "DeForest Buckner became the second 49ers defensive tackle to leave Sunday’s game against the Seahawks when he needed help off the field midway through the second quarter."
+    people: ["DeForest Buckner"]
+  - source: "official-jax"
+    title: "\"That Is How You Respond\": Quick Thoughts After Jaguars' Week 12 Win Over Titans"
+    summary: "Senior writer John Oehser, senior correspondent Brian Sexton, team reporter Kainani Stevens and correspondent John Shipley offer quick thoughts on the Jaguars’ 37-20 victory over t"
+    people: ["John Oehser", "Brian Sexton", "Kainani Stevens", "John Shipley"]

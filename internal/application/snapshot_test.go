@@ -684,3 +684,40 @@ func TestRunSnapshot_StructuredEntities(t *testing.T) {
 		t.Errorf("People = %+v; want [%+v]", st.People, mahomes)
 	}
 }
+
+// TestRunSnapshot_DynamicPeople (#264): with a person extractor, published
+// people are attached to snapshot stories at export time (no stored roster).
+func TestRunSnapshot_DynamicPeople(t *testing.T) {
+	repo := storage.NewMemoryRepository()
+	pub := time.Date(2026, 11, 30, 9, 0, 0, 0, time.UTC)
+	for _, s := range []domain.Story{
+		{ID: "s1", Title: "bengals notebook", Source: "src-a", Summary: "Bengals quarterback Joe Burrow hurt his ankle.", URL: "https://example.com/1", PublishedAt: pub},
+		{ID: "s2", Title: "ravens notebook", Source: "src-b", Summary: "Fans took aim at Jesse Minter after the loss.", URL: "https://example.com/2", PublishedAt: pub.Add(time.Hour)},
+	} {
+		if _, err := repo.Upsert(s); err != nil {
+			t.Fatalf("Upsert: %v", err)
+		}
+	}
+	extractor := domain.NewPersonExtractor(domain.PeopleConfig{MinSources: 2, RolePrefixes: []string{"quarterback"}}, domain.NewTeamRegistry(), nil)
+	app := New(
+		WithRepository(repo),
+		WithTeamRegistry(domain.NewTeamRegistry()),
+		WithClusterer(domain.NewClusterer()),
+		WithScorer(domain.NewScorer()),
+		WithPersonExtractor(extractor),
+	)
+	result := app.RunSnapshot(context.Background(), pub.Add(2*time.Hour))
+	if len(result.Errors) > 0 {
+		t.Fatalf("RunSnapshot: %v", result.Errors)
+	}
+	people := map[string][]domain.EntityRef{}
+	for _, st := range result.Snapshot.Stories {
+		people[st.Title] = st.People
+	}
+	if got := people["bengals notebook"]; len(got) != 1 || got[0].Name != "Joe Burrow" {
+		t.Errorf("bengals story people = %+v; want Joe Burrow (strong role signal)", got)
+	}
+	if got := people["ravens notebook"]; len(got) != 0 {
+		t.Errorf("ravens story people = %+v; want none (single-source normal mention)", got)
+	}
+}

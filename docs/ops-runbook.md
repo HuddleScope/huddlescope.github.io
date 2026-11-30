@@ -969,6 +969,29 @@ repo file) as a remote signal.
 - Retention/archival implemented in sqlite/Turso adapters (HS-065) and wired
   to the dedicated `retention.yml` workflow (issue #252)
 
+## People extraction tuning (issue #264)
+
+People shown on stories are extracted dynamically at export time; there is no
+roster. A candidate is a 2-3 word capitalised name in a title or summary. It
+is published when it has a strong signal in sentence-cased text (role prefix
+such as `QB`/`coach`, team possessive such as `Titans' Cam Ward`, or a quote
+attribution), or when at least `min_sources` distinct sources mention it.
+Team names/cities (`conf/teams.yaml`) and publication names
+(`conf/sources.yaml`) are never people.
+
+To inspect or tune (read-only, needs Turso credentials):
+
+```bash
+huddlescope people report --config .env --limit 50        # most mentioned
+huddlescope people report --config .env --rejected        # what is filtered out
+```
+
+Fix false positives by adding words to `people.stopwords` or full phrases to
+`people.blocked_names` in `conf/entities.yaml`; merge variants with
+`people.aliases`. No code change is needed. The quality gate is
+`TestPeopleCorpusPrecision` (220 hand-labelled headlines,
+`internal/domain/testdata/people_corpus.yaml`, precision >= 0.9).
+
 ## Correction rules: story lifecycle and aliases (issue #26)
 
 Correction rules are stored overrides applied after clustering. Issue #26 adds

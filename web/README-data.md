@@ -104,10 +104,10 @@ scored by HS-012 (`internal/domain/scoring.go`). It powers the homepage display.
   - `url` (required, string): direct link to the original coverage.
 
 - `teams` (array of strings, version 2): team slugs mentioned by the story's articles. Only slugs defined in `conf/teams.yaml` are exported (issue #263).
-- `people` (array, version 2): people extracted dynamically from the news (NEWS-03); each item has `slug` and `name`. There is no roster in code.
+- `people` (array, version 2): people extracted dynamically from the news at export time (issue #264); each item has `slug` and `name`. There is no roster: candidates come from capitalised names in titles and summaries, filtered by `conf/entities.yaml`, team names (`conf/teams.yaml`) and publication names (`conf/sources.yaml`), and are published only with a strong signal (role, team possessive, quote) or mentions from several sources. Inspect with `huddlescope people report`.
 - `tags` (array, version 2): topic tags extracted dynamically (NEWS-04); each item has `slug` and `name`.
 
-  The three fields are omitted when empty (so a story without entities is byte-identical to version 1 and old artifacts keep their content hash); templates must treat a missing field as an empty list. `people` and `tags` stay empty until their extractors land.
+  The three fields are omitted when empty (so a story without entities is byte-identical to version 1 and old artifacts keep their content hash); templates must treat a missing field as an empty list. `tags` stay empty until their extractor lands (NEWS-04).
 
 #### Latest articles (within `latest` array)
 
