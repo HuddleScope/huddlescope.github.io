@@ -58,9 +58,17 @@ func TestRefreshNewsWorkflow_Issue247(t *testing.T) {
 	// Turso env must be reachable in both jobs (manifest read/write needs it).
 	assert.GreaterOrEqual(t, strings.Count(c, "TURSO_DATABASE_URL:"), 2, "Turso env must be set in build and deploy jobs")
 
-	// The deploy job must re-project the snapshot (web/data is untracked on a
-	// fresh checkout) before the manifest put.
-	assert.Contains(t, c, "Re-project production snapshot", "deploy job must re-project the snapshot")
+	// Issue #275 / PUB-08: the deploy job stamps the manifest from the
+	// deployed site-snapshot artifact (web/data is untracked on a fresh
+	// checkout), never from a re-export that could describe undeployed rows.
+	deployJob := c[strings.Index(c, "\n  deploy:\n"):]
+	assert.NotContains(t, deployJob, "export run", "deploy job must not re-export from the DB (#275)")
+	assert.Contains(t, deployJob, "Download deployed snapshot artifact", "deploy job must download the deployed artifact (#275)")
+	assert.Contains(t, deployJob, "format('site-snapshot-{0}', needs.build.outputs.snapshot_id)", "deploy job must download the exact built artifact (#275)")
+	assert.Contains(t, deployJob, "inputs.restore_artifact != '' && inputs.restore_artifact", "restore path must stamp the restored artifact (#275)")
+	assert.Contains(t, deployJob, "export validate --artifact", "deployed artifact must be validated before stamping (#275)")
+	assert.Contains(t, deployJob, "--snapshot-id \"${{ steps.deployed-snapshot.outputs.snapshot_id }}\"", "manifest put must bind the deployed snapshotId (#275)")
+	assert.Contains(t, c, "snapshot_id: ${{ steps.package-snapshot.outputs.snapshot_id }}", "build job must expose snapshot_id (#275)")
 }
 
 // TestRetentionWorkflow_Issue252 (issue #252 / PUB-06, AC-1, AC-2) asserts the

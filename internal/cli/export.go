@@ -341,17 +341,24 @@ func runExportValidate(cmd *cobra.Command, d *Deps) error {
 
 	if output == "json" {
 		payload := struct {
-			Valid      bool     `json:"valid"`
-			SnapshotID string   `json:"snapshotId"`
-			Stories    int      `json:"stories"`
-			Latest     int      `json:"latest"`
-			Teams      int      `json:"teams"`
-			StoryPages int      `json:"storyPages"`
-			Files      int      `json:"files"`
-			Warnings   []string `json:"warnings"`
+			Valid      bool   `json:"valid"`
+			SnapshotID string `json:"snapshotId"`
+			// Binding fields (#275): let the deploy job stamp the manifest
+			// from the deployed artifact without re-exporting.
+			GeneratedAt  string   `json:"generatedAt"`
+			LastIngestAt string   `json:"lastIngestAt"`
+			SourceCommit string   `json:"sourceCommit"`
+			Stories      int      `json:"stories"`
+			Latest       int      `json:"latest"`
+			Teams        int      `json:"teams"`
+			StoryPages   int      `json:"storyPages"`
+			Files        int      `json:"files"`
+			Warnings     []string `json:"warnings"`
 		}{
 			Valid: true, SnapshotID: manifest.SnapshotID,
-			Stories: manifest.Stories, Latest: manifest.Latest,
+			GeneratedAt: manifest.GeneratedAt, LastIngestAt: manifest.LastIngestAt,
+			SourceCommit: manifest.SourceCommit,
+			Stories:      manifest.Stories, Latest: manifest.Latest,
 			Teams: manifest.Teams, StoryPages: manifest.StoryPages,
 			Files: len(manifest.Files), Warnings: warnings,
 		}
