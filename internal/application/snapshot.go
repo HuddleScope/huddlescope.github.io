@@ -3,6 +3,7 @@ package application
 import (
 	"context"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/HuddleScope/huddlescope.github.io/internal/domain"
@@ -112,6 +113,11 @@ func (a *Application) buildSnapshot(now time.Time) (domain.Snapshot, error) {
 		return domain.Snapshot{}, fmt.Errorf("list stories: %w", err)
 	}
 
+	// Exclude stored rows without a usable title (#270): ingest now rejects
+	// them, but rows written before that fix must not invalidate the whole
+	// snapshot.
+	stories = withTitle(stories)
+
 	if len(stories) == 0 {
 		// Empty snapshot
 		return domain.Snapshot{
@@ -149,14 +155,22 @@ func (a *Application) buildSnapshot(now time.Time) (domain.Snapshot, error) {
 
 	// Validate
 	if err := snapshot.Validate(); err != nil {
-		return domain.Snapshot{}, fmt.Errorf("snapshot validation failed: stories=%v (nil? %v) latest=%v (nil? %v) teams=%v (nil? %v): %w",
-			snapshot.Stories, snapshot.Stories == nil,
-			snapshot.Latest, snapshot.Latest == nil,
-			snapshot.Teams, snapshot.Teams == nil,
-			err)
+		return domain.Snapshot{}, fmt.Errorf("snapshot validation failed (stories=%d latest=%d teams=%d): %w",
+			len(snapshot.Stories), len(snapshot.Latest), len(snapshot.Teams), err)
 	}
 
 	return snapshot, nil
+}
+
+// withTitle returns the stories that have a non-blank title.
+func withTitle(stories []domain.Story) []domain.Story {
+	kept := make([]domain.Story, 0, len(stories))
+	for _, s := range stories {
+		if strings.TrimSpace(s.Title) != "" {
+			kept = append(kept, s)
+		}
+	}
+	return kept
 }
 
 // sourceNameResolver returns a SourceNameResolver for this application.

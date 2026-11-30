@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -442,4 +443,35 @@ func TestExportPublishSiteDataPartialRun(t *testing.T) {
 	assert.Equal(t, domain.RunStatusPartial, feeds.RunStatus)
 	assert.Equal(t, 1, feeds.Summary.Failed)
 	assert.Equal(t, 8, feeds.Summary.Entries)
+}
+
+// listErrorRepo is a repository whose List fails, so the snapshot cannot be
+// built (#270).
+type listErrorRepo struct {
+	*storage.MemoryRepository
+}
+
+func (listErrorRepo) List() ([]domain.Story, error) {
+	return nil, errors.New("list exploded")
+}
+
+// TestExportFailsWhenSnapshotFails (#270): a snapshot build/publish error must
+// make `export run` fail instead of reporting success without homepage.json.
+func TestExportFailsWhenSnapshotFails(t *testing.T) {
+	t.Parallel()
+
+	cfg := exportTestConfig(t, "false", "dev")
+	errOut := &bytes.Buffer{}
+	r := exportTestRunner(t, cfg, &exportFakeIngestRunRepo{})
+	r.err = errOut
+	r.newRepository = func(config.StorageConfig) (domain.Repository, error) {
+		return listErrorRepo{storage.NewMemoryRepository()}, nil
+	}
+
+	result := r.RunExport(context.Background(), false, cfg.DataDir, "homepage.json", cfg.HugoContentDir)
+
+	require.Error(t, result.Error, "snapshot failure must surface as an export error")
+	assert.NotEqual(t, 0, result.ExitCode)
+	assert.Contains(t, result.Error.Error(), "list exploded")
+	assert.Contains(t, errOut.String(), "list exploded")
 }

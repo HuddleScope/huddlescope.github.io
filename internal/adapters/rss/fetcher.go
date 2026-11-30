@@ -36,6 +36,9 @@ type FeedResult struct {
 	LastModified string
 	SourceID     string
 	ItemCount    int
+	// SkippedUntitled counts feed items dropped because they had no usable
+	// title (#270); such items cannot be rendered or validated downstream.
+	SkippedUntitled int
 }
 
 // RetryPolicy defines the retry behavior for failed requests.
@@ -473,6 +476,12 @@ func (f *HTTPFetcher) FetchFeed(ctx context.Context) (*FeedResult, error) {
 
 	// Map items to domain.FeedEntry
 	for _, item := range feed.Items {
+		// Skip items without a usable title (e.g. yahoo-sports-nfl video
+		// items, #270): a stored untitled row invalidates the snapshot.
+		if strings.TrimSpace(item.Title) == "" {
+			result.SkippedUntitled++
+			continue
+		}
 		entry := domain.FeedEntry{
 			Title:       strings.TrimSpace(item.Title),
 			Source:      f.source.ID,

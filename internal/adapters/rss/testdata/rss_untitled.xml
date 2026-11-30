@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>Test RSS Feed with untitled items</title>
+    <link>https://example.com/rss</link>
+    <description>Mirrors yahoo-sports-nfl video items published without a title (#270)</description>
+    <item>
+      <title>Test Entry 1</title>
+      <link>https://example.com/entry1</link>
+      <description>Test summary 1</description>
+      <pubDate>Mon, 10 Nov 2026 12:00:00 GMT</pubDate>
+      <guid>https://example.com/entry1</guid>
+    </item>
+    <item>
+      <title></title>
+      <link>https://example.com/video/untitled-1</link>
+      <description>Video without a title</description>
+      <pubDate>Mon, 10 Nov 2026 13:00:00 GMT</pubDate>
+      <guid>https://example.com/video/untitled-1</guid>
+    </item>
+    <item>
+      <title>   </title>
+      <link>https://example.com/video/untitled-2</link>
+      <pubDate>Mon, 10 Nov 2026 14:00:00 GMT</pubDate>
+      <guid>https://example.com/video/untitled-2</guid>
+    </item>
+    <item>
+      <link>https://example.com/video/untitled-3</link>
+      <pubDate>Mon, 10 Nov 2026 15:00:00 GMT</pubDate>
+      <guid>https://example.com/video/untitled-3</guid>
+    </item>
+  </channel>
+</rss>
