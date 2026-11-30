@@ -114,6 +114,20 @@ func RenderMarkdown(page domain.StoryDetailPage, baseURL string) ([]byte, error)
 			fmt.Fprintf(&buf, "  - %s\n", yamlString(t))
 		}
 	}
+	// people / tags taxonomies (issues #264/#265): slugs only, rendered only
+	// when set.
+	for _, tax := range []struct {
+		key  string
+		refs []domain.EntityRef
+	}{{"people", page.People}, {"tags", page.Tags}} {
+		if len(tax.refs) == 0 {
+			continue
+		}
+		fmt.Fprintf(&buf, "%s:\n", tax.key)
+		for _, r := range tax.refs {
+			fmt.Fprintf(&buf, "  - %s\n", yamlString(r.Slug))
+		}
+	}
 	fmt.Fprintf(&buf, "generator: %s\n", generatorValue)
 	fmt.Fprintf(&buf, "firstPublished: %s\n", formatTime(page.FirstPublishedAt))
 	fmt.Fprintf(&buf, "lastPublished: %s\n", formatTime(page.LastPublishedAt))

@@ -133,7 +133,7 @@ func (a *Application) buildSnapshot(now time.Time) (domain.Snapshot, []Quarantin
 	// them, but rows written before that fix must not invalidate the whole
 	// snapshot.
 	stories = withTitle(stories)
-	stories = a.withPeople(stories)
+	stories = a.withEntities(stories)
 
 	if len(stories) == 0 {
 		// Empty snapshot
@@ -188,7 +188,41 @@ func (a *Application) buildSnapshot(now time.Time) (domain.Snapshot, []Quarantin
 			len(snapshot.Stories), len(snapshot.Latest), len(snapshot.Teams), err)
 	}
 
+	a.indexEntities(&snapshot, now)
 	return snapshot, quarantined, nil
+}
+
+// withEntities attaches dynamically extracted people (#264) and topic tags
+// (#265) to the stories. Topics are extracted after people so that person
+// names are not also counted as topics.
+func (a *Application) withEntities(stories []domain.Story) []domain.Story {
+	stories = a.withPeople(stories)
+	if a.topicExtractor == nil {
+		return stories
+	}
+	assigned, _ := a.topicExtractor.AssignTopics(stories)
+	out := make([]domain.Story, len(stories)) // never mutate the repository's slice
+	for i, st := range stories {
+		if refs := assigned[st.ID]; len(refs) > 0 {
+			st.Tags = domain.MergeEntityRefs(st.Tags, refs)
+		}
+		out[i] = st
+	}
+	return out
+}
+
+// indexEntities fills the snapshot people/tag indexes (every person and
+// topic used by a story) and the tag cloud (issue #265).
+func (a *Application) indexEntities(s *domain.Snapshot, now time.Time) {
+	var people, tags []domain.EntityRef
+	for _, st := range s.Stories {
+		people = domain.MergeEntityRefs(people, st.People)
+		tags = domain.MergeEntityRefs(tags, st.Tags)
+	}
+	s.People, s.Tags = people, tags
+	if a.topicExtractor != nil {
+		s.TagCloud = a.topicExtractor.BuildTagCloud(*s, now)
+	}
 }
 
 // withPeople attaches the dynamically extracted people (issue #264) to each

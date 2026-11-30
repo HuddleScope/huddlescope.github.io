@@ -1,0 +1,31 @@
+{{- /*
+  Term page for a person or a topic (issues #264/#265). Context: dict with
+  "page" (the term page) and "kind" ("Person" | "Topic").
+*/ -}}
+{{ $p := .page }}
+{{ $total := len $p.Pages }}
+<section class="content-list entity-page" aria-labelledby="entity-heading">
+  <header class="entity-hero">
+    <p class="entity-kind">{{ .kind }}</p>
+    <h1 class="content-title" id="entity-heading">{{ $p.Title }}</h1>
+    <p class="team-facts"><span>{{ $total }} {{ if eq $total 1 }}story{{ else }}stories{{ end }}</span></p>
+  </header>
+  {{ if gt $total 0 }}
+    {{ $pager := $p.Paginate ($p.Pages.ByDate.Reverse) 20 }}
+    <div class="list-grid">
+      {{ range $pager.Pages }}{{ partial "story.html" . }}{{ end }}
+    </div>
+    {{ if gt $pager.TotalPages 1 }}
+    <nav class="pager" aria-label="{{ $p.Title }} stories pages">
+      {{ with $pager.Prev }}<a class="pager-link" href="{{ .URL }}" rel="prev">Newer stories</a>{{ end }}
+      <span class="pager-status">Page {{ $pager.PageNumber }} of {{ $pager.TotalPages }}</span>
+      {{ with $pager.Next }}<a class="pager-link" href="{{ .URL }}" rel="next">Older stories</a>{{ end }}
+    </nav>
+    {{ end }}
+  {{ else }}
+    <div class="no-content">
+      <p>No current stories mention {{ $p.Title }}.</p>
+      <p><a href="{{ "tags/" | relURL }}">See what is trending</a> or <a href="{{ "stories/" | relURL }}">browse all stories</a>.</p>
+    </div>
+  {{ end }}
+</section>

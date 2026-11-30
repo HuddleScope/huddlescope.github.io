@@ -62,6 +62,13 @@
                 {{ end }}
               </ol>
             </div>
+            {{ with site.Data.homepage.tagCloud }}
+            <div class="sidebar-panel">
+              <div class="section-heading"><h2 id="trending-heading">Trending</h2><span class="section-line" aria-hidden="true"></span></div>
+              {{ partial "tag-cloud.html" . }}
+              <p class="tag-cloud-more"><a href="{{ "tags/" | relURL }}">All topics</a></p>
+            </div>
+            {{ end }}
             <div class="sidebar-about">
               <span class="sidebar-about-label">Independent by design</span>
               <p>Headlines link directly to their original publishers. Free to browse, with no tracking scripts.</p>

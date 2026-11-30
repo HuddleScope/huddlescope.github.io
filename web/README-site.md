@@ -27,6 +27,18 @@ This directory contains the Hugo source for the HuddleScope web site.
   cards and story pages.
 - RSS feeds are capped at the 50 most recent entries (`[services.rss]`).
 
+### People, topics and the tag cloud (issues #264/#265)
+
+- `people` and `tags` taxonomies: `content/people/_content.gotmpl` and
+  `content/tags/_content.gotmpl` create one page per entry of the snapshot
+  `people` / `tags` indexes (HTML only, no per-entity RSS). Story pages
+  carry `people:` / `tags:` front matter.
+- `/tags/` (Topics) shows the trending cloud and every topic; `/people/`
+  lists people by story count; term pages reuse `partials/entity-term.html`.
+- `partials/tag-cloud.html` renders `data.homepage.tagCloud` (homepage
+  sidebar and `/tags/`); `partials/entity-chips.html` adds people/topic chips
+  to story pages.
+
 ## Commands
 
 - `make site` — build site to `web/public/`

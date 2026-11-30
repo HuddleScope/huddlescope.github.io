@@ -226,6 +226,35 @@ if grep -q 'Nfl\.com' "$WEB_DIR/public/index.html"; then
 fi
 log "PASS: #281 readable story pages (no internal ID, human dates, publisher names)"
 
+# Issue #265 / NEWS-04 (+ #264): people and topic pages, tag cloud, chips.
+for page in tags/index.html tags/free-agency/index.html people/index.html people/patrick-mahomes/index.html; do
+  if [[ ! -f "$WEB_DIR/public/$page" ]]; then
+    log "FAIL: $page missing"
+    exit 1
+  fi
+done
+if [[ -f "$WEB_DIR/public/people/patrick-mahomes/index.xml" ]]; then
+  log "FAIL: person pages must be HTML only (no per-person RSS)"
+  exit 1
+fi
+if ! grep -q 'class="tag-cloud"' "$WEB_DIR/public/index.html" || ! grep -q 'href="/tags/free-agency/"' "$WEB_DIR/public/index.html"; then
+  log "FAIL: homepage must render the trending tag cloud"
+  exit 1
+fi
+if ! grep -q 'class="tag-cloud"' "$WEB_DIR/public/tags/index.html"; then
+  log "FAIL: /tags/ must render the tag cloud"
+  exit 1
+fi
+if ! grep -q 'top-free-agents-2024' "$WEB_DIR/public/tags/free-agency/index.html" || ! grep -q 'top-free-agents-2024' "$WEB_DIR/public/people/patrick-mahomes/index.html"; then
+  log "FAIL: topic and person pages must list their stories"
+  exit 1
+fi
+if ! grep -q 'href="/people/patrick-mahomes/"' "$DETAIL" || ! grep -q 'href="/tags/free-agency/"' "$DETAIL"; then
+  log "FAIL: story page must link its people and topics"
+  exit 1
+fi
+log "PASS: NEWS-04 people/topic pages, tag cloud and chips"
+
 # Verify at least one source page exists
 if [[ ! -f "$WEB_DIR/public/sources/index.html" ]]; then
   log "FAIL: sources/index.html not found"

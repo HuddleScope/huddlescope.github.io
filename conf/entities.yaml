@@ -303,3 +303,453 @@ people:
     - Depth Chart
 
   aliases: {}
+
+# Topic tags and the tag cloud (issue #265 / NEWS-04). Topics are one- or
+# two-word terms extracted from headlines; nothing is listed here except the
+# tuning below.
+#
+#   min_stories / min_sources: a term becomes a topic when this many distinct
+#                  stories from this many distinct sources use it
+#   min_stories_single: higher story threshold for one-word topics (frequent
+#                  single words are mostly verbs/adjectives)
+#   cloud_size:    number of tags (teams, people, topics) in the cloud
+#   cloud_window:  recency window of the cloud (Go duration, e.g. 48h)
+#   min_trend:     a topic enters the cloud only if its share of recent
+#                  stories is at least this multiple of its overall share
+#                  (keeps evergreen words such as "odds" out)
+#   stopwords:     words that never form a topic
+#   banned:        full terms that are never topics
+#   synonyms:      term -> canonical term (after lowercasing)
+tags:
+  min_stories: 8
+  min_stories_single: 60
+  min_sources: 3
+  cloud_size: 30
+  # per-kind caps inside cloud_size (teams appear in most stories and would
+  # otherwise fill the cloud)
+  cloud_max:
+    team: 6
+    person: 14
+    topic: 10
+  cloud_window: 48h
+  min_trend: 1.2
+
+  stopwords:
+    # function words
+    - a
+    - about
+    - above
+    - after
+    - again
+    - against
+    - all
+    - also
+    - am
+    - an
+    - and
+    - another
+    - any
+    - are
+    - around
+    - as
+    - at
+    - away
+    - back
+    - be
+    - because
+    - been
+    - before
+    - behind
+    - being
+    - best
+    - better
+    - between
+    - big
+    - both
+    - but
+    - by
+    - can
+    - could
+    - did
+    - does
+    - doesn't
+    - don't
+    - down
+    - during
+    - each
+    - early
+    - either
+    - even
+    - ever
+    - every
+    - few
+    - first
+    - for
+    - from
+    - get
+    - gets
+    - getting
+    - give
+    - gives
+    - go
+    - goes
+    - going
+    - good
+    - got
+    - great
+    - had
+    - has
+    - have
+    - having
+    - he
+    - he's
+    - her
+    - here
+    - here's
+    - him
+    - his
+    - how
+    - i
+    - i'm
+    - if
+    - in
+    - into
+    - is
+    - isn't
+    - it
+    - it's
+    - its
+    - just
+    - key
+    - know
+    - last
+    - late
+    - least
+    - left
+    - less
+    - like
+    - look
+    - looks
+    - lot
+    - made
+    - make
+    - makes
+    - many
+    - may
+    - me
+    - might
+    - more
+    - most
+    - much
+    - must
+    - my
+    - need
+    - needs
+    - never
+    - new
+    - next
+    - no
+    - not
+    - now
+    - of
+    - off
+    - old
+    - on
+    - one
+    - only
+    - or
+    - other
+    - our
+    - out
+    - over
+    - own
+    - part
+    - per
+    - put
+    - really
+    - right
+    - said
+    - same
+    - say
+    - says
+    - see
+    - set
+    - she
+    - should
+    - show
+    - shows
+    - since
+    - so
+    - some
+    - still
+    - such
+    - take
+    - takes
+    - than
+    - that
+    - that's
+    - the
+    - their
+    - them
+    - then
+    - there
+    - there's
+    - these
+    - they
+    - they're
+    - thing
+    - things
+    - think
+    - this
+    - those
+    - through
+    - time
+    - to
+    - today
+    - tonight
+    - too
+    - top
+    - two
+    - three
+    - four
+    - five
+    - under
+    - up
+    - us
+    - very
+    - want
+    - was
+    - way
+    - we
+    - well
+    - were
+    - what
+    - what's
+    - when
+    - where
+    - which
+    - while
+    - who
+    - why
+    - will
+    - with
+    - without
+    - won't
+    - would
+    - yet
+    - you
+    - your
+    # generic NFL headline words (present in most stories)
+    - nfl
+    - nfc
+    - afc
+    - football
+    - league
+    - team
+    - teams
+    - game
+    - games
+    - week
+    - weeks
+    - season
+    - year
+    - years
+    - day
+    - days
+    - night
+    - sunday
+    - monday
+    - tuesday
+    - wednesday
+    - thursday
+    - friday
+    - saturday
+    - vs
+    - versus
+    - win
+    - wins
+    - won
+    - winning
+    - loss
+    - losses
+    - lose
+    - loses
+    - lost
+    - beat
+    - beats
+    - victory
+    - defeat
+    - player
+    - players
+    - star
+    - fans
+    - fan
+    - news
+    - report
+    - reports
+    - update
+    - updates
+    - latest
+    - live
+    - watch
+    - things
+    - takeaway
+    - takeaways
+    - notes
+    - observations
+    - recap
+    - review
+    - reaction
+    - reactions
+    - react
+    - reacts
+    - analysis
+    - instant
+    - quick
+    - thoughts
+    - inbox
+    - mailbag
+    - podcast
+    - video
+    - highlights
+    - photos
+    - film
+    - final
+    - score
+    - scores
+    - grade
+    - grades
+    - winner
+    - loser
+    - stud
+    - dud
+    - home
+    - road
+    - field
+    - stadium
+    - east
+    - west
+    - north
+    - south
+    - city
+    - york
+    - head
+    - coach
+    - coaches
+    - qb
+    - quarterback
+    - nba
+    - mlb
+    - nhl
+    - wnba
+    - cfb
+    - ncaa
+    - espn
+    - cbs
+    - nbc
+    - fox
+
+  # Words that may be part of a two-word topic ("power ranking", "practice
+  # squad") but are never a topic on their own.
+  single_stopwords:
+    - active
+    - activate
+    - ahead
+    - amid
+    - among
+    - analyst
+    - bad
+    - bets
+    - bet
+    - bowl
+    - call
+    - can't
+    - change
+    - claim
+    - controversial
+    - decision
+    - defense
+    - defensive
+    - discussion
+    - end
+    - expected
+    - fire
+    - former
+    - full
+    - hall
+    - fame
+    - history
+    - hit
+    - hits
+    - injured
+    - lead
+    - legend
+    - line
+    - list
+    - listen
+    - matchup
+    - miss
+    - move
+    - number
+    - offense
+    - offensive
+    - open
+    - pick
+    - picture
+    - place
+    - play
+    - point
+    - power
+    - prediction
+    - preview
+    - question
+    - ranking
+    - record
+    - release
+    - return
+    - rule
+    - ruled
+    - run
+    - schedule
+    - second
+    - sign
+    - squad
+    - start
+    - straight
+    - stream
+    - super
+    - world
+    - work
+    - yard
+    - inactive
+    - roster
+    - practice
+    - knee
+
+  banned:
+    - promo code
+    - bonus code
+    - bonus bet
+    - sportsbook
+    - kalshi
+    - polymarket
+    - draftkings
+    - fanduel
+    - betmgm
+    - second straight
+    - second half
+    - open thread
+    - survey result
+    - announce roster
+    - clear waiver
+    - ranking roundup
+    - rooting guide
+
+  synonyms:
+    injuries: injury
+    playoffs: playoff
+    odds: odds
+    news: news
+    td: touchdown
+    tds: touchdown
+    touchdowns: touchdown

@@ -73,6 +73,9 @@ func (a *Application) RunStoryPages(ctx context.Context, now time.Time, publishe
 		result.FailedStories = 1
 		return result
 	}
+	// Same people/topic assignment as the snapshot (#264, #265), so story
+	// pages carry the people and tags taxonomies.
+	stories = a.withEntities(stories)
 
 	// Convert stories to articles
 	articles := make([]domain.Article, 0, len(stories))

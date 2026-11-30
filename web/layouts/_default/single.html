@@ -22,6 +22,8 @@
           {{ end }}
         </p>
         {{ partial "team-chips.html" .Params.teams }}
+        {{ partial "entity-chips.html" (dict "section" "people" "slugs" .Params.people) }}
+        {{ partial "entity-chips.html" (dict "section" "tags" "slugs" .Params.tags) }}
       </header>
 
       <section class="story-coverage-detail" aria-labelledby="coverage-heading">

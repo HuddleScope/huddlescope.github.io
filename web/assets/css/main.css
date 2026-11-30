@@ -1686,3 +1686,97 @@ button:focus-visible {
   color: var(--muted);
   font-size: 0.85rem;
 }
+
+/* People, topics and the tag cloud (issues #264/#265). */
+.entity-chips-people .entity-chip {
+  border-color: #d7dde6;
+  background: #f1f4f8;
+  color: #2d4156;
+}
+
+.entity-chips-tags .entity-chip {
+  border-style: dashed;
+}
+
+.entity-hero {
+  margin-bottom: 1.75rem;
+  padding-bottom: 1.25rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.entity-hero .content-title {
+  margin: 0;
+}
+
+.entity-kind {
+  margin: 0 0 0.25rem;
+  color: var(--accent-dark);
+  font-weight: 700;
+}
+
+.entity-index {
+  columns: 16rem auto;
+  column-gap: 2rem;
+  list-style: none;
+  margin: 1rem 0 0;
+  padding: 0;
+}
+
+.entity-index li {
+  break-inside: avoid;
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.35rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.tag-cloud {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.35rem 0.8rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  line-height: 1.25;
+}
+
+.tag-cloud-item {
+  color: var(--ink);
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.tag-cloud-item:hover {
+  color: var(--accent-dark);
+  text-decoration: underline;
+}
+
+.tag-kind-team {
+  color: var(--accent-dark);
+}
+
+.tag-weight-1 { font-size: 0.82rem; color: var(--muted); }
+.tag-weight-2 { font-size: 0.92rem; }
+.tag-weight-3 { font-size: 1.05rem; }
+.tag-weight-4 { font-size: 1.22rem; font-weight: 700; }
+.tag-weight-5 { font-size: 1.42rem; font-weight: 800; }
+
+.tag-cloud-more {
+  margin: 0.9rem 0 0;
+  font-size: 0.88rem;
+}
+
+.topics-trending {
+  margin: 1.25rem 0 2rem;
+  padding: 1.25rem 1.4rem;
+  border: 1px solid var(--line);
+  border-radius: 0.65rem;
+  background: var(--panel);
+}
+
+.topics-trending h2 {
+  margin-top: 0;
+  font-size: 1.1rem;
+}

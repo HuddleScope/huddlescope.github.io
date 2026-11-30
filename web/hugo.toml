@@ -16,10 +16,13 @@ description = "Independent NFL news discovery and story aggregation"
 hasCJKLanguage = false
 # Taxonomy/term pages are enabled for the teams taxonomy (issue #266).
 
-# Taxonomies: only teams for now. Term pages are created from the snapshot
-# team list (conf/teams.yaml) by content/teams/_content.gotmpl.
+# Taxonomies: teams (from conf/teams.yaml), people and topic tags (extracted
+# dynamically, issues #264/#265). Term pages are created from the snapshot
+# indexes by content/<taxonomy>/_content.gotmpl.
 [taxonomies]
   team = "teams"
+  person = "people"
+  tag = "tags"
 
 # Dates (issue #266): generated story pages carry firstPublished /
 # lastPublished / firstSeen instead of `date`. `date` (display and sorting)
@@ -82,6 +85,12 @@ enableEmoji = false
     name = "Teams"
     url = "/teams/"
     weight = 25
+
+  [[menu.main]]
+    identifier = "topics"
+    name = "Topics"
+    url = "/tags/"
+    weight = 27
 
   [[menu.main]]
     identifier = "sources"

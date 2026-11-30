@@ -1,0 +1,17 @@
+{{ define "main" }}
+  <section class="content-list" aria-labelledby="people-heading">
+    <h1 class="content-title" id="people-heading">People</h1>
+    <p class="content-intro">Players, coaches and executives in the news, most covered first. Names are recognised in the headlines and summaries automatically.</p>
+    {{ if .Pages }}
+    <ul class="entity-index">
+      {{ $rows := slice }}
+      {{ range .Pages }}{{ $rows = $rows | append (dict "n" (len .Pages) "title" .Title "page" .) }}{{ end }}
+      {{ range sort (sort $rows "title") "n" "desc" }}
+      <li><a href="{{ .page.RelPermalink }}">{{ .title }}</a> <span class="teams-count">{{ .n }}</span></li>
+      {{ end }}
+    </ul>
+    {{ else }}
+    <div class="no-content"><p>No people yet.</p></div>
+    {{ end }}
+  </section>
+{{ end }}

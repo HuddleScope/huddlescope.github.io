@@ -1,0 +1,16 @@
+{{- /*
+  People / topic chips (issues #264/#265). Context: dict with "section"
+  ("people" | "tags") and "slugs" (front matter list). Slugs without a page
+  are skipped.
+*/ -}}
+{{- $chips := slice }}
+{{- range .slugs }}
+  {{- with site.GetPage (printf "/%s/%s" $.section .) }}{{ $chips = $chips | append . }}{{ end }}
+{{- end }}
+{{- with $chips }}
+<ul class="team-chips entity-chips entity-chips-{{ $.section }}" aria-label="{{ if eq $.section "people" }}People{{ else }}Topics{{ end }}">
+  {{- range . }}
+  <li><a class="team-chip entity-chip" href="{{ .RelPermalink }}">{{ .Title }}</a></li>
+  {{- end }}
+</ul>
+{{- end }}

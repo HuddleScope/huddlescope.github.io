@@ -25,6 +25,13 @@ type Snapshot struct {
 	Stories     []SnapshotStory   `json:"stories"`
 	Latest      []SnapshotArticle `json:"latest"`
 	Teams       []SnapshotTeam    `json:"teams"`
+	// People and Tags index every person and topic used by the stories
+	// (issue #265), so the site can create their pages; TagCloud ranks what
+	// is being talked about now. All omitempty: a snapshot without them
+	// marshals exactly as before (content hash stability).
+	People   []EntityRef `json:"people,omitempty"`
+	Tags     []EntityRef `json:"tags,omitempty"`
+	TagCloud []CloudTag  `json:"tagCloud,omitempty"`
 }
 
 // SnapshotStory is a canonical representation of a story for the homepage.
@@ -457,6 +464,34 @@ func (s Snapshot) ContentEqual(other Snapshot) bool {
 		}
 	}
 
+	// Entity indexes and the tag cloud (issue #265): a change here alone must
+	// still be published.
+	return refsIdentical(s.People, other.People) &&
+		refsIdentical(s.Tags, other.Tags) &&
+		cloudIdentical(s.TagCloud, other.TagCloud)
+}
+
+func refsIdentical(a, b []EntityRef) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	for i := range a {
+		if a[i] != b[i] {
+			return false
+		}
+	}
+	return true
+}
+
+func cloudIdentical(a, b []CloudTag) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	for i := range a {
+		if a[i] != b[i] {
+			return false
+		}
+	}
 	return true
 }
 
@@ -497,7 +532,8 @@ func (st SnapshotTeam) equal(other SnapshotTeam) bool {
 	return st.Slug == other.Slug &&
 		st.Name == other.Name &&
 		st.ShortName == other.ShortName &&
-		st.Abbreviation == other.Abbreviation
+		st.Abbreviation == other.Abbreviation &&
+		st.Division == other.Division
 }
 
 // PublicationResult captures the outcome of a snapshot publication.

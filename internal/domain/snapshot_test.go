@@ -912,3 +912,30 @@ func TestBuildSnapshot_LatestUsesPublicationNames(t *testing.T) {
 		t.Errorf("Latest = %+v; want source_name Buffalo Bills official", snap.Latest)
 	}
 }
+
+// TestSnapshotContentEqual_EntityFields (#265): a change in the people/tag
+// indexes, the tag cloud or a team division is a content change, otherwise
+// the data publisher skips the write and the site keeps a stale cloud.
+func TestSnapshotContentEqual_EntityFields(t *testing.T) {
+	base := Snapshot{Version: SnapshotVersion, Teams: []SnapshotTeam{{Slug: "buf", Name: "Buffalo Bills", ShortName: "Bills", Abbreviation: "BUF"}}}
+	cases := map[string]func(s *Snapshot){
+		"people": func(s *Snapshot) { s.People = []EntityRef{{Slug: "josh-allen", Name: "Josh Allen"}} },
+		"tags":   func(s *Snapshot) { s.Tags = []EntityRef{{Slug: "injury", Name: "Injury"}} },
+		"tagCloud": func(s *Snapshot) {
+			s.TagCloud = []CloudTag{{Kind: "team", Slug: "buf", Name: "Bills", Stories: 3, Weight: 5}}
+		},
+		"division": func(s *Snapshot) {
+			s.Teams = []SnapshotTeam{{Slug: "buf", Name: "Buffalo Bills", ShortName: "Bills", Abbreviation: "BUF", Division: "afc east"}}
+		},
+	}
+	for name, mutate := range cases {
+		changed := base
+		mutate(&changed)
+		if base.ContentEqual(changed) {
+			t.Errorf("%s change must not be ContentEqual", name)
+		}
+	}
+	if !base.ContentEqual(base) {
+		t.Error("identical snapshots must be ContentEqual")
+	}
+}

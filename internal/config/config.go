@@ -75,8 +75,10 @@ type Config struct {
 	SourcesFile string // Path to YAML sources file (optional)
 	TeamsFile   string // Path to YAML teams file (optional)
 	// New for issue #264: YAML file tuning dynamic people extraction.
-	EntitiesFile     string
-	People           domain.PeopleConfig
+	EntitiesFile string
+	People       domain.PeopleConfig
+	// New for issue #265: dynamic topic tags and tag cloud tuning.
+	Topics           domain.TopicConfig
 	LogLevel         string
 	UserAgent        string
 	RequestTimeout   time.Duration
@@ -464,12 +466,49 @@ func (c *Config) parseEntities() error {
 			BlockedNames []string          `yaml:"blocked_names"`
 			Aliases      map[string]string `yaml:"aliases"`
 		} `yaml:"people"`
+		Tags struct {
+			MinStories  int               `yaml:"min_stories"`
+			MinSources  int               `yaml:"min_sources"`
+			MinSingle   int               `yaml:"min_stories_single"`
+			CloudSize   int               `yaml:"cloud_size"`
+			CloudWindow string            `yaml:"cloud_window"`
+			CloudMax    map[string]int    `yaml:"cloud_max"`
+			MinTrend    float64           `yaml:"min_trend"`
+			Stopwords   []string          `yaml:"stopwords"`
+			Single      []string          `yaml:"single_stopwords"`
+			Banned      []string          `yaml:"banned"`
+			Synonyms    map[string]string `yaml:"synonyms"`
+		} `yaml:"tags"`
 	}
 	if err := yaml.Unmarshal(data, &raw); err != nil {
 		return fmt.Errorf("failed to parse entities file %q: %w", c.EntitiesFile, err)
 	}
 	if raw.People.MinSources < 0 {
 		return fmt.Errorf("entities file %q: people.min_sources must be >= 0", c.EntitiesFile)
+	}
+	var window time.Duration
+	if raw.Tags.CloudWindow != "" {
+		d, err := time.ParseDuration(raw.Tags.CloudWindow)
+		if err != nil || d <= 0 {
+			return fmt.Errorf("entities file %q: tags.cloud_window %q must be a positive duration", c.EntitiesFile, raw.Tags.CloudWindow)
+		}
+		window = d
+	}
+	if raw.Tags.MinStories < 0 || raw.Tags.MinSources < 0 || raw.Tags.MinSingle < 0 || raw.Tags.CloudSize < 0 || raw.Tags.MinTrend < 0 {
+		return fmt.Errorf("entities file %q: tags thresholds must be >= 0", c.EntitiesFile)
+	}
+	c.Topics = domain.TopicConfig{
+		MinStories:       raw.Tags.MinStories,
+		MinSources:       raw.Tags.MinSources,
+		MinStoriesSingle: raw.Tags.MinSingle,
+		CloudSize:        raw.Tags.CloudSize,
+		CloudWindow:      window,
+		CloudMax:         raw.Tags.CloudMax,
+		MinTrend:         raw.Tags.MinTrend,
+		Stopwords:        raw.Tags.Stopwords,
+		SingleStopwords:  raw.Tags.Single,
+		Banned:           raw.Tags.Banned,
+		Synonyms:         raw.Tags.Synonyms,
 	}
 	c.People = domain.PeopleConfig{
 		MinSources:   raw.People.MinSources,
@@ -492,6 +531,12 @@ func (c Config) PersonExtractor(teams *domain.TeamRegistry) *domain.PersonExtrac
 		}
 	}
 	return domain.NewPersonExtractor(c.People, teams, names)
+}
+
+// TopicExtractor builds the topic-tag extractor from the entities tuning and
+// the team registry (issue #265).
+func (c Config) TopicExtractor(teams *domain.TeamRegistry) *domain.TopicExtractor {
+	return domain.NewTopicExtractor(c.Topics, teams)
 }
 
 // parseTeams parses teams from the Teams field (set by loadFromEnv).
