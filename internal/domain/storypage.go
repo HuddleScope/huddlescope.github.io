@@ -179,6 +179,28 @@ func pickRepresentative(articles []Article) Article {
 	return sorted[0]
 }
 
+// MaxStorySlugLength bounds story slugs so "<slug>.md.tmp" stays well below the
+// 255-byte filename limit of common filesystems. Slugs are ASCII-only, so
+// bytes equal characters. Headlines whose slug already fits are unaffected.
+const MaxStorySlugLength = 200
+
+// truncateSlug shortens an ASCII slug to at most max bytes, preferring a
+// hyphen (word) boundary, and never leaves leading or trailing hyphens.
+func truncateSlug(slug string, max int) string {
+	if len(slug) > max {
+		cut := slug[:max]
+		// Drop the partial last word unless that would empty the slug
+		// or the cut already falls exactly on a word boundary.
+		if slug[max] != '-' {
+			if i := strings.LastIndexByte(cut, '-'); i > 0 {
+				cut = cut[:i]
+			}
+		}
+		slug = cut
+	}
+	return strings.Trim(slug, "-")
+}
+
 // ComputeStorySlugFromHeadline creates a URL-safe slug from a headline.
 // It normalizes title, strips punctuation, collapses whitespace, lowercases.
 func ComputeStorySlugFromHeadline(headline string) string {
@@ -205,8 +227,7 @@ func ComputeStorySlugFromHeadline(headline string) string {
 		return r == '-'
 	}), "-")
 
-	// Trim trailing hyphens
-	slug = strings.TrimSuffix(slug, "-")
+	slug = truncateSlug(slug, MaxStorySlugLength)
 
 	if slug == "" {
 		return "untitled"

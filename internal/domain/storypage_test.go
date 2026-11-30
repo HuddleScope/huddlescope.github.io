@@ -1,6 +1,7 @@
 package domain
 
 import (
+	"strings"
 	"testing"
 	"time"
 )
@@ -663,5 +664,36 @@ func TestStoryPageSlugInvariantUnderDisplayTitle(t *testing.T) {
 	}
 	if pageLower.Headline != "chiefs sign rb james cook" {
 		t.Errorf("lower Headline = %q; want normalized", pageLower.Headline)
+	}
+}
+
+func TestComputeStorySlugFromHeadlineBoundsLength(t *testing.T) {
+	long := strings.Repeat("multiple jaguars players unprompted told me they respected the organization ", 6)
+
+	got := ComputeStorySlugFromHeadline(long)
+
+	if len(got) == 0 || len(got) > MaxStorySlugLength {
+		t.Fatalf("slug length = %d; want 1..%d (%q)", len(got), MaxStorySlugLength, got)
+	}
+	if strings.HasSuffix(got, "-") || strings.HasPrefix(got, "-") {
+		t.Errorf("slug %q must not start or end with a hyphen", got)
+	}
+	if again := ComputeStorySlugFromHeadline(long); again != got {
+		t.Errorf("slug not deterministic: %q vs %q", got, again)
+	}
+}
+
+func TestComputeStorySlugFromHeadlineLongSingleWord(t *testing.T) {
+	got := ComputeStorySlugFromHeadline(strings.Repeat("a", MaxStorySlugLength*2))
+	if len(got) != MaxStorySlugLength {
+		t.Fatalf("slug length = %d; want %d", len(got), MaxStorySlugLength)
+	}
+}
+
+func TestComputeStorySlugFromHeadlineKeepsShortSlugs(t *testing.T) {
+	headline := strings.TrimSpace(strings.Repeat("word ", 40)) // 199 chars -> 199-char slug
+	want := strings.ReplaceAll(headline, " ", "-")
+	if got := ComputeStorySlugFromHeadline(headline); got != want {
+		t.Errorf("slug within limit must be unchanged: got %q want %q", got, want)
 	}
 }

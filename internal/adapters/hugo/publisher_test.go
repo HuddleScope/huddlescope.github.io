@@ -730,3 +730,31 @@ func TestRenderMarkdown_MixedCasePunctuation(t *testing.T) {
 		t.Errorf("article title did not preserve casing:\n%s", result)
 	}
 }
+
+func TestPublishLongHeadlineSlug(t *testing.T) {
+	dir := t.TempDir()
+	pub := &Publisher{OutDir: dir, BaseURL: "https://huddlescope.github.io"}
+
+	headline := strings.Repeat("Multiple Jaguars players unprompted told me they respected the organization ", 6)
+	slug := domain.StorySlug(domain.ComputeStorySlugFromHeadline(headline))
+	page := domain.StoryDetailPage{
+		Slug:             slug,
+		Path:             domain.StoryPath("/stories/" + string(slug) + "/"),
+		StoryID:          "long-1",
+		Headline:         headline,
+		FirstPublishedAt: time.Date(2024, 1, 1, 10, 0, 0, 0, time.UTC),
+		LastPublishedAt:  time.Date(2024, 1, 1, 12, 0, 0, 0, time.UTC),
+		FirstSeenAt:      time.Date(2024, 1, 1, 9, 0, 0, 0, time.UTC),
+		Articles: []domain.PublisherArticle{{
+			SourceID: "espn-nfl", SourceName: "ESPN", Title: "T", URL: "https://espn.com/1",
+			PublishedAt: time.Date(2024, 1, 1, 10, 0, 0, 0, time.UTC),
+		}},
+	}
+
+	if err := pub.Publish(context.Background(), page); err != nil {
+		t.Fatalf("Publish failed for long headline: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "stories", string(slug)+".md")); err != nil {
+		t.Fatalf("expected story file: %v", err)
+	}
+}
