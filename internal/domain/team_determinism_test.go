@@ -68,28 +68,28 @@ func TestTeamRegistry_Extract_EmptyText(t *testing.T) {
 // extract teams from the entry (dead DefaultTeamRegistry() removal).
 func TestStoryCanonicalizeNoTeamExtraction(t *testing.T) {
 	fe := FeedEntry{
-		Title:    "The New York Giants won",
-		Source:   "test-source",
-		Summary:  "The Giants beat the Patriots",
-		Entities: []string{"original-entity-1", "original-entity-2"},
+		Title:   "The New York Giants won",
+		Source:  "test-source",
+		Summary: "The Giants beat the Patriots",
+		Teams:   []string{"original-entity-1", "original-entity-2"},
 	}
 
 	story := Story{}.Canonicalize(fe)
 
-	// Entities should be a copy of entry.Entities (no extraction)
+	// Entities should be a copy of entry.Teams (no extraction)
 	expected := []string{"original-entity-1", "original-entity-2"}
-	if len(story.Entities) != len(expected) {
-		t.Errorf("Canonicalize Entities length mismatch: got %d, expected %d", len(story.Entities), len(expected))
+	if len(story.Teams) != len(expected) {
+		t.Errorf("Canonicalize Entities length mismatch: got %d, expected %d", len(story.Teams), len(expected))
 	}
 	for i, e := range expected {
-		if story.Entities[i] != e {
-			t.Errorf("Canonicalize Entities[%d]: got %q, expected %q", i, story.Entities[i], e)
+		if story.Teams[i] != e {
+			t.Errorf("Canonicalize Entities[%d]: got %q, expected %q", i, story.Teams[i], e)
 		}
 	}
 
-	// Verify non-aliasing: mutating the original FeedEntry.Entities doesn't affect story
-	fe.Entities[0] = "modified"
-	if story.Entities[0] == "modified" {
-		t.Error("CanonicalizeEntities aliased entry.Entities; should be a copy")
+	// Verify non-aliasing: mutating the original FeedEntry.Teams doesn't affect story
+	fe.Teams[0] = "modified"
+	if story.Teams[0] == "modified" {
+		t.Error("CanonicalizeEntities aliased entry.Teams; should be a copy")
 	}
 }

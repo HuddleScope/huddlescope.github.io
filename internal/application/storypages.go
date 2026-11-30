@@ -86,7 +86,9 @@ func (a *Application) RunStoryPages(ctx context.Context, now time.Time, publishe
 			URL:          story.URL,
 			PublishedAt:  story.PublishedAt.UTC().Format("2006-01-02T15:04:05Z"),
 			FirstSeenAt:  story.FirstSeenAt.UTC().Format("2006-01-02T15:04:05Z"),
-			Entities:     story.Entities,
+			Teams:        story.Teams,
+			People:       story.People,
+			Tags:         story.Tags,
 		})
 	}
 

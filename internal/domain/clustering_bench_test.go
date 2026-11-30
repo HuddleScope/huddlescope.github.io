@@ -56,7 +56,7 @@ func pairStats(t *testing.T, c *Clusterer, bc benchCase) (fp, fn int) {
 			PublishedAt: mustParseTime(t, ba.PublishedAt),
 			Summary:     ba.Summary,
 			URL:         ba.URL,
-			Entities:    ba.Entities,
+			Teams:       ba.Entities,
 		}, ba.ID, ba.PublishedAt))
 	}
 
@@ -186,7 +186,7 @@ func benchToArticles(t *testing.T, bc benchCase) []Article {
 			PublishedAt: mustParseTime(t, ba.PublishedAt),
 			Summary:     ba.Summary,
 			URL:         ba.URL,
-			Entities:    ba.Entities,
+			Teams:       ba.Entities,
 		}, ba.ID, ba.PublishedAt))
 	}
 	return articles

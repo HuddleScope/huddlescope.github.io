@@ -303,7 +303,7 @@ func TestRunGroupingBranches(t *testing.T) {
 				PublishedAt: time.Now().UTC().Add(-time.Duration(i) * time.Hour),
 				Summary:     "Summary",
 				URL:         fmt.Sprintf("https://example.com/s%d", i),
-				Entities:    []string{"team-a"},
+				Teams:       []string{"team-a"},
 			}
 			if _, err := repo.Upsert(story); err != nil {
 				t.Fatalf("Upsert() error = %v", err)

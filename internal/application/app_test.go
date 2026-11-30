@@ -32,10 +32,10 @@ func TestExtractTeams(t *testing.T) {
 		{
 			name: "nil registry returns unchanged story",
 			story: domain.Story{
-				ID:       "test",
-				Title:    "Test",
-				Summary:  "Summary",
-				Entities: []string{"entity-1"},
+				ID:      "test",
+				Title:   "Test",
+				Summary: "Summary",
+				Teams:   []string{"entity-1"},
 			},
 			registry:         nil,
 			expectedEntities: []string{"entity-1"},
@@ -43,10 +43,10 @@ func TestExtractTeams(t *testing.T) {
 		{
 			name: "extracts teams from title",
 			story: domain.Story{
-				ID:       "test",
-				Title:    "Packers win",
-				Summary:  "Summary",
-				Entities: []string{},
+				ID:      "test",
+				Title:   "Packers win",
+				Summary: "Summary",
+				Teams:   []string{},
 			},
 			registry:         teamRegistry,
 			expectedEntities: []string{"packers"},
@@ -54,10 +54,10 @@ func TestExtractTeams(t *testing.T) {
 		{
 			name: "extracts teams from summary",
 			story: domain.Story{
-				ID:       "test",
-				Title:    "Game",
-				Summary:  "Packers win",
-				Entities: []string{},
+				ID:      "test",
+				Title:   "Game",
+				Summary: "Packers win",
+				Teams:   []string{},
 			},
 			registry:         teamRegistry,
 			expectedEntities: []string{"packers"},
@@ -65,10 +65,10 @@ func TestExtractTeams(t *testing.T) {
 		{
 			name: "merges existing entities with extracted",
 			story: domain.Story{
-				ID:       "test",
-				Title:    "Packers game",
-				Summary:  "vs Bears",
-				Entities: []string{"existing-entity"},
+				ID:      "test",
+				Title:   "Packers game",
+				Summary: "vs Bears",
+				Teams:   []string{"existing-entity"},
 			},
 			registry:         teamRegistry,
 			expectedEntities: []string{"existing-entity", "packers"},
@@ -76,10 +76,10 @@ func TestExtractTeams(t *testing.T) {
 		{
 			name: "no duplicates when entity exists",
 			story: domain.Story{
-				ID:       "test",
-				Title:    "Packers game",
-				Summary:  "Summary",
-				Entities: []string{"packers"},
+				ID:      "test",
+				Title:   "Packers game",
+				Summary: "Summary",
+				Teams:   []string{"packers"},
 			},
 			registry:         teamRegistry,
 			expectedEntities: []string{"packers"},
@@ -90,8 +90,8 @@ func TestExtractTeams(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			result := extractTeams(tt.story, tt.registry)
 
-			if !slicesEqual(result.Entities, tt.expectedEntities) {
-				t.Errorf("Entities mismatch: got %v, want %v", result.Entities, tt.expectedEntities)
+			if !slicesEqual(result.Teams, tt.expectedEntities) {
+				t.Errorf("Entities mismatch: got %v, want %v", result.Teams, tt.expectedEntities)
 			}
 		})
 	}
@@ -143,7 +143,7 @@ func TestAppWithScorer(t *testing.T) {
 			Summary:     "The trade was officially confirmed by both teams.",
 			ArticleIDs:  []string{"art-1", "art-2"},
 			Headline:    "Confirmed trade deal",
-			Entities:    []string{"ne", "nyg"},
+			Teams:       []string{"ne", "nyg"},
 		},
 		{
 			ID:          "story-2",
@@ -153,7 +153,7 @@ func TestAppWithScorer(t *testing.T) {
 			Summary:     "Sources say a deal could be near.",
 			ArticleIDs:  []string{"art-3"},
 			Headline:    "Rumor signing",
-			Entities:    []string{"phi"},
+			Teams:       []string{"phi"},
 		},
 	}
 
@@ -273,7 +273,7 @@ func TestRunScoringIdempotency(t *testing.T) {
 			URL:         s.URL,
 			PublishedAt: s.PublishedAt.UTC().Format("2006-01-02T15:04:05Z"),
 			FirstSeenAt: s.FirstSeenAt.UTC().Format("2006-01-02T15:04:05Z"),
-			Entities:    s.Entities,
+			Teams:       s.Teams,
 		})
 	}
 
@@ -631,7 +631,7 @@ func TestRunIngestWithTeamRegistry(t *testing.T) {
 
 	// The story should have both original entities and extracted teams
 	var hasPackers, hasBears bool
-	for _, e := range stories[0].Entities {
+	for _, e := range stories[0].Teams {
 		if e == "packers" {
 			hasPackers = true
 		}
@@ -640,10 +640,10 @@ func TestRunIngestWithTeamRegistry(t *testing.T) {
 		}
 	}
 	if !hasPackers {
-		t.Errorf("Expected 'packers' entity from team extraction, got %v", stories[0].Entities)
+		t.Errorf("Expected 'packers' entity from team extraction, got %v", stories[0].Teams)
 	}
 	if !hasBears {
-		t.Errorf("Expected 'bears' entity from team extraction, got %v", stories[0].Entities)
+		t.Errorf("Expected 'bears' entity from team extraction, got %v", stories[0].Teams)
 	}
 }
 
@@ -779,7 +779,7 @@ func TestRebuildRankingSuccessWithStories(t *testing.T) {
 		Source:      "feed1",
 		PublishedAt: time.Now().UTC().Add(-1 * time.Hour),
 		Summary:     "Summary 1",
-		Entities:    []string{"team-a"},
+		Teams:       []string{"team-a"},
 	})
 	_, _ = repo.Upsert(domain.Story{
 		ID:          "story-2",
@@ -787,7 +787,7 @@ func TestRebuildRankingSuccessWithStories(t *testing.T) {
 		Source:      "feed2",
 		PublishedAt: time.Now().UTC().Add(-30 * time.Minute),
 		Summary:     "Summary 2",
-		Entities:    []string{"team-a"},
+		Teams:       []string{"team-a"},
 	})
 	app := New(
 		WithRepository(repo),

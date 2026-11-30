@@ -119,17 +119,10 @@ func Upsert(db *sql.DB, story domain.Story) (domain.UpsertStatus, error) {
 			return domain.UpsertUnchanged, fmt.Errorf("read story: %w", err)
 		}
 
-		// Extract entities and article IDs from existing story_data if present
-		var legacyEntities []string
-		var legacyEntitiesJSON string
-		err = db.QueryRow(`SELECT COALESCE(json_extract(story_data, '$.entities'), '[]') FROM stories WHERE story_key = ?`, story.ID).Scan(&legacyEntitiesJSON)
-		if err == nil && legacyEntitiesJSON != "" {
-			legacyEntities = []string{}
-			_ = json.Unmarshal([]byte(legacyEntitiesJSON), &legacyEntities)
-		}
-
-		// Merge entities from legacy and current
-		mergedEntities := mergeEntities(legacyEntities, story.Entities)
+		// Existing structured entities from story_data (legacy "entities"
+		// rows are read as teams, issue #263), merged with the incoming ones.
+		existing := parseStoredEntities(storyData)
+		merged := existing.merge(story)
 
 		// Determine if there are meaningful changes
 		// (#201): the existing display_title column is loaded so that DisplayTitle
@@ -144,17 +137,19 @@ func Upsert(db *sql.DB, story domain.Story) (domain.UpsertStatus, error) {
 			PublishedAt:  parseTimestamp(publishedAt),
 			GUID:         guid,
 			Headline:     headline,
-			Entities:     legacyEntities,
+			Teams:        existing.Teams,
+			People:       existing.People,
+			Tags:         existing.Tags,
 			FirstSeenAt:  parseTimestamp(firstSeenAt),
 			UpdatedAt:    parseTimestamp(updatedAt),
 		}
 
 		// Check if merged entities differ from existing (normalized comparison)
-		existingEntitiesNorm := normalizeEntities(legacyEntities)
-		mergedEntitiesNorm := normalizeEntities(mergedEntities)
-		entitiesChanged := !equalStringArrays(existingEntitiesNorm, mergedEntitiesNorm)
+		entitiesChanged := existing.changedBy(merged)
 
-		if !otherStory.MeaningfulFieldsChanged(story) && !entitiesChanged {
+		// Compare against the merged story: entities are a union, so an
+		// incoming story with fewer entities than the row is not a change (#263).
+		if !otherStory.MeaningfulFieldsChanged(merged.applyTo(story)) && !entitiesChanged {
 			upsertStatus = domain.UpsertUnchanged
 		} else {
 			upsertStatus = domain.UpsertUpdated
@@ -173,8 +168,7 @@ func Upsert(db *sql.DB, story domain.Story) (domain.UpsertStatus, error) {
 		}
 
 		// Update story record with merged entities
-		mergedStory := story
-		mergedStory.Entities = mergedEntities
+		mergedStory := merged.applyTo(story)
 		data, _ := mergedStory.MarshalJSON()
 		displayTitle := story.DisplayTitle
 		if strings.TrimSpace(displayTitle) == "" {
@@ -202,17 +196,13 @@ func Upsert(db *sql.DB, story domain.Story) (domain.UpsertStatus, error) {
 	if err == nil && dedupeFound {
 		// Dedupe hit: update existing
 		// Get existing story_id and entities for the deduped row
-		var existingEntities string
-		q := db.QueryRow(`SELECT story_id, COALESCE(json_extract(story_data, '$.entities'), '[]') FROM stories WHERE dedupe_key = ?`, story.DedupeKey)
-		err = q.Scan(&existingID, &existingEntities)
+		var existingData []byte
+		q := db.QueryRow(`SELECT story_id, story_data FROM stories WHERE dedupe_key = ?`, story.DedupeKey)
+		err = q.Scan(&existingID, &existingData)
 		if err != nil {
 			return domain.UpsertUnchanged, fmt.Errorf("read existing entities: %w", err)
 		}
-
-		var legacyEntities []string
-		if existingEntities != "" {
-			_ = json.Unmarshal([]byte(existingEntities), &legacyEntities)
-		}
+		existing := parseStoredEntities(existingData)
 
 		result, err := db.Exec(`UPDATE stories 
 			SET title = ?, summary = ?, canonical_url = ?, published_at = ?, 
@@ -225,8 +215,8 @@ func Upsert(db *sql.DB, story domain.Story) (domain.UpsertStatus, error) {
 		}
 		affected, _ := result.RowsAffected()
 		if affected > 0 {
-			// Merge entities from legacy and current
-			mergedEntities := mergeEntities(legacyEntities, story.Entities)
+			// Merge entities from the existing row and the current story
+			merged := existing.merge(story)
 
 			// Upsert articles
 			err = upsertArticles(db, story.ArticleData)
@@ -240,13 +230,10 @@ func Upsert(db *sql.DB, story domain.Story) (domain.UpsertStatus, error) {
 			}
 
 			// Check if merged entities differ from existing (normalized comparison)
-			legacyEntitiesNorm := normalizeEntities(legacyEntities)
-			mergedEntitiesNorm := normalizeEntities(mergedEntities)
-			entitiesChanged := !equalStringArrays(legacyEntitiesNorm, mergedEntitiesNorm)
+			entitiesChanged := existing.changedBy(merged)
 
 			// Update story_data with merged entities
-			mergedStory := story
-			mergedStory.Entities = mergedEntities
+			mergedStory := merged.applyTo(story)
 			data, _ := mergedStory.MarshalJSON()
 			_, err = db.Exec(`UPDATE stories SET story_data = ? WHERE dedupe_key = ?`, string(data), story.DedupeKey)
 			if err != nil {
@@ -327,7 +314,7 @@ func upsertArticles(db *sql.DB, articles []domain.Article) error {
 				articleDisplayTitle(article),
 				article.Summary, article.Author, article.PublishedAt,
 				article.FirstSeenAt,
-				marshalEntities(article.Entities),
+				marshalEntities(article.Teams),
 				article.ID)
 			if err != nil {
 				_ = tx.Rollback()
@@ -341,7 +328,7 @@ func upsertArticles(db *sql.DB, articles []domain.Article) error {
 				article.ID, article.SourceID, article.URL, article.GUID, article.Title,
 				articleDisplayTitle(article),
 				article.Summary, article.Author, article.PublishedAt, article.FirstSeenAt,
-				marshalEntities(article.Entities))
+				marshalEntities(article.Teams))
 
 			if err != nil {
 				_ = tx.Rollback()
@@ -559,7 +546,7 @@ func ListWithCtx(ctx context.Context, db *sql.DB) ([]domain.Story, error) {
 					var entities []string
 					err := json.Unmarshal([]byte(sa.entities), &entities)
 					if err == nil {
-						article.Entities = entities
+						article.Teams = entities // articles.entities holds team slugs (#263)
 					}
 				}
 
@@ -633,7 +620,7 @@ func UpsertArticle(db *sql.DB, article domain.Article) error {
 		article.ID, article.SourceID, article.URL, article.GUID, article.Title,
 		articleDisplayTitle(article),
 		article.Summary, article.Author, article.PublishedAt, article.FirstSeenAt,
-		marshalEntities(article.Entities))
+		marshalEntities(article.Teams))
 	if err != nil {
 		return fmt.Errorf("upsert article: %w", err)
 	}
@@ -685,6 +672,66 @@ func (r *Repository) UpsertArticle(article domain.Article) error {
 }
 
 // mergeEntities merges existing and new entities (union, deduplicated, sorted).
+// storedEntities is the structured-entity view of a stories.story_data row
+// (issue #263). Legacy rows only carry "entities", which in production holds
+// team slugs, so it is read as teams.
+type storedEntities struct {
+	Teams  []string
+	People []domain.EntityRef
+	Tags   []domain.EntityRef
+}
+
+// parseStoredEntities reads teams/people/tags (and legacy entities) from a
+// story_data JSON payload. Malformed or empty payloads yield no entities.
+func parseStoredEntities(data []byte) storedEntities {
+	var raw struct {
+		Teams    []string           `json:"teams"`
+		People   []domain.EntityRef `json:"people"`
+		Tags     []domain.EntityRef `json:"tags"`
+		Entities []string           `json:"entities"`
+	}
+	if len(data) == 0 || json.Unmarshal(data, &raw) != nil {
+		return storedEntities{}
+	}
+	return storedEntities{
+		Teams:  mergeEntities(raw.Teams, raw.Entities),
+		People: raw.People,
+		Tags:   raw.Tags,
+	}
+}
+
+// merge unions the stored entities with the incoming story's entities.
+func (e storedEntities) merge(story domain.Story) storedEntities {
+	return storedEntities{
+		Teams:  mergeEntities(e.Teams, story.Teams),
+		People: domain.MergeEntityRefs(e.People, story.People),
+		Tags:   domain.MergeEntityRefs(e.Tags, story.Tags),
+	}
+}
+
+// changedBy reports whether merged differs from the stored entities.
+func (e storedEntities) changedBy(merged storedEntities) bool {
+	return !equalStringArrays(normalizeEntities(e.Teams), normalizeEntities(merged.Teams)) ||
+		!equalStringArrays(refSlugs(e.People), refSlugs(merged.People)) ||
+		!equalStringArrays(refSlugs(e.Tags), refSlugs(merged.Tags))
+}
+
+// applyTo returns story with its entities replaced by e.
+func (e storedEntities) applyTo(story domain.Story) domain.Story {
+	story.Teams = e.Teams
+	story.People = e.People
+	story.Tags = e.Tags
+	return story
+}
+
+func refSlugs(refs []domain.EntityRef) []string {
+	slugs := make([]string, 0, len(refs))
+	for _, r := range refs {
+		slugs = append(slugs, r.Slug)
+	}
+	return normalizeEntities(slugs)
+}
+
 func mergeEntities(existing, new []string) []string {
 	return normalizeEntities(concatArrays(existing, new))
 }

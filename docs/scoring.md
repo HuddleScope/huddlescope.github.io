@@ -50,7 +50,9 @@ Default MaxSources: 10.
 Prevents a single source from dominating through repeated syndication.
 
 ### Importance Score
-Based on entity coverage (teams, players).
+Based on entity coverage: the unique `Article.EntityKeys()` of the group,
+which are team slugs (from `conf/teams.yaml`). People and tags (issue #263)
+are not counted yet; including them is evaluated in NEWS-07 (#268).
 
 - 0 entities (group with articles) → 50 (neutral)
 - 1 entity → 30

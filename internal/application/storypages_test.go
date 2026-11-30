@@ -510,10 +510,10 @@ func TestRunStoryPagesWithRuleRepoMergeAndArchive(t *testing.T) {
 	repo := storage.NewMemoryRepository()
 	now := time.Date(2024, 1, 15, 12, 0, 0, 0, time.UTC)
 	// Two stories that cluster into one group.
-	if _, err := repo.Upsert(domain.Story{ID: "s1", Title: "Bears Trade Quarterback", Source: "espn", PublishedAt: now.Add(-2 * time.Hour), URL: "https://espn.com/s1", Entities: []string{"bears"}}); err != nil {
+	if _, err := repo.Upsert(domain.Story{ID: "s1", Title: "Bears Trade Quarterback", Source: "espn", PublishedAt: now.Add(-2 * time.Hour), URL: "https://espn.com/s1", Teams: []string{"bears"}}); err != nil {
 		t.Fatalf("seed s1: %v", err)
 	}
-	if _, err := repo.Upsert(domain.Story{ID: "s2", Title: "Bears Trade Quarterback", Source: "nfl", PublishedAt: now.Add(-1 * time.Hour), URL: "https://nfl.com/s2", Entities: []string{"bears"}}); err != nil {
+	if _, err := repo.Upsert(domain.Story{ID: "s2", Title: "Bears Trade Quarterback", Source: "nfl", PublishedAt: now.Add(-1 * time.Hour), URL: "https://nfl.com/s2", Teams: []string{"bears"}}); err != nil {
 		t.Fatalf("seed s2: %v", err)
 	}
 	// A distinct story (different title, no clustering overlap).
@@ -644,7 +644,7 @@ func TestRunStoryPagesMultiSourceResolver(t *testing.T) {
 			Source:      src.id,
 			PublishedAt: now.Add(-time.Duration(3-i) * time.Hour),
 			URL:         src.url,
-			Entities:    []string{"rams"},
+			Teams:       []string{"rams"},
 		})
 		if err != nil {
 			t.Fatalf("seed %s: %v", src.id, err)

@@ -232,7 +232,9 @@ func (a *Application) storiesToArticles(stories []domain.Story) []domain.Article
 			URL:          s.URL,
 			PublishedAt:  s.PublishedAt.UTC().Format(time.RFC3339),
 			FirstSeenAt:  s.FirstSeenAt.UTC().Format(time.RFC3339),
-			Entities:     s.Entities,
+			Teams:        s.Teams,
+			People:       s.People,
+			Tags:         s.Tags,
 		})
 	}
 	return articles

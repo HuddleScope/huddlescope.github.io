@@ -212,9 +212,9 @@ func TestApplyCorrections_RuleSurvivesRecluster(t *testing.T) {
 
 	// Three articles that cluster into a single group: near-identical titles
 	// (same event) and identical entity sets.
-	a1 := Article{ID: "a1", Title: "Rams Sign WR James Bond For Multi Year Deal", PublishedAt: "2024-01-01T10:00:00Z", Entities: []string{"rams"}}
-	a2 := Article{ID: "a2", Title: "Rams Sign WR James Bond To Multi Year Contract", PublishedAt: "2024-01-01T11:00:00Z", Entities: []string{"rams"}}
-	a3 := Article{ID: "a3", Title: "Rams Sign WR James Bond In Multi Year Agreement", PublishedAt: "2024-01-01T12:00:00Z", Entities: []string{"rams"}}
+	a1 := Article{ID: "a1", Title: "Rams Sign WR James Bond For Multi Year Deal", PublishedAt: "2024-01-01T10:00:00Z", Teams: []string{"rams"}}
+	a2 := Article{ID: "a2", Title: "Rams Sign WR James Bond To Multi Year Contract", PublishedAt: "2024-01-01T11:00:00Z", Teams: []string{"rams"}}
+	a3 := Article{ID: "a3", Title: "Rams Sign WR James Bond In Multi Year Agreement", PublishedAt: "2024-01-01T12:00:00Z", Teams: []string{"rams"}}
 
 	articles := []Article{a1, a2, a3}
 	groups1 := c.Cluster(articles)

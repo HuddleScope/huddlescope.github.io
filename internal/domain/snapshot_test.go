@@ -2,6 +2,7 @@ package domain
 
 import (
 	"encoding/json"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -794,5 +795,101 @@ func TestBuildSnapshot_DisplayTitleFallback(t *testing.T) {
 	}
 	if err := snap.Validate(); err != nil {
 		t.Errorf("Validate() = %v; want nil", err)
+	}
+}
+
+// TestBuildSnapshot_StructuredEntities (#263): snapshot stories carry the
+// union of their articles' teams, people and tags. Teams are limited to the
+// registry loaded from conf/teams.yaml, so stale or unknown slugs never reach
+// the site.
+func TestBuildSnapshot_StructuredEntities(t *testing.T) {
+	registry := NewTeamRegistry(GetTestTeams()...)
+	now := time.Date(2026, 11, 30, 12, 0, 0, 0, time.UTC)
+	pub := now.Add(-time.Hour).Format(time.RFC3339)
+	mahomes := EntityRef{Slug: "patrick-mahomes", Name: "Patrick Mahomes"}
+	kelce := EntityRef{Slug: "travis-kelce", Name: "Travis Kelce"}
+	injury := EntityRef{Slug: "injury-report", Name: "Injury report"}
+
+	group := StoryGroup{
+		ID: "g1", Headline: "chiefs beat cowboys", DisplayHeadline: "Chiefs beat Cowboys",
+		FirstPublishedAt: now.Add(-time.Hour), LastPublishedAt: now.Add(-time.Hour),
+		Articles: []Article{
+			{ID: "a1", SourceID: "src-a", Title: "chiefs beat cowboys", Summary: "Recap.", URL: "https://example.org/1", PublishedAt: pub,
+				Teams: []string{"chiefs", "cowboys"}, People: []EntityRef{mahomes}, Tags: []EntityRef{injury}},
+			{ID: "a2", SourceID: "src-b", Title: "chiefs beat cowboys", Summary: "Recap.", URL: "https://example.org/2", PublishedAt: pub,
+				Teams: []string{"chiefs", "renamed-team"}, People: []EntityRef{kelce, mahomes}},
+		},
+	}
+	stories := []Story{{ID: "a1", Title: "chiefs beat cowboys", URL: "https://example.org/1", Source: "src-a", PublishedAt: now.Add(-time.Hour)}}
+
+	snap, err := BuildSnapshot(stories, []StoryGroup{group}, NewScorer(), now, NewStaticSourceResolver(nil), registry, 10)
+	if err != nil {
+		t.Fatalf("BuildSnapshot: %v", err)
+	}
+	if snap.Version != SnapshotVersion || SnapshotVersion != "2" {
+		t.Errorf("snapshot version = %q (const %q); want 2", snap.Version, SnapshotVersion)
+	}
+	if len(snap.Stories) != 1 {
+		t.Fatalf("want 1 story, got %d", len(snap.Stories))
+	}
+	st := snap.Stories[0]
+	if want := []string{"chiefs", "cowboys"}; !reflect.DeepEqual(st.Teams, want) {
+		t.Errorf("Teams = %v; want %v (unknown slugs dropped)", st.Teams, want)
+	}
+	if want := []EntityRef{mahomes, kelce}; !reflect.DeepEqual(st.People, want) {
+		t.Errorf("People = %+v; want %+v", st.People, want)
+	}
+	if want := []EntityRef{injury}; !reflect.DeepEqual(st.Tags, want) {
+		t.Errorf("Tags = %+v; want %+v", st.Tags, want)
+	}
+	if err := snap.Validate(); err != nil {
+		t.Fatalf("snapshot must validate: %v", err)
+	}
+}
+
+// TestSnapshotValidate_AcceptsLegacyVersion (#263): v1 artifacts (no
+// teams/people/tags) must still validate so a manual restore of an artifact
+// produced before the upgrade keeps working.
+func TestSnapshotValidate_AcceptsLegacyVersion(t *testing.T) {
+	s := Snapshot{Version: "1", GeneratedAt: "2026-11-30T12:00:00Z", Stories: []SnapshotStory{}, Latest: []SnapshotArticle{}, Teams: []SnapshotTeam{}}
+	if err := s.Validate(); err != nil {
+		t.Errorf("v1 snapshot must validate: %v", err)
+	}
+	s.Version = "3"
+	if err := s.Validate(); err == nil {
+		t.Error("unknown snapshot version must fail validation")
+	}
+}
+
+// TestSnapshotStoryValidate_EntityRefs (#263): people/tags need a slug and a name.
+func TestSnapshotStoryValidate_EntityRefs(t *testing.T) {
+	st := SnapshotStory{ID: "s", Title: "t", Summary: "s", People: []EntityRef{{Slug: "", Name: "Nobody"}}}
+	if err := st.Validate(); err == nil {
+		t.Error("a person without slug must fail validation")
+	}
+	st = SnapshotStory{ID: "s", Title: "t", Summary: "s", Tags: []EntityRef{{Slug: "x", Name: " "}}}
+	if err := st.Validate(); err == nil {
+		t.Error("a tag without name must fail validation")
+	}
+}
+
+// TestSnapshotContentHash_V1ArtifactsUnchanged (#263): the archive snapshotId
+// is the hash of the re-marshalled snapshot. A v1 homepage.json (no
+// teams/people/tags) must re-marshal byte-for-byte as before, otherwise every
+// artifact produced before the upgrade fails `export validate` / `restore`.
+func TestSnapshotContentHash_V1ArtifactsUnchanged(t *testing.T) {
+	v1 := `{"version":"1","generatedAt":"","stories":[{"id":"s1","title":"t","summary":"s",` +
+		`"firstPublishedAt":"2026-11-30T09:00:00Z","lastPublishedAt":"2026-11-30T09:00:00Z","score":1,` +
+		`"evidenceLevel":"confirmed","publishers":[{"id":"p","name":"P","url":"https://example.org/a"}]}],"latest":[],"teams":[]}`
+	var s Snapshot
+	if err := json.Unmarshal([]byte(v1), &s); err != nil {
+		t.Fatalf("unmarshal v1: %v", err)
+	}
+	b, err := json.Marshal(s)
+	if err != nil {
+		t.Fatalf("marshal: %v", err)
+	}
+	if string(b) != v1 {
+		t.Errorf("v1 snapshot must re-marshal unchanged (content hash stability)\n got: %s\nwant: %s", b, v1)
 	}
 }
