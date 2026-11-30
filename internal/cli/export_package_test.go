@@ -273,3 +273,36 @@ func TestExportCommandSubcommands(t *testing.T) {
 	assert.Contains(t, uses, "restore")
 	assert.Contains(t, uses, "validate")
 }
+
+// TestExportValidateCommand_ReportsBinding (#275): validate reports the
+// artifact's generatedAt, lastIngestAt and sourceCommit so the deploy job can
+// stamp the manifest from the deployed artifact without a re-export.
+func TestExportValidateCommand_ReportsBinding(t *testing.T) {
+	root := t.TempDir()
+	dataDir, storiesDir := writePackageWorkspace(t, root)
+	outPath := filepath.Join(t.TempDir(), "site-snapshot")
+
+	pkg := NewExportPackageCommand(nil)
+	pkg.SetOut(&strings.Builder{})
+	pkg.SetErr(&strings.Builder{})
+	pkg.SetArgs([]string{"--data-dir", dataDir, "--content-dir", storiesDir, "--out", outPath,
+		"--last-ingest", "2026-11-26T11:00:00Z", "--source-commit", "abc123"})
+	require.NoError(t, pkg.Execute())
+
+	var out strings.Builder
+	val := NewExportValidateCommand(nil)
+	val.SetOut(&out)
+	val.SetErr(&strings.Builder{})
+	val.SetArgs([]string{"--artifact", outPath + ".tar.gz"})
+	require.NoError(t, val.Execute())
+
+	var payload struct {
+		GeneratedAt  string `json:"generatedAt"`
+		LastIngestAt string `json:"lastIngestAt"`
+		SourceCommit string `json:"sourceCommit"`
+	}
+	require.NoError(t, json.Unmarshal([]byte(out.String()), &payload))
+	assert.Equal(t, "2026-11-26T12:00:00Z", payload.GeneratedAt)
+	assert.Equal(t, "2026-11-26T11:00:00Z", payload.LastIngestAt)
+	assert.Equal(t, "abc123", payload.SourceCommit)
+}

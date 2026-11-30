@@ -78,6 +78,9 @@ jobs:
       name: github-pages
     outputs:
       deploy: ${{ steps.publish-gate.outputs.deploy }}
+      # Issue #275 / PUB-08: the deploy job stamps the manifest from this
+      # exact artifact instead of re-exporting from Turso.
+      snapshot_id: ${{ steps.package-snapshot.outputs.snapshot_id }}
     env:
       HSC_ENV: production
       HSC_STORAGE_BACKEND: turso
@@ -503,29 +506,40 @@ jobs:
       - name: Build unified CLI
         run: make build-huddlescope
 
-      # Issue #247 / PUB-01 (AC-6): re-project the production snapshot into the
-      # workspace (web/data is untracked/ignored; a fresh checkout has no
-      # homepage.json). The export reads Turso — the same DB the build job
-      # exported from — so the candidate matches what was deployed. This step
-      # also makes the manifest put's --candidate available. HSC_PUBLISH_SITE_DATA
-      # is set so the site-data files are written to the workspace.
-      - name: Re-project production snapshot
-        env:
-          HSC_ENV: production
-          HSC_STORAGE_BACKEND: turso
-          HSC_PUBLISH_SITE_DATA: "true"
-          HSC_HUGO_BASE_URL: https://huddlescope.github.io/
-          HSC_USER_AGENT: huddlescope-ci/0.1 (+https://huddlescope.github.io/)
-          HSC_LOOKBACK: 24h
-        run: |
-          set -euo pipefail
-          echo "Re-projecting production snapshot for manifest stamp..."
-          ./dist/huddlescope export run
-          echo "Export completed"
-
       - name: Deploy to GitHub Pages
         id: deploy
         uses: actions/deploy-pages@v5
+
+      # Issue #275 / PUB-08: the manifest must describe what was deployed, so
+      # it is stamped from the deployed site-snapshot artifact (the one built
+      # and validated by the build job, or the operator's restore_artifact),
+      # not from a second DB export that could see newer rows and costs a full
+      # export. Runs after the deploy: a stamp failure never blocks it.
+      - name: Download deployed snapshot artifact
+        if: success()
+        uses: actions/download-artifact@v5
+        with:
+          name: ${{ inputs.restore_artifact != '' && inputs.restore_artifact || format('site-snapshot-{0}', needs.build.outputs.snapshot_id) }}
+          path: dist/deployed-snapshot
+
+      - name: Load deployed snapshot
+        id: deployed-snapshot
+        if: success()
+        run: |
+          set -euo pipefail
+          ARTIFACT_PATH=$(find dist/deployed-snapshot -name '*.tar.gz' -type f | head -n1)
+          if [ -z "$ARTIFACT_PATH" ]; then
+            echo "::error::No .tar.gz found in the deployed snapshot artifact"
+            exit 1
+          fi
+          VALIDATE_JSON=$(./dist/huddlescope export validate --artifact "$ARTIFACT_PATH" --output json)
+          echo "$VALIDATE_JSON"
+          ./dist/huddlescope export restore --artifact "$ARTIFACT_PATH" --data-dir web/data --content-dir dist/deployed-snapshot/stories --force
+          {
+            echo "snapshot_id=$(jq -r '.snapshotId' <<<"$VALIDATE_JSON")"
+            echo "last_ingest=$(jq -r '.lastIngestAt' <<<"$VALIDATE_JSON")"
+            echo "source_commit=$(jq -r '.sourceCommit' <<<"$VALIDATE_JSON")"
+          } >> "$GITHUB_OUTPUT"
 
       # issue #247 / PUB-01 (AC-6) + issue #250 / PUB-04 (AC3, AC4): after a
       # successful deploy, record what was actually deployed in the durable
@@ -533,8 +547,9 @@ jobs:
       # lowers the stored generatedAt) and records the v2 binding fields
       # (snapshotId, lastIngestAt, sourceCommit, runId) so a deployment is
       # traceable to the exact validated artifact. No Git commit/PR (the
-      # manifest is no longer a tracked file). The candidate is the workspace
-      # homepage.json re-projected by export; the commit SHA is the CI-validated
+      # manifest is no longer a tracked file). The candidate is the
+      # homepage.json restored from the deployed artifact (#275) and the binding
+      # fields come from that artifact; the commit SHA is the CI-validated
       # revision of this run. A failed put does NOT undo the deploy; the next
       # run re-deploys (correct, just noisy).
       - name: Record deployed manifest in store
@@ -548,7 +563,10 @@ jobs:
           echo "Recording deployed manifest in the durable store..."
           COMMIT_SHA="${{ github.sha }}"
           RUN_ID="${{ github.run_id }}"
-          ./dist/huddlescope publish manifest put --candidate web/data/homepage.json --commit "$COMMIT_SHA" --run-id "$RUN_ID" --source-commit "$COMMIT_SHA"
+          ./dist/huddlescope publish manifest put --candidate web/data/homepage.json --commit "$COMMIT_SHA" --run-id "$RUN_ID" \
+            --snapshot-id "${{ steps.deployed-snapshot.outputs.snapshot_id }}" \
+            --last-ingest "${{ steps.deployed-snapshot.outputs.last_ingest }}" \
+            --source-commit "${{ steps.deployed-snapshot.outputs.source_commit }}"
           echo "Deployed manifest recorded in the durable store"
 
       # issue #250 / PUB-04 (AC9): live smoke. After a successful deploy, curl
