@@ -169,6 +169,70 @@ jobs:
       - name: Verify deploy.sh syntax (bash -n)
         run: bash -n scripts/deploy.sh
 
+  # Issue #150 / BRAND-07: what the public site looks like, not only whether
+  # Hugo compiles. Builds the deterministic visual fixture
+  # (web/fixtures/visual) through the production path (export package ->
+  # scripts/site-build.sh, pinned Hugo, build marker = this commit), then:
+  #   - release integrity: every page carries this commit's build marker and
+  #     every referenced asset resolves and matches its fingerprint/SRI;
+  #   - the public smoke check (scripts/live-smoke.sh) against a local copy,
+  #     reproducing "old page served with new code" and stale-CSS releases;
+  #   - Playwright screenshots at 320/375/768/1024/1440 px compared with the
+  #     committed baselines, no horizontal scroll, readable cards/headlines;
+  #   - axe-core WCAG 2.2 AA (light and dark) and keyboard, skip link,
+  #     reduced-motion, 200% zoom, <time> and single-<head> checks.
+  # The Playwright image is pinned to tests/visual/package.json. On failure
+  # the screenshots, diffs and traces are uploaded for 7 days.
+  site-qa:
+    name: Site visual and accessibility
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache-dependency-path: |
+            go.sum
+            tools/hugo/go.sum
+
+      - name: Set up Hugo (pinned in tools/hugo/go.mod)
+        run: |
+          go build -modfile=tools/hugo/go.mod -o "$RUNNER_TEMP/hugo-bin/hugo" github.com/gohugoio/hugo
+          echo "HUGO=$RUNNER_TEMP/hugo-bin/hugo" >> "$GITHUB_ENV"
+          echo "Hugo version: $("$RUNNER_TEMP/hugo-bin/hugo" version)"
+
+      - name: Build CLI
+        run: make build
+
+      - name: Build visual fixture site (production build path)
+        run: bash scripts/visual-build.sh --out dist/visual-site --build "$GITHUB_SHA"
+
+      - name: Public smoke check against the fixture build (offline)
+        run: bash scripts/live-smoke-test.sh
+
+      - name: Visual regression and accessibility (Playwright)
+        env:
+          VISUAL_SKIP_BUILD: '1'
+          VISUAL_BUILD: ${{ github.sha }}
+        run: bash scripts/visual-test.sh
+
+      - name: Upload screenshots, diffs and traces
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: site-qa-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            tests/visual/test-results/
+            tests/visual/playwright-report/
+          retention-days: 7
+          if-no-files-found: ignore
+
   # Cross-architecture static build matrix (issue #161 AC-7): proves the
   # single binary cross-compiles with CGO_ENABLED=0 and stays static on every
   # release target per-PR. The release workflow (build-and-release.yaml) also

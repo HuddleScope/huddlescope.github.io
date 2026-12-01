@@ -1,0 +1,19 @@
+// Pages and viewports exercised by the visual and accessibility suites
+// (issue #150 / BRAND-07). Paths are pages of the fixture build in
+// web/fixtures/visual (scripts/visual-build.sh).
+
+export const VIEWPORTS = [320, 375, 768, 1024, 1440];
+
+// The core flows: home, story (long headline and multi-source), sources,
+// About and feed status. `screenshots` lists the widths captured as visual
+// baselines (every width for the two busiest templates).
+export const PAGES = [
+  { name: 'home', path: '/', screenshots: VIEWPORTS },
+  { name: 'story-long-headline', path: '/stories/visual-long-headline/', screenshots: VIEWPORTS },
+  { name: 'story-multi-source', path: '/stories/visual-multi-source-trade/', screenshots: [375, 1440] },
+  { name: 'sources', path: '/sources/', screenshots: [375, 1440] },
+  { name: 'about', path: '/about/', screenshots: [375, 1440] },
+  { name: 'feed-status', path: '/status/feeds/', screenshots: [375, 1440] },
+];
+
+export const VIEWPORT_HEIGHT = 900;

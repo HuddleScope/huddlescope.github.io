@@ -1,0 +1,129 @@
+# Visual regression, accessibility and deployment smoke tests
+
+Issue #150 (BRAND-07). These checks exist because a change once passed every
+Hugo test while the public site stayed on the old design: compiling is not
+the same as shipping. Three layers cover the gap:
+
+| Layer | Where | Fails when |
+|-------|-------|------------|
+| Release integrity | `tests/visual/release.spec.mjs`, CI | a page lacks this build's `huddlescope-build` marker, or references a stylesheet/script/image that is missing or whose bytes do not match its fingerprint/SRI hash |
+| Visual + accessibility | `tests/visual/*.spec.mjs`, CI (`Site visual and accessibility` job) | a screenshot differs from its baseline, the page scrolls sideways, the logo/cards/headlines are hidden or overflow, or a WCAG 2.2 AA check fails |
+| Public smoke | `scripts/live-smoke.sh`, after every Pages deploy in `publish-site.yml` | `https://huddlescope.github.io/` does not serve the deployed commit with the approved header/hero and matching assets after the retry budget |
+
+`scripts/live-smoke-test.sh` runs the public smoke check offline in CI
+against the fixture build and reproduces the failures it must catch: an old
+page served after a new deploy (build marker mismatch or missing), a stale
+fingerprinted stylesheet, new CSS bytes under an old fingerprint and a page
+without the approved hero.
+
+## Fixture site
+
+`web/fixtures/visual/` holds fixed data with a short headline, a long
+real-world RSS headline (with a long publisher name and a URL in the
+summary) and a six-publisher story. It contains no demo markers, so it goes
+through the **production** build path: `scripts/visual-build.sh` packages
+it with `huddlescope export package` and renders it with
+`scripts/site-build.sh` (validate → restore → clean Hugo build →
+`publish verify-html`), using the pinned Hugo from `tools/hugo/go.mod`. The
+freshness date and build marker are fixed (`visual-fixture` locally, the
+commit SHA in CI; the marker is a `<meta>` tag and never appears in the
+screenshots), so the output is the same on every run. The footer year is
+masked in screenshots.
+
+## Running locally
+
+Docker is required: the suite runs in the official Playwright image pinned
+to the `@playwright/test` version in `tests/visual/package.json`, so fonts
+and anti-aliasing match CI.
+
+```bash
+make visual-test                                   # build + full suite (linux/amd64, like CI)
+bash scripts/visual-test.sh --grep axe             # any Playwright arguments
+VISUAL_SKIP_BUILD=1 bash scripts/visual-test.sh    # reuse dist/visual-site
+make live-smoke-test                               # offline smoke-check tests
+```
+
+On Apple Silicon with a small Docker VM (2 GB), the emulated amd64 Chromium
+can be OOM-killed. Either give Docker more memory or run natively with
+`VISUAL_PLATFORM=linux/arm64`: every layout and accessibility check is
+identical, but screenshots may differ from the amd64 baselines by a few
+anti-aliased pixels, so treat screenshot-only failures there as advisory.
+
+Failures leave screenshots, `-diff.png` images and traces in
+`tests/visual/test-results/` (`npx playwright show-trace <zip>`). In CI the
+same files are uploaded as the `site-qa-<run>` artifact, kept for 7 days.
+
+## Updating screenshot baselines
+
+Baselines live in `tests/visual/__screenshots__/` and are the **linux/amd64**
+rendering. After an intended visual change:
+
+1. Run `bash scripts/visual-test.sh --update-snapshots` on an amd64 machine
+   (or Docker with enough memory for amd64 emulation), **or** push the change,
+   let the `Site visual and accessibility` job fail, download the `site-qa-*`
+   artifact and copy each `*-actual.png` over the matching baseline
+   (`<page>-<width>.png`).
+2. Review the images in the PR diff like any other design change.
+
+Never update baselines to silence an unexplained diff.
+
+## Accessibility checks
+
+For home, both story layouts, sources, About and feed status:
+
+- axe-core with the `wcag2a/aa`, `wcag21a/aa`, `wcag22a/aa` rules (contrast
+  included) in light and dark mode at 375 and 1440 px;
+- exactly one visible `<h1>`, one `<head>` in the raw HTML and nothing
+  head-only inside `<body>`, `lang="en"`;
+- the skip link is the first Tab stop and moves focus to `#main-content`;
+- every keyboard focus stop has a visible outline or focus ring;
+- every link (including publisher/source links) has an accessible name;
+- every `<time>` has a valid `datetime`, and card/story dates use `<time>`;
+- 200% zoom (640 CSS px) and 200% text size do not scroll sideways;
+- with `prefers-reduced-motion: reduce`, no transition or animation runs
+  longer than 10 ms and the skip link does not smooth-scroll.
+
+No external or paid service is involved; everything runs in the CI runner.
+
+## Public smoke check after a deploy
+
+`publish-site.yml` runs, after `deploy-pages` succeeds:
+
+```bash
+bash scripts/live-smoke.sh --url "$PAGE_URL" --build "$SOURCE_SHA" \
+  --attempts 8 --initial-delay 10 --max-delay 120
+```
+
+It logs the deployment URL and commit, fetches the homepage with a
+cache-busting query and retries with exponential backoff (10, 20, 40, 80,
+120… s, about 9 minutes in total) until the page passes; it never relies on a
+fixed sleep. When the budget runs out the run **fails**: a deploy that is not
+live is not a successful release. The deployed manifest is recorded before
+this step, so re-running the job after Pages catches up only repeats the
+check.
+
+## Stale pages and caching: troubleshooting
+
+The stylesheet is fingerprinted (`/css/main.<sha256>.css` with an SRI
+`integrity` hash): every CSS change ships under a new URL, so a browser can
+never combine new HTML with an old cached stylesheet. HTML itself is served
+by GitHub Pages with `Cache-Control: max-age=600`, so for up to ten minutes
+after a release a browser or proxy may still show the previous page.
+
+1. **Which commit is live?**
+   `curl -s "https://huddlescope.github.io/?x=$(date +%s)" | grep huddlescope-build`
+   and compare with the commit of the last successful `publish-site.yml` run.
+2. **The marker is the new commit but your browser shows the old design:**
+   it is your cache. Hard-reload (`Ctrl+Shift+R` / `Cmd+Shift+R`), or open
+   DevTools → Network → *Disable cache* and reload. On mobile, open the page
+   in a private tab.
+3. **The marker is an older commit:** Pages has not switched yet, or the
+   deploy did not happen. Check the `Verify live site serves this release`
+   step of the publish run; if the deploy was skipped, see the publish gate
+   output. Force a publication with
+   `gh workflow run publish-site.yml -f publish=true`.
+4. **The page is unstyled:** run
+   `bash scripts/live-smoke.sh --url https://huddlescope.github.io/ --build <sha> --attempts 1`;
+   it reports a missing stylesheet or an integrity mismatch. A mismatch means
+   HTML and CSS come from different releases (usually a CDN edge still
+   propagating); wait for the 10-minute cache to expire and re-run.

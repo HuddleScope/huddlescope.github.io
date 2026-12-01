@@ -60,7 +60,9 @@
           {{- $more := sub $len $maxTags }}
           <li class="story-coverage-more">
             {{- with site.GetPage (printf "/stories/%s" $story.id) }}
-            <a href="{{ .RelPermalink }}" aria-label="See all {{ $len }} sources">+{{ $more }} more</a>
+            {{- /* WCAG 2.5.3 (issue #150): the accessible name starts with the
+               visible text, so speech users can say what they see. */}}
+            <a href="{{ .RelPermalink }}">+{{ $more }} more<span class="visually-hidden">: see all {{ $len }} sources</span></a>
             {{- else }}
             +{{ $more }} more
             {{- end }}

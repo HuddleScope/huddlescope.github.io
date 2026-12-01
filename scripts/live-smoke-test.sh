@@ -1,0 +1,91 @@
+#!/bin/bash
+# scripts/live-smoke-test.sh — offline tests for scripts/live-smoke.sh
+# (issue #150 / BRAND-07).
+#
+# Serves the fixture build (scripts/visual-build.sh) locally and reproduces
+# the release failures the public smoke check must catch: an old page served
+# with new code (build marker mismatch or missing), a stale fingerprinted
+# stylesheet reference, a stylesheet whose bytes no longer match its
+# fingerprint/SRI hash, and a page without the approved header/hero. The
+# matching release must pass. No network beyond 127.0.0.1.
+#
+# Environment: VISUAL_SITE_DIR (default dist/visual-site; built when missing).
+
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+
+SITE="${VISUAL_SITE_DIR:-dist/visual-site}"
+BUILD="visual-fixture"
+if [[ ! -f "$SITE/index.html" ]]; then
+  bash scripts/visual-build.sh --out "$SITE" --build "$BUILD" > /dev/null
+fi
+BUILD=$(grep -o '<meta name="huddlescope-build" content="[^"]*"' "$SITE/index.html" | sed 's/.*content="//; s/"$//')
+
+WORK="$(mktemp -d "${TMPDIR:-/tmp}/huddlescope-live-smoke-test.XXXXXX")"
+SERVER_PID=""
+cleanup() {
+  [[ -n "$SERVER_PID" ]] && kill "$SERVER_PID" 2>/dev/null || true
+  rm -rf "$WORK"
+}
+trap cleanup EXIT
+
+PORT=$((20000 + RANDOM % 20000))
+cp -R "$SITE" "$WORK/site"
+python3 -m http.server "$PORT" --bind 127.0.0.1 --directory "$WORK/site" > /dev/null 2>&1 &
+SERVER_PID=$!
+for _ in $(seq 1 50); do
+  curl -fs -o /dev/null "http://127.0.0.1:$PORT/" && break
+  sleep 0.1
+done
+
+URL="http://127.0.0.1:$PORT/"
+smoke() { bash scripts/live-smoke.sh --url "$URL" --attempts 2 --initial-delay 0 "$@"; }
+pass() { echo "PASS: $*"; }
+fail() { echo "FAIL: $*" >&2; exit 1; }
+
+# expect_fail LABEL MESSAGE: the smoke check must fail, mentioning MESSAGE.
+expect_fail() {
+  local out
+  if out=$(smoke --build "$BUILD" 2>&1); then
+    fail "$1: smoke check must fail"
+  fi
+  grep -qF -- "$2" <<<"$out" || fail "$1: expected '$2' in: $out"
+  pass "$1"
+}
+
+restore() { rm -rf "$WORK/site" && cp -R "$SITE" "$WORK/site"; }
+INDEX="$WORK/site/index.html"
+CSS=$(cd "$WORK/site" && ls css/main.*.css)
+
+out=$(smoke --build "$BUILD") || fail "matching release must pass: $out"
+grep -q "serves build $BUILD" <<<"$out" || fail "matching release: unexpected output: $out"
+pass "matching release passes"
+
+# Old page, new code: the deploy finished but Pages still serves the
+# previous release (different build marker).
+out=$(smoke --build "0123456789abcdef0123456789abcdef01234567" 2>&1) && fail "build mismatch must fail"
+grep -q "expected 0123456789abcdef" <<<"$out" || fail "build mismatch: unexpected output: $out"
+pass "old page served for a new build fails"
+
+# A page from before the build marker existed.
+sed -i.bak '/name="huddlescope-build"/d' "$INDEX"
+expect_fail "page without build marker" "no huddlescope-build marker"
+restore
+
+# Stale fingerprinted stylesheet: the page references CSS that is not served.
+rm "$WORK/site/$CSS"
+expect_fail "stale stylesheet reference" "is not served"
+restore
+
+# New CSS bytes under the old fingerprint/SRI (cached or half-updated asset).
+echo "/* changed */" >> "$WORK/site/$CSS"
+expect_fail "stylesheet bytes changed" "integrity hash"
+restore
+
+# Right build, but not the approved header/hero (e.g. the old homepage).
+sed -i.bak 's/class="home-intro"/class="welcome"/' "$INDEX"
+expect_fail "missing approved hero" "approved header/hero marker missing"
+restore
+
+echo "All live-smoke tests passed"

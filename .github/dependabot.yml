@@ -92,3 +92,26 @@ updates:
         update-types:
           - "minor"
           - "patch"
+
+  # Visual/accessibility suite (issue #150): @playwright/test also selects the
+  # Playwright Docker image (scripts/visual-test.sh), so a bump can change the
+  # rendering. CI's "Site visual and accessibility" job compares screenshots
+  # on the PR; refresh the baselines there when it reports a diff
+  # (docs/visual-testing.md).
+  - package-ecosystem: "npm"
+    directory: "/tests/visual"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "08:00"
+      timezone: "America/Los_Angeles"
+    open-pull-requests-limit: 2
+    labels:
+      - "dependencies"
+    commit-message:
+      prefix: "chore(deps):"
+      include: "scope"
+    groups:
+      visual-tests:
+        patterns:
+          - "*"

@@ -539,7 +539,8 @@ jobs:
     # durable store catches up.
     if: needs.resolve.outputs.publish == 'true' && (needs.build.outputs.deploy == 'true' || inputs.restore_artifact != '')
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    # Up to ~9 min of live-smoke backoff after the deploy (issue #150).
+    timeout-minutes: 20
     permissions:
       pages: write
       id-token: write
@@ -661,27 +662,22 @@ jobs:
             --source-commit "$SOURCE_SHA"
           echo "Deployed manifest recorded in the durable store"
 
-      # issue #250 / PUB-04 (AC9): live smoke. Soft (continue-on-error: true):
-      # a transient Pages propagation lag fails the observation, NOT the run.
-      - name: Verify live site smoke (soft)
+      # Issue #150 / BRAND-07 (supersedes the soft PUB-04 smoke): the public
+      # site must serve THIS release. scripts/live-smoke.sh fetches the
+      # homepage with exponential backoff (Pages propagation; no fixed sleep)
+      # until the <meta name="huddlescope-build"> marker equals the deployed
+      # SHA, the approved header/hero markers are present and every
+      # referenced stylesheet/script matches its fingerprint and SRI hash.
+      # If it never does, the run FAILS: a deploy that is not live is not a
+      # successful release. The manifest is already recorded above, so a
+      # re-run after Pages catches up only repeats this check.
+      - name: Verify live site serves this release
         if: steps.deploy.conclusion == 'success'
-        continue-on-error: true
+        env:
+          PAGE_URL: ${{ steps.deploy.outputs.page_url }}
         run: |
           set -euo pipefail
-          echo "Smoke-checking the live site post-deploy..."
-          SITE_URL="https://huddlescope.github.io/"
-          BODY=$(curl -fsSL --max-time 30 "$SITE_URL" || echo "")
-          if [ -z "$BODY" ]; then
-            echo "::warning::Live site returned no body (Pages propagation lag?)"
-            exit 0
-          fi
-          if ! echo "$BODY" | grep -q "Data as of"; then
-            echo "::warning::Live site missing 'Data as of' freshness label"
-            exit 0
-          fi
-          STORY_CARDS=$(echo "$BODY" | grep -c 'story-card' || echo 0)
-          echo "Live site story-card count: $STORY_CARDS"
-          if [ "$STORY_CARDS" -eq 0 ]; then
-            echo "::warning::Live site has no story cards (skeleton render or propagation lag?)"
-          fi
-          echo "Live site smoke: OK"
+          SITE_URL="${PAGE_URL:-https://huddlescope.github.io/}"
+          echo "Pages deployment URL: $SITE_URL (commit $SOURCE_SHA, run ${{ github.run_id }})"
+          bash scripts/live-smoke.sh --url "$SITE_URL" --build "$SOURCE_SHA" \
+            --attempts 8 --initial-delay 10 --max-delay 120
