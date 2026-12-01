@@ -3,7 +3,7 @@
   ranked by recent stories, computed at export). Display order is
   alphabetical; the weight (1-5) sets the size. Context: unused.
 */ -}}
-{{- with site.Data.homepage.tagCloud }}
+{{- with hugo.Data.homepage.tagCloud }}
 <ul class="tag-cloud" aria-label="Trending teams, people and topics">
   {{- range . }}
     {{- $section := "tags" }}

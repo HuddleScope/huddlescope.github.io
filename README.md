@@ -225,7 +225,10 @@ options (system cron or a systemd timer).
 The site is built with Hugo and hosted as a static site.
 
 ### Prerequisites
-- Hugo 0.169.0+ (extended build recommended)
+- Go only: Hugo is pinned in `tools/hugo/go.mod` and run through
+  `scripts/hugo.sh` (`go tool`), the same version CI uses. Dependabot keeps it
+  current. The first build compiles Hugo (about a minute). `HUGO=hugo make site`
+  uses a system install instead.
 
 ### Build
 ```sh

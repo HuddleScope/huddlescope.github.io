@@ -2,7 +2,7 @@
   <section class="content-list" aria-labelledby="topics-heading">
     <h1 class="content-title" id="topics-heading">Topics</h1>
     <p class="content-intro">What NFL coverage is about right now, and every topic HuddleScope tracks. Topics come from the headlines themselves; nothing is picked by hand.</p>
-    {{ with site.Data.homepage.tagCloud }}
+    {{ with hugo.Data.homepage.tagCloud }}
     <section class="topics-trending" aria-labelledby="trending-heading">
       <h2 id="trending-heading">Trending in the last two days</h2>
       {{ partial "tag-cloud.html" . }}

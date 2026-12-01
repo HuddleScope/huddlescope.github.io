@@ -5,7 +5,7 @@
   stories that mention a team) gives every configured team a page, including
   teams with no recent stories.
 */}}
-{{ with site.Data.homepage }}
+{{ with hugo.Data.homepage }}
   {{ range .teams }}
     {{ $.AddPage (dict
       "kind" "term"

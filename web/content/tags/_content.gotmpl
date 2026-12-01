@@ -4,7 +4,7 @@
   entities; nothing is listed in templates. HTML only (no per-entity RSS) to
   keep the site small.
 */}}
-{{ with site.Data.homepage }}
+{{ with hugo.Data.homepage }}
   {{ range .tags }}
     {{ $.AddPage (dict "kind" "term" "path" .slug "title" .name "outputs" (slice "html")) }}
   {{ end }}

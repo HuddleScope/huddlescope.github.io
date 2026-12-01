@@ -103,9 +103,13 @@ log() {
   echo "[$(date '+%Y-%m-%d %H:%M:%S')] $*" | tee -a "$LOG_FILE"
 }
 
-# Fail if hugo not available
-if ! command -v hugo &> /dev/null; then
-  echo "ERROR: hugo not found in PATH"
+# Hugo: the version pinned in tools/hugo/go.mod via scripts/hugo.sh (issue
+# #289), so this script tests with the same Hugo locally and in CI. Set
+# HUGO=hugo to use a system install instead.
+HUGO="${HUGO:-scripts/hugo.sh}"
+hugo() { "$HUGO" "$@"; }
+if ! hugo version &> /dev/null; then
+  echo "ERROR: cannot run Hugo ($HUGO)"
   exit 1
 fi
 

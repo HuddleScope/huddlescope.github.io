@@ -762,7 +762,7 @@ worker token never touches repo secrets, and vice versa.
 ### Prerequisites (versions CI actually uses)
 - Go 1.27.4 (`go.mod`; CI installs from `go.mod` via `go-version-file`)
 - Node.js ≥20 for the scheduler (`scheduler/package.json` engines); CI installs Node 22
-- Hugo 0.169.0 (extended) — pinned in `refresh-news.yml` and `site.yml`
+- Hugo: pinned in `tools/hugo/go.mod` (Dependabot-managed) and run via `scripts/hugo.sh`; `ci.yml`, `site.yml` and `refresh-news.yml` build that same version (issue #289)
 - wrangler `^4.163.0` (`scheduler/package.json` devDependency)
 - `wrangler` CLI for Cloudflare Worker deployment (if needed)
 
@@ -841,7 +841,7 @@ account, token creation, `wrangler login`, verification).
   - `publish` (boolean, default true): Deploy to Pages after successful build
   - `force_ingest` (boolean, default false): Force backup ingest even if Turso is fresh (maintenance only; still respects the distributed lease)
 - Jobs:
-  - `build`: checkout → setup Go → build → **Decide should-run** (Turso freshness) → **Backup ingest** (gated on should_run || force_ingest) → **Export** (always; re-publishes site-data to the workspace) → **Load deployed manifest** (`publish manifest get` from Turso) → **Publish gate** (`--require-manifest`; fail closed) → install Hugo → site verification → build site → demo-marker gate → **verify-html** → upload artifacts → Pages upload (gated)
+  - `build`: checkout → setup Go → build → **Decide should-run** (Turso freshness) → **Backup ingest** (gated on should_run || force_ingest) → **Export** (always; re-publishes site-data to the workspace) → **Load deployed manifest** (`publish manifest get` from Turso) → **Publish gate** (`--require-manifest`; fail closed) → set up pinned Hugo → site verification → build site → demo-marker gate → **verify-html** → upload artifacts → Pages upload (gated)
   - `deploy`: deploy to Pages → download + validate the deployed `site-snapshot` artifact → **Record deployed manifest** from that artifact (`publish manifest put` to Turso with its `snapshotId`/`lastIngestAt`/`sourceCommit`; no re-export, no git; issue #275) → live smoke (soft)
 - Permissions: least privilege; workflow-level `contents: read` only; the build job holds NO job-level permissions (issue #252: no Git mutation, no retention); the deploy job requires `pages: write` and `id-token: write`
 - **Changed (issue #252 / PUB-06):** the `run-retention` dispatch input, the `retention-export` / `commit-and-push-retention` / `cleanup-retention-pr` / `retention-apply` steps, the build job's `contents: write`, and all `SITE_DATA_PAT` references are removed. Retention/archival is isolated to the dedicated `retention.yml` workflow (see "Retention and archiving"). This workflow never deletes rows or commits archive files. `SITE_DATA_PAT` is no longer referenced by refresh-news.yml (it remains in use by site.yml for editorial-content PRs).
