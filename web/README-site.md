@@ -140,18 +140,20 @@ script and nothing depends on a third-party image URL.
 
 Every standalone SVG carries `<title>HuddleScope</title>`. In templates:
 
-- A linked logo carries the accessible name once, on the image, with
-  explicit dimensions so a failed load does not shift the layout. If the SVG
-  cannot load, browsers render the `alt` text, which is the text fallback:
+- The site header (`layouts/partials/header.html`, issue #146) links the
+  reversed logo home. The link's `aria-label` is its accessible name ("HuddleScope
+  home"); an `aria-label` replaces the name computed from the content, so the
+  image `alt` is not announced a second time. The `alt` is still the visible
+  text fallback if the SVG cannot load, and the explicit dimensions keep the
+  layout stable (CSS sets the rendered height through `--hs-logo-height`):
 
   ```html
-  <a class="site-brand" href="/">
-    <img src="/branding/huddlescope-logo-horizontal.svg" alt="HuddleScope" width="172" height="40">
+  <a class="site-brand" href="/" aria-label="HuddleScope home">
+    <img src="/branding/huddlescope-logo-horizontal-reversed.svg" alt="HuddleScope" width="172" height="40">
   </a>
   ```
 
-- Do not put an `aria-label` on the link as well, or screen readers announce
-  the name twice.
+- The brand link is never a heading: each page's own title is its only `<h1>`.
 - A decorative mark (next to visible "HuddleScope" text) uses `alt=""` so it
   is not announced again.
 - On navy or dark-mode backgrounds use the `-reversed` variant, for example
