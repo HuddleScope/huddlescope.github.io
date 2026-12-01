@@ -134,6 +134,7 @@ func (a *Application) buildSnapshot(now time.Time) (domain.Snapshot, []Quarantin
 	// snapshot.
 	stories = withTitle(stories)
 	stories = a.withEntities(stories)
+	stories = a.withDisplayTitles(stories)
 
 	if len(stories) == 0 {
 		// Empty snapshot
@@ -238,6 +239,19 @@ func (a *Application) withPeople(stories []domain.Story) []domain.Story {
 		if refs := assigned[s.ID]; len(refs) > 0 {
 			s.People = domain.MergeEntityRefs(s.People, refs)
 		}
+		out[i] = s
+	}
+	return out
+}
+
+// withDisplayTitles cleans each story's display headline for readers (issue
+// #148): HTML entities decoded and all-lowercase/all-uppercase titles put in
+// title case. It runs after entity extraction so extraction sees the stored
+// text, and it never mutates the repository's slice or the stored rows.
+func (a *Application) withDisplayTitles(stories []domain.Story) []domain.Story {
+	out := make([]domain.Story, len(stories))
+	for i, s := range stories {
+		s.DisplayTitle = a.headlineCaser.Clean(s.Display())
 		out[i] = s
 	}
 	return out

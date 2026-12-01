@@ -803,14 +803,14 @@ func (p *capturingPagePublisher) Publish(_ context.Context, page domain.StoryDet
 
 // TestRunStoryPages_PublicationNames (#281): story pages show the publication
 // name from conf/sources.yaml, also for sources that are now disabled, and
-// fall back to the source ID for unknown sources.
+// fall back to the article host for unknown sources (#148).
 func TestRunStoryPages_PublicationNames(t *testing.T) {
 	repo := storage.NewMemoryRepository()
 	pub := time.Date(2026, 11, 27, 6, 59, 40, 0, time.UTC)
 	for _, s := range []domain.Story{
 		{ID: "a", Title: "bills special teams win", Source: "official-buf", Summary: "Recap.", URL: "https://example.org/a", PublishedAt: pub},
 		{ID: "b", Title: "chiefs lose on thanksgiving", Source: "old-feed", Summary: "Recap.", URL: "https://example.org/b", PublishedAt: pub},
-		{ID: "c", Title: "unrelated waiver claim", Source: "unknown-feed", Summary: "Recap.", URL: "https://example.org/c", PublishedAt: pub},
+		{ID: "c", Title: "unrelated waiver claim", Source: "unknown-feed", Summary: "Recap.", URL: "https://www.unknown.example/c", PublishedAt: pub},
 	} {
 		if _, err := repo.Upsert(s); err != nil {
 			t.Fatalf("Upsert: %v", err)
@@ -834,10 +834,59 @@ func TestRunStoryPages_PublicationNames(t *testing.T) {
 			names[a.SourceID] = a.SourceName
 		}
 	}
-	want := map[string]string{"official-buf": "Buffalo Bills official", "old-feed": "Old Publication", "unknown-feed": "unknown-feed"}
+	want := map[string]string{"official-buf": "Buffalo Bills official", "old-feed": "Old Publication", "unknown-feed": "unknown.example"} // #148: host, never the slug
 	for id, w := range want {
 		if names[id] != w {
 			t.Errorf("source %s name = %q; want %q", id, names[id], w)
+		}
+	}
+}
+
+// Issue #148: exported headlines are cleaned for readers. Entities left by
+// feeds are decoded and all-lowercase titles are put in title case with the
+// configured acronyms; the stored row is not modified.
+func TestRunSnapshot_CleansDisplayTitles(t *testing.T) {
+	repo := storage.NewMemoryRepository()
+	pub := time.Date(2026, 11, 18, 23, 0, 0, 0, time.UTC)
+	for _, s := range []domain.Story{
+		{ID: "a", Title: "raiders name new qb for week 13", Source: "official-lv", Summary: "Las Vegas changes starters before the divisional game.", URL: "https://www.raiders.com/a", PublishedAt: pub},
+		{ID: "b", Title: "aaron rodgers' former teammates", DisplayTitle: "Aaron Rodgers&#39; former teammates", Source: "pft", Summary: "Former Packers and Jets teammates share stories about the veteran.", URL: "https://example.org/b", PublishedAt: pub.Add(-72 * time.Hour)},
+	} {
+		if _, err := repo.Upsert(s); err != nil {
+			t.Fatalf("Upsert: %v", err)
+		}
+	}
+	app := New(
+		WithRepository(repo),
+		WithClusterer(domain.NewClusterer()),
+		WithScorer(domain.NewScorer()),
+		WithTeamRegistry(domain.DefaultTeamRegistry()),
+		WithHeadlineCaser(domain.NewHeadlineCaser(domain.HeadlineConfig{Acronyms: []string{"QB"}, SmallWords: []string{"for"}})),
+	)
+	snap, _, err := app.buildSnapshot(pub)
+	if err != nil {
+		t.Fatalf("buildSnapshot: %v", err)
+	}
+	titles := map[string]bool{}
+	for _, st := range snap.Stories {
+		titles[st.Title] = true
+	}
+	for _, want := range []string{"Raiders Name New QB for Week 13", "Aaron Rodgers' former teammates"} {
+		if !titles[want] {
+			t.Errorf("snapshot titles %v; want %q", titles, want)
+		}
+	}
+	for _, st := range snap.Stories {
+		for _, p := range st.Publishers {
+			if p.Name == "official-lv" {
+				t.Errorf("publisher slug leaked: %+v", p)
+			}
+		}
+	}
+	stored, _ := repo.List()
+	for _, s := range stored {
+		if s.ID == "a" && s.DisplayTitle != "" {
+			t.Errorf("stored row mutated: DisplayTitle = %q", s.DisplayTitle)
 		}
 	}
 }

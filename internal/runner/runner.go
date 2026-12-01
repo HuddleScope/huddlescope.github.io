@@ -965,6 +965,8 @@ func (r *Runner) RunExport(ctx context.Context, dryRun bool, dataDir, dataFile, 
 		application.WithPersonExtractor(cfg.PersonExtractor(teamRegistry)),
 		// Dynamic topic tags and the tag cloud (issue #265).
 		application.WithTopicExtractor(cfg.TopicExtractor(teamRegistry)),
+		// Readable headlines (issue #148), tuned by conf/entities.yaml.
+		application.WithHeadlineCaser(cfg.HeadlineCaser()),
 		application.WithClusterer(clustering),
 		application.WithScorer(scorer),
 		application.WithSnapshotPublisher(snapshotPublisher),

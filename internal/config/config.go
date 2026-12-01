@@ -87,7 +87,9 @@ type Config struct {
 	similarityThresholdSet bool
 	People                 domain.PeopleConfig
 	// New for issue #265: dynamic topic tags and tag cloud tuning.
-	Topics           domain.TopicConfig
+	Topics domain.TopicConfig
+	// Issue #148: export-time headline cleaning (acronyms, small words).
+	Headlines        domain.HeadlineConfig
 	LogLevel         string
 	UserAgent        string
 	RequestTimeout   time.Duration
@@ -499,6 +501,10 @@ func (c *Config) parseEntities() error {
 			Banned      []string          `yaml:"banned"`
 			Synonyms    map[string]string `yaml:"synonyms"`
 		} `yaml:"tags"`
+		Headlines struct {
+			Acronyms   []string `yaml:"acronyms"`
+			SmallWords []string `yaml:"small_words"`
+		} `yaml:"headlines"`
 	}
 	if err := yaml.Unmarshal(data, &raw); err != nil {
 		return fmt.Errorf("failed to parse entities file %q: %w", c.EntitiesFile, err)
@@ -537,6 +543,10 @@ func (c *Config) parseEntities() error {
 		BlockedNames: raw.People.BlockedNames,
 		Aliases:      raw.People.Aliases,
 	}
+	c.Headlines = domain.HeadlineConfig{
+		Acronyms:   raw.Headlines.Acronyms,
+		SmallWords: raw.Headlines.SmallWords,
+	}
 	return nil
 }
 
@@ -551,6 +561,12 @@ func (c Config) PersonExtractor(teams *domain.TeamRegistry) *domain.PersonExtrac
 		}
 	}
 	return domain.NewPersonExtractor(c.People, teams, names)
+}
+
+// HeadlineCaser builds the export-time headline cleaner from the headlines
+// tuning of conf/entities.yaml (issue #148).
+func (c Config) HeadlineCaser() *domain.HeadlineCaser {
+	return domain.NewHeadlineCaser(c.Headlines)
 }
 
 // TopicExtractor builds the topic-tag extractor from the entities tuning and

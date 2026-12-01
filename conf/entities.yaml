@@ -753,3 +753,82 @@ tags:
     td: touchdown
     tds: touchdown
     touchdowns: touchdown
+
+# Readable headlines (issue #148). At export, headlines that a feed published
+# entirely in lowercase or uppercase are put in title case; mixed-case
+# headlines are never touched. Team names come out right in title case; team
+# abbreviations are not added automatically because some are English words
+# (TEN, WAS, NO), so list here only the ones that are safe.
+#
+#   acronyms:    words that keep this exact spelling when re-cased
+#   small_words: words kept lowercase inside a re-cased headline
+headlines:
+  acronyms:
+    - NFL
+    - AFC
+    - NFC
+    - NFLPA
+    - QB
+    - QBs
+    - RB
+    - WR
+    - TE
+    - OL
+    - DL
+    - LB
+    - CB
+    - DB
+    - OC
+    - DC
+    - GM
+    - TD
+    - TDs
+    - MVP
+    - OPOY
+    - DPOY
+    - OROY
+    - DROY
+    - PFF
+    - ESPN
+    - CBS
+    - NBC
+    - TNF
+    - SNF
+    - MNF
+    - PUP
+    - IR
+    - ACL
+    - MCL
+    - OTAs
+    - UFA
+    - RFA
+    - DFS
+    - PPR
+    - TV
+    - USA
+    - UK
+  small_words:
+    - a
+    - an
+    - and
+    - as
+    - at
+    - but
+    - by
+    - for
+    - from
+    - in
+    - into
+    - nor
+    - of
+    - off
+    - on
+    - or
+    - over
+    - per
+    - the
+    - to
+    - up
+    - via
+    - vs
+    - with
