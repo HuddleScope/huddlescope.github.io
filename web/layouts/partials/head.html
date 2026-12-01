@@ -26,5 +26,5 @@
   {{ end }}
 
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-  <link rel="canonical" href="{{ .Params.canonical | default .Permalink }}">
+  <link rel="canonical" href="{{ with .Params.canonical }}{{ . | absURL }}{{ else }}{{ .Permalink }}{{ end }}">
 </head>
