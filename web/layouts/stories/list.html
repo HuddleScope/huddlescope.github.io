@@ -1,0 +1,45 @@
+{{ define "main" }}
+  {{/* Story archive (issue #267 / NEWS-06): /stories/ and /stories/page/N/.
+       Newest first by day; within the same day, higher-scored stories first
+       (scores come from the homepage snapshot, keyed by storyID). Page size is
+       [params.archive] pageSize in hugo.toml. */}}
+  {{ $s := newScratch }}
+  {{ with site.Data.homepage }}
+    {{ range .stories }}{{ $s.SetInMap "scores" .id .score }}{{ end }}
+  {{ end }}
+  {{ $scores := $s.Get "scores" | default dict }}
+  {{ $ordered := slice }}
+  {{ range .Pages.GroupByDate "2006-01-02" }}
+    {{ $day := slice }}
+    {{ range .Pages.ByDate.Reverse }}
+      {{ $day = $day | append (dict "page" . "score" (index $scores (.Params.storyID | default "") | default 0)) }}
+    {{ end }}
+    {{ range sort $day "score" "desc" }}{{ $ordered = $ordered | append .page }}{{ end }}
+  {{ end }}
+  {{ $pageSize := 24 }}{{ with site.Params.archive }}{{ if isset . "pagesize" }}{{ $pageSize = int .pagesize }}{{ end }}{{ end }}
+
+  <section class="content-list" aria-labelledby="stories-heading">
+    <h1 class="content-title" id="stories-heading">{{ .Title }}</h1>
+    <p class="content-intro">{{ .Params.description | default "" }}</p>
+
+    {{ if $ordered }}
+      {{ $pager := .Paginate $ordered $pageSize }}
+      <div class="list-grid">
+        {{ range $pager.Pages }}
+          {{ partial "story.html" . }}
+        {{ end }}
+      </div>
+      {{ if gt $pager.TotalPages 1 }}
+      <nav class="pager" aria-label="Story archive pages">
+        {{ with $pager.Prev }}<a class="pager-link" href="{{ .URL }}" rel="prev">Newer stories</a>{{ end }}
+        <span class="pager-status">Page {{ $pager.PageNumber }} of {{ $pager.TotalPages }}</span>
+        {{ with $pager.Next }}<a class="pager-link" href="{{ .URL }}" rel="next">Older stories</a>{{ end }}
+      </nav>
+      {{ end }}
+    {{ else }}
+    <div class="no-content">
+      <p>No stories published yet.</p>
+    </div>
+    {{ end }}
+  </section>
+{{ end }}

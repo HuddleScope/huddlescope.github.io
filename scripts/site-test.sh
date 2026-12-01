@@ -446,6 +446,54 @@ fi
 
 log "PASS: editorial homepage layout regressions"
 
+# Issue #267 / NEWS-06: configurable homepage, by-team section, deduplication
+# and the paginated story archive. The default config renders featured +
+# ranked capacity; a second build overrides the limits through config only
+# (HUGO_PARAMS_* environment variables) and must change the homepage.
+if ! grep -q 'data-home-cards="21"' "$WEB_DIR/public/index.html"; then
+  log "FAIL: homepage must declare its configured card capacity (featured + ranked)"
+  exit 1
+fi
+if ! grep -q 'href="/stories/">More stories' "$WEB_DIR/public/index.html"; then
+  log "FAIL: homepage must link to the story archive"
+  exit 1
+fi
+NEWS06_OUT="$TEST_FIXTURES_DIR/news06-public"
+if ! HUGO_PARAMS_HOMEPAGE_RANKED=0 HUGO_PARAMS_ARCHIVE_PAGESIZE=1 hugo -s "$WEB_DIR" --destination "$(pwd)/$NEWS06_OUT" >> "$LOG_FILE" 2>&1; then
+  log "FAIL: hugo build with homepage config overrides failed"
+  exit 1
+fi
+NEWS06_INDEX="$NEWS06_OUT/index.html"
+if ! grep -q 'data-home-cards="1"' "$NEWS06_INDEX" || [[ "$(grep -c '<article class="story-card' "$NEWS06_INDEX")" != "1" ]]; then
+  log "FAIL: homepage limits must change through config only (ranked=0 → 1 card)"
+  exit 1
+fi
+# Fixture: the featured story is the chiefs story, so the by-team section
+# picks the next most recent team story (49ers) and latest gets the rest.
+if ! grep -q 'class="team-headline-team" href="/teams/49ers/"' "$NEWS06_INDEX" || grep -q 'class="team-headline-team" href="/teams/chiefs/"' "$NEWS06_INDEX"; then
+  log "FAIL: by-team section must show the latest unseen story per team"
+  exit 1
+fi
+# No story URL may appear in two homepage sections.
+section_urls() {
+  sed -n "/$1/,/$2/p" "$NEWS06_INDEX" | grep -o 'href="https://[^"]*"' | sort -u
+}
+DUP_URLS=$({
+  section_urls 'id="featured-heading"' 'id="teams-heading"'
+  section_urls 'id="teams-heading"' 'id="latest-heading"'
+  section_urls 'id="latest-heading"' 'class="sidebar-about"'
+} | sort | uniq -d)
+if [ -n "$DUP_URLS" ]; then
+  log "FAIL: stories repeated across homepage sections: $DUP_URLS"
+  exit 1
+fi
+if [[ ! -f "$NEWS06_OUT/stories/page/2/index.html" ]] || ! grep -q 'rel="next"' "$NEWS06_OUT/stories/index.html"; then
+  log "FAIL: story archive must paginate under /stories/page/N/"
+  exit 1
+fi
+
+log "PASS: NEWS-06 configurable homepage, team section, dedup and archive pagination"
+
 # =============================================================================
 # HS-023: Launch verification — accessibility, SEO, sitemap, cache, data
 # =============================================================================
