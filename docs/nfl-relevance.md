@@ -84,21 +84,37 @@ Reason codes are a stable contract: never rename one, add a new code.
 Each gated source reports per-run counters, with no article data:
 
 - `web/data/feeds.json`: `feeds[].nfl_gate` =
-  `{ruleset_version, classified, accepted, rejected, ambiguous}`.
+  `{ruleset_version, classified, accepted, rejected, ambiguous}`, and
+  `summary.nfl_gate` with the sum over gated feeds. The counters of the
+  latest successful fetch are persisted in `source_health` (migration 014),
+  so the export re-projection and `huddlescope ingest sources` show them too.
 - The `ingest` run summary: an `NFL relevance gate:` section with one line per
   gated source.
+- Diagnosis `filtered` (issue #178): a reachable gated feed whose entries were
+  all withheld for longer than `health.quiet_after`. It is counted in
+  `summary.filtered`, never as a failure. Fetch, parse and stale-data problems
+  keep their own diagnoses.
 
 `classified` counts the entries inside the lookback window; the feed's
 `new` and `duplicates` only count admitted entries.
 
 ## Changing the rules
 
-1. Edit `conf/nfl_relevance.yaml` and bump `version`.
+1. Edit `conf/nfl_relevance.yaml`, bump `version` and add a changelog line.
 2. Copy `internal/domain/testdata/nfl_relevance/ruleset-v<old>.yaml` to
    `ruleset-v<new>.yaml`, set `ruleset_version`, add cases for the change and
    review every expectation that changed.
-3. `go test ./internal/domain -run Relevance` must pass; the test refuses a
-   ruleset version without fixtures.
+3. Review the golden corpus (`internal/domain/testdata/nfl_relevance/golden/`,
+   issue #178): set its `ruleset_version` and re-review every case whose
+   label changes. See its README.
+4. `go test ./internal/domain -run Relevance` must pass. The tests refuse a
+   ruleset version without fixtures or an unreviewed golden corpus.
+5. Shadow-run the live feeds (`huddlescope relevance shadow --items`) and
+   compare the result with the last report in
+   [nfl-relevance-rollout.md](nfl-relevance-rollout.md).
+
+Shadow mode, the rollout checklist, monitoring and the per-source rollback
+are in [nfl-relevance-rollout.md](nfl-relevance-rollout.md).
 
 A term may appear in one list only; a term that is both NFL and non-NFL (or
 also a team alias) fails configuration loading.

@@ -24,6 +24,8 @@ malformed entries, last success, last new item, and any active backoff.
 Diagnoses keep source outages apart from lack of news:
   healthy      reachable and recently publishing
   quiet        reachable, but no new items for longer than health.quiet_after
+  filtered     like quiet, for a gated (mixed-sport) feed whose latest fetch
+               was entirely withheld by the NFL relevance gate (not a failure)
   unchanged    repeated 304 Not Modified answers
   degraded     reachable, but the last fetch had malformed entries
   outage       the latest attempt failed
@@ -62,6 +64,8 @@ type sourceDiagnosticsJSON struct {
 	LastNewItemsAt         *string `json:"last_new_items_at"`
 	BackoffUntil           *string `json:"backoff_until"`
 	LastError              string  `json:"last_error,omitempty"`
+	// NFLGate holds the latest gate counters of a gated source (#178).
+	NFLGate *domain.RelevanceCounts `json:"nfl_gate,omitempty"`
 }
 
 func runIngestSources(cmd *cobra.Command, d *Deps, output string) error {
@@ -102,6 +106,7 @@ func runIngestSources(cmd *cobra.Command, d *Deps, output string) error {
 			row.LastNewItemsAt = rfc3339(st.LastNewItemsAt)
 			row.BackoffUntil = rfc3339(st.BackoffUntil)
 			row.LastError = st.LastError
+			row.NFLGate = st.LastGate
 		}
 		row.Diagnosis = string(domain.DiagnoseSource(src.Enabled, state, cfg.HealthPolicyFor(src.ID), now))
 		rows = append(rows, row)

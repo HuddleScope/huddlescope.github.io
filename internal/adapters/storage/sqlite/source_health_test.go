@@ -74,3 +74,28 @@ func TestSourceHealth_SaveLoadRoundTrip(t *testing.T) {
 		t.Fatal("expected an error on a closed DB (save)")
 	}
 }
+
+// TestSourceHealth_GateCountersRoundTrip (#178, migration 014): the NFL gate
+// counters of a gated source survive a save/load; an ungated source reads
+// back without counters.
+func TestSourceHealth_GateCountersRoundTrip(t *testing.T) {
+	repo, _ := newIngestRunsTestDB(t)
+	ctx := context.Background()
+	gate := domain.RelevanceCounts{RulesetVersion: "2", Classified: 9, Accepted: 2, Rejected: 6, Ambiguous: 1}
+	if err := repo.SaveSourceHealth(ctx, []domain.SourceHealthState{
+		{SourceID: "mixed", LastRunID: "run-1", LastGate: &gate},
+		{SourceID: "team", LastRunID: "run-1"},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	got, err := repo.LoadSourceHealth(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if g := got["mixed"].LastGate; g == nil || *g != gate {
+		t.Errorf("mixed gate = %+v, want %+v", g, gate)
+	}
+	if g := got["team"].LastGate; g != nil {
+		t.Errorf("ungated source read back gate counters: %+v", g)
+	}
+}

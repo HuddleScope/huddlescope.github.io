@@ -409,6 +409,10 @@ Mixed-sport sources (`category: all-sports`, or any source with
 before storage: only entries classified `accept_nfl` are stored; rejected and
 ambiguous entries are dropped and counted per source in `web/data/feeds.json`
 (`nfl_gate`). See [docs/nfl-relevance.md](docs/nfl-relevance.md).
+`huddlescope relevance shadow` classifies a feed's live entries without
+storing anything. Validate a source with it before enabling it, following
+[docs/nfl-relevance-rollout.md](docs/nfl-relevance-rollout.md), which also
+covers monitoring and the per-source rollback.
 
 #### Environment Variable Configuration (Legacy)
 

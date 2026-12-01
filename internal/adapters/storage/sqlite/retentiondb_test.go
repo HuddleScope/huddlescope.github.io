@@ -183,8 +183,8 @@ func TestSchemaVersionDB(t *testing.T) {
 	if err != nil {
 		t.Fatalf("SchemaVersionDB: %v", err)
 	}
-	if ver != 13 {
-		t.Errorf("schema version: want 13, got %d", ver)
+	if ver != 14 {
+		t.Errorf("schema version: want 14, got %d", ver)
 	}
 }
 

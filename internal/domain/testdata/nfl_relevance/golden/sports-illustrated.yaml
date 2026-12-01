@@ -1,0 +1,131 @@
+# Golden NFL relevance corpus: Sports Illustrated (issue #178, FEEDS-11).
+# See README.md in this directory for the format and the review process.
+#
+# Conventions observed in https://www.si.com/feed (2026-12-01 shadow run):
+# no <category> elements; the URL path carries the section (/nfl/<team>/onsi/,
+# /nba/, /mlb/, /college/<school>/football/, /soccer/), while fantasy and
+# collectibles stories live outside any sport section (/onsi/fantasy/,
+# /collectibles/). Headlines below are invented; only the shapes are real.
+corpus_version: 1
+ruleset_version: "2"
+publisher: Sports Illustrated
+source_id: sportsillustrated
+feed_url: https://www.si.com/feed
+
+cases:
+  - id: si-01
+    scenario: clear_nfl
+    title: Three takeaways from a tight divisional win
+    url: https://www.si.com/nfl/bengals/onsi/three-takeaways-divisional-win?utm_source=RSS
+    decision: accept_nfl
+    reasons: [url_nfl_section, url_section_decides]
+
+  - id: si-02
+    scenario: clear_nfl
+    title: Week 13 NFL power rankings shake up the top five
+    url: https://www.si.com/onsi/rankings/week-13-power-rankings?utm_source=RSS
+    decision: accept_nfl
+    reasons: [explicit_nfl_evidence, text_nfl_term]
+
+  - id: si-03
+    scenario: clear_non_nfl
+    title: Veteran outfielder stays put as trade talks cool
+    url: https://www.si.com/mlb/phillies/onsi/veteran-outfielder-stays-put?utm_source=RSS
+    decision: reject_non_nfl
+    reasons: [url_non_nfl_section, url_section_decides]
+
+  - id: si-04
+    scenario: clear_non_nfl
+    title: Racing legend plans farewell season on his own terms
+    summary: The seven-time NASCAR champion will run a limited schedule.
+    url: https://www.si.com/onsi/racing/news/legend-farewell-season?utm_source=RSS
+    decision: reject_non_nfl
+    reasons: [explicit_non_nfl_evidence, text_non_nfl_term]
+
+  - id: si-05
+    scenario: nfl_vs_nba_draft
+    title: Mock draft roundup puts a guard at No. 1
+    url: https://www.si.com/nba/draft/mock-draft-roundup-guard-first?utm_source=RSS
+    decision: reject_non_nfl
+    reasons: [url_non_nfl_section, url_section_decides, weak_football_term]
+
+  - id: si-06
+    scenario: nfl_vs_nba_draft
+    title: Two quarterbacks rise on the latest NFL draft big board
+    url: https://www.si.com/nfl/draft/quarterbacks-rise-big-board?utm_source=RSS
+    decision: accept_nfl
+    reasons: [text_nfl_term, url_nfl_section, url_section_decides, weak_football_term]
+
+  - id: si-07
+    scenario: ncaa_vs_nfl
+    title: Bulldogs quarterback flips commitment on signing day
+    url: https://www.si.com/college/georgia/football/quarterback-flips-commitment?utm_source=RSS
+    decision: reject_non_nfl
+    reasons: [url_non_nfl_section, url_section_decides, weak_football_term]
+
+  - id: si-08
+    scenario: ncaa_vs_nfl
+    title: Former Heisman winner signs with the Denver Broncos practice squad
+    url: https://www.si.com/onsi/news/heisman-winner-practice-squad?utm_source=RSS
+    decision: ambiguous
+    reasons: [conflicting_evidence, text_nfl_team, text_non_nfl_term, weak_team_name]
+    note: Real NFL news, withheld because Heisman is college evidence. Accepted trade-off.
+
+  - id: si-09
+    scenario: soccer
+    title: European giants circle a teenage winger after a failed summer move
+    url: https://www.si.com/soccer/european-giants-teenage-winger?utm_source=RSS
+    decision: reject_non_nfl
+    reasons: [url_non_nfl_section, url_section_decides, weak_team_name]
+
+  - id: si-10
+    scenario: soccer
+    title: Predictions for the La Liga title showdown
+    url: https://www.si.com/onsi/predictions/la-liga-title-showdown?utm_source=RSS
+    decision: reject_non_nfl
+    reasons: [explicit_non_nfl_evidence, text_non_nfl_term]
+
+  - id: si-11
+    scenario: cross_sport_business
+    title: Collectors chase NFL rookie cards as NBA prices cool
+    url: https://www.si.com/collectibles/rookie-cards-market?utm_source=RSS
+    decision: ambiguous
+    reasons: [conflicting_evidence, text_nfl_term, text_non_nfl_term]
+
+  - id: si-12
+    scenario: media_rights
+    title: League schedules a Christmas tripleheader on streaming
+    summary: The NFL and the NBA both add holiday windows to their streaming packages.
+    url: https://www.si.com/onsi/media/christmas-tripleheader-streaming?utm_source=RSS
+    decision: ambiguous
+    reasons: [conflicting_evidence, text_nfl_term, text_non_nfl_term]
+
+  - id: si-13
+    scenario: ambiguous_team_name
+    title: Week 13 fantasy football must-start kickers
+    url: https://www.si.com/onsi/fantasy/news/week-13-must-start-kickers?utm_source=RSS
+    decision: ambiguous
+    reasons: [weak_evidence_only, weak_football_term]
+    note: Fantasy NFL content outside an NFL section; only generic football words.
+
+  - id: si-14
+    scenario: ambiguous_team_name
+    title: Cardinals weigh a reunion with their former closer
+    url: https://www.si.com/onsi/news/cardinals-reunion-former-closer?utm_source=RSS
+    decision: ambiguous
+    reasons: [weak_evidence_only, weak_team_name]
+    note: MLB story; a nickname shared with the NFL never accepts on its own.
+
+  - id: si-15
+    scenario: malformed
+    title: "   "
+    url: "https://www.si.com/%zz"
+    decision: ambiguous
+    reasons: [empty_input]
+
+  - id: si-16
+    scenario: malformed
+    title: "<p>&nbsp;</p>"
+    summary: "<script>alert(1)</script>"
+    decision: ambiguous
+    reasons: [empty_input]

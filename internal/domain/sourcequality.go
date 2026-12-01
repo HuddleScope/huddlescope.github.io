@@ -134,6 +134,9 @@ type SourceFetchObservation struct {
 	NewItems   int
 	Malformed  int
 	Error      string // already sanitized
+	// Gate holds the NFL relevance gate counters of a gated source in this
+	// run (issue #178); nil for ungated sources.
+	Gate *RelevanceCounts
 }
 
 // SourceHealthState is the persisted, cross-run quality record of a source.
@@ -153,6 +156,11 @@ type SourceHealthState struct {
 	LastHTTPStatus int
 	LastError      string
 	BackoffUntil   *time.Time
+	// LastGate holds the NFL relevance gate counters of the latest
+	// successful fetch of a gated source (issue #178): how many entries the
+	// gate admitted or withheld. Nil for ungated sources. Withheld content is
+	// a content decision, never a fetch failure.
+	LastGate *RelevanceCounts
 }
 
 // Apply folds one observation into the state and returns the new state.
@@ -200,6 +208,14 @@ func (s SourceHealthState) Apply(obs SourceFetchObservation, p SourceHealthPolic
 	if obs.NewItems > 0 {
 		next.LastNewItemsAt = &at
 	}
+	// A 304 classified nothing new: keep the previous gate counters.
+	if obs.Outcome == FetchOutcomeOK {
+		next.LastGate = nil
+		if obs.Gate != nil {
+			g := *obs.Gate
+			next.LastGate = &g
+		}
+	}
 	return next
 }
 
@@ -240,6 +256,11 @@ const (
 	// DiagnosisQuiet: reachable, but nothing new for longer than QuietAfter.
 	// Lack of news, not an outage.
 	DiagnosisQuiet SourceDiagnosis = "quiet"
+	// DiagnosisFiltered: a gated (mixed-sport) source that is reachable and
+	// serving entries, but has had nothing new for longer than QuietAfter
+	// because the NFL relevance gate withheld every entry of its latest
+	// fetch (issue #178). Like quiet, a content decision, not an outage.
+	DiagnosisFiltered SourceDiagnosis = "filtered"
 	// DiagnosisUnchanged: repeated 304 Not Modified answers.
 	DiagnosisUnchanged SourceDiagnosis = "unchanged"
 	// DiagnosisDegraded: reachable, but the last fetch had malformed entries.
@@ -261,7 +282,8 @@ func (d SourceDiagnosis) IsOutage() bool {
 
 // DiagnoseSource classifies a source. Outages (failing fetches) take
 // precedence over freshness signals, and a reachable source with no news is
-// "quiet", never an outage.
+// "quiet" (or "filtered" when the NFL gate withheld everything it served),
+// never an outage.
 func DiagnoseSource(enabled bool, s *SourceHealthState, p SourceHealthPolicy, now time.Time) SourceDiagnosis {
 	switch {
 	case !enabled:
@@ -277,6 +299,9 @@ func DiagnoseSource(enabled bool, s *SourceHealthState, p SourceHealthPolicy, no
 	case s.MalformedLast > 0:
 		return DiagnosisDegraded
 	case s.LastNewItemsAt == nil || now.Sub(*s.LastNewItemsAt) > p.QuietAfter:
+		if s.LastGate.AllWithheld() {
+			return DiagnosisFiltered
+		}
 		return DiagnosisQuiet
 	default:
 		return DiagnosisHealthy
@@ -293,6 +318,10 @@ func ObservationFromSourceStatus(runID string, st SourceRunStatus, at time.Time)
 		HTTPStatus: st.HTTPStatus,
 		NewItems:   st.StoriesCreated,
 		Malformed:  st.Malformed,
+	}
+	if st.Relevance != nil {
+		g := *st.Relevance
+		obs.Gate = &g
 	}
 	if st.CheckedAt != nil {
 		obs.At = *st.CheckedAt
@@ -395,9 +424,20 @@ func EnrichFeedHealth(fh FeedHealth, sources []FeedSource, states map[string]Sou
 			f.MalformedEntries = st.MalformedLast
 			f.LastNewItems = st.LastNewItemsAt
 			f.BackoffUntil = st.BackoffUntil
+			// Rows re-projected from the database carry no run detail:
+			// the persisted gate counters stand in for them.
+			if f.NFLGate == nil && st.LastGate != nil {
+				g := *st.LastGate
+				f.NFLGate = &g
+			}
 		}
 		f.Stale = IsStale(enabled, f.LastSucceeded, now)
 		f.Diagnosis = DiagnoseSource(enabled, state, policyFor(f.SourceID), now)
+		// A disabled (rolled back) source keeps its last counters on its row
+		// but no longer counts towards the run's gate totals.
+		if f.NFLGate != nil && enabled {
+			s.NFLGate = s.NFLGate.Merge(*f.NFLGate)
+		}
 		f.StatusCSS = f.Status.String()
 
 		s.Configured++
@@ -426,6 +466,8 @@ func EnrichFeedHealth(fh FeedHealth, sources []FeedSource, states map[string]Sou
 			s.BackingOff++
 		case DiagnosisQuiet:
 			s.Quiet++
+		case DiagnosisFiltered:
+			s.Filtered++
 		case DiagnosisUnchanged:
 			s.Unchanged++
 		case DiagnosisDegraded:

@@ -1,0 +1,114 @@
+package domain
+
+import "sort"
+
+// Issue #178 (FEEDS-11): shadow-mode evaluation of the NFL relevance gate.
+// A shadow run classifies the entries a mixed-sport feed currently serves and
+// reports the decisions, without storing or publishing anything. It is how a
+// gated publisher is reviewed (false positives, withheld NFL stories) before
+// it is enabled in conf/sources.yaml.
+
+// DefaultShadowMaxEntries bounds how many entries of one feed a shadow run
+// classifies when no limit is given.
+const DefaultShadowMaxEntries = 200
+
+// ShadowItem is one classified entry of a shadow run. It carries only feed
+// metadata the operator needs to review a decision (never a summary or body).
+type ShadowItem struct {
+	Title    string            `json:"title"`
+	URL      string            `json:"url"`
+	Decision RelevanceDecision `json:"decision"`
+	Reasons  []string          `json:"reasons"`
+	Evidence []string          `json:"evidence,omitempty"`
+}
+
+// ShadowSourceReport is the shadow evaluation of one feed. Fetch failures
+// (HTTP, parse) are reported in Error and HTTPStatus, apart from the gate
+// counters: a feed that could not be read has Classified == 0 and an error,
+// while a feed whose entries were all filtered out has no error.
+type ShadowSourceReport struct {
+	SourceID    string `json:"source_id"`
+	Publication string `json:"publication,omitempty"`
+	URL         string `json:"url"`
+	Enabled     bool   `json:"enabled"`
+	HTTPStatus  int    `json:"http_status,omitempty"`
+	Error       string `json:"error,omitempty"`
+	// Fetched is the number of entries the feed served; Classified is the
+	// number read (bounded by the run's max entries).
+	Fetched int `json:"fetched"`
+	RelevanceCounts
+	// Outcomes counts decisions by outcome reason code
+	// (explicit_nfl_evidence, weak_evidence_only, ...).
+	Outcomes map[string]int `json:"outcomes,omitempty"`
+	Items    []ShadowItem   `json:"items,omitempty"`
+}
+
+// outcomeReasons are the reason codes that explain a decision (as opposed to
+// evidence codes). Exactly one of them is present in every result.
+var outcomeReasons = map[string]bool{
+	ReasonURLSectionDecides: true,
+	ReasonConflicting:       true,
+	ReasonExplicitNFL:       true,
+	ReasonExplicitNonNFL:    true,
+	ReasonWeakOnly:          true,
+	ReasonNoNFLEvidence:     true,
+	ReasonEmptyInput:        true,
+}
+
+// OutcomeReason returns the outcome code of a result (empty when absent).
+func (r RelevanceResult) OutcomeReason() string {
+	for _, code := range r.Reasons {
+		if outcomeReasons[code] {
+			return code
+		}
+	}
+	return ""
+}
+
+// ShadowClassify classifies up to maxEntries entries (DefaultShadowMaxEntries
+// when maxEntries <= 0) in feed order and returns the report counters and,
+// when withItems is set, one ShadowItem per classified entry. It is pure:
+// nothing is stored and the same entries yield the same report.
+func ShadowClassify(c *RelevanceClassifier, entries []FeedEntry, maxEntries int, withItems bool) ShadowSourceReport {
+	if maxEntries <= 0 {
+		maxEntries = DefaultShadowMaxEntries
+	}
+	rep := ShadowSourceReport{Fetched: len(entries)}
+	if c == nil {
+		return rep
+	}
+	rep.RulesetVersion = c.Version()
+	if len(entries) > maxEntries {
+		entries = entries[:maxEntries]
+	}
+	for _, e := range entries {
+		res := c.Classify(RelevanceInput{Title: e.Title, Summary: e.Summary, URL: e.URL, Tags: e.Categories})
+		rep.Add(res.Decision)
+		if code := res.OutcomeReason(); code != "" {
+			if rep.Outcomes == nil {
+				rep.Outcomes = map[string]int{}
+			}
+			rep.Outcomes[code]++
+		}
+		if withItems {
+			rep.Items = append(rep.Items, ShadowItem{
+				Title:    SanitizeHTML(e.Title, 300),
+				URL:      e.URL,
+				Decision: res.Decision,
+				Reasons:  res.Reasons,
+				Evidence: res.Evidence,
+			})
+		}
+	}
+	return rep
+}
+
+// SortedOutcomes returns the outcome codes of a report in a stable order.
+func (r ShadowSourceReport) SortedOutcomes() []string {
+	out := make([]string, 0, len(r.Outcomes))
+	for k := range r.Outcomes {
+		out = append(out, k)
+	}
+	sort.Strings(out)
+	return out
+}

@@ -47,6 +47,11 @@ type FeedHealthSummary struct {
 	Quiet      int `json:"quiet"`
 	Unchanged  int `json:"unchanged"`
 	Degraded   int `json:"degraded"`
+	// Issue #178: feeds whose entries were all withheld by the NFL
+	// relevance gate (diagnosis "filtered"), and the run's gate counters
+	// summed over gated feeds. Filtered content is never a health failure.
+	Filtered int              `json:"filtered"`
+	NFLGate  *RelevanceCounts `json:"nfl_gate,omitempty"`
 }
 
 // FeedHealthFeed represents a single feed and its health status.

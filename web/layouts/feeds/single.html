@@ -130,6 +130,11 @@
       <dt>Outages</dt><dd>{{ .outages | default 0 }}</dd>
       <dt>Backing off</dt><dd>{{ .backing_off | default 0 }}</dd>
       <dt>Quiet (no news)</dt><dd>{{ .quiet | default 0 }}</dd>
+      <dt>Filtered (no NFL news)</dt><dd>{{ .filtered | default 0 }}</dd>
+      {{- with .nfl_gate }}
+      <dt>NFL gate: accepted</dt><dd>{{ .accepted | default 0 }}</dd>
+      <dt>NFL gate: withheld (rejected + ambiguous)</dt><dd>{{ add (.rejected | default 0) (.ambiguous | default 0) }}</dd>
+      {{- end }}
       <dt>Unchanged (repeated 304)</dt><dd>{{ .unchanged | default 0 }}</dd>
       <dt>Malformed items</dt><dd>{{ .degraded | default 0 }}</dd>
       <dt>Total entries</dt><dd>{{ .entries | default 0 }}</dd>
