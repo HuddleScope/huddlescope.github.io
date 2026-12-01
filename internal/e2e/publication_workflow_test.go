@@ -3,7 +3,8 @@ package e2e
 // Workflow contract tests for issue #248 / PUB-02: one canonical production
 // publication workflow (publish-site.yml) reached by cron (Cloudflare
 // dispatch), manual dispatch and successful CI on main; PRs cannot deploy;
-// site.yml is fixture-only; the legacy refresh-news.yml only forwards.
+// site.yml is fixture-only; the legacy refresh-news.yml shim is retired
+// (issue #253 / PUB-07).
 
 import (
 	"os"
@@ -202,20 +203,36 @@ func TestWorkflowContract_Site_FixtureOnly(t *testing.T) {
 	}
 }
 
-// TestWorkflowContract_LegacyRefreshNewsShim: during the Cloudflare cutover,
-// refresh-news.yml only forwards the dispatch to publish-site.yml.
-func TestWorkflowContract_LegacyRefreshNewsShim(t *testing.T) {
+// TestWorkflowContract_NoLegacyPublicationPaths (issue #253 / PUB-07): the
+// Cloudflare cutover is complete, so the legacy refresh-news.yml trigger shim
+// is gone and no workflow keeps a data-PR credential, a generated-data commit,
+// or an automated pull-request path. publish-site.yml stays the only workflow
+// that can deploy Pages.
+func TestWorkflowContract_NoLegacyPublicationPaths(t *testing.T) {
 	t.Parallel()
-	c := readWorkflowText(t, "refresh-news.yml")
-	for _, banned := range []string{"secrets.", "TURSO", "huddlescope ", "make "} {
-		if strings.Contains(c, banned) {
-			t.Errorf("legacy refresh-news.yml must only forward; found %q", banned)
+	if _, err := os.Stat(filepath.Join(workflowsDir, "refresh-news.yml")); !os.IsNotExist(err) {
+		t.Error("legacy refresh-news.yml must be deleted after the Worker cutover (issue #253)")
+	}
+	entries, err := os.ReadDir(workflowsDir)
+	if err != nil {
+		t.Fatalf("read workflows dir: %v", err)
+	}
+	banned := []string{
+		"SITE_DATA_PAT", "refresh-news", "create-pull-request", "gh pr create",
+		"git add web/data", "[skip ci]",
+	}
+	for _, e := range entries {
+		if e.IsDir() {
+			continue
 		}
-	}
-	if !strings.Contains(c, "gh workflow run publish-site.yml") || !strings.Contains(c, "--ref main") {
-		t.Error("legacy refresh-news.yml must dispatch publish-site.yml on main")
-	}
-	if !strings.Contains(c, "github.ref == 'refs/heads/main'") {
-		t.Error("legacy refresh-news.yml must only forward dispatches on main")
+		c := readWorkflowText(t, e.Name())
+		for _, b := range banned {
+			if strings.Contains(c, b) {
+				t.Errorf("%s must not contain legacy publication logic %q (issue #253)", e.Name(), b)
+			}
+		}
+		if e.Name() != "publish-site.yml" && strings.Contains(c, "deploy-pages") {
+			t.Errorf("%s must not deploy Pages; publish-site.yml is the only production path", e.Name())
+		}
 	}
 }

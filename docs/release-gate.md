@@ -60,11 +60,13 @@ curl -s https://huddlescope.github.io/ | grep -o 'data-articles="[0-9]*"' | cut 
 # Fetch live feeds status page
 curl -s https://huddlescope.github.io/status/feeds/ | grep -o 'data-articles="[0-9]*"' | cut -d'"' -f2
 
-# Compare against committed snapshot
-git show origin/main:web/data/homepage.json | jq -r '.generatedAt'
+# Compare against the deployed manifest (Turso) and the live heartbeat;
+# news data is not committed to Git since issue #247
+huddlescope publish manifest get --output /tmp/deployed.json && jq . /tmp/deployed.json
+curl -s https://huddlescope.github.io/data/heartbeat.json | jq -r '.published_at'
 ```
 
-Verify the story counts and `generatedAt` timestamp match between live pages and the committed `web/data/homepage.json`.
+Verify that the live story counts and timestamps match the deployed manifest and the run's `site-snapshot-<id>` artifact.
 
 ### Section G4: Local Failure Drills (Offline)
 
@@ -105,7 +107,7 @@ When posting evidence to GitHub issue #110, include:
 **Summary**:
 - **AC-1**: PASS - Two cron-triggered runs observed
 - **AC-2**: PASS - Fresh snapshot with generatedAt: 2026-11-19T12:00:00Z
-- **AC-3**: PASS - Live site consistent with committed snapshot
+- **AC-3**: PASS - Live site consistent with the deployed manifest
 - **AC-4**: PASS - All failure scenarios preserve last-good state
 - **AC-5**: PASS - Evidence generated
 
@@ -128,23 +130,25 @@ When posting evidence to GitHub issue #110, include:
 | Pages upload failure | Go tests (publish-decision table) | Actions log shows `upload-pages-artifact` failure, deploy skipped |
 | Empty export | Go tests (publish-decision table), G4 | Homepage shows labeled empty state, `generatedAt` truthful |
 
-## publish-site.yml step graph (current)
+## publish-site.yml step graph (current, issue #253)
 
 ```
-build job:
-  checkout → setup-go → build CLI
-  → **Decide whether backup ingest should run** (huddlescope ingest should-run --stale-after 75m --output json; echo should_run/reason to GITHUB_OUTPUT; fail closed on DB error)
-  → **Run backup ingest** (huddlescope ingest run --mode backup --stale-after 75m [--force]; if: force_ingest || should_run == true; skipped step is non-failing)
-  → **Export snapshot** (huddlescope export run; always runs; re-publishes site-data from DB)
-  → **Publish decision** (jq count + git show HEAD:; if: steps.export.conclusion == 'success')
-  → **Commit and push site-data files** (git add web/data/{heartbeat,feeds,homepage}.json; git commit [skip ci]; git push; if: steps.export.conclusion == 'success'; permissions: contents: write at step level)
-  → set up pinned Hugo
-  → **Build Hugo site from the validated snapshot** (make site-build SNAPSHOT=dist/site-snapshot.tar.gz; issue #251: fresh workspace, clean web/public, no fixture fallback)
-  → **Verify no demo markers**
-  → **Verify Hugo build artifacts**
-  → **Upload site artifacts** (diagnostic only; if: export or make-site success)
-  → configure-pages → upload-pages-artifact (if: inputs.publish && deploy == 'true')
-deploy job: needs build, if: inputs.publish && deploy == 'true'
+resolve job: trusted-event guard (cron/manual dispatch on main, or a green CI push to main) → pin main HEAD SHA → publish intent
+build job (no job-level permissions, no Git mutation):
+  checkout pinned SHA → setup-go → build CLI
+  → [restore_artifact only] download + restore snapshot workspace (DB steps skipped)
+  → **Decide whether backup ingest should run** (ingest should-run --stale-after 75m; fail closed on DB error)
+  → **Run backup ingest (when stale or forced)** (ingest run --mode backup [--force]; lease enforced)
+  → **Export snapshot to Hugo data** (export run; always runs)
+  → **Package / Validate / Upload site-snapshot artifact** (export package + export validate; 7-day retention)
+  → **Load deployed manifest from store** (publish manifest get, Turso)
+  → **Publish gate** (publish gate --require-manifest --source-commit <sha>; allow / deny / skip-identical / superseded)
+  → set up pinned Hugo → **Build Hugo site from the validated snapshot** (make site-build)
+  → **Verify no demo markers** → **Verify Hugo build artifacts** → **Verify rendered HTML against candidate**
+  → binding manifest + diagnostic artifacts → configure-pages → upload-pages-artifact (when the gate allows)
+deploy job (pages: write, id-token: write; github-pages environment):
+  download + load the snapshot artifact → **Re-check freshness before deploy** (re-read manifest, re-run gate)
+  → deploy-pages → **Record deployed manifest in store** (publish manifest put; no git) → live smoke (soft)
 ```
 
 ### force_ingest input (issue #163 / AC-6)

@@ -289,14 +289,16 @@ This repository uses a single GitHub Actions workflow (`.github/workflows/publis
   - `publish` (default `true`): Set to `false` to build the site without deploying.
 - **Secrets required**: `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN` must be configured in repository settings for production mode.
 - **Environment**: The workflow uses the `github-pages` environment and deploys via GitHub Pages with `pages: write` and `id-token: write` permissions.
-- **Publish decision (HS-056)**: After export, the workflow makes an explicit publish decision (the old "data safety guard" that restored a committed demo file was removed):
-  - exported snapshot has **≥ 1 story** → commit and deploy the snapshot;
-  - **zero stories** but the previously committed snapshot had ≥ 1 story → skip the homepage commit and the Pages deploy: the last successfully deployed (real) content is retained;
-  - **zero stories** and never a real snapshot → deploy the clearly-labelled "No stories published yet" empty state.
+- **Publish gate (HS-056, PUB-01/04)**: After export, the workflow compares the snapshot with the deployed manifest stored in Turso (`publish gate --require-manifest`). Nothing is committed to Git:
+  - new or changed snapshot with **≥ 1 story** → deploy it, then record the manifest in Turso;
+  - **identical** snapshot → skip the deploy; a newer commit with identical data (a frontend-only merge) is still deployed;
+  - **zero stories**, no manifest, or a superseded source commit → **deny**: the last successfully deployed content is retained.
   A failed ingest or export fails the build job, so the deploy job is skipped and the last-good Pages deployment is preserved. A hard "Verify no demo markers" step greps the built `web/public/` for sample-data signatures and blocks any Pages upload that would present the sample as real news. See `web/README-data.md` for the full contract.
 - **Production backend**: The refresh workflow sets `HSC_STORAGE_BACKEND=turso`. The Turso backend is implemented via `libsql-client-go` (`internal/adapters/storage/turso`); production mode requires `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN`, which are validated at startup (a missing value fails the ingest step with a clear, redacted error). Use `sqlite-file` for local runs.
 
 See issue #17 for Turso→Hugo JSON export and issue #18 for the refresh workflow.
+
+**Source of truth:** Git holds code, config and fixtures (never generated news data). Turso holds news, ingest history and the deployed manifest. Actions artifacts hold the temporary, versioned site snapshots (7 days). Pages serves the rendered HTML. Credentials: `TURSO_*` (repo secrets), the Worker's dispatch PAT (Cloudflare secret only), and optionally `CLOUDFLARE_*` and `RETENTION_ARCHIVE_PAT`. The old data-PR credential `SITE_DATA_PAT` and the `refresh-news.yml` trigger are retired (issue #253). The responsibilities of each component, the operating modes, the credentials inventory and the migration steps are in [docs/ops-runbook.md](docs/ops-runbook.md) ("Publication architecture at a glance").
 
 #### Architecture flows
 

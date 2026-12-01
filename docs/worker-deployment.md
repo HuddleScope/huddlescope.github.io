@@ -112,7 +112,14 @@ the run; a failed deploy never claims success.
   a dry-run bundle without uploading.
 - **Deploy:** uncheck `validate_only` (set it to `false`). After the checks
   pass, the workflow uploads the worker and smoke-checks the deployed
-  `/ping` endpoint (expects `hasToken: true`).
+  `/ping` endpoint (expects `status: ok`).
+
+> **Current state (2026-12-01):** `CLOUDFLARE_API_TOKEN` and
+> `CLOUDFLARE_ACCOUNT_ID` are **not** provisioned in this repository, so the
+> workflow fails at "Fail fast". The Worker is deployed from an operator
+> workstation with `wrangler login` + `npx wrangler deploy` (the same gate:
+> `npm ci && npm test && npx wrangler deploy --dry-run` first). Provision the
+> two secrets to move deploys into Actions.
 
 The workflow's `GITHUB_TOKEN` handling: it **verifies** the worker secret
 exists (`wrangler secret list`) but never creates or rotates it. The worker's
@@ -158,7 +165,10 @@ After deployment, verify that the worker is callable and the cron triggers at le
 
    You should see `GITHUB_TOKEN` listed.
 
-2. **Test the health endpoint (soft validation)**:
+2. **Test the health endpoint (soft validation)**. `hasToken` only reports
+   whether *this request* carried a `Bearer` header. It does not check the
+   Worker secret (step 1 does that). Without a header the response is
+   `status: ok` with `hasToken: false`, which is healthy:
 
    ```bash
    # Replace YOUR_TOKEN with the GitHub token and <subdomain> with your workers.dev subdomain
@@ -200,38 +210,19 @@ After deployment, verify that the worker is callable and the cron triggers at le
 
    You’ll see structured logs including publication dispatch events with timestamps matching the :07/:37 UTC schedule.
 
-## Migrating to publish-site.yml (issue #248 / PUB-02)
+## Migrating to publish-site.yml (issue #248 / PUB-02) — completed
 
-The Worker now dispatches the canonical publication workflow
-`publish-site.yml` (it used to dispatch `refresh-news.yml`). The Worker is only
-redeployed by the manual **Deploy Cloudflare Worker** workflow, so the switch
-is done in this order, without a gap in scheduled publication:
+The Worker dispatches the canonical publication workflow `publish-site.yml`.
+The cutover is **complete** (issue #253 / PUB-07): the Worker was redeployed
+on 2026-12-01T10:51Z, and the temporary `refresh-news.yml` forwarding shim
+and the `SITE_DATA_PAT` secret were removed. Validation evidence is in
+`docs/ops-runbook.md` → "Validation evidence (issue #253)".
 
-1. **Merge** the change. `publish-site.yml` is now on `main`, and
-   `refresh-news.yml` is a legacy shim that forwards the still-live Worker's
-   dispatch to `publish-site.yml` (no deploy steps, no secrets).
-2. **Verify the new workflow is callable on `main`** before touching the Worker:
-
-   ```bash
-   gh workflow run publish-site.yml -R HuddleScope/huddlescope.github.io --ref main --field publish=false
-   gh run list -R HuddleScope/huddlescope.github.io --workflow publish-site.yml --limit 3
-   ```
-
-   The run must succeed (gate verdict in the "Publish gate" step log). The
-   merge itself also triggers a CI-on-main publication (`workflow_run` event).
-3. **Switch the live Worker**: run *Deploy Cloudflare Worker* with
-   `validate_only=true`, then again with `validate_only=false` (see
-   "Deployment via GitHub Actions").
-4. **Verify**: at the next two :07/:37 UTC windows,
-   `gh run list --workflow publish-site.yml` shows `workflow_dispatch` runs
-   that publish (or quiesce with `skip-identical`), and
-   `gh run list --workflow refresh-news.yml` shows no new runs. Merge one
-   frontend-only change and confirm its `workflow_run` publication deploys.
-5. **Retire the legacy trigger**: delete `.github/workflows/refresh-news.yml`
-   (PUB-07, #253).
-
-Rollback before step 5: redeploying the previous Worker revision keeps
-publishing through the shim.
+For an older installation whose Worker still dispatches `refresh-news.yml`
+(GitHub answers `404` because that workflow no longer exists), follow
+`docs/ops-runbook.md` → "Migrating an existing installation". In short:
+redeploy the Worker from `main`, then confirm two scheduled `publish-site.yml`
+runs.
 
 ## Cron triggers and propagation delay
 

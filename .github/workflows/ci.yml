@@ -36,9 +36,9 @@ jobs:
       - name: Detect Go changes
         # Test, lint and security steps only run when the change touches Go
         # sources (PR file list via API; for pushes to main, compare the push
-        # range). Site-data PRs (web/data/*.json only) pass Build with just
-        # checkout + gofmt + build + smoke, skipping the slow race tests and
-        # the ~4 min linter/gosec/govulncheck pass.
+        # range). Non-Go changes (docs, site templates, workflows) pass Build
+        # with just checkout + gofmt + build + smoke, skipping the slow race
+        # tests and the ~4 min linter/gosec/govulncheck pass.
         id: go-changes
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

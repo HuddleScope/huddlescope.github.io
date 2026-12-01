@@ -7,6 +7,143 @@ execution. Related documents: `docs/release-checklist.md` (operator release
 checklist + evidence rule), `docs/release-gate.md` (HS-058 release gate),
 `docs/worker-deployment.md` (Cloudflare Worker first-time deployment).
 
+## Publication architecture at a glance (issue #253 / PUB-07)
+
+This section is the operator's map. The detailed procedures it links to are
+further down this runbook and in `docs/worker-deployment.md`.
+
+### Responsibilities
+
+| Component | Responsibility | Never does | Operator commands |
+|-----------|----------------|------------|-------------------|
+| **Cloudflare Worker** `huddlescope-dispatcher` (`scheduler/`) | Cron `7,37 * * * *` UTC: sends one `workflow_dispatch` of `publish-site.yml` on `main` (`publish=true`) | Touch Turso, fetch RSS, build or deploy | `cd scheduler && npx wrangler deploy` · `npx wrangler deployments list` · `npx wrangler tail` · `curl https://huddlescope-dispatcher.<subdomain>.workers.dev/ping` |
+| **Raspberry Pi / VPS** (`docs/systemd-deployment.md`) | Primary RSS ingest into Turso every 30 min (`ingest run --mode primary`, distributed lease) | Build or deploy the site; write site data (`HSC_PUBLISH_SITE_DATA` unset/`auto`) | `systemctl status huddlescope-ingest.timer` · `huddlescope ingest status --output json` |
+| **CI** (`ci.yml`) | Lint/test/fixture-site verification on every PR and push; a green push-to-`main` run triggers publication (`workflow_run`) | Reach production data or deploy | `gh run list --workflow ci.yml` |
+| **Publication** (`publish-site.yml`) | The only production path: freshness check → backup ingest when Turso is stale → export → versioned `site-snapshot` artifact → publish gate vs. the Turso manifest → Hugo build → Pages deploy → record manifest | Commit to Git, open PRs, run retention | `gh workflow run publish-site.yml --ref main -f publish=…` · `gh run list --workflow publish-site.yml` |
+| **Retention** (`retention.yml`) | Weekly dry-run (Mon 03:00 UTC); on `apply=true` archives to the private archive repo, then deletes rows | Touch Pages or `web/data` | See "Retention and archiving" |
+| **Heartbeat** (`heartbeat-check.yml`) | Every 30 min: Turso ingest freshness + HTTP freshness of the live `data/heartbeat.json` | Gate merges or deploys | `gh run list --workflow heartbeat-check.yml` |
+| **GitHub Pages** (`github-pages` environment, deploys only from `main`) | Serves the rendered HTML of the last allowed deploy | Hold the source of truth for news | `curl -s https://huddlescope.github.io/data/heartbeat.json` |
+
+### Source of truth
+
+| Store | Holds | Lifetime |
+|-------|-------|----------|
+| **Git** (`main`) | Code, config (`conf/`), templates, fixtures (`web/fixtures/`), docs. **No generated news data**: `web/data/*.json` and generated story pages are gitignored. | Permanent |
+| **Turso** | Articles, stories, ingest run history, ingest lease, **deployed manifest** (`publish manifest get/put`) | Until retention archives it |
+| **Actions artifacts** | `site-snapshot-<id>` (validated export), `pages-binding-<run>`, `pages-diag-<run>`, built site | 7 days (retention packages: 90 days) |
+| **GitHub Pages** | Rendered HTML of the last deploy | Until the next allowed deploy |
+| **Private archive repo** `HuddleScope/huddlescope-retention-archive` | Retention packages (durable copy before deletion) | Permanent |
+
+### Operating modes
+
+| Mode | Trigger | What happens | Details |
+|------|---------|--------------|---------|
+| Scheduled publication | Worker cron, every 30 min | `publish-site.yml` on `main`, `publish=true`; identical data quiesces (`skip-identical`) | "GitHub Actions workflow (canonical publication path)" |
+| CI-triggered publication | Successful `CI` run for a push to `main` | Same path; a frontend-only merge publishes the new templates with the same data | same |
+| Manual publication | `gh workflow run publish-site.yml -R HuddleScope/huddlescope.github.io --ref main -f publish=true` | Same path | "Manual refresh" |
+| Dry run | `… -f publish=false` | Build + gate + artifacts; no Pages deploy, no manifest write | "Manual refresh" |
+| Backup ingest | Automatic when Turso is stale (>75 min); forced with `-f force_ingest=true` | GitHub runner ingests under the same lease as the Pi/VPS | "Backup ingest procedure" |
+| Artifact recovery | `… -f restore_artifact=site-snapshot-<id>` | Redeploys a validated snapshot from a previous run without touching Turso | "Snapshot recovery" |
+| Retention | `retention.yml` (weekly dry run; `-f apply=true` to delete) | Archive → verify → persist → delete | "Retention and archiving" |
+| Rollback | Revert the commit on `main` (CI publishes it), or recover an artifact; Worker: `npx wrangler deployments rollback` | Older content is never deployed over newer content by accident: the gate denies superseded commits | "Snapshot recovery", "Publication safety contract" |
+
+### Freshness and deployment status
+
+```bash
+# Is ingest fresh? (Turso; needs credentials)
+huddlescope ingest status --output json
+# What did the last publications decide? (gate verdict is in the "Publish gate" step)
+gh run list -R HuddleScope/huddlescope.github.io --workflow publish-site.yml --limit 5
+# What is live?
+curl -s https://huddlescope.github.io/data/heartbeat.json | jq '{status, published_at}'
+# What does the manifest say was deployed last?
+huddlescope publish manifest get --output /tmp/deployed.json && jq . /tmp/deployed.json
+```
+
+Each run uploads `pages-diag-<run_id>` (the gate verdict, export summary and
+quarantined stories). The "Diagnosing a failed refresh" table maps symptoms
+to steps.
+
+### Credentials inventory
+
+| Credential | Store | Consumer | Minimum scope | Status (2026-12-01) |
+|------------|-------|----------|---------------|---------------------|
+| `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN` | GitHub repo secrets | `publish-site.yml` (build, deploy), `heartbeat-check.yml`, `retention.yml` | One database | Provisioned |
+| Worker `GITHUB_TOKEN` | Cloudflare Worker secret | `huddlescope-dispatcher` only | Fine-grained PAT, this repo, **Actions: read and write** | Provisioned |
+| `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` | GitHub repo secrets | `deploy-cloudflare-worker.yml` only | Account-scoped **Workers Scripts: Edit** | **Not provisioned**: the Worker is deployed from an operator workstation (`wrangler login`). Provision them to use the workflow. |
+| `RETENTION_ARCHIVE_PAT` | GitHub repo secret | `retention.yml` persist/cleanup steps only | Contents read/write on the archive repo only | **Not provisioned**: weekly dry runs work; `apply=true` fails closed before any deletion. |
+| Actions `GITHUB_TOKEN` | Injected per run | All workflows | Workflow default is `read`; jobs escalate individually (`pages`/`id-token` for deploy only) | Automatic |
+| ~~`SITE_DATA_PAT`~~ | ~~GitHub repo secret~~ | **None** (last consumers removed by #247, #252, #248) | n/a | **Retired**: repo secret deleted 2026-12-01 (issue #253). Revoke the token itself at github.com → Settings → Developer settings → Personal access tokens. |
+
+Keep the stores separate: the Cloudflare deploy token, the Worker's dispatch
+PAT and the Turso credentials are never reused for each other (see
+"Two separate secret stores"). Secrets are referenced by name only. GitHub
+masks them in logs, and `huddlescope config check` prints them redacted.
+
+### Migrating an existing installation (pre-PUB setup)
+
+Use this if the installation predates PUB-01..07: the Worker dispatches
+`refresh-news.yml`, `SITE_DATA_PAT` exists, or `web/data/*.json` is
+committed. Do the steps in order. **Nothing destructive happens before
+step 4**, and steps 1–3 can be rolled back by redeploying the previous Worker
+version (`npx wrangler deployments rollback`).
+
+1. **Update `main`** to a revision that contains `publish-site.yml` and run a
+   dry run: `gh workflow run publish-site.yml -R HuddleScope/huddlescope.github.io --ref main -f publish=false`.
+   It must succeed.
+2. **Redeploy the Worker** so it dispatches `publish-site.yml`:
+   `cd scheduler && npm ci && npm test && npx wrangler deploy --dry-run && npx wrangler deploy`
+   (or the *Deploy Cloudflare Worker* workflow with `validate_only=false`).
+   `/ping` must return `status: ok`.
+3. **Validate.** At the next two `:07`/`:37` UTC windows,
+   `gh run list --workflow publish-site.yml` shows `workflow_dispatch` runs
+   that succeed. Merge one frontend-only change and confirm that its
+   `workflow_run` publication deploys. No new commits touch `web/data`, and no
+   bot PRs are opened.
+4. **Retire legacy pieces** (only after step 3):
+   - delete `.github/workflows/refresh-news.yml` if it is still present;
+   - `gh secret delete SITE_DATA_PAT -R HuddleScope/huddlescope.github.io`,
+     then revoke the PAT on github.com;
+   - close any open site-data PRs and delete their branches;
+   - `git rm --cached web/data/*.json` if they are still tracked (PUB-01);
+   - on every Pi/VPS: install the current release and leave
+     `HSC_PUBLISH_SITE_DATA` unset (`auto`).
+
+**First-time setup** (no prior installation): follow "Initial provisioning"
+below, then step 3 above.
+
+### Validation evidence (issue #253)
+
+Recorded 2026-12-01 for the cutover in this repository:
+
+- Worker redeployed from `main` at 2026-12-01T10:51Z (version
+  `8b0e1686-3432-45ed-bf5b-8257e5dff11d`); the last legacy `refresh-news.yml`
+  dispatch was
+  [46628391289](https://github.com/HuddleScope/huddlescope.github.io/actions/runs/46628391289)
+  (10:37Z).
+- Scheduled `publish-site.yml` publications dispatched directly by the
+  Worker (gate `allow` → Pages deploy → manifest recorded in Turso):
+  [46642990412](https://github.com/HuddleScope/huddlescope.github.io/actions/runs/46642990412) (12:07Z) and
+  [46647928621](https://github.com/HuddleScope/huddlescope.github.io/actions/runs/46647928621) (12:37Z), both on `23a71be`.
+- Frontend-only merge published through `workflow_run` with no
+  generated-data commit or PR: #293 (a template plus a fixture) →
+  [46640363762](https://github.com/HuddleScope/huddlescope.github.io/actions/runs/46640363762) (11:50Z, deployed).
+- Outage observed during the cutover: #292 broke the production build
+  (relative story canonicals), and runs
+  [46630973629](https://github.com/HuddleScope/huddlescope.github.io/actions/runs/46630973629), [46633323708](https://github.com/HuddleScope/huddlescope.github.io/actions/runs/46633323708) and
+  [46638183216](https://github.com/HuddleScope/huddlescope.github.io/actions/runs/46638183216) failed in the build job. The deploy job was
+  skipped each time, and the last-good Pages deployment stayed live. The fix
+  (#293) recovered publication with its first CI-triggered run.
+- `SITE_DATA_PAT` repo secret deleted (`gh secret list` no longer shows it).
+  No workflow references it (`TestWorkflowContract_NoLegacyPublicationPaths`).
+- No generated-data commits on `main` since PUB-01:
+  `git log origin/main --since=2026-11-27 -- web/data` is empty, and no
+  data branches or PRs remain (`git ls-remote --heads origin`).
+- Other outage modes (Turso down, empty export, superseded candidate,
+  failed deploy) are covered by the release-gate and publication-contract
+  tests (`docs/release-gate.md`, "Publication safety contract"). No live
+  drill of those modes was run for this issue.
+
 ## Initial provisioning (first time, from scratch)
 
 Perform these steps once per environment. Secrets are referenced by **name
@@ -56,7 +193,7 @@ in `docs/worker-deployment.md` (HS-053). Essentials:
   **Workers Scripts — Edit** only) and `CLOUDFLARE_ACCOUNT_ID`. It runs
   `npm ci` + `npm test` + `wrangler whoami` + `wrangler secret list` +
   `wrangler deploy --dry-run` before any upload, and smoke-checks the
-  deployed `/ping` (`hasToken: true`). Rollback: revert the workflow file, or
+  deployed `/ping` (`status: ok`). Rollback: revert the workflow file, or
   `npx wrangler deployments rollback`, or disable the cron trigger in the
   Cloudflare dashboard (see `docs/worker-deployment.md`). The workflow never
   auto-deploys and never creates the worker's `GITHUB_TOKEN`.
@@ -71,8 +208,9 @@ in `docs/worker-deployment.md` (HS-053). Essentials:
   deployment → Source: "GitHub Actions"), **not** a branch. The deploy job
   (`actions/deploy-pages@v5`) publishes the `web/public/` artifact.
 - Default branch: `main`.
-- `secrets.GITHUB_TOKEN` is provided automatically by Actions for the
-  checkout/commit steps; no manual token is needed for it.
+- `secrets.GITHUB_TOKEN` is provided automatically by Actions (checkout,
+  artifact download); no workflow commits to the repository, and no manual
+  token is needed. The repository default workflow permission is `read`.
 
 ### 4. Two separate secret stores — do not mix
 
@@ -81,6 +219,10 @@ in `docs/worker-deployment.md` (HS-053). Essentials:
 | GitHub repo secrets (Actions) | `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN` | `publish-site.yml` (build job) |
 | GitHub repo secrets (Actions) | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` | `deploy-cloudflare-worker.yml` (manual Worker deploy) |
 | Cloudflare Worker secrets | `GITHUB_TOKEN` | `huddlescope-dispatcher` (cron dispatch) |
+| GitHub repo secrets (Actions) | `RETENTION_ARCHIVE_PAT` | `retention.yml` (persist/cleanup steps only) |
+
+`SITE_DATA_PAT` (the old data-PR credential) is **retired** (issue #253) and
+must not be recreated. See "Credentials inventory" above.
 
 The Cloudflare worker `GITHUB_TOKEN` is **never** a GitHub repo secret and
 **never** appears in workflow YAML. Rotating one does not affect the other
@@ -148,7 +290,7 @@ legacy steps map onto CLI commands as follows;
 | Record the run outcome / last success            | (automatic during `ingest run`) + `huddlescope ingest status` | Every run is recorded in the shared `ingest_runs` table; `ingest status` reads the last attempt/success from the shared source of truth. |
 | Score + rank stories                             | (inside `ingest run`)                            | Scoring/ranking is part of the pipeline, not a separate script. |
 | Export homepage.json + story pages               | `huddlescope export run`                         | Reads the stored snapshot and publishes `web/data/homepage.json` + story pages. `--dry-run` previews without committing. |
-| Write heartbeat.json                             | (automatic during `ingest run`)                  | `heartbeat.json` + `feeds.json` are published as site-data when `HSC_PUBLISH_SITE_DATA=true` (GitHub Actions sets this; a repo-less VPS leaves it unset). |
+| Write heartbeat.json                             | (automatic during `ingest run`)                  | `heartbeat.json` + `feeds.json` are written to the workspace when `HSC_PUBLISH_SITE_DATA=true` (`publish-site.yml` sets this and ships them in the snapshot artifact; nothing is committed; a Pi/VPS leaves it unset). |
 | Heartbeat staleness gate (`heartbeat-check.yml`) | `huddlescope heartbeat check --file … --stale-after 90m` | Exit 1 if stale; a missing file is a clean exit 0 (first run). |
 | Distributed mutual exclusion (one ingester)      | (automatic during `ingest run`)                  | The runner holds a shared `ingest_lease` (fenced, server-side time). `--mode backup` re-checks freshness before AND after acquiring the lease (TOCTOU-safe). |
 | Validate config                                  | `huddlescope config check`                       | Validates and prints the resolved config (no network). |
@@ -244,7 +386,7 @@ verifiable; stop and roll back (below) if any step fails.
 | **c** | Point the host's config at the shared storage backend: set `HSC_STORAGE_BACKEND=turso`, `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`, `HSC_ENV=production`, `HSC_RUNNER_ORIGIN=<raspberry\|vps>`. | `./dist/huddlescope config check` exits 0 and shows `turso`. |
 | **d** | Do a **dry-run freshness read** to confirm the CLI sees the shared run history: `./dist/huddlescope ingest status --output json`. | The `state` is `healthy`/`degraded`/`unknown` (not a DB error). |
 | **e** | Run the **first CLI ingest**: `./dist/huddlescope ingest run --mode primary`. | Exit 0; `Homepage committed successfully`; a new `ingest_runs` row appears. |
-| **f** | Verify the **heartbeat + site-data** were published: `cat web/data/heartbeat.json` (GitHub Actions) or the run log. | `status` is `ok` (or `partial` with a known failing feed); `published_at` is fresh. |
+| **f** | Verify the **heartbeat** was published: after the next `publish-site.yml` run, `curl -s https://huddlescope.github.io/data/heartbeat.json`, or check the run log. | `status` is `ok` (or `partial` with a known failing feed); `published_at` is fresh. |
 | **g** | Run the **heartbeat gate**: `./dist/huddlescope heartbeat check --file web/data/heartbeat.json --stale-after 90m`. | Exit 0 (not stale). |
 | **h** | (If two hosts) On the **standby host**, run `./dist/huddlescope ingest run --mode backup` to confirm it correctly **skips** when the primary is fresh: it must print "Ingest skipped" and exit 0 without fetching. | Exit 0; `ingest status` shows a `skipped_fresh` row from the standby origin. |
 | **i** | **Enable the new cron** for the CLI: schedule `./dist/huddlescope ingest run --mode primary` (primary host) and `--mode backup` (standby) at the same cadence the legacy cron used. | `systemctl is-active huddlescope-unified` (or the new crontab entry) reports `active`; a `should-run` check confirms the cadence. |
@@ -314,16 +456,16 @@ in `docs/release-gate.md`.
 
 | Symptom | Likely cause | Action |
 |---------|--------------|--------|
-| Build job fails in "Run ingest pipeline" with a redacted storage error | Missing/invalid `TURSO_DATABASE_URL` or `TURSO_AUTH_TOKEN` (validated at startup) | Re-set repo secrets (Initial provisioning §1); re-dispatch |
-| Build job fails in "Run ingest pipeline" with feed errors | RSS fetch failures (timeouts, network) | Per-source failures are isolated; a total feed failure fails the run. Check `conf/sources.yaml` `enabled` flags; re-dispatch after network issues |
+| Build job fails in "Decide whether backup ingest should run" / "Run backup ingest" with a redacted storage error | Missing/invalid `TURSO_DATABASE_URL` or `TURSO_AUTH_TOKEN` (validated at startup) | Re-set repo secrets (Initial provisioning §1); re-dispatch |
+| Build job fails in "Run backup ingest (when stale or forced)" with feed errors | RSS fetch failures (timeouts, network) | Per-source failures are isolated; a total feed failure fails the run. Check `conf/sources.yaml` `enabled` flags; re-dispatch after network issues |
 | Build job fails in "Export snapshot to Hugo data" | Export error (e.g., storage read failure), or more than `HSC_STORY_MAX_FAILURE_RATIO` (default 5%) of stories quarantined | Read the step log; verify Turso access; re-dispatch. For a quarantine failure, inspect the listed story IDs and reasons (issue #262) |
 | Run succeeds with a "Quarantined stories" warning annotation | A few stories failed per-story validation or story-page publication and were skipped (below the failure ratio) — the rest of the site is published | Not blocking. The IDs and reasons are in the annotation and in the `export` section of the `pages-diag-<run_id>` artifact; fix the source data or the feed (issue #262) |
-| Run succeeds but site unchanged; log says "retaining last-known-good homepage (no deploy)" | Export produced 0 stories **while a prior real snapshot exists** — publish decision intentionally skips commit **and** deploy | Not an incident: last-good content is retained by design (HS-056). Investigate why feeds yielded nothing (see export-empty row) |
+| Run succeeds but site unchanged; "Publish gate" verdict `deny` (zero stories) | Export produced 0 stories **while a prior real snapshot exists**: the gate intentionally skips the deploy | Not an incident: last-good content is retained by design (HS-056). Investigate why feeds yielded nothing (see export-empty row) |
 | Run succeeds; site shows "No stories published yet" | Zero stories and **no prior real snapshot** (never a successful export) — publish decision deploys the labelled empty state | Expected first-run behaviour (HS-056). Investigate the empty export: in run log "Publish decision" ("Stories in exported snapshot: 0"), check ingest article age vs. `HSC_LOOKBACK=24h`; the production database may hold only stale articles |
 | Run fails in "Verify no demo markers" | Sample-data signatures (`example.com`, `seed-run-`, demo story IDs) in `web/public/` | A local fixture leak or a committed demo file. Do **not** bypass the gate; fix the data source, rebuild |
 | Deploy job fails ("Deploy to Pages") | Pages upload/deploy failure (permissions, artifact) | Check deploy job log; verify `github-pages` environment, Pages source = GitHub Actions, `pages: write` + `id-token: write` permissions |
-| `heartbeat-check` workflow red while `publish-site` is green | Committed `web/data/heartbeat.json` is stale (>90 min). **Known cause:** the refresh workflow has no `git push` step, so its commits never reach `main` (see Known issues) | Until fixed: manually commit a fresh `web/data/heartbeat.json` to `main`. File/track the workflow fix so data files track real runs |
-| No new Actions runs for >35 min | Worker cron not firing: expired/invalid Cloudflare `GITHUB_TOKEN`, or scheduled-event quota exhausted | Check Cloudflare dashboard (worker logs: 401 = token issue; quota = free-tier limit); rotate the worker `GITHUB_TOKEN` (`wrangler secret put GITHUB_TOKEN`) |
+| `heartbeat-check` workflow red while `publish-site` is green | Gate verdicts are `skip-identical`/`deny` (nothing new deployed), or ingest is stale on every host | Check the Pi/VPS timer and `ingest status`; read the gate verdicts in recent runs. Nothing is committed to fix this: the live heartbeat only changes when a deploy happens |
+| No new `publish-site.yml` `workflow_dispatch` runs for >35 min | Worker cron not firing: expired/invalid Worker `GITHUB_TOKEN`, a Worker still built for the retired `refresh-news.yml` (404), or scheduled-event quota exhausted | Check Cloudflare dashboard (worker logs: 401 = token issue; quota = free-tier limit); rotate the worker `GITHUB_TOKEN` (`wrangler secret put GITHUB_TOKEN`) |
 | Run succeeds, export nonempty, but live site shows old content | Pages deploy skipped by the publish decision, or deploy job failed | Compare the run's publish decision and deploy job status with the live site's "Data as of" timestamp |
 
 ## Free-tier topology and cost review
@@ -337,6 +479,22 @@ against the live deployment and official documentation:
 | GitHub Actions | Standard GitHub-hosted runners in **public** repositories are free (this repo is public; https://docs.github.com/en/billing/managing-billing-for-github-actions/about-billing-for-github-actions) | ~5–10 minutes/run estimate × 48 runs/day | Estimates are estimates: measure with `gh run list` + run durations |
 | GitHub Pages | 1 GB storage (GitHub Free plan) | <10 MB (site + assets) estimate | Static site only; verify in repo → Settings → Pages |
 | Turso Cloud | Free database storage per Turso's current free plan (re-verify at https://turso.tech/pricing/) | <100 MB estimate | Check with `turso db info huddlescope` |
+
+**Re-reviewed 2026-12-01 (issue #253, after the PUB-01..07 migration):** the
+migration added no services and no paid tiers. Retiring `refresh-news.yml`
+removes one forwarding run per cron tick (about 48 short runs/day). Measured:
+about 1.3 GB of unexpired Actions artifacts (snapshot, binding, diagnostic and
+site artifacts are kept for 7 days, retention packages for 90) and about
+4.8 GB of Actions caches (the 10 GB per-repository cap evicts the least
+recently used entries). Because the repository is public, standard-runner
+minutes and artifact storage are free. The 500 MB artifact figure below only
+applies if the repository becomes private. Re-measure with:
+
+```bash
+gh api "repos/HuddleScope/huddlescope.github.io/actions/artifacts?per_page=100" --paginate \
+  --jq '[.artifacts[] | select(.expired==false) | .size_in_bytes] | add' | awk '{s+=$1} END {print s/1048576 " MB"}'
+gh api repos/HuddleScope/huddlescope.github.io/actions/cache/usage
+```
 
 **Conclusion:** zero paid services are required by this configuration. The only
 free-tier number that cannot be re-verified from the repository is the
@@ -855,8 +1013,7 @@ account, token creation, `wrangler login`, verification).
 - Ordering guarantees (no older content over newer content): one workflow-level concurrency group (`huddlescope-pages-deploy`, `cancel-in-progress: false`) serializes every publication and never cancels an active deploy, while GitHub keeps only the newest pending run; the gate denies a candidate whose source commit is an ancestor of the deployed one (`superseded`) or whose data is older; identical data from a newer commit is published (frontend-only merge); `manifest put` is monotonic.
 - Permissions: least privilege; workflow-level `contents: read` only; `resolve` and `build` hold no job-level permissions (no Git mutation); the deploy job requires `pages: write` and `id-token: write`. Production secrets are only referenced by `build` and `deploy`, which run only after the trusted-event guard.
 - `site.yml` is fixture-only verification (manual dispatch, no secrets, no Pages); CI runs the same fixture checks on every PR.
-- `refresh-news.yml` is a **temporary legacy trigger shim**: it forwards a dispatch to `publish-site.yml` on `main` so the live Worker keeps working until it is redeployed (see `docs/worker-deployment.md`, "Migrating to publish-site.yml"). Delete it after the cutover is verified.
-- **History:** issue #252 / PUB-06 removed retention and `SITE_DATA_PAT` from the publication workflow (then `refresh-news.yml`); issue #248 / PUB-02 renamed it to `publish-site.yml`, added the CI-on-main trigger and the revision-aware gate, and removed the `site.yml` feature-branch deploy/merge path (its last `SITE_DATA_PAT` consumer).
+- **History:** issue #252 / PUB-06 removed retention and `SITE_DATA_PAT` from the publication workflow (then `refresh-news.yml`). Issue #248 / PUB-02 renamed it to `publish-site.yml`, added the CI-on-main trigger and the revision-aware gate, and removed the `site.yml` feature-branch deploy/merge path (the last `SITE_DATA_PAT` consumer). Issue #253 / PUB-07 redeployed the Worker, deleted the temporary `refresh-news.yml` forwarding shim, and retired the `SITE_DATA_PAT` secret. `TestWorkflowContract_NoLegacyPublicationPaths` keeps them out.
 
 ### Publish decision step (issue #247 / PUB-01)
 After export, the workflow reads the deployed manifest from Turso (`publish
@@ -945,8 +1102,10 @@ repo file) as a remote signal.
 
 ## Known issues
 
-- **Fixed (issue #163):** The missing push step is now handled by explicit
-  commit/merge steps gated on export success.
+- **Superseded (issue #163 → #247):** The missing push step was first
+  handled by commit/merge steps, which were later removed entirely. Since
+  PUB-01 no workflow commits generated data, and PUB-07 (#253) retired the
+  data-PR credential and the legacy trigger.
 - **Fixed (issue #247 / PUB-01):** The `web/data/*.json` files are no longer
   committed to Git. The news snapshot is re-projected from Turso into the
   workspace (untracked/ignored) and the deployed manifest lives in Turso
