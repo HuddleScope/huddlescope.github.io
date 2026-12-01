@@ -521,6 +521,7 @@ func (f *HTTPFetcher) fetchFeed(ctx context.Context) (*FeedResult, error) {
 			Summary:     strings.TrimSpace(item.Description),
 			URL:         item.Link,
 			GUID:        item.GUID,
+			Categories:  item.Categories,
 		}
 		if entry.URL == "" && item.GUID != "" {
 			entry.URL = item.GUID

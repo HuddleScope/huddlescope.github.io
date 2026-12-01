@@ -355,6 +355,7 @@ detailed guide.
 | `HSC_SOURCES_FILE` | `conf/sources.yaml` | No | Path to the YAML sources file |
 | `HSC_TEAMS_FILE` | `conf/teams.yaml` | No | Path to the YAML teams file |
 | `HSC_CLUSTERING_FILE` | `conf/clustering.yaml` | No | Story clustering tuning, measured with `huddlescope cluster eval` ([docs/clustering.md](docs/clustering.md)) |
+| `HSC_RELEVANCE_FILE` | `conf/nfl_relevance.yaml` | No | NFL relevance ruleset gating mixed-sport feeds before storage ([docs/nfl-relevance.md](docs/nfl-relevance.md)); a missing file withholds every entry of a gated source |
 | `HSC_LOOKBACK` | `24h` | No | Lookback window for incremental ingestion (e.g., `6h`) |
 | `HSC_ENV` | `dev` | Yes | Environment: dev, production |
 | `TURSO_DATABASE_URL` | (none) | Yes | Turso database URL |
@@ -392,7 +393,7 @@ Available fields:
 - `url`: HTTP/HTTPS feed URL
 - `category`: Type of source (draft, national, aggregator, all-sports, team-official)
 - `enabled`: true to poll, false to skip
-- `verification`: How the feed was verified
+- `verification`: How the feed was verified; `requires_nfl_filter` puts the source behind the NFL relevance gate
 - `publication`: Publisher name for display (optional)
 - `priority`: Lower number polled first; tiebreak by ID
 - `team`: NFL team abbreviation (for team feeds, optional)
@@ -402,6 +403,12 @@ Available fields:
 - `acceptable_use`: allowed/restricted/unknown (default: unknown)
 
 See `conf/sources.yaml` for the complete list of NFL sources.
+
+Mixed-sport sources (`category: all-sports`, or any source with
+`verification: requires_nfl_filter`) pass a deterministic NFL relevance gate
+before storage: only entries classified `accept_nfl` are stored; rejected and
+ambiguous entries are dropped and counted per source in `web/data/feeds.json`
+(`nfl_gate`). See [docs/nfl-relevance.md](docs/nfl-relevance.md).
 
 #### Environment Variable Configuration (Legacy)
 

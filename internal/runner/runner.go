@@ -272,6 +272,26 @@ func (r *Runner) RunIngest(ctx context.Context, mode string, staleAfter time.Dur
 	appOpts = append(appOpts, application.WithRegistry(registry))
 	appOpts = append(appOpts, application.WithFetcherMap(sourceFetchers))
 
+	// Issue #177: NFL relevance gate for mixed-sport sources. A missing
+	// ruleset leaves the gate closed: gated sources then store nothing.
+	relevance, err := cfg.RelevanceClassifier()
+	if err != nil {
+		result.ExitCode = 1
+		result.Error = fmt.Errorf("failed to build NFL relevance gate: %w", err)
+		return result
+	}
+	if relevance != nil {
+		appOpts = append(appOpts, application.WithRelevanceClassifier(relevance))
+	}
+	for _, src := range registry.Enabled() {
+		if !src.NFLGated() {
+			continue
+		}
+		if relevance == nil {
+			_, _ = fmt.Fprintf(r.err, "Warning: source %s requires the NFL relevance gate but no ruleset is loaded (%s); its entries are withheld\n", src.ID, cfg.RelevanceFile)
+		}
+	}
+
 	// Add clusterer and scorer (required for pipeline)
 	appOpts = append(appOpts, application.WithClusterer(cfg.ClustererSettings()))
 	appOpts = append(appOpts, application.WithScorer(domain.NewScorer()))
@@ -923,6 +943,22 @@ func buildIngestSummary(result *domain.RunRecord) string {
 	fmt.Fprintf(buf, "  Updated: %d\n", result.StoriesUpdated)
 	fmt.Fprintf(buf, "  Skipped: %d\n", result.StoriesSkipped)
 
+	// Issue #177: per-source NFL relevance gate counters (counts only, no
+	// article data).
+	gateHeader := false
+	for _, src := range result.Sources {
+		g := src.Relevance
+		if g == nil {
+			continue
+		}
+		if !gateHeader {
+			fmt.Fprintf(buf, "\nNFL relevance gate:\n")
+			gateHeader = true
+		}
+		fmt.Fprintf(buf, "  %s: ruleset=%s classified=%d accepted=%d rejected=%d ambiguous=%d\n",
+			src.SourceID, orNone(g.RulesetVersion), g.Classified, g.Accepted, g.Rejected, g.Ambiguous)
+	}
+
 	if result.Homepage != nil {
 		fmt.Fprintf(buf, "\nHomepage:\n")
 		fmt.Fprintf(buf, "  Stories built: %d\n", len(result.Homepage.RankedStories))
@@ -1298,4 +1334,12 @@ func (r *Runner) ShowVersion(ctx context.Context) *VersionResult {
 
 	result.ExitCode = 0
 	return result
+}
+
+// orNone renders an empty value as "none".
+func orNone(v string) string {
+	if v == "" {
+		return "none"
+	}
+	return v
 }

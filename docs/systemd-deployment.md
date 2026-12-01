@@ -84,15 +84,19 @@ sudo install -m 0640 conf/sources.yaml /etc/huddlescope/sources.yaml
 sudo install -m 0640 conf/teams.yaml   /etc/huddlescope/teams.yaml
 sudo install -m 0640 conf/entities.yaml   /etc/huddlescope/entities.yaml
 sudo install -m 0640 conf/clustering.yaml /etc/huddlescope/clustering.yaml
+sudo install -m 0640 conf/nfl_relevance.yaml /etc/huddlescope/nfl_relevance.yaml
 sudo chown huddlescope:huddlescope /etc/huddlescope/sources.yaml /etc/huddlescope/teams.yaml \
-  /etc/huddlescope/entities.yaml /etc/huddlescope/clustering.yaml
+  /etc/huddlescope/entities.yaml /etc/huddlescope/clustering.yaml \
+  /etc/huddlescope/nfl_relevance.yaml
 ```
 
 The env file sets `HSC_SOURCES_FILE=/etc/huddlescope/sources.yaml`,
 `HSC_TEAMS_FILE=/etc/huddlescope/teams.yaml`,
 `HSC_ENTITIES_FILE=/etc/huddlescope/entities.yaml` and
 `HSC_CLUSTERING_FILE=/etc/huddlescope/clustering.yaml` (story clustering
-tuning, see [clustering.md](clustering.md)). If you place them elsewhere,
+tuning, see [clustering.md](clustering.md)) and
+`HSC_RELEVANCE_FILE=/etc/huddlescope/nfl_relevance.yaml` (NFL relevance gate
+for mixed-sport feeds, see [nfl-relevance.md](nfl-relevance.md)). If you place them elsewhere,
 update those values.
 
 ## 4. Install the systemd units

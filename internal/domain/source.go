@@ -61,6 +61,9 @@ type FeedEntry struct {
 	URL         string
 	GUID        string
 	Teams       []string // team slugs from conf/teams.yaml (issue #263)
+	// Categories are the feed item's own category/tag labels (issue #177).
+	// They are classification input only and are never stored.
+	Categories []string
 }
 
 // AcceptableUse captures publisher acceptable-use posture.
@@ -96,6 +99,9 @@ type FeedSource struct {
 	AcceptableUse AcceptableUse
 	Name          string // Human-readable feed name
 	Category      string // Content category (e.g., "national", "all-sports", "team-official")
+	// RequiresNFLFilter is set by `verification: requires_nfl_filter`
+	// (issue #177); see NFLGated.
+	RequiresNFLFilter bool
 }
 
 // Validate validates a FeedSource.

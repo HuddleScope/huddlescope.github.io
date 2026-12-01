@@ -1,0 +1,173 @@
+# Versioned fixtures for conf/nfl_relevance.yaml (issue #177).
+#
+# Metadata-only, invented headlines (no copyrighted article text). Each case
+# pins the exact decision and reason codes produced by the ruleset version
+# below together with conf/teams.yaml. When a rule change alters a result,
+# bump `version` in conf/nfl_relevance.yaml, copy this file to the new
+# version, review every changed case and update its expectation.
+ruleset_version: "1"
+
+cases:
+  # --- URL section evidence ---------------------------------------------
+  - name: nfl url section
+    title: Late comeback seals a wild finish
+    url: https://www.si.com/nfl/chiefs/news/late-comeback-wild-finish
+    decision: accept_nfl
+    reasons: [url_nfl_section, url_section_decides]
+
+  - name: college url section beats football words
+    title: Bulldogs quarterback named starter for the opener
+    url: https://www.si.com/college/georgia/football/quarterback-named-starter
+    decision: reject_non_nfl
+    reasons: [url_non_nfl_section, url_section_decides, weak_football_term]
+
+  - name: nba url section beats nfl word in title
+    title: Former NFL star sits courtside
+    url: https://www.si.com/nba/2026/11/20/courtside
+    decision: reject_non_nfl
+    reasons: [text_nfl_term, url_non_nfl_section, url_section_decides]
+
+  - name: conflicting url sections
+    title: Weekend preview
+    url: https://example.com/nfl/nba/weekend-preview
+    decision: ambiguous
+    reasons: [conflicting_evidence, url_nfl_section, url_non_nfl_section]
+
+  # --- ambiguous team nicknames -------------------------------------------
+  - name: giants nfl with league context
+    title: Giants name new offensive coordinator ahead of NFL season
+    decision: accept_nfl
+    reasons: [explicit_nfl_evidence, text_nfl_term, weak_team_name]
+
+  - name: giants mlb
+    title: Giants walk off against the Dodgers in MLB thriller
+    decision: reject_non_nfl
+    reasons: [explicit_non_nfl_evidence, text_non_nfl_term, weak_team_name]
+
+  - name: jets nhl
+    title: Jets rally past the Oilers in NHL overtime
+    decision: reject_non_nfl
+    reasons: [explicit_non_nfl_evidence, text_non_nfl_term, weak_team_name]
+
+  - name: bears college football
+    title: Baylor Bears pull off college football upset
+    decision: reject_non_nfl
+    reasons: [explicit_non_nfl_evidence, text_non_nfl_term, weak_football_term, weak_team_name]
+
+  - name: bills without context
+    title: Bills pass the state senate
+    decision: ambiguous
+    reasons: [weak_evidence_only, weak_team_name]
+
+  - name: washington without context
+    title: Washington lawmakers debate stadium funding
+    decision: ambiguous
+    reasons: [weak_evidence_only, weak_team_name]
+
+  - name: washington commanders full name
+    title: Washington Commanders hire a new general manager
+    decision: accept_nfl
+    reasons: [explicit_nfl_evidence, text_nfl_team, weak_team_name]
+
+  - name: full team name
+    title: Buffalo Bills sign veteran pass rusher
+    decision: accept_nfl
+    reasons: [explicit_nfl_evidence, text_nfl_team, weak_team_name]
+
+  - name: abbreviations only
+    title: "KC vs. BUF: three things to watch"
+    decision: ambiguous
+    reasons: [weak_evidence_only, weak_team_name]
+
+  - name: lowercase abbreviation is not evidence
+    title: There is no easy answer for the bullpen
+    decision: reject_non_nfl
+    reasons: [no_nfl_evidence]
+
+  # --- draft and football ---------------------------------------------------
+  - name: nfl draft
+    title: "NFL Draft: top quarterback prospects to watch"
+    decision: accept_nfl
+    reasons: [explicit_nfl_evidence, text_nfl_term, weak_football_term]
+
+  - name: nba draft
+    title: "NBA Draft: top prospects to watch"
+    decision: reject_non_nfl
+    reasons: [explicit_non_nfl_evidence, text_non_nfl_term, weak_football_term]
+
+  - name: draft alone
+    title: Mock draft roundup for the first round
+    decision: ambiguous
+    reasons: [weak_evidence_only, weak_football_term]
+
+  - name: soccer football
+    title: "Premier League: Arsenal top the table after a football weekend"
+    decision: reject_non_nfl
+    reasons: [explicit_non_nfl_evidence, text_non_nfl_term, weak_football_term]
+
+  - name: spring league
+    title: "UFL: Stallions quarterback throws four touchdowns"
+    decision: reject_non_nfl
+    reasons: [explicit_non_nfl_evidence, text_non_nfl_term, weak_football_term]
+
+  - name: college prospects for the nfl draft are cross-league
+    title: College football stars declare for the NFL Draft
+    decision: ambiguous
+    reasons: [conflicting_evidence, text_nfl_term, text_non_nfl_term, weak_football_term]
+
+  # --- cross-sport business and media ---------------------------------------
+  - name: multi-league media rights
+    title: NFL and NBA media rights deals reshape sports TV
+    decision: ambiguous
+    reasons: [conflicting_evidence, text_nfl_term, text_non_nfl_term]
+
+  - name: nfl broadcast business
+    title: Thursday Night Football sets a streaming record
+    decision: accept_nfl
+    reasons: [explicit_nfl_evidence, text_nfl_term, weak_football_term]
+
+  # --- tags and summary -----------------------------------------------------
+  - name: nfl feed category
+    title: Week 12 takeaways
+    tags: [NFL, Analysis]
+    decision: accept_nfl
+    reasons: [explicit_nfl_evidence, tag_nfl]
+
+  - name: college feed category
+    title: Week 12 takeaways
+    tags: [College Football]
+    decision: reject_non_nfl
+    reasons: [explicit_non_nfl_evidence, tag_non_nfl, weak_football_term]
+
+  - name: summary carries the evidence
+    title: Three things to watch this weekend
+    summary: The NFL returns with a loaded Sunday slate.
+    decision: accept_nfl
+    reasons: [explicit_nfl_evidence, text_nfl_term]
+
+  - name: html and entities are normalized
+    title: "Patriots&#8217; defense dominates AFC East clash"
+    summary: "<p>The New England Patriots&nbsp;won <b>again</b>.</p>"
+    decision: accept_nfl
+    reasons: [explicit_nfl_evidence, text_nfl_team, text_nfl_term, weak_team_name]
+
+  # --- no evidence and malformed metadata -----------------------------------
+  - name: unrelated sport
+    title: Tennis academy opens with new courts
+    decision: reject_non_nfl
+    reasons: [no_nfl_evidence]
+
+  - name: nfl inside another word
+    title: NFLX stock surges on subscriber growth
+    decision: reject_non_nfl
+    reasons: [no_nfl_evidence]
+
+  - name: empty input
+    decision: ambiguous
+    reasons: [empty_input]
+
+  - name: malformed url
+    title: "   "
+    url: "http://[::1"
+    decision: ambiguous
+    reasons: [empty_input]

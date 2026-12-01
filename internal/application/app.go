@@ -106,6 +106,9 @@ type Application struct {
 	// When sourceHealth is nil, no backoff is applied and no state is kept.
 	sourceHealth    map[string]domain.SourceHealthState
 	healthPolicyFor func(sourceID string) domain.SourceHealthPolicy
+	// Issue #177: NFL relevance gate for mixed-sport sources (see
+	// admitEntries). Nil fails closed for gated sources.
+	relevance *domain.RelevanceClassifier
 }
 
 // Option configures the Application.
@@ -332,6 +335,14 @@ func (a *Application) RunIngest(ctx context.Context) domain.IngestionResult {
 		result.EntriesFetched += len(entries)
 
 		for _, entry := range entries {
+			// Issue #177: the NFL relevance gate runs before storage.
+			admitted, _, gerr := a.admitEntries(entry.Source, []domain.FeedEntry{entry})
+			if gerr != nil {
+				result.Errors = append(result.Errors, fmt.Errorf("source %s: %w", entry.Source, gerr))
+			}
+			if len(admitted) == 0 {
+				continue
+			}
 			story := domain.Story{}.Canonicalize(entry)
 
 			// If a custom team registry is configured, re-extract teams
@@ -389,6 +400,12 @@ func (a *Application) runIngestWithRegistry(ctx context.Context, result domain.I
 		}
 
 		result.EntriesFetched += len(entries)
+
+		// Issue #177: the NFL relevance gate runs before storage.
+		entries, _, err = a.admitEntries(src.ID, entries)
+		if err != nil {
+			result.Errors = append(result.Errors, fmt.Errorf("source %s: %w", src.ID, err))
+		}
 
 		for _, entry := range entries {
 			story := domain.Story{}.Canonicalize(entry)
@@ -774,9 +791,19 @@ func (a *Application) runIngestPipeline(ctx context.Context, record domain.RunRe
 		}
 		entries = filtered
 
+		// Issue #177: the NFL relevance gate runs before canonicalization,
+		// team assignment and storage; withheld entries are only counted.
+		considered := len(entries)
+		admitted, relevance, gateErr := a.admitEntries(src.ID, entries)
+		if gateErr != nil {
+			gateErr = fmt.Errorf("source %s: %w", src.ID, gateErr)
+			record.AddError(gateErr)
+			record.Status = domain.RunStatusPartial
+		}
+
 		// Upsert entries
 		storiesCreated, storiesUpdated, storiesSkipped := 0, 0, 0
-		for _, entry := range entries {
+		for _, entry := range admitted {
 			story := domain.Story{}.Canonicalize(entry)
 
 			// Re-extract teams if custom registry configured
@@ -799,8 +826,8 @@ func (a *Application) runIngestPipeline(ctx context.Context, record domain.RunRe
 		}
 
 		lastPublishedAt := record.StartedAt
-		if len(entries) > 0 {
-			for _, e := range entries {
+		if len(admitted) > 0 {
+			for _, e := range admitted {
 				if !e.PublishedAt.IsZero() && e.PublishedAt.After(lastPublishedAt) {
 					lastPublishedAt = e.PublishedAt
 				}
@@ -809,7 +836,7 @@ func (a *Application) runIngestPipeline(ctx context.Context, record domain.RunRe
 
 		status := domain.SourceRunStatus{
 			SourceID:       src.ID,
-			EntriesFetched: len(entries),
+			EntriesFetched: considered,
 			StoriesCreated: storiesCreated,
 			StoriesUpdated: storiesUpdated,
 			StoriesSkipped: storiesSkipped,
@@ -820,6 +847,11 @@ func (a *Application) runIngestPipeline(ctx context.Context, record domain.RunRe
 			SucceededAt:    &checkedAt,
 			NotModified:    diag.NotModified,
 			Malformed:      diag.Malformed,
+			Relevance:      relevance,
+		}
+		if gateErr != nil {
+			status.AddError(gateErr)
+			status.SucceededAt = nil
 		}
 		record.AddSourceStatus(status)
 		record.LastPublishedAt = &lastPublishedAt

@@ -103,6 +103,9 @@ type SourceRunStatus struct {
 	NotModified  bool       // the server answered 304 Not Modified
 	Malformed    int        // feed items dropped or degraded as malformed
 	BackoffUntil *time.Time // set when the source was skipped (backing off)
+	// Relevance holds the NFL gate decisions for a gated source (issue
+	// #177); nil for sources that are not gated.
+	Relevance *RelevanceCounts
 }
 
 // AddError appends an error to the source status.
