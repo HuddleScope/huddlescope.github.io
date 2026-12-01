@@ -1,43 +1,40 @@
-<article class="story-card">
-  <header class="story-header">
-    <h2 class="story-title">
-      <a href="{{ .Permalink }}">{{ .Title }}</a>
-    </h2>
-    {{ if and .Params.source (not .Params.articles) }}
-    <p class="story-source">
-      <a href="{{ .Params.sourceURL | default "/sources/" }}">{{ .Params.source }}</a>
-    </p>
-    {{ end }}
-    {{ if not .Date.IsZero }}
-    <time class="story-date" datetime="{{ .Date.Format "2006-01-02T15:04:05Z07:00" }}">
-      {{ .Date.Format "January 2, 2006" }}
-    </time>
-    {{ end }}
-  </header>
-  {{ with .Params.articles }}
-    {{/* Generated multi-source story page (issue #266): list who covered it
-         instead of rendering the page body (its Markdown heading and
-         boilerplate) as the card summary. */}}
-    {{ $names := slice }}
-    {{ range . }}{{ $n := .source }}{{ if not (in $names $n) }}{{ $names = $names | append $n }}{{ end }}{{ end }}
-    <p class="story-summary">
-      {{ if gt (len $names) 1 }}Covered by {{ len $names }} publishers: {{ delimit (first 3 $names) ", " }}{{ if gt (len $names) 3 }} and {{ sub (len $names) 3 }} more{{ end }}.
-      {{ else }}From {{ index $names 0 }}.{{ end }}
-    </p>
-  {{ else }}
-  <div class="story-summary">
-    {{ .Summary }}
+{{- /* Archive card (issues #148, #149): story archive, team, people and
+   topic lists. Same visual vocabulary as the homepage card. The headline
+   opens the grouped story page; a single-source story also links straight
+   to the publisher. Publisher names come from the page's front matter. */ -}}
+{{- $names := slice }}
+{{- range .Params.articles }}{{ if and .source (not (in $names .source)) }}{{ $names = $names | append .source }}{{ end }}{{ end }}
+{{- $single := and (not .Params.articles) .Params.sourceURL }}
+{{- $archived := in (slice "archived" "closed") .Params.status }}
+<article class="story-card{{ if $archived }} story-card-archived{{ end }}">
+  <div class="story-overline">
+    <span class="story-overline-label">{{ if gt (len $names) 1 }}{{ len $names }} publishers{{ else }}Single source{{ end }}</span>
+    {{- if $archived }}<span class="story-archived-label">Archived</span>{{ end }}
   </div>
-  {{ end }}
+  <header class="story-header">
+    <h2 class="story-title"><a href="{{ .RelPermalink }}">{{ .Title }}</a></h2>
+  </header>
+  {{- with $names }}
+    {{- /* Generated multi-source story (#266): who covered it, never the
+           page body. */}}
+  <p class="story-summary">
+    {{- if gt (len .) 1 }}Covered by {{ delimit (first 3 .) ", " }}{{ if gt (len .) 3 }} and {{ sub (len .) 3 }} more{{ end }}.
+    {{- else }}From {{ index . 0 }}.{{ end -}}
+  </p>
+  {{- else }}
+    {{- with .Description }}
+  <p class="story-summary">{{ . }}</p>
+    {{- end }}
+  {{- end }}
+  {{ partial "team-chips.html" .Params.teams }}
   <div class="story-meta">
-    {{ partial "team-chips.html" .Params.teams }}
-    {{ if .Params.entities }}
-    <ul class="story-entities">
-      {{ range .Params.entities }}
-        <li class="entity">{{ . }}</li>
-      {{ end }}
-    </ul>
-    {{ end }}
-    <a class="read-more" href="{{ .Permalink }}" aria-label="Read more: {{ .Title }}">Read more</a>
+    {{- if not .Date.IsZero }}
+    <time class="story-date" datetime="{{ .Date.UTC.Format "2006-01-02T15:04:05Z07:00" }}">{{ .Date.UTC.Format "Jan 2, 2006" }}</time>
+    {{- end }}
+    {{- if $single }}
+    <a class="story-original" href="{{ .Params.sourceURL }}" rel="noopener nofollow">Read at {{ .Params.publication | default .Params.source | default "the original source" }}<span aria-hidden="true"> ↗</span></a>
+    {{- else }}
+    <a class="read-more" href="{{ .RelPermalink }}" aria-label="See all coverage: {{ .Title }}">See all coverage <span aria-hidden="true">→</span></a>
+    {{- end }}
   </div>
 </article>

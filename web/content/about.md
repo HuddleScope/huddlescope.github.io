@@ -1,35 +1,63 @@
 +++
 title = "About HuddleScope"
-description = "About this independent NFL news aggregator"
+description = "An independent, non-commercial NFL news aggregator that sends you to the publishers who did the reporting."
 +++
 
-HuddleScope is a non-commercial, independent news aggregator for NFL-related content. Our goal is to provide a clean, modular platform for ingesting news feeds, storing stories, and serving static pages.
+HuddleScope gathers NFL headlines from public news feeds into one page, groups
+reports about the same story together and links you straight to the original
+articles.
 
-## Purpose
+## How it works
 
-This project demonstrates a modular, adapter-based architecture where the Go engine remains independent of hosting, database, and rendering.
+**Aggregated RSS.** HuddleScope reads the public RSS feeds of national
+outlets, team sites and other NFL publishers. The full list, with each feed's
+current health, is on the [Sources](/sources/) page.
+
+**Grouped stories.** When several publishers report the same news, their
+headlines are grouped into one story so you can compare coverage instead of
+scrolling past the same headline five times.
+
+**Ranking.** Stories are ordered by a 0–100 relevance score. It weighs how
+recent the reporting is, how many independent publishers cover it, how many
+teams and players it involves and how quickly new reports arrive. Unverified
+claims count for less. The score is calculated automatically: nobody picks or
+promotes stories by hand, and no publisher pays for placement.
+
+**Refreshed about every 30 minutes.** A scheduled job reads the feeds roughly
+twice an hour and republishes the site. Each page shows when its data was
+generated. HuddleScope is not a live or real-time service, and the
+[feed status](/status/feeds/) page shows how the latest run went.
+
+## Direct links to publishers
+
+HuddleScope shows headlines, publisher names, dates and, at most, the short
+description a publisher puts in its own feed. It never copies full articles
+or uses publisher logos or photos. Every headline links directly to the
+publisher's site, where the full story lives.
+
+## Independence
+
+HuddleScope is an independent project. It is not affiliated with, endorsed by
+or sponsored by the National Football League, its teams or any of the
+publishers it links to. Team names are used only to describe the news.
 
 ## Privacy
 
-We do not use external tracking scripts or analytics. Your browsing activity is not monitored or collected.
+There are no accounts, ads, tracking scripts or external analytics. Your
+browsing is not monitored or collected.
 
-## Legal
+## Editorial policy and removal requests
 
-- This project does not commit full copyrighted articles.
-- No unlicensed images are stored or distributed.
-- All data comes from publicly available RSS feeds; users are responsible for complying with feed source terms of service.
+Our [editorial and source policy](https://github.com/HuddleScope/huddlescope.github.io/blob/main/docs/editorial-policy.md)
+covers what we publish, why RSS availability is not blanket permission
+(each source carries its own licence and acceptable-use notes), how often we
+poll feeds, and how data deletion and opt-out requests work.
 
-See [Editorial/Source Policy](https://github.com/HuddleScope/huddlescope.github.io/blob/main/docs/editorial-policy.md) for our detailed editorial boundaries, copyright approach, and operational practices, including:
+If you publish a feed and want it removed, see the
+[feed disable procedure](https://github.com/HuddleScope/huddlescope.github.io/blob/main/docs/ops-runbook.md#feed-disable-procedure)
+and [data deletion](https://github.com/HuddleScope/huddlescope.github.io/blob/main/docs/editorial-policy.md#data-deletion-and-opt-out-requests).
 
-- What we publish (sources, publisher credits, original links, short excerpts only)
-- RSS availability is not blanket permission (per-source `license` and `acceptable_use`)
-- Rate limiting and etiquette
-- Data deletion and opt-out requests
+## Open source
 
-### Feed disable and removal
-
-If a source publisher requests removal of their feed or specific content, see [Ops Runbook](https://github.com/HuddleScope/huddlescope.github.io/blob/main/docs/ops-runbook.md#feed-disable-procedure) for the disable procedure and [Data deletion](https://github.com/HuddleScope/huddlescope.github.io/blob/main/docs/editorial-policy.md#data-deletion-and-opt-out-requests) in the editorial policy.
-
-## Source
-
-The codebase is open source and available at [https://github.com/HuddleScope/huddlescope.github.io](https://github.com/HuddleScope/huddlescope.github.io).
+The code is open source at
+[github.com/HuddleScope/huddlescope.github.io](https://github.com/HuddleScope/huddlescope.github.io).

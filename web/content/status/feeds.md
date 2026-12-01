@@ -1,6 +1,6 @@
 ---
-title: "Feed Health Dashboard"
-description: "Real-time health status of all RSS feed sources"
+title: "Feed status"
+description: "How each RSS feed HuddleScope reads did on the latest ingestion run."
 type: "feeds"
 layout: "feeds/single"
 ---

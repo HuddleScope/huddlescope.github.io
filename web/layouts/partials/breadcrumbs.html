@@ -1,0 +1,18 @@
+{{- /* Issue #149 (BRAND-06): every page except the homepage says where it
+   sits in the site; the 404 page has its own way out. Ancestors
+   without a rendered page (a section whose list page is not rendered, such
+   as /status/) are skipped. The current page is
+   plain text marked aria-current. */ -}}
+{{- if not (or .IsHome (eq .Kind "404")) }}
+{{- $home := site.Home.RelPermalink }}
+<nav class="breadcrumbs" aria-label="Breadcrumb">
+  <ol>
+    {{- range .Ancestors.Reverse }}
+      {{- if .RelPermalink }}
+    <li><a href="{{ .RelPermalink }}">{{ if eq .RelPermalink $home }}Home{{ else }}{{ .LinkTitle }}{{ end }}</a></li>
+      {{- end }}
+    {{- end }}
+    <li aria-current="page">{{ .LinkTitle }}</li>
+  </ol>
+</nav>
+{{- end }}

@@ -39,6 +39,7 @@
       "url": "https://sports.yahoo.com/nfl/rss/",
       "category": "aggregator",
       "status": "no_updates",
+      "statusCSS": "no_updates",
       "last_checked": "2026-11-16T17:00:00Z",
       "last_succeeded": "2026-11-16T10:00:00Z",
       "entries_total": 0,
@@ -74,7 +75,8 @@
       "duplicates": 0,
       "duration_ms": 3000,
       "http_status": 500,
-      "error": "request failed with status 500"
+      "error": "request failed with status 500",
+      "stale": true
     },
     {
       "source_id": "test-not-checked",

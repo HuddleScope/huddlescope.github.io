@@ -1,0 +1,27 @@
+{{ define "main" }}
+  {{/* One hand-written source page (issue #149): publisher, terms and the
+       official feed, plus its health when the registry data has it. */}}
+  {{ $id := .File.ContentBaseName }}
+  {{ $health := dict }}
+  {{ with hugo.Data.feeds }}{{ range .feeds }}{{ if eq .source_id $id }}{{ $health = . }}{{ end }}{{ end }}{{ end }}
+  <article class="content-single content-page source-detail" aria-labelledby="source-heading">
+    <header class="page-header">
+      <p class="eyebrow">Source</p>
+      <h1 class="content-title" id="source-heading">{{ .Title }}</h1>
+      {{ with .Description }}<p class="content-intro">{{ . }}</p>{{ end }}
+    </header>
+    <dl class="source-terms">
+      {{ with .Params.publication }}<dt>Publisher</dt><dd>{{ . }}</dd>{{ end }}
+      {{ with .Params.license }}<dt>Licence notes</dt><dd>{{ . }}</dd>{{ end }}
+      {{ with .Params.acceptableUse }}<dt>Acceptable use</dt><dd>{{ humanize . }}</dd>{{ end }}
+      <dt>Language</dt><dd>{{ .Params.language | default "en" }}</dd>
+      {{ with .Params.feedURL }}<dt>Official feed</dt><dd><a href="{{ . }}" rel="noopener nofollow">{{ . }}</a></dd>{{ end }}
+      {{ with $health }}{{ $st := partial "feed-status.html" . }}
+      <dt>Feed health</dt><dd><a class="status-pill status-{{ $st.css }}" href="{{ "status/feeds/" | relURL }}#feed-{{ .source_id }}">{{ $st.label }}</a></dd>
+      {{ end }}
+    </dl>
+    <footer class="page-footer-nav">
+      <a href="{{ "sources/" | relURL }}"><span aria-hidden="true">←</span> All sources</a>
+    </footer>
+  </article>
+{{ end }}
