@@ -133,6 +133,10 @@ func NewIngestRunFromRecord(rec RunRecord, origin string) IngestRun {
 	checked := 0
 	var firstErr error
 	for _, s := range rec.Sources {
+		if s.BackoffUntil != nil {
+			// Skipped while backing off (issue #27): not checked this run.
+			continue
+		}
 		checked++
 		if len(s.Errors) > 0 {
 			if firstErr == nil {

@@ -11,6 +11,7 @@ import (
 	"os"
 	ossignal "os/signal"
 	"path/filepath"
+	"sort"
 	"strings"
 	"sync/atomic"
 	"syscall"
@@ -493,6 +494,20 @@ func (r *Runner) RunIngest(ctx context.Context, mode string, staleAfter time.Dur
 	// Add team registry for entity extraction
 	appOpts = append(appOpts, application.WithTeamRegistry(teamRegistry))
 
+	// Issue #27: feed quality state, persisted next to the ingest runs. A
+	// load failure degrades to run-local diagnostics and disables the save,
+	// so a transient read error never resets the accumulated history.
+	var healthStore domain.SourceHealthStore
+	if hs, ok := runsRepo.(domain.SourceHealthStore); ok {
+		states, herr := hs.LoadSourceHealth(context.Background())
+		if herr != nil {
+			_, _ = fmt.Fprintf(r.err, "Warning: feed quality state unavailable (no backoff, not persisted): %v\n", herr)
+		} else {
+			healthStore = hs
+			appOpts = append(appOpts, application.WithSourceHealth(states, cfg.HealthPolicyFor))
+		}
+	}
+
 	app := application.New(appOpts...)
 
 	// Build timestamp for pipeline
@@ -564,6 +579,11 @@ func (r *Runner) RunIngest(ctx context.Context, mode string, staleAfter time.Dur
 		return result
 	}
 
+	// Issue #27: persist the updated per-source quality state (best-effort).
+	if healthStore != nil {
+		r.saveSourceHealth(healthStore, app.SourceHealth())
+	}
+
 	// Issue #158 / AC-3, AC-5: gate the site-data writes (heartbeat.json +
 	// feeds.json) on ShouldPublishSiteData(). In production the default ("auto")
 	// is false so a repo-less VPS/Raspberry host never creates web/data; the run
@@ -604,6 +624,28 @@ func (r *Runner) RunIngest(ctx context.Context, mode string, staleAfter time.Dur
 	}
 
 	return result
+}
+
+// saveSourceHealth persists the per-source quality states (issue #27). It is
+// best-effort: a failure is logged and never affects the run's exit code.
+func (r *Runner) saveSourceHealth(store domain.SourceHealthStore, states map[string]domain.SourceHealthState) {
+	if len(states) == 0 {
+		return
+	}
+	ids := make([]string, 0, len(states))
+	for id := range states {
+		ids = append(ids, id)
+	}
+	sort.Strings(ids)
+	list := make([]domain.SourceHealthState, 0, len(ids))
+	for _, id := range ids {
+		list = append(list, states[id])
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	if err := store.SaveSourceHealth(ctx, list); err != nil {
+		_, _ = fmt.Fprintf(r.err, "Warning: failed to persist feed quality state: %v\n", err)
+	}
 }
 
 // orAuto renders the effective HSC_PUBLISH_SITE_DATA value for log messages,
@@ -735,6 +777,18 @@ func (r *Runner) publishSiteDataFromRepo(ctx context.Context, cfg config.Config)
 	}
 	if lastAttempt.SourcesSucceeded < lastAttempt.SourcesChecked {
 		feedHealth.Summary.Failed = lastAttempt.SourcesChecked - lastAttempt.SourcesSucceeded
+	}
+
+	// Issue #27: with the persisted per-source quality state, list every
+	// configured feed with its status, last success and diagnosis instead of
+	// run-level counters only (the live dashboard otherwise shows no feeds).
+	if hs, ok := runsRepo.(domain.SourceHealthStore); ok {
+		states, herr := hs.LoadSourceHealth(ctx)
+		if herr != nil {
+			_, _ = fmt.Fprintf(r.err, "Warning: feed quality state unavailable for site-data: %v\n", herr)
+		} else if len(states) > 0 && len(cfg.Sources) > 0 {
+			feedHealth = domain.EnrichFeedHealth(feedHealth, cfg.ToDomain(), states, cfg.HealthPolicyFor, r.now().UTC())
+		}
 	}
 
 	r.publishSiteData(ctx, cfg, rec, *rec.EndedAt, func(_ domain.RunRecord, _ time.Time) domain.FeedHealth {

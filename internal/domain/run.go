@@ -99,6 +99,10 @@ type SourceRunStatus struct {
 	HTTPStatus     int        // HTTP status code of the last fetch attempt (0 if unknown)
 	Duration       time.Duration
 	EntriesTotal   int // Total feed entries seen (before lookback filter)
+	// Issue #27: feed quality signals.
+	NotModified  bool       // the server answered 304 Not Modified
+	Malformed    int        // feed items dropped or degraded as malformed
+	BackoffUntil *time.Time // set when the source was skipped (backing off)
 }
 
 // AddError appends an error to the source status.

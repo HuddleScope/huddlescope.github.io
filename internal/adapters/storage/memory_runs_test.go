@@ -99,3 +99,24 @@ func TestNewIngestRunRepository_Factory(t *testing.T) {
 		t.Error("expected error for unknown backend")
 	}
 }
+
+func TestMemoryIngestRunRepository_SourceHealth(t *testing.T) {
+	repo := NewMemoryIngestRunRepository()
+	ctx := context.Background()
+	got, err := repo.LoadSourceHealth(ctx)
+	if err != nil || len(got) != 0 {
+		t.Fatalf("empty store: %v %v", got, err)
+	}
+	if err := repo.SaveSourceHealth(ctx, []domain.SourceHealthState{{SourceID: "a", Recent: "o"}, {}}); err != nil {
+		t.Fatal(err)
+	}
+	got, _ = repo.LoadSourceHealth(ctx)
+	if len(got) != 1 || got["a"].Recent != "o" {
+		t.Fatalf("got %+v", got)
+	}
+	got["a"] = domain.SourceHealthState{SourceID: "a", Recent: "mutated"}
+	again, _ := repo.LoadSourceHealth(ctx)
+	if again["a"].Recent != "o" {
+		t.Fatal("Load must return a copy")
+	}
+}

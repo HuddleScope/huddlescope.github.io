@@ -2,6 +2,7 @@
 package domain
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -40,6 +41,12 @@ type FeedHealthSummary struct {
 	New        int `json:"new"`
 	Duplicates int `json:"duplicates"`
 	Groups     int `json:"groups"`
+	// Issue #27: cross-run diagnosis counts (see SourceDiagnosis).
+	Outages    int `json:"outages"`
+	BackingOff int `json:"backing_off"`
+	Quiet      int `json:"quiet"`
+	Unchanged  int `json:"unchanged"`
+	Degraded   int `json:"degraded"`
 }
 
 // FeedHealthFeed represents a single feed and its health status.
@@ -60,6 +67,15 @@ type FeedHealthFeed struct {
 	HTTPStatus    int           `json:"http_status"`
 	Error         string        `json:"error,omitempty"`
 	Stale         bool          `json:"stale"`
+	// Issue #27: cross-run quality and self-diagnostics.
+	Diagnosis              SourceDiagnosis `json:"diagnosis,omitempty"`
+	FailureRate            float64         `json:"failure_rate"`
+	Attempts               int             `json:"attempts"`
+	ConsecutiveFailures    int             `json:"consecutive_failures"`
+	ConsecutiveNotModified int             `json:"consecutive_not_modified"`
+	MalformedEntries       int             `json:"malformed_entries"`
+	LastNewItems           *time.Time      `json:"last_new_items,omitempty"`
+	BackoffUntil           *time.Time      `json:"backoff_until,omitempty"`
 }
 
 // FeedStatus represents the health status of a feed.
@@ -288,8 +304,10 @@ func (f FeedHealth) Validate() error {
 		if feed.SourceID == "" {
 			return fmt.Errorf("feed %d has empty source_id", i)
 		}
-		if feed.Status == FeedStatus(0) {
-			return fmt.Errorf("feed %d (%s) has empty status", i, feed.SourceID)
+		// FeedStatusHealthy is the zero value, so only out-of-range values
+		// are invalid (a "== 0" check rejected every healthy feed).
+		if feed.Status < FeedStatusHealthy || feed.Status > FeedStatusNotChecked {
+			return fmt.Errorf("feed %d (%s) has invalid status %d", i, feed.SourceID, feed.Status)
 		}
 		if feed.Error != "" && len(feed.Error) > 500 {
 			return fmt.Errorf("feed %d (%s) error too long (%d chars)", i, feed.SourceID, len(feed.Error))
@@ -308,125 +326,23 @@ func (f FeedHealth) Validate() error {
 	return nil
 }
 
-// ContentEqual returns true if content matches excluding the generatedAt timestamp.
+// ContentEqual returns true if content matches excluding the generatedAt
+// timestamp. It compares the canonical JSON rendering, so every exported
+// field (including the issue #27 quality fields) takes part.
 func (f FeedHealth) ContentEqual(other FeedHealth) bool {
-	if f.Version != other.Version {
-		return false
-	}
-	if len(f.Sources) != len(other.Sources) {
-		return false
-	}
-	if f.RunID != other.RunID {
-		return false
-	}
-	if f.RunStatus != other.RunStatus {
-		return false
-	}
-	if f.Duration != other.Duration {
-		return false
-	}
-
-	// Compare feeds
-	for i := range f.Sources {
-		if !f.Sources[i].equal(other.Sources[i]) {
-			return false
-		}
-	}
-
-	// Compare summary
-	if f.Summary.Configured != other.Summary.Configured {
-		return false
-	}
-	if f.Summary.Enabled != other.Summary.Enabled {
-		return false
-	}
-	if f.Summary.Disabled != other.Summary.Disabled {
-		return false
-	}
-	if f.Summary.Processed != other.Summary.Processed {
-		return false
-	}
-	if f.Summary.Failed != other.Summary.Failed {
-		return false
-	}
-	if f.Summary.NoUpdates != other.Summary.NoUpdates {
-		return false
-	}
-	if f.Summary.Healthy != other.Summary.Healthy {
-		return false
-	}
-	if f.Summary.NotChecked != other.Summary.NotChecked {
-		return false
-	}
-	if f.Summary.Stale != other.Summary.Stale {
-		return false
-	}
-	if f.Summary.Entries != other.Summary.Entries {
-		return false
-	}
-	if f.Summary.New != other.Summary.New {
-		return false
-	}
-	if f.Summary.Duplicates != other.Summary.Duplicates {
-		return false
-	}
-	if f.Summary.Groups != other.Summary.Groups {
-		return false
-	}
-
-	return true
+	a, b := f, other
+	a.GeneratedAt, b.GeneratedAt = "", ""
+	return jsonEqual(a, b)
 }
 
 func (f FeedHealthFeed) equal(other FeedHealthFeed) bool {
-	if f.SourceID != other.SourceID {
-		return false
-	}
-	if f.Name != other.Name {
-		return false
-	}
-	if f.URL != other.URL {
-		return false
-	}
-	if f.Category != other.Category {
-		return false
-	}
-	if f.Status != other.Status {
-		return false
-	}
-	if (f.LastChecked == nil) != (other.LastChecked == nil) {
-		return false
-	}
-	if f.LastChecked != nil && other.LastChecked != nil && !f.LastChecked.Equal(*other.LastChecked) {
-		return false
-	}
-	if (f.LastSucceeded == nil) != (other.LastSucceeded == nil) {
-		return false
-	}
-	if f.LastSucceeded != nil && other.LastSucceeded != nil && !f.LastSucceeded.Equal(*other.LastSucceeded) {
-		return false
-	}
-	if f.EntriesTotal != other.EntriesTotal {
-		return false
-	}
-	if f.New != other.New {
-		return false
-	}
-	if f.Duplicates != other.Duplicates {
-		return false
-	}
-	if f.Duration != other.Duration {
-		return false
-	}
-	if f.HTTPStatus != other.HTTPStatus {
-		return false
-	}
-	if f.Error != other.Error {
-		return false
-	}
-	if f.Stale != other.Stale {
-		return false
-	}
-	return true
+	return jsonEqual(f, other)
+}
+
+func jsonEqual(a, b any) bool {
+	ja, errA := json.Marshal(a)
+	jb, errB := json.Marshal(b)
+	return errA == nil && errB == nil && bytes.Equal(ja, jb)
 }
 
 // secretAssignRe matches a secret keyword in assignment style, e.g.

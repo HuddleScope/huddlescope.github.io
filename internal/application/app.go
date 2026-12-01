@@ -102,6 +102,10 @@ type Application struct {
 	// headlineCaser cleans exported headlines (issue #148); nil still
 	// decodes HTML entities and collapses whitespace.
 	headlineCaser *domain.HeadlineCaser
+	// Issue #27: cross-run per-source quality state and the policy resolver.
+	// When sourceHealth is nil, no backoff is applied and no state is kept.
+	sourceHealth    map[string]domain.SourceHealthState
+	healthPolicyFor func(sourceID string) domain.SourceHealthPolicy
 }
 
 // Option configures the Application.
@@ -210,6 +214,42 @@ func WithMaxStoryFailureRatio(ratio float64) Option {
 	return func(a *Application) {
 		a.maxStoryFailureRatio = ratio
 	}
+}
+
+// WithSourceHealth enables feed quality tracking (issue #27): states is the
+// persisted per-source state loaded before the run (nil map = none yet) and
+// policyFor resolves each source's thresholds (nil = built-in defaults).
+// Sources whose state is backing off are skipped, and the states are updated
+// with the run's outcomes (read them back with SourceHealth).
+func WithSourceHealth(states map[string]domain.SourceHealthState, policyFor func(string) domain.SourceHealthPolicy) Option {
+	return func(a *Application) {
+		a.sourceHealth = make(map[string]domain.SourceHealthState, len(states))
+		for k, v := range states {
+			a.sourceHealth[k] = v
+		}
+		a.healthPolicyFor = policyFor
+	}
+}
+
+// SourceHealth returns the current per-source quality states (a copy), or
+// nil when feed quality tracking is not enabled.
+func (a *Application) SourceHealth() map[string]domain.SourceHealthState {
+	if a.sourceHealth == nil {
+		return nil
+	}
+	out := make(map[string]domain.SourceHealthState, len(a.sourceHealth))
+	for k, v := range a.sourceHealth {
+		out[k] = v
+	}
+	return out
+}
+
+// HealthPolicy returns the quality thresholds that apply to a source.
+func (a *Application) HealthPolicy(sourceID string) domain.SourceHealthPolicy {
+	if a.healthPolicyFor == nil {
+		return domain.DefaultSourceHealthPolicy()
+	}
+	return a.healthPolicyFor(sourceID)
 }
 
 // ExceedsStoryFailureRatio reports whether failed out of total exceeds the
@@ -606,6 +646,9 @@ func (a *Application) RunPipeline(ctx context.Context, now time.Time) domain.Run
 	// Phase 1: Ingest
 	result = a.runIngestPipeline(ctx, result)
 	result.IngestedAt = result.EndedAt // Ingestion phase completed when first endedAt is set
+	if a.sourceHealth != nil {
+		a.sourceHealth = domain.ApplyRunToSourceHealth(a.sourceHealth, result, a.HealthPolicy)
+	}
 
 	// Phase 2: Group and Score
 	if result.Status != domain.RunStatusFailed {
@@ -669,12 +712,22 @@ func (a *Application) runIngestPipeline(ctx context.Context, record domain.RunRe
 	}
 
 	for _, src := range enabledSources {
+		// Issue #27: a source that keeps failing is skipped until its backoff
+		// expires. No alternative route is tried: blockers are respected.
+		if st, ok := a.sourceHealth[src.ID]; ok && st.InBackoff(record.StartedAt) {
+			until := *st.BackoffUntil
+			record.AddSourceStatus(domain.SourceRunStatus{SourceID: src.ID, BackoffUntil: &until})
+			continue
+		}
+		checkedAt := record.StartedAt
+
 		fetcher, err := a.resolveFetcher(src.ID)
 		if err != nil {
 			status := domain.SourceRunStatus{
 				SourceID:   src.ID,
 				Errors:     []error{fmt.Errorf("failed to resolve fetcher: %w", err)},
 				HTTPStatus: 0,
+				CheckedAt:  &checkedAt,
 			}
 			record.AddSourceStatus(status)
 			continue
@@ -691,6 +744,7 @@ func (a *Application) runIngestPipeline(ctx context.Context, record domain.RunRe
 				SourceID:   src.ID,
 				Errors:     []error{fmt.Errorf("source %s: %w", src.ID, err)},
 				HTTPStatus: httpStatus,
+				CheckedAt:  &checkedAt,
 			}
 			record.AddSourceStatus(status)
 			record.AddError(fmt.Errorf("source %s: %w", src.ID, err))
@@ -703,6 +757,10 @@ func (a *Application) runIngestPipeline(ctx context.Context, record domain.RunRe
 		var httpStatus int
 		if hs, ok := fetcher.(domain.HTTPStatuser); ok {
 			httpStatus = hs.LastHTTPStatus()
+		}
+		var diag domain.FetchDiagnostics
+		if fd, ok := fetcher.(domain.FetchDiagnoser); ok {
+			diag = fd.LastFetchDiagnostics()
 		}
 		// entriesTotal will be the count before lookback filter
 		entriesTotal = len(entries)
@@ -758,6 +816,10 @@ func (a *Application) runIngestPipeline(ctx context.Context, record domain.RunRe
 			FetchedAt:      &lastPublishedAt,
 			EntriesTotal:   entriesTotal,
 			HTTPStatus:     httpStatus,
+			CheckedAt:      &checkedAt,
+			SucceededAt:    &checkedAt,
+			NotModified:    diag.NotModified,
+			Malformed:      diag.Malformed,
 		}
 		record.AddSourceStatus(status)
 		record.LastPublishedAt = &lastPublishedAt
