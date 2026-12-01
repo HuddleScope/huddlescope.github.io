@@ -113,6 +113,14 @@ jobs:
           ./dist/huddlescope --help
           ./dist/huddlescope config check
 
+      # Story clustering quality gate (issue #268 / NEWS-07): score the
+      # configured clusterer (conf/clustering.yaml) against the committed
+      # labelled corpus and fail if F1 or precision drops below the pre-#268
+      # baseline. Offline: no DB, no network. The same gate also runs as a Go
+      # test (internal/clustereval) in `make test`.
+      - name: Clustering evaluation (labelled corpus)
+        run: ./dist/huddlescope cluster eval --gate --errors 10
+
       # E2E matrix (offline) — issue #165 / HS-PORT-09 / AC-1, AC-2. Runs the
       # binary-level suite (execs the built CLI against a 127.0.0.1 fixture RSS
       # server + a local sqlite-file DB) and the failover suite (8 scenarios

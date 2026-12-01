@@ -142,6 +142,14 @@ npm test
 # -> {"should_run": true|false, "reason": "never_succeeded"|"stale"|"fresh", ...}
 ```
 
+### Measure story clustering
+```sh
+./dist/huddlescope cluster eval          # precision/recall/F1 vs the pre-#268 baseline
+./dist/huddlescope cluster eval --gate   # exit 1 on an F1 or precision regression (CI)
+```
+Offline: scores `conf/clustering.yaml` against the labelled corpus in
+`internal/clustereval/testdata/corpus.json`. See [docs/clustering.md](docs/clustering.md).
+
 ### Run the offline e2e matrix
 ```sh
 make e2e   # builds the binary + runs the binary suite and the 8 failover
@@ -328,6 +336,7 @@ detailed guide.
 | `HSC_SOURCES` | (none) | No | Source list: `id,name,url[,interval];...` (legacy; prefer `HSC_SOURCES_FILE`) |
 | `HSC_SOURCES_FILE` | `conf/sources.yaml` | No | Path to the YAML sources file |
 | `HSC_TEAMS_FILE` | `conf/teams.yaml` | No | Path to the YAML teams file |
+| `HSC_CLUSTERING_FILE` | `conf/clustering.yaml` | No | Story clustering tuning, measured with `huddlescope cluster eval` ([docs/clustering.md](docs/clustering.md)) |
 | `HSC_LOOKBACK` | `24h` | No | Lookback window for incremental ingestion (e.g., `6h`) |
 | `HSC_ENV` | `dev` | Yes | Environment: dev, production |
 | `TURSO_DATABASE_URL` | (none) | Yes | Turso database URL |

@@ -99,6 +99,7 @@ For more information, visit https://huddlescope.github.io/
 	rootCmd.AddCommand(NewPublishCommand(d))
 	rootCmd.AddCommand(NewPeopleCommand(d))
 	rootCmd.AddCommand(NewTagsCommand(d))
+	rootCmd.AddCommand(NewClusterCommand(d))
 	rootCmd.AddCommand(NewVersionCommand(d))
 
 	return rootCmd

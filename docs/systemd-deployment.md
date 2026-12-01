@@ -81,11 +81,17 @@ sudo chown huddlescope:huddlescope /etc/huddlescope/huddlescope.env
 # Input files (absolute paths referenced by the env file).
 sudo install -m 0640 conf/sources.yaml /etc/huddlescope/sources.yaml
 sudo install -m 0640 conf/teams.yaml   /etc/huddlescope/teams.yaml
-sudo chown huddlescope:huddlescope /etc/huddlescope/sources.yaml /etc/huddlescope/teams.yaml
+sudo install -m 0640 conf/entities.yaml   /etc/huddlescope/entities.yaml
+sudo install -m 0640 conf/clustering.yaml /etc/huddlescope/clustering.yaml
+sudo chown huddlescope:huddlescope /etc/huddlescope/sources.yaml /etc/huddlescope/teams.yaml \
+  /etc/huddlescope/entities.yaml /etc/huddlescope/clustering.yaml
 ```
 
-The env file sets `HSC_SOURCES_FILE=/etc/huddlescope/sources.yaml` and
-`HSC_TEAMS_FILE=/etc/huddlescope/teams.yaml`. If you place them elsewhere,
+The env file sets `HSC_SOURCES_FILE=/etc/huddlescope/sources.yaml`,
+`HSC_TEAMS_FILE=/etc/huddlescope/teams.yaml`,
+`HSC_ENTITIES_FILE=/etc/huddlescope/entities.yaml` and
+`HSC_CLUSTERING_FILE=/etc/huddlescope/clustering.yaml` (story clustering
+tuning, see [clustering.md](clustering.md)). If you place them elsewhere,
 update those values.
 
 ## 4. Install the systemd units
