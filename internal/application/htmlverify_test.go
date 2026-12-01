@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"strconv"
+	"strings"
 	"testing"
 
 	"github.com/HuddleScope/huddlescope.github.io/internal/domain"
@@ -230,19 +231,78 @@ func TestValidateRenderedSite_HomepageNotFull_Deny(t *testing.T) {
 	}
 }
 
-// TestHomepageStoryCardsMatchesTemplate (#272): HomepageStoryCards must match
-// the number of stories the Hugo homepage template renders, so the verifier
-// and the template cannot drift (NEWS-06 / #267 must change both).
-func TestHomepageStoryCardsMatchesTemplate(t *testing.T) {
-	data, err := os.ReadFile(filepath.Join("..", "..", "web", "layouts", "_default", "home.html"))
+// TestHomepageStoryCardsMatchesConfig (#272, #267): the default capacity must
+// equal featured + ranked in [params.homepage] of web/hugo.toml, and the
+// homepage template must declare its capacity (data-home-cards) from that
+// config instead of hard-coding limits.
+func TestHomepageStoryCardsMatchesConfig(t *testing.T) {
+	cfg, err := os.ReadFile(filepath.Join("..", "..", "web", "hugo.toml"))
+	if err != nil {
+		t.Fatalf("read hugo.toml: %v", err)
+	}
+	section := regexp.MustCompile(`(?s)\[params\.homepage\](.*?)(?:\n\s*\[|$)`).FindSubmatch(cfg)
+	if section == nil {
+		t.Fatal("hugo.toml must define [params.homepage]")
+	}
+	limit := func(key string) int {
+		m := regexp.MustCompile(`(?m)^\s*` + key + `\s*=\s*(\d+)`).FindSubmatch(section[1])
+		if m == nil {
+			t.Fatalf("[params.homepage] must set %s", key)
+		}
+		n, _ := strconv.Atoi(string(m[1]))
+		return n
+	}
+	if got := limit("featured") + limit("ranked"); got != HomepageStoryCards {
+		t.Errorf("hugo.toml featured+ranked = %d; HomepageStoryCards = %d", got, HomepageStoryCards)
+	}
+
+	tpl, err := os.ReadFile(filepath.Join("..", "..", "web", "layouts", "_default", "home.html"))
 	if err != nil {
 		t.Fatalf("read home template: %v", err)
 	}
-	m := regexp.MustCompile(`\$ranked := first (\d+) \$sorted`).FindSubmatch(data)
-	if m == nil {
-		t.Fatal("home.html must define `$ranked := first N $sorted`")
+	if !strings.Contains(string(tpl), `data-home-cards="{{ add $featuredN $rankedN }}"`) {
+		t.Error("home.html must declare data-home-cards from the configured featured + ranked limits")
 	}
-	if got := string(m[1]); got != strconv.Itoa(HomepageStoryCards) {
-		t.Errorf("home.html renders %s story cards; HomepageStoryCards = %d", got, HomepageStoryCards)
+	if regexp.MustCompile(`first \d+ `).Match(tpl) {
+		t.Error("home.html must not hard-code section limits (use [params.homepage])")
+	}
+}
+
+// TestValidateRenderedSite_DeclaredCapacity (#267): the verifier follows the
+// capacity the homepage declares, so a smaller configured homepage passes
+// and a render below the declared capacity is denied.
+func TestValidateRenderedSite_DeclaredCapacity(t *testing.T) {
+	cand := makeSnapshot(t, 30, "2026-01-01T00:00:00Z", "dal")
+	for _, tc := range []struct {
+		name     string
+		declared string
+		cards    int
+		pass     bool
+	}{
+		{"smaller config renders its capacity", "5", 5, true},
+		{"below declared capacity", "12", 11, false},
+		{"missing attribute uses default", "", HomepageStoryCards, true},
+		{"missing attribute below default", "", HomepageStoryCards - 1, false},
+		{"zero falls back to default", "0", 5, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			publicDir := filepath.Join(t.TempDir(), "public")
+			writeRenderedIndex(t, publicDir, "2026-01-01T00:00:00Z", tc.cards)
+			if tc.declared != "" {
+				path := filepath.Join(publicDir, "index.html")
+				data, _ := os.ReadFile(path)
+				data = append([]byte(`<div class="home-news-layout" data-home-cards="`+tc.declared+`">`), data...)
+				if err := os.WriteFile(path, data, 0o644); err != nil {
+					t.Fatal(err)
+				}
+			}
+			res, err := ValidateRenderedSite(publicDir, cand, nil)
+			if err != nil {
+				t.Fatalf("unexpected error: %v", err)
+			}
+			if res.Pass != tc.pass {
+				t.Errorf("pass = %v, want %v (%s)", res.Pass, tc.pass, res.Reason)
+			}
+		})
 	}
 }

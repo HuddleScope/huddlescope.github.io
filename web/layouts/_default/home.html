@@ -17,27 +17,108 @@
 
     {{ with .Site.Data.homepage }}
       {{ $stories := .stories }}
-      {{ $sorted := sort $stories "score" "desc" }}
-      {{ $len := len $sorted }}
+      {{ $len := len $stories }}
 
       {{ if gt $len 0 }}
-        {{ $featured := index $sorted 0 }}
-        <div class="home-news-layout">
-          <div class="home-primary">
-            <section class="featured-story" aria-labelledby="featured-heading">
-              <div class="section-heading"><h2 id="featured-heading">Featured story</h2><span class="section-line" aria-hidden="true"></span></div>
-              {{ partial "home-story.html" (dict "featured" true "story" $featured) }}
-            </section>
+        {{/* Section sizes come from [params.homepage] in hugo.toml (issue #267);
+             the template holds no limits. */}}
+        {{ $cfg := site.Params.homepage | default dict }}
+        {{ $featuredN := 1 }}{{ if isset $cfg "featured" }}{{ $featuredN = int $cfg.featured }}{{ end }}
+        {{ $rankedN := 20 }}{{ if isset $cfg "ranked" }}{{ $rankedN = int $cfg.ranked }}{{ end }}
+        {{ $teamsN := 8 }}{{ if isset $cfg "teams" }}{{ $teamsN = int $cfg.teams }}{{ end }}
+        {{ $latestN := 15 }}{{ if isset $cfg "latest" }}{{ $latestN = int $cfg.latest }}{{ end }}
 
-            {{ $ranked := first 9 $sorted }}
-            {{ if gt (len $ranked) 1 }}
+        {{/* A story appears in one section only: featured, then ranked (by
+             score), then by team, then latest (by recency). $shown tracks the
+             story IDs already placed and $shownURLs the article links already
+             on the page, so a headline is never repeated (issue #132). */}}
+        {{ $byScore := sort $stories "score" "desc" }}
+        {{ $byRecency := sort $stories "lastPublishedAt" "desc" }}
+        {{ $featured := first $featuredN $byScore }}
+        {{ $ranked := first $rankedN (after $featuredN $byScore) }}
+        {{ $shown := slice }}
+        {{ $shownURLs := slice }}
+        {{ range $featured | append $ranked }}
+          {{ $shown = $shown | append .id }}
+          {{ range .publishers }}{{ $shownURLs = $shownURLs | append .url }}{{ end }}
+        {{ end }}
+
+        {{/* By team: the latest unseen headline of each of the most recently
+             active teams. Only teams with a team page (conf/teams.yaml). */}}
+        {{ $teamPicks := slice }}
+        {{ $pickedTeams := slice }}
+        {{ if gt $teamsN 0 }}
+          {{ range $byRecency }}
+            {{ if ge (len $teamPicks) $teamsN }}{{ break }}{{ end }}
+            {{ $story := . }}
+            {{ $url := (index $story.publishers 0).url }}
+            {{ if not (or (in $shown $story.id) (in $shownURLs $url)) }}
+              {{ range $story.teams }}
+                {{ $slug := . }}
+                {{ if not (in $pickedTeams $slug) }}
+                  {{ with site.GetPage (printf "/teams/%s" $slug) }}
+                    {{ $teamPicks = $teamPicks | append (dict "team" . "story" $story) }}
+                    {{ $pickedTeams = $pickedTeams | append $slug }}
+                    {{ $shown = $shown | append $story.id }}
+                    {{ $shownURLs = $shownURLs | append $url }}
+                  {{ end }}
+                {{ end }}
+                {{ if in $shown $story.id }}{{ break }}{{ end }}
+              {{ end }}
+            {{ end }}
+          {{ end }}
+        {{ end }}
+
+        {{ $latest := slice }}
+        {{ range $byRecency }}
+          {{ if ge (len $latest) $latestN }}{{ break }}{{ end }}
+          {{ $url := (index .publishers 0).url }}
+          {{ if not (or (in $shown .id) (in $shownURLs $url)) }}
+            {{ $latest = $latest | append . }}
+            {{ $shownURLs = $shownURLs | append $url }}
+          {{ end }}
+        {{ end }}
+
+        <div class="home-news-layout" data-home-cards="{{ add $featuredN $rankedN }}">
+          <div class="home-primary">
+            {{ with $featured }}
+            <section class="featured-story" aria-labelledby="featured-heading">
+              <div class="section-heading"><h2 id="featured-heading">Featured {{ if gt (len .) 1 }}stories{{ else }}story{{ end }}</h2><span class="section-line" aria-hidden="true"></span></div>
+              {{ range . }}
+                {{ partial "home-story.html" (dict "featured" true "story" .) }}
+              {{ end }}
+            </section>
+            {{ end }}
+
+            {{ with $ranked }}
               <section class="ranked-stories" aria-labelledby="ranked-heading">
                 <div class="section-heading"><h2 id="ranked-heading">Top ranked stories</h2><span class="section-line" aria-hidden="true"></span></div>
                 <div class="story-grid">
-                  {{ range after 1 $ranked }}
+                  {{ range . }}
                     {{ partial "home-story.html" (dict "featured" false "story" .) }}
                   {{ end }}
                 </div>
+              </section>
+            {{ end }}
+
+            {{ with $teamPicks }}
+              <section class="team-stories" aria-labelledby="teams-heading">
+                <div class="section-heading"><h2 id="teams-heading">By team</h2><span class="section-line" aria-hidden="true"></span></div>
+                <ul class="team-headlines">
+                  {{ range . }}
+                    {{ $story := .story }}
+                    {{ $primary := index $story.publishers 0 }}
+                    <li class="team-headline">
+                      <a class="team-headline-team" href="{{ .team.RelPermalink }}">
+                        {{ with .team.Params.abbreviation }}<span class="team-headline-mark" aria-hidden="true">{{ . }}</span>{{ end }}
+                        <span>{{ .team.Title }}</span>
+                      </a>
+                      <a class="team-headline-title" href="{{ $primary.url }}" rel="noopener nofollow">{{ $story.title }}</a>
+                      <p class="latest-meta"><span>{{ $primary.name }}</span><span aria-hidden="true">·</span><time datetime="{{ $story.lastPublishedAt }}">{{ time.Format "Jan 2 · 15:04" $story.lastPublishedAt }}</time></p>
+                    </li>
+                  {{ end }}
+                </ul>
+                <p class="section-more"><a href="{{ "teams/" | relURL }}">All teams <span aria-hidden="true">→</span></a></p>
               </section>
             {{ end }}
           </div>
@@ -45,22 +126,19 @@
           <aside class="home-sidebar" aria-labelledby="latest-heading">
             <div class="sidebar-panel">
               <div class="section-heading"><h2 id="latest-heading">Latest updates</h2><span class="section-line" aria-hidden="true"></span></div>
-              {{ $latest := .latest }}
-              {{ if not $latest }}
-                {{ $latest = slice }}
-                {{ range first 5 (sort $stories "lastPublishedAt" "desc") }}
-                  {{ $primary := index .publishers 0 }}
-                  {{ $latest = append $latest (dict "title" .title "url" $primary.url "source_name" $primary.name "published_at" .lastPublishedAt) }}
-                {{ end }}
-              {{ end }}
+              {{ with $latest }}
               <ol class="latest-list">
-                {{ range first 5 $latest }}
+                {{ range . }}
+                  {{ $primary := index .publishers 0 }}
                   <li class="latest-item">
-                    <a href="{{ .url }}" rel="noopener nofollow">{{ .title }}</a>
-                    <p class="latest-meta"><span>{{ .source_name }}</span><span aria-hidden="true">·</span><time datetime="{{ .published_at }}">{{ time.Format "Jan 2 · 15:04" .published_at }}</time></p>
+                    <a href="{{ $primary.url }}" rel="noopener nofollow">{{ .title }}</a>
+                    <p class="latest-meta"><span>{{ $primary.name }}</span><span aria-hidden="true">·</span><time datetime="{{ .lastPublishedAt }}">{{ time.Format "Jan 2 · 15:04" .lastPublishedAt }}</time></p>
                   </li>
                 {{ end }}
               </ol>
+              {{ else }}
+              <p class="latest-empty">Every current story is shown on this page.</p>
+              {{ end }}
             </div>
             {{ with site.Data.homepage.tagCloud }}
             <div class="sidebar-panel">
@@ -76,7 +154,7 @@
             </div>
           </aside>
         </div>
-        <p class="home-count">Browsing the leading stories from <strong>{{ $len }}</strong> aggregated {{ if eq $len 1 }}story{{ else }}stories{{ end }}. <a href="{{ "stories/" | relURL }}">Explore all stories <span aria-hidden="true">→</span></a></p>
+        <p class="home-count">Showing {{ add (len $shown) (len $latest) }} of <strong>{{ $len }}</strong> aggregated {{ if eq $len 1 }}story{{ else }}stories{{ end }}. <a href="{{ "stories/" | relURL }}">More stories <span aria-hidden="true">→</span></a></p>
       {{ else }}
         <div class="no-content" aria-labelledby="empty-heading">
           <h2 id="empty-heading">No stories published yet</h2>

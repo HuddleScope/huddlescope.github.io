@@ -39,6 +39,24 @@ This directory contains the Hugo source for the HuddleScope web site.
   sidebar and `/tags/`); `partials/entity-chips.html` adds people/topic chips
   to story pages.
 
+### Homepage and story archive (issue #267)
+
+- Section sizes live in `[params.homepage]` of `hugo.toml` (`featured`,
+  `ranked`, `teams`, `latest`); `layouts/_default/home.html` holds no limits.
+  Override them without editing files, e.g.
+  `HUGO_PARAMS_HOMEPAGE_RANKED=10 hugo -s web`.
+- Sections, in priority order: featured and top ranked (by score), by team
+  (latest headline of the most recently active teams, linking to the team
+  pages), latest updates (by recency), plus the trending tag cloud. A story or
+  article link appears in one section only.
+- The homepage declares `data-home-cards="featured + ranked"`;
+  `huddlescope publish verify-html` uses it as the expected card capacity, so
+  changing the config does not break the deploy check.
+- `/stories/` (`layouts/stories/list.html`) is the paginated archive
+  (`/stories/page/N/`, `[params.archive] pageSize`): newest day first, higher
+  snapshot score first within a day. The homepage links to it ("More
+  stories").
+
 ## Commands
 
 - `make site` — build site to `web/public/`

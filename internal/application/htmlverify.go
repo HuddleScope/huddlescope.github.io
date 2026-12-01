@@ -21,18 +21,35 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"strconv"
 	"strings"
 
 	"github.com/HuddleScope/huddlescope.github.io/internal/domain"
 	"github.com/HuddleScope/huddlescope.github.io/internal/snapshot"
 )
 
-// HomepageStoryCards is the number of story cards the homepage template
-// renders at most (featured + ranked: `first 9 $sorted` in
-// web/layouts/_default/home.html). The homepage is a top-N view, so the
-// verifier expects min(stories, HomepageStoryCards) cards (issue #272). A
-// contract test keeps this constant in sync with the template.
-const HomepageStoryCards = 9
+// HomepageStoryCards is the default number of story cards the homepage
+// renders at most (featured + ranked in [params.homepage] of web/hugo.toml).
+// The homepage is a top-N view, so the verifier expects
+// min(stories, capacity) cards (issue #272). Since issue #267 the limits are
+// configuration: the homepage declares its capacity as data-home-cards="N"
+// and the verifier uses that; this default applies only when the attribute
+// is missing. A contract test keeps it in sync with hugo.toml.
+const HomepageStoryCards = 21
+
+// homeCardsRe extracts the card capacity the homepage declares (issue #267).
+var homeCardsRe = regexp.MustCompile(`data-home-cards="(\d+)"`)
+
+// homepageCapacity returns the story-card capacity declared by the rendered
+// homepage, or HomepageStoryCards when it is absent or not positive.
+func homepageCapacity(indexHTML string) int {
+	if m := homeCardsRe.FindStringSubmatch(indexHTML); m != nil {
+		if n, err := strconv.Atoi(m[1]); err == nil && n > 0 {
+			return n
+		}
+	}
+	return HomepageStoryCards
+}
 
 // VerifyResult carries the rendered-site verification outcome for the CLI and
 // the diagnostic report. Pass=true means the rendered output may be uploaded
@@ -86,18 +103,19 @@ func ValidateRenderedSite(publicDir string, candidate *domain.Snapshot, m *Deplo
 	// A skeleton render (0 cards) with a non-empty candidate is a regression.
 	storyCards := strings.Count(indexHTML, `<article class="story-card`)
 	candStories := len(candidate.Stories)
-	checks = append(checks, fmt.Sprintf("story cards=%d candidate stories=%d", storyCards, candStories))
+	capacity := homepageCapacity(indexHTML)
+	checks = append(checks, fmt.Sprintf("story cards=%d candidate stories=%d capacity=%d", storyCards, candStories, capacity))
 
 	// Minimum cards: the candidate is the source of truth for what should be
 	// rendered. The manifest sets a floor for the last validated deployment —
 	// a render below the manifest minimum is a content regression (AC1).
-	// The homepage only renders the top HomepageStoryCards stories, so both
-	// are capped at that capacity (issue #272).
-	minCards := min(candStories, HomepageStoryCards)
+	// The homepage only renders its top `capacity` stories, so both are
+	// capped at that capacity (issue #272).
+	minCards := min(candStories, capacity)
 	manifestStories := 0
 	if m != nil {
 		manifestStories = m.Stories
-		minCards = max(minCards, min(m.Stories, HomepageStoryCards))
+		minCards = max(minCards, min(m.Stories, capacity))
 	}
 	if minCards > 0 && storyCards < minCards {
 		return fail("rendered story cards %d below minimum %d (candidate %d, manifest %d)",

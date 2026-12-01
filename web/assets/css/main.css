@@ -1324,6 +1324,78 @@ button:focus-visible {
   line-height: 1.4;
 }
 
+.latest-empty {
+  margin: 0 0 1rem;
+  color: var(--muted);
+  font-size: 0.87rem;
+}
+
+/* By team (issue #267): latest headline of the most active teams. */
+.team-stories {
+  margin-top: 2.25rem;
+}
+
+.team-headlines {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 1.25rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.team-headline {
+  min-width: 0;
+  padding: 0.85rem 0 0.95rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.team-headline-team {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin-bottom: 0.3rem;
+  color: var(--accent-dark);
+  font-size: 0.76rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.team-headline-mark {
+  min-width: 2.4rem;
+  padding: 0.1rem 0.35rem;
+  border: 1px solid currentColor;
+  border-radius: 0.3rem;
+  text-align: center;
+}
+
+.team-headline-title {
+  display: block;
+  color: var(--ink);
+  font-size: 0.95rem;
+  font-weight: 730;
+  line-height: 1.38;
+  overflow-wrap: anywhere;
+}
+
+.team-headline-title:hover,
+.team-headline-title:focus-visible {
+  color: var(--accent-dark);
+}
+
+.section-more {
+  margin: 0.9rem 0 0;
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+
+@media (max-width: 40rem) {
+  .team-headlines {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 .sidebar-about {
   padding: 1.4rem 0.65rem 0;
   font-size: 0.87rem;

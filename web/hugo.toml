@@ -60,6 +60,22 @@ hasCJKLanguage = false
   assetsCache = true
   fingerprint = true
 
+  # Homepage layout (issue #267 / NEWS-06): how many stories each section
+  # shows. Change these numbers to change the homepage; the templates hold no
+  # limits. A story appears in at most one section (featured, then ranked,
+  # then by team, then latest). `publish verify-html` reads the card capacity
+  # (featured + ranked) from the rendered homepage, so it follows this config.
+  [params.homepage]
+    featured = 1   # top-scored story, large card
+    ranked = 20    # next stories by score
+    teams = 8      # latest headline of the most recently active teams
+    latest = 15    # most recent stories not shown above
+
+  # Story archive (/stories/, /stories/page/N/): newest first, score breaks
+  # ties within the same day.
+  [params.archive]
+    pageSize = 24
+
 # Disable external CDNs
 disableCDN = true
 
