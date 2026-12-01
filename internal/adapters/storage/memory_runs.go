@@ -14,8 +14,9 @@ import (
 // backend and unit tests; freshness commands over it must fail closed (a
 // volatile per-host store cannot make a cross-host decision, plan §1.8).
 type MemoryIngestRunRepository struct {
-	mu   sync.RWMutex
-	runs map[string]domain.IngestRun
+	mu     sync.RWMutex
+	runs   map[string]domain.IngestRun
+	health map[string]domain.SourceHealthState // issue #27
 }
 
 // NewMemoryIngestRunRepository creates an empty in-memory run store.
@@ -99,5 +100,33 @@ func (r *MemoryIngestRunRepository) LastAttempt(_ context.Context) (*domain.Inge
 
 // Close implements domain.IngestRunRepository (nothing to release).
 func (r *MemoryIngestRunRepository) Close() error {
+	return nil
+}
+
+var _ domain.SourceHealthStore = (*MemoryIngestRunRepository)(nil)
+
+// LoadSourceHealth implements domain.SourceHealthStore (issue #27).
+func (r *MemoryIngestRunRepository) LoadSourceHealth(_ context.Context) (map[string]domain.SourceHealthState, error) {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	out := make(map[string]domain.SourceHealthState, len(r.health))
+	for k, v := range r.health {
+		out[k] = v
+	}
+	return out, nil
+}
+
+// SaveSourceHealth implements domain.SourceHealthStore (issue #27).
+func (r *MemoryIngestRunRepository) SaveSourceHealth(_ context.Context, states []domain.SourceHealthState) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.health == nil {
+		r.health = make(map[string]domain.SourceHealthState)
+	}
+	for _, st := range states {
+		if st.SourceID != "" {
+			r.health[st.SourceID] = st
+		}
+	}
 	return nil
 }

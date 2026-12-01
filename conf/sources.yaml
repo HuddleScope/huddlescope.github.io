@@ -19,8 +19,24 @@
 #   timeout: HTTP timeout in seconds (default: 0 = global default)
 #   license: License or acceptable-use notes (default: "")
 #   acceptable_use: allowed, restricted, or unknown (default: unknown)
+#   backoff: optional per-source override of the health backoff below
+#            (after / base / max; after: 0 disables backoff for the source)
 #
 # Note: This file is read at startup. Changes require application restart.
+
+# Feed quality scoring and self-diagnostics (issue #27). Every run records each
+# source's outcome; `huddlescope ingest sources` and /status/feeds/ report the
+# resulting diagnosis (outage vs. quiet vs. unchanged vs. malformed items).
+# A source failing backoff_after times in a row is skipped for backoff_base,
+# doubling per further failure up to backoff_max. Backoff only waits: blocked
+# sources (403, anti-bot pages) are never retried through another route.
+health:
+  window: 20                # attempts the failure rate is computed over
+  backoff_after: 3          # consecutive failures before backing off (0 = never)
+  backoff_base: 1h
+  backoff_max: 24h
+  repeated_not_modified: 6  # consecutive 304 answers flagged as "unchanged"
+  quiet_after: 72h          # reachable but nothing new for this long = "quiet"
 
 sources:
   # === National/League-Wide Sources ===

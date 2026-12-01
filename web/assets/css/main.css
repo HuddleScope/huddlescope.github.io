@@ -1682,6 +1682,15 @@ main > .breadcrumbs + * {
   font-weight: 400;
 }
 
+/* Issue #27: failure rate and retry time under the diagnosis pill. */
+.feed-diagnosis-detail {
+  display: block;
+  margin-top: var(--hs-space-1);
+  color: var(--hs-muted);
+  font-size: var(--hs-text-xs);
+  white-space: nowrap;
+}
+
 .feed-last-checked,
 .feed-last-succeeded,
 .feed-status {

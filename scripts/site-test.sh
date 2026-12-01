@@ -905,6 +905,10 @@ grep -q '<span class="status-pill status-no-updates">No updates</span>' "$STATUS
 grep -q '<span class="status-pill status-not-checked">Not checked</span>' "$STATUS" || b6_fail "a status without statusCSS must fall back to status"
 if ! grep -q 'data-stale="true"' "$STATUS" || ! grep -q '<span class="status-pill status-stale">Stale</span>' "$STATUS"; then b6_fail "stale feeds must say 'Stale' in text"; fi
 grep -q 'id="feed-espn-nfl"' "$STATUS" || b6_fail "feed rows need ids for links from /sources/"
+# Issue #27: the diagnosis keeps a source outage apart from lack of news.
+grep -q '<span class="status-pill status-failed">Backing off</span>' "$STATUS" || b6_fail "a feed backing off must say so in text"
+grep -q '<span class="status-pill status-no-updates">Quiet (no news)</span>' "$STATUS" || b6_fail "a reachable feed without news must read as quiet, not as an outage"
+grep -q '25% failed of last 12' "$STATUS" || b6_fail "the diagnosis must show the recent failure rate"
 if grep -qE '>[^<]*[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}' "$STATUS"; then b6_fail "status shows a raw timestamp"; fi
 if grep -qi 'real-time' "$STATUS"; then b6_fail "status must not claim to be real-time"; fi
 

@@ -33,6 +33,120 @@ type Source struct {
 	License       string
 	AcceptableUse string
 	Category      string // Content category (e.g., "national", "all-sports", "team-official")
+	// Backoff overrides the global health backoff for this source (issue #27).
+	Backoff *SourceBackoff
+}
+
+// SourceBackoff is a per-source override of the health backoff thresholds
+// (issue #27). Nil fields inherit the global `health:` value; After = 0
+// disables backoff for the source.
+type SourceBackoff struct {
+	After *int
+	Base  *time.Duration
+	Max   *time.Duration
+}
+
+// yamlHealth is the `health:` block of the sources file (issue #27).
+// Durations use Go syntax ("90m", "24h").
+type yamlHealth struct {
+	Window              *int   `yaml:"window"`
+	BackoffAfter        *int   `yaml:"backoff_after"`
+	BackoffBase         string `yaml:"backoff_base"`
+	BackoffMax          string `yaml:"backoff_max"`
+	RepeatedNotModified *int   `yaml:"repeated_not_modified"`
+	QuietAfter          string `yaml:"quiet_after"`
+}
+
+// yamlBackoff is a source's `backoff:` override (issue #27).
+type yamlBackoff struct {
+	After *int   `yaml:"after"`
+	Base  string `yaml:"base"`
+	Max   string `yaml:"max"`
+}
+
+func parseYAMLDuration(field, v string) (*time.Duration, error) {
+	if v == "" {
+		return nil, nil
+	}
+	d, err := time.ParseDuration(v)
+	if err != nil {
+		return nil, fmt.Errorf("%s: invalid duration %q: %w", field, v, err)
+	}
+	return &d, nil
+}
+
+// apply overlays the block onto p.
+func (h *yamlHealth) apply(p domain.SourceHealthPolicy) (domain.SourceHealthPolicy, error) {
+	if h == nil {
+		return p, nil
+	}
+	if h.Window != nil {
+		p.Window = *h.Window
+	}
+	if h.BackoffAfter != nil {
+		p.BackoffAfter = *h.BackoffAfter
+	}
+	if h.RepeatedNotModified != nil {
+		p.RepeatedNotModified = *h.RepeatedNotModified
+	}
+	for _, f := range []struct {
+		name, raw string
+		dst       *time.Duration
+	}{{"health.backoff_base", h.BackoffBase, &p.BackoffBase}, {"health.backoff_max", h.BackoffMax, &p.BackoffMax}, {"health.quiet_after", h.QuietAfter, &p.QuietAfter}} {
+		d, err := parseYAMLDuration(f.name, f.raw)
+		if err != nil {
+			return p, err
+		}
+		if d != nil {
+			*f.dst = *d
+		}
+	}
+	return p, p.Validate()
+}
+
+func (b *yamlBackoff) toConfig(sourceID string) (*SourceBackoff, error) {
+	if b == nil {
+		return nil, nil
+	}
+	base, err := parseYAMLDuration("source "+sourceID+" backoff.base", b.Base)
+	if err != nil {
+		return nil, err
+	}
+	maxD, err := parseYAMLDuration("source "+sourceID+" backoff.max", b.Max)
+	if err != nil {
+		return nil, err
+	}
+	return &SourceBackoff{After: b.After, Base: base, Max: maxD}, nil
+}
+
+// SourceHealthPolicy returns the global feed quality thresholds (issue #27):
+// the sources file's `health:` block over the built-in defaults.
+func (c Config) SourceHealthPolicy() domain.SourceHealthPolicy {
+	if c.HealthPolicy == nil {
+		return domain.DefaultSourceHealthPolicy()
+	}
+	return *c.HealthPolicy
+}
+
+// HealthPolicyFor returns the thresholds for one source: the global policy
+// with the source's `backoff:` override applied.
+func (c Config) HealthPolicyFor(sourceID string) domain.SourceHealthPolicy {
+	p := c.SourceHealthPolicy()
+	for _, s := range c.Sources {
+		if s.ID != sourceID || s.Backoff == nil {
+			continue
+		}
+		if s.Backoff.After != nil {
+			p.BackoffAfter = *s.Backoff.After
+		}
+		if s.Backoff.Base != nil {
+			p.BackoffBase = *s.Backoff.Base
+		}
+		if s.Backoff.Max != nil {
+			p.BackoffMax = *s.Backoff.Max
+		}
+	}
+	return p
 }
 
 // YAMLTeam represents the structure of a team in YAML config files.
@@ -99,8 +213,11 @@ type Config struct {
 	TursoAuthToken   string
 	StoragePath      string // Path for sqlite-file backend
 	Sources          []Source
-	Teams            []Team
-	Env              string
+	// HealthPolicy is the feed quality policy from the sources file's
+	// `health:` block (issue #27); nil means built-in defaults.
+	HealthPolicy *domain.SourceHealthPolicy
+	Teams        []Team
+	Env          string
 	// New for HS-013: lookback window
 	LookbackWindow time.Duration
 	// New for HS-021: heartbeat file path
@@ -751,28 +868,38 @@ func (c *Config) loadSourcesFromYAML() ([]Source, error) {
 	}
 
 	type YAMLSource struct {
-		ID            string `yaml:"id"`
-		Name          string `yaml:"name"`
-		URL           string `yaml:"url"`
-		Category      string `yaml:"category,omitempty"`
-		Enabled       bool   `yaml:"enabled,omitempty"`
-		Verification  string `yaml:"verification,omitempty"`
-		Publication   string `yaml:"publication,omitempty"`
-		Priority      int    `yaml:"priority,omitempty"`
-		Team          string `yaml:"team,omitempty"`
-		Language      string `yaml:"language,omitempty"`
-		Timeout       int    `yaml:"timeout,omitempty"`
-		License       string `yaml:"license,omitempty"`
-		AcceptableUse string `yaml:"acceptable_use,omitempty"`
+		ID            string       `yaml:"id"`
+		Name          string       `yaml:"name"`
+		URL           string       `yaml:"url"`
+		Category      string       `yaml:"category,omitempty"`
+		Enabled       bool         `yaml:"enabled,omitempty"`
+		Verification  string       `yaml:"verification,omitempty"`
+		Publication   string       `yaml:"publication,omitempty"`
+		Priority      int          `yaml:"priority,omitempty"`
+		Team          string       `yaml:"team,omitempty"`
+		Language      string       `yaml:"language,omitempty"`
+		Timeout       int          `yaml:"timeout,omitempty"`
+		License       string       `yaml:"license,omitempty"`
+		AcceptableUse string       `yaml:"acceptable_use,omitempty"`
+		Backoff       *yamlBackoff `yaml:"backoff,omitempty"`
 	}
 
 	type YAMLConfig struct {
+		Health  *yamlHealth  `yaml:"health"`
 		Sources []YAMLSource `yaml:"sources"`
 	}
 
 	var cfg YAMLConfig
 	if err := yaml.Unmarshal(data, &cfg); err != nil {
 		return nil, fmt.Errorf("failed to parse sources file %q: %w", c.SourcesFile, err)
+	}
+
+	if cfg.Health != nil {
+		policy, err := cfg.Health.apply(domain.DefaultSourceHealthPolicy())
+		if err != nil {
+			return nil, fmt.Errorf("sources file %q: %w", c.SourcesFile, err)
+		}
+		c.HealthPolicy = &policy
 	}
 
 	if len(cfg.Sources) == 0 {
@@ -810,9 +937,16 @@ func (c *Config) loadSourcesFromYAML() ([]Source, error) {
 			return nil, fmt.Errorf("source %d (%s): acceptable_use must be allowed/restricted/unknown, got %s", i+1, ys.ID, ys.AcceptableUse)
 		}
 
+		backoff, err := ys.Backoff.toConfig(ys.ID)
+		if err != nil {
+			return nil, fmt.Errorf("source %d (%s): %w", i+1, ys.ID, err)
+		}
+
 		sources = append(sources, Source{
 			ID:            ys.ID,
 			Name:          ys.Name,
+			Category:      ys.Category,
+			Backoff:       backoff,
 			URL:           ys.URL,
 			FetchSeconds:  15 * 60, // default 15 minutes
 			Publication:   ys.Publication,
@@ -823,6 +957,17 @@ func (c *Config) loadSourcesFromYAML() ([]Source, error) {
 			License:       ys.License,
 			AcceptableUse: ys.AcceptableUse,
 		})
+	}
+
+	// Reject per-source backoff overrides that make the policy invalid.
+	check := Config{Sources: sources, HealthPolicy: c.HealthPolicy}
+	for _, src := range sources {
+		if src.Backoff == nil {
+			continue
+		}
+		if err := check.HealthPolicyFor(src.ID).Validate(); err != nil {
+			return nil, fmt.Errorf("source %s backoff: %w", src.ID, err)
+		}
 	}
 
 	return sources, nil

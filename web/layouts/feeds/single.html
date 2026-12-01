@@ -13,7 +13,7 @@
 <section class="content-feeds" aria-labelledby="feeds-heading">
   <header class="page-header">
     <h1 class="content-title" id="feeds-heading">{{ .Title }}</h1>
-    <p class="content-intro">How each RSS feed HuddleScope reads did on the latest ingestion run. Runs happen about every 30 minutes; this page is not live.</p>
+    <p class="content-intro">How each RSS feed HuddleScope reads did on the latest ingestion run. Runs happen about every 30 minutes; this page is not live. The diagnosis looks across recent runs: an outage means the feed cannot be fetched, while quiet means it is reachable but has published nothing new.</p>
     <p class="content-meta">
       {{- with $data.generatedAt }}Data as of <time datetime="{{ (time.AsTime .).UTC.Format "2006-01-02T15:04:05Z07:00" }}">{{ (time.AsTime .).UTC.Format "Jan 2, 2006 · 15:04 UTC" }}</time>{{ end }}
       {{- with $data.run_id }} · Run {{ . }}{{ end }}
@@ -25,6 +25,8 @@
     <li class="summary-card summary-card-healthy"><span class="summary-value">{{ .healthy | default 0 }}</span> <span class="summary-label">Healthy</span></li>
     <li class="summary-card summary-card-no-updates"><span class="summary-value">{{ .no_updates | default 0 }}</span> <span class="summary-label">No updates</span></li>
     <li class="summary-card summary-card-failed"><span class="summary-value">{{ .failed | default 0 }}</span> <span class="summary-label">Failed</span></li>
+    <li class="summary-card summary-card-failed"><span class="summary-value">{{ add (.outages | default 0) (.backing_off | default 0) }}</span> <span class="summary-label">Outages</span></li>
+    <li class="summary-card summary-card-no-updates"><span class="summary-value">{{ .quiet | default 0 }}</span> <span class="summary-label">Quiet (no news)</span></li>
     <li class="summary-card summary-card-stale"><span class="summary-value">{{ .stale | default 0 }}</span> <span class="summary-label">Stale</span></li>
     <li class="summary-card summary-card-disabled"><span class="summary-value">{{ .disabled | default 0 }}</span> <span class="summary-label">Disabled</span></li>
   </ul>
@@ -69,6 +71,7 @@
           <th scope="col">Feed</th>
           <th scope="col">Category</th>
           <th scope="col">Status</th>
+          <th scope="col">Diagnosis</th>
           <th scope="col">Last checked</th>
           <th scope="col">Last success</th>
           <th scope="col" class="num">Entries</th>
@@ -92,6 +95,13 @@
           <td class="feed-status">
             <span class="status-pill status-{{ $st.css }}">{{ $st.label }}</span>
             {{- if .stale }} <span class="status-pill status-stale">Stale</span>{{ end }}
+          </td>
+          {{- $dg := partial "feed-diagnosis.html" . }}
+          <td class="feed-diagnosis">
+            {{- with $dg.label }}<span class="status-pill status-{{ $dg.css }}">{{ . }}</span>{{ else }}<span class="feed-empty">—</span>{{ end }}
+            {{- $rate := .failure_rate | default 0 }}
+            {{- with .attempts }}<span class="feed-diagnosis-detail">{{ math.Round (mul $rate 100) }}% failed of last {{ . }}</span>{{ end }}
+            {{- with .backoff_until }}{{ $t := (time.AsTime .).UTC }}<span class="feed-diagnosis-detail">Retry after <time datetime="{{ $t.Format "2006-01-02T15:04:05Z07:00" }}">{{ $t.Format "Jan 2 · 15:04 UTC" }}</time></span>{{ end }}
           </td>
           <td class="feed-last-checked">{{ with .last_checked }}{{ $t := (time.AsTime .).UTC }}<time datetime="{{ $t.Format "2006-01-02T15:04:05Z07:00" }}">{{ $t.Format "Jan 2 · 15:04 UTC" }}</time>{{ else }}<span class="feed-empty">Never</span>{{ end }}</td>
           <td class="feed-last-succeeded">{{ with .last_succeeded }}{{ $t := (time.AsTime .).UTC }}<time datetime="{{ $t.Format "2006-01-02T15:04:05Z07:00" }}">{{ $t.Format "Jan 2 · 15:04 UTC" }}</time>{{ else }}<span class="feed-empty">Never</span>{{ end }}</td>
@@ -117,6 +127,11 @@
       <dt>Disabled</dt><dd>{{ .disabled | default 0 }}</dd>
       <dt>Processed</dt><dd>{{ .processed | default 0 }}</dd>
       <dt>Not checked</dt><dd>{{ .not_checked | default 0 }}</dd>
+      <dt>Outages</dt><dd>{{ .outages | default 0 }}</dd>
+      <dt>Backing off</dt><dd>{{ .backing_off | default 0 }}</dd>
+      <dt>Quiet (no news)</dt><dd>{{ .quiet | default 0 }}</dd>
+      <dt>Unchanged (repeated 304)</dt><dd>{{ .unchanged | default 0 }}</dd>
+      <dt>Malformed items</dt><dd>{{ .degraded | default 0 }}</dd>
       <dt>Total entries</dt><dd>{{ .entries | default 0 }}</dd>
       <dt>Stories created</dt><dd>{{ .new | default 0 }}</dd>
       <dt>Stories duplicated</dt><dd>{{ .duplicates | default 0 }}</dd>

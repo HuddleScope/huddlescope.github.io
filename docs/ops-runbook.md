@@ -311,6 +311,9 @@ huddlescope ingest should-run --stale-after 75m --output json
 # Run history (from the shared DB):
 huddlescope ingest status --output json
 
+# Per-source feed quality and diagnosis (issue #27):
+huddlescope ingest sources --output json
+
 # Export to Hugo (homepage.json + story pages):
 huddlescope export run                # or --dry-run to preview
 
@@ -565,6 +568,45 @@ To disable a feed source without deleting it permanently:
 3. **Re-enable**
    - Set `enabled: true` and re-commit
    - The next scheduled run will resume data collection
+
+## Feed quality and self-diagnostics (issue #27 / HS-027)
+
+Each ingest run folds every source's outcome into the `source_health` table
+(migration 013, same database as `ingest_runs`). This history is kept
+separately from story ranking. It holds the last attempt, last success and
+last new item, consecutive failures and consecutive 304 answers, the
+outcomes of the last `health.window` attempts (the failure rate), malformed
+items (no title, link/GUID or date), the last HTTP status, the sanitized
+last error, and any backoff deadline. A run is applied once per source
+(keyed by run id), so retries never double-count.
+
+Read it with `huddlescope ingest sources` (text or `--output json`), or on
+`/status/feeds/` (the Diagnosis column), which the export step now builds
+for every configured feed from this table. The diagnosis keeps a source
+outage apart from a lack of news:
+
+| Diagnosis | Meaning | Action |
+|---|---|---|
+| `healthy` | Reachable and published new items recently | none |
+| `quiet` | Reachable, but nothing new for longer than `health.quiet_after` | none, unless it lasts; check the feed still carries news |
+| `unchanged` | `health.repeated_not_modified` consecutive 304 answers | none; the server says nothing changed |
+| `degraded` | Reachable, but the last fetch had malformed items | check the feed's markup |
+| `outage` | The latest attempt failed | read `last_error` / `last_http_status` |
+| `backing_off` | Failed `backoff_after` times in a row; skipped until `backoff_until` | if permanent (404, 403 anti-bot), disable the feed (below) |
+| `disabled` / `unknown` | Disabled in config / never attempted | — |
+
+Thresholds live in the `health:` block of `conf/sources.yaml`. A source can
+override `after`, `base` and `max` under its own `backoff:` key
+(`after: 0` turns backoff off). Backoff only waits: nothing retries a blocked
+source through another route, user agent or proxy. If the state cannot be
+read, the run continues without backoff and does not write the state, so a
+read error never wipes the history. To clear a source's history (for
+example after fixing its URL), delete its row:
+`DELETE FROM source_health WHERE source_id = '<id>';`.
+
+Conditional GET validators (ETag/Last-Modified) are kept only for the
+lifetime of one process today, so `ingest run` invocations from a timer rarely
+see 304s. The `unchanged` diagnosis matters mainly for long-lived processes.
 
 ## Turso backup/restore
 

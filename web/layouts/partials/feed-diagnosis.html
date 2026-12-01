@@ -1,0 +1,16 @@
+{{- /* Issue #27: one feed's cross-run diagnosis as a CSS slug (reusing the
+   status pill colours) and a readable label that keeps an outage apart from
+   a feed that simply has no news. Context: a feeds.json entry. Returns
+   dict "css" "label", or an empty dict when the exporter wrote no diagnosis. */ -}}
+{{- $map := dict
+  "healthy" (dict "css" "healthy" "label" "Publishing")
+  "quiet" (dict "css" "no-updates" "label" "Quiet (no news)")
+  "unchanged" (dict "css" "no-updates" "label" "Unchanged (304)")
+  "degraded" (dict "css" "no-updates" "label" "Malformed items")
+  "outage" (dict "css" "failed" "label" "Outage")
+  "backing_off" (dict "css" "failed" "label" "Backing off")
+  "disabled" (dict "css" "disabled" "label" "Disabled")
+  "unknown" (dict "css" "not-checked" "label" "Never checked") }}
+{{- $d := dict }}
+{{- with .diagnosis }}{{ $d = index $map . | default (dict "css" "not-checked" "label" (humanize .)) }}{{ end }}
+{{- return $d }}

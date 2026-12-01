@@ -39,6 +39,9 @@ type FeedResult struct {
 	// SkippedUntitled counts feed items dropped because they had no usable
 	// title (#270); such items cannot be rendered or validated downstream.
 	SkippedUntitled int
+	// Malformed counts items that were dropped or kept degraded: no title,
+	// no link/GUID, or no parseable date (issue #27).
+	Malformed int
 }
 
 // RetryPolicy defines the retry behavior for failed requests.
@@ -219,8 +222,9 @@ type HTTPFetcher struct {
 	limiter        *HostRateLimiter
 	etagCache      *ETagCache
 	maxBytes       int64
-	lastStatus     int        // HTTP status of the last fetch attempt
-	mu             sync.Mutex // protects lastStatus
+	lastStatus     int                     // HTTP status of the last fetch attempt
+	lastDiag       domain.FetchDiagnostics // diagnostics of the last fetch (issue #27)
+	mu             sync.Mutex              // protects lastStatus and lastDiag
 }
 
 // Option configures an HTTPFetcher.
@@ -303,6 +307,29 @@ func (f *HTTPFetcher) Fetch(ctx context.Context, sourceID string) ([]domain.Feed
 
 // FetchFeed fetches a feed and returns the full result.
 func (f *HTTPFetcher) FetchFeed(ctx context.Context) (*FeedResult, error) {
+	f.setDiagnostics(domain.FetchDiagnostics{})
+	result, err := f.fetchFeed(ctx)
+	if err == nil && result != nil {
+		f.setDiagnostics(domain.FetchDiagnostics{NotModified: result.Unchanged, Malformed: result.Malformed})
+	}
+	return result, err
+}
+
+func (f *HTTPFetcher) setDiagnostics(d domain.FetchDiagnostics) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.lastDiag = d
+}
+
+// LastFetchDiagnostics implements domain.FetchDiagnoser: 304 and malformed
+// item counts of the last successful fetch (zero after a failed one).
+func (f *HTTPFetcher) LastFetchDiagnostics() domain.FetchDiagnostics {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.lastDiag
+}
+
+func (f *HTTPFetcher) fetchFeed(ctx context.Context) (*FeedResult, error) {
 	// Validate URL scheme
 	u, err := url.Parse(f.source.URL)
 	if err != nil {
@@ -480,7 +507,12 @@ func (f *HTTPFetcher) FetchFeed(ctx context.Context) (*FeedResult, error) {
 		// items, #270): a stored untitled row invalidates the snapshot.
 		if strings.TrimSpace(item.Title) == "" {
 			result.SkippedUntitled++
+			result.Malformed++
 			continue
+		}
+		if (strings.TrimSpace(item.Link) == "" && strings.TrimSpace(item.GUID) == "") ||
+			(item.PublishedParsed == nil && item.UpdatedParsed == nil) {
+			result.Malformed++
 		}
 		entry := domain.FeedEntry{
 			Title:       strings.TrimSpace(item.Title),

@@ -132,3 +132,21 @@ func (r *IngestRunRepository) Close() error {
 	}
 	return r.db.Close()
 }
+
+// LoadSourceHealth implements domain.SourceHealthStore (issue #27).
+func (r *IngestRunRepository) LoadSourceHealth(ctx context.Context) (map[string]domain.SourceHealthState, error) {
+	if err := r.init(); err != nil {
+		return nil, err
+	}
+	return r.inner.LoadSourceHealth(ctx)
+}
+
+// SaveSourceHealth implements domain.SourceHealthStore (issue #27).
+func (r *IngestRunRepository) SaveSourceHealth(ctx context.Context, states []domain.SourceHealthState) error {
+	if err := r.init(); err != nil {
+		return err
+	}
+	return r.inner.SaveSourceHealth(ctx, states)
+}
+
+var _ domain.SourceHealthStore = (*IngestRunRepository)(nil)

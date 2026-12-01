@@ -1,0 +1,108 @@
+package sqlite
+
+import (
+	"context"
+	"fmt"
+	"time"
+
+	"github.com/HuddleScope/huddlescope.github.io/internal/domain"
+)
+
+// Issue #27 (HS-027): the ingest-run repository also persists the per-source
+// quality state (domain.SourceHealthStore) in the same database.
+
+var _ domain.SourceHealthStore = (*IngestRunRepository)(nil)
+
+const sourceHealthColumns = `source_id, last_run_id, last_attempt_at, last_success_at, last_new_items_at,
+	consecutive_failures, consecutive_not_modified, recent_outcomes, malformed_last, malformed_total,
+	last_http_status, last_error, backoff_until`
+
+// LoadSourceHealth implements domain.SourceHealthStore.
+func (r *IngestRunRepository) LoadSourceHealth(ctx context.Context) (map[string]domain.SourceHealthState, error) {
+	ctx, cancel := opCtx(ctx)
+	defer cancel()
+
+	rows, err := r.db.QueryContext(ctx, `SELECT `+sourceHealthColumns+` FROM source_health`)
+	if err != nil {
+		return nil, fmt.Errorf("load source health: %w", err)
+	}
+	defer func() { _ = rows.Close() }()
+
+	out := make(map[string]domain.SourceHealthState)
+	for rows.Next() {
+		var (
+			st                               domain.SourceHealthState
+			attempt, success, newItems, back string
+		)
+		if err := rows.Scan(&st.SourceID, &st.LastRunID, &attempt, &success, &newItems,
+			&st.ConsecutiveFailures, &st.ConsecutiveNotModified, &st.Recent, &st.MalformedLast, &st.MalformedTotal,
+			&st.LastHTTPStatus, &st.LastError, &back); err != nil {
+			return nil, fmt.Errorf("scan source health: %w", err)
+		}
+		for _, f := range []struct {
+			raw string
+			dst **time.Time
+		}{{attempt, &st.LastAttemptAt}, {success, &st.LastSuccessAt}, {newItems, &st.LastNewItemsAt}, {back, &st.BackoffUntil}} {
+			t, err := parseOptionalTime(f.raw)
+			if err != nil {
+				return nil, fmt.Errorf("source health %s: %w", st.SourceID, err)
+			}
+			*f.dst = t
+		}
+		out[st.SourceID] = st
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("iterate source health: %w", err)
+	}
+	return out, nil
+}
+
+// SaveSourceHealth implements domain.SourceHealthStore (upsert by source_id,
+// in one transaction).
+func (r *IngestRunRepository) SaveSourceHealth(ctx context.Context, states []domain.SourceHealthState) error {
+	ctx, cancel := opCtx(ctx)
+	defer cancel()
+
+	tx, err := r.db.BeginTx(ctx, nil)
+	if err != nil {
+		return fmt.Errorf("save source health: %w", err)
+	}
+	now := formatTime(time.Now())
+	for _, st := range states {
+		if st.SourceID == "" {
+			continue
+		}
+		_, err := tx.ExecContext(ctx, `
+			INSERT OR REPLACE INTO source_health (`+sourceHealthColumns+`, updated_at)
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			st.SourceID, st.LastRunID, formatOptionalTime(st.LastAttemptAt), formatOptionalTime(st.LastSuccessAt),
+			formatOptionalTime(st.LastNewItemsAt), st.ConsecutiveFailures, st.ConsecutiveNotModified, st.Recent,
+			st.MalformedLast, st.MalformedTotal, st.LastHTTPStatus, st.LastError, formatOptionalTime(st.BackoffUntil), now)
+		if err != nil {
+			_ = tx.Rollback()
+			return fmt.Errorf("save source health %s: %w", st.SourceID, err)
+		}
+	}
+	if err := tx.Commit(); err != nil {
+		return fmt.Errorf("commit source health: %w", err)
+	}
+	return nil
+}
+
+func formatOptionalTime(t *time.Time) string {
+	if t == nil {
+		return ""
+	}
+	return formatTime(*t)
+}
+
+func parseOptionalTime(s string) (*time.Time, error) {
+	if s == "" {
+		return nil, nil
+	}
+	t, err := parseTime(s)
+	if err != nil {
+		return nil, err
+	}
+	return &t, nil
+}

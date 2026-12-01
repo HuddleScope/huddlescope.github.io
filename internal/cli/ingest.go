@@ -32,6 +32,7 @@ Examples:
 	// Add subcommands
 	cmd.AddCommand(NewIngestRunCommand(d))
 	cmd.AddCommand(NewIngestStatusCommand(d))
+	cmd.AddCommand(NewIngestSourcesCommand(d))
 	cmd.AddCommand(NewIngestShouldRunCommand(d))
 
 	return cmd

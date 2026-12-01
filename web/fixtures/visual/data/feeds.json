@@ -17,7 +17,13 @@
       "new": 5,
       "duplicates": 3,
       "duration_ms": 1250,
-      "http_status": 200
+      "http_status": 200,
+      "diagnosis": "healthy",
+      "failure_rate": 0,
+      "attempts": 20,
+      "consecutive_failures": 0,
+      "consecutive_not_modified": 0,
+      "malformed_entries": 0
     },
     {
       "source_id": "nfl-com",
@@ -31,7 +37,13 @@
       "new": 2,
       "duplicates": 1,
       "duration_ms": 980,
-      "http_status": 200
+      "http_status": 200,
+      "diagnosis": "degraded",
+      "failure_rate": 0.05,
+      "attempts": 20,
+      "consecutive_failures": 0,
+      "consecutive_not_modified": 0,
+      "malformed_entries": 2
     },
     {
       "source_id": "yahoo-nfl",
@@ -46,7 +58,13 @@
       "new": 0,
       "duplicates": 0,
       "duration_ms": 850,
-      "http_status": 304
+      "http_status": 304,
+      "diagnosis": "quiet",
+      "failure_rate": 0,
+      "attempts": 20,
+      "consecutive_failures": 0,
+      "consecutive_not_modified": 0,
+      "malformed_entries": 0
     },
     {
       "source_id": "test-disabled",
@@ -60,7 +78,13 @@
       "new": 0,
       "duplicates": 0,
       "duration_ms": 0,
-      "http_status": 0
+      "http_status": 0,
+      "diagnosis": "disabled",
+      "failure_rate": 0,
+      "attempts": 0,
+      "consecutive_failures": 0,
+      "consecutive_not_modified": 0,
+      "malformed_entries": 0
     },
     {
       "source_id": "test-error",
@@ -76,7 +100,14 @@
       "duration_ms": 3000,
       "http_status": 500,
       "error": "request failed with status 500",
-      "stale": true
+      "stale": true,
+      "diagnosis": "backing_off",
+      "failure_rate": 0.25,
+      "attempts": 12,
+      "consecutive_failures": 3,
+      "consecutive_not_modified": 0,
+      "malformed_entries": 0,
+      "backoff_until": "2026-11-16T18:00:00Z"
     },
     {
       "source_id": "test-not-checked",
@@ -90,7 +121,13 @@
       "new": 0,
       "duplicates": 0,
       "duration_ms": 0,
-      "http_status": 0
+      "http_status": 0,
+      "diagnosis": "unknown",
+      "failure_rate": 0,
+      "attempts": 0,
+      "consecutive_failures": 0,
+      "consecutive_not_modified": 0,
+      "malformed_entries": 0
     }
   ],
   "summary": {
@@ -106,6 +143,11 @@
     "entries": 25,
     "new": 7,
     "duplicates": 4,
-    "groups": 0
+    "groups": 0,
+    "outages": 0,
+    "backing_off": 1,
+    "quiet": 1,
+    "unchanged": 0,
+    "degraded": 1
   }
 }
