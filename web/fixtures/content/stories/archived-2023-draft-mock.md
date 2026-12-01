@@ -2,6 +2,7 @@
 title = "2023 draft mock: A look back (archived)"
 description = "Archived story with merged aliases — 2023 draft mock originally tracked under an older slug"
 source = "multi"
+canonical = "/stories/2023-draft-mock/"
 storyID = "2023-draft-mock"
 slug = "2023-draft-mock"
 headline = "2023 draft mock: A look back"
