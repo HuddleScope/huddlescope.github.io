@@ -127,7 +127,7 @@ func TestSiteWorkflow_Issue248(t *testing.T) {
 // commits web/data (none of them performs any Git mutation since #248).
 func TestWorkflows_NoNewsDataCommit(t *testing.T) {
 	root := repoRoot(t)
-	for _, wf := range []string{"publish-site.yml", "site.yml", "refresh-news.yml"} {
+	for _, wf := range []string{"publish-site.yml", "site.yml"} {
 		data, err := os.ReadFile(filepath.Join(root, ".github", "workflows", wf))
 		require.NoError(t, err, "%s must exist", wf)
 		c := string(data)

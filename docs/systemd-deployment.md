@@ -3,8 +3,9 @@
 This document describes how to install the `huddlescope` binary on a Linux
 host — a Raspberry Pi (arm64) or a VPS (amd64/arm64) — so that it runs an
 autonomous RSS ingest **every 30 minutes** using a systemd timer, without
-GitHub Actions or Cloudflare. Turso is the shared store; GitHub Actions
-continues to run export and keep the committed site-data files fresh.
+GitHub Actions or Cloudflare. Turso is the shared store. GitHub Actions
+(`publish-site.yml`) exports from Turso and deploys Pages, and nothing is
+committed to Git. Leave `HSC_PUBLISH_SITE_DATA` unset (`auto`) on the host.
 
 An optional Docker path (compose + host cron/timer) is described in
 [Docker alternative](#docker-alternative-optional). Native systemd is the primary path.

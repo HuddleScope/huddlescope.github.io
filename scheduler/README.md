@@ -119,6 +119,10 @@ curl -H "Authorization: Bearer YOUR_TOKEN" \
   https://huddlescope-dispatcher.<your-subdomain>.workers.dev/ping
 ```
 
+`hasToken` echoes whether the request carried a `Bearer` header. It does not
+reflect the Worker's `GITHUB_TOKEN` secret (`npx wrangler secret list` checks
+that). A plain `curl …/ping` returns `"status":"ok"` with `"hasToken":false`.
+
 Expected response:
 ```json
 {

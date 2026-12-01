@@ -197,10 +197,10 @@ manifest DENIES (fail closed)** instead of deploying an empty site.
   deploy job is skipped and the last-good Pages deployment is preserved
   unchanged.
 
-The only remaining Git-mutation step in the workflow is the **retention-only
-commit** (issue #120 / HS-065), which commits only `archive/retention` (never
-`web/data`) so `retention apply` can delete rows after the package is
-persisted. A hard "Verify no demo markers" step greps the built `web/public/`
+`publish-site.yml` performs **no Git mutation** of any kind. Retention lives
+in the separate `retention.yml` (issue #252), which persists packages to a
+private archive repo rather than to this one, and no workflow opens data PRs
+(issue #253). A hard "Verify no demo markers" step greps the built `web/public/`
 for the sample data signatures (`example.com`, `seed-run-`, and the demo
 story IDs) and blocks any Pages upload that would present the sample as real
 news.

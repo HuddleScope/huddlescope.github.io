@@ -1,5 +1,10 @@
 # HuddleScope v0.1 release notes
 
+> **Historical record.** References to `refresh-news.yml`, committed
+> `web/data/*` files and the missing push step describe v0.1. They were
+> replaced by `publish-site.yml` with no generated-data commits (PUB-01..07,
+> issues #247–#253). See `docs/ops-runbook.md` for the current architecture.
+
 **Status**: v0.1 features are shipped. Milestone closure is **gated on the
 HS-058 release gate (issue #110) passing with live evidence recorded**. Issue
 #110 is closed (PR #194, 2026-11-24 — release-gate tests and workflow), but the

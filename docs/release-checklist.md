@@ -55,7 +55,7 @@ each release.
   - [x] `scripts/site-test.sh` passes both locally and in CI (Site workflow:
     `.github/workflows/site.yml` hard gate)
   - [x] Refresh workflow can be dispatched (deploy to Pages) — *verified
-    2026-11-24*: Cloudflare cron fires `refresh-news.yml` every 30 minutes
+    2026-11-24 (historical; the workflow is now `publish-site.yml`)*: Cloudflare cron fires `refresh-news.yml` every 30 minutes
     (`7,37 * * * *` UTC, `scheduler/wrangler.toml`) and deploys to Pages;
     20/20 recent runs `success`. Evidence:
     https://github.com/HuddleScope/huddlescope.github.io/actions/runs/45410553677 ,
@@ -71,7 +71,7 @@ each release.
     live page carries `meta name="generator" content="Hugo 0.169.0"`, Open
     Graph/Twitter metadata, canonical link. Repeatable:
     `curl -s https://huddlescope.github.io/ | grep -o 'name="generator" content="Hugo [0-9.]*"'`
-  - [ ] `heartbeat.json` committed on dispatch — *verified FALSE 2026-11-24*:
+  - [ ] *(Obsolete since #247: heartbeat is no longer committed.)* `heartbeat.json` committed on dispatch — *verified FALSE 2026-11-24*:
     the refresh workflow's commit steps create local commits in the ephemeral
     runner but the workflow has **no `git push` step**, so commits never reach
     `main`. The committed `web/data/heartbeat.json` is stale
@@ -94,6 +94,12 @@ each release.
 
 ## Current production state (verified 2026-11-24)
 
+> **Historical snapshot.** This table predates PUB-01..07. The defects it
+> lists (the missing push step, the stale committed heartbeat) were resolved
+> by removing generated data from Git (#247) and consolidating publication
+> into `publish-site.yml` (#248, #253). The current state is in "Publication
+> path (PUB-07)" below.
+
 Verified live via `gh run list` / run logs / `curl` against
 `https://huddlescope.github.io/`:
 
@@ -111,6 +117,28 @@ this documentation issue's scope): (1) add a push step (or artifact-based data
 update) to `refresh-news.yml` so committed `web/data/*` reflects real runs;
 (2) fix the export so fresh articles within the lookback window are published.
 
+## Publication path (PUB-07, issue #253)
+
+Check these before closing the publication milestone. The evidence rule
+applies, and the links live in `docs/ops-runbook.md` → "Validation evidence
+(issue #253)".
+
+- [x] The Worker dispatches `publish-site.yml` directly, and the
+  `refresh-news.yml` shim is deleted.
+  Repeatable: `gh run list -R HuddleScope/huddlescope.github.io --workflow publish-site.yml --event workflow_dispatch --limit 5`
+- [x] `SITE_DATA_PAT` is not required: no workflow references it
+  (`go test ./internal/e2e -run NoLegacyPublicationPaths`), and the repo
+  secret is deleted (`gh secret list -R HuddleScope/huddlescope.github.io`).
+- [ ] The `SITE_DATA_PAT` token itself is revoked on github.com (owner
+  action, not visible from the repo).
+- [x] Two scheduled publications succeeded with no generated-data commit or
+  PR (`git log origin/main -- web/data` shows nothing after #255).
+- [x] A frontend-only merge published through `workflow_run`: #293 →
+  https://github.com/HuddleScope/huddlescope.github.io/actions/runs/46640363762
+- [ ] Optional: provision `CLOUDFLARE_API_TOKEN`/`CLOUDFLARE_ACCOUNT_ID`
+  (Worker deploys via Actions) and `RETENTION_ARCHIVE_PAT` (retention
+  `apply`). Until then, both paths fail closed.
+
 ## Pending production verification
 
 Items not yet verifiable from this environment. Each carries the command that
@@ -121,16 +149,16 @@ would verify it; check the box **only** after the observation is recorded.
   `/status/feeds/` consistent with Turso; failure drills; evidence attached to
   #110. Command: `bash scripts/release-gate.sh --live` (see `docs/release-gate.md`)
 - [ ] Repeated refresh produces no duplicate stories on the live site.
-  Command: run `refresh-news.yml` twice (`gh workflow run … --field publish=true`)
+  Command: run `publish-site.yml` twice (`gh workflow run … --field publish=true`)
   and compare story counts on `https://huddlescope.github.io/`
 - [ ] Export again publishes ≥1 story (after the follow-up above lands).
-  Command: `jq '.stories | length' web/data/homepage.json` after a real refresh
+  Command: `curl -s https://huddlescope.github.io/data/heartbeat.json | jq .` after a real refresh, or read the gate verdict in the run log
 
 ## Known limitations (recorded for v0.1)
 
 - **Turso persistence (HS-040)**: Implemented. The Turso backend exists in
   `internal/adapters/storage/turso` (`libsql-client-go`); `StorageConfig`
-  (PR #179) selects the backend; `refresh-news.yml` runs production with
+  (PR #179) selects the backend; `publish-site.yml` runs production with
   `HSC_STORAGE_BACKEND=turso` and validates `TURSO_DATABASE_URL` +
   `TURSO_AUTH_TOKEN` at startup (redacted error if missing).
 - **Cloudflare Worker delivery (HS-019)**: Deployed per HS-053
@@ -157,8 +185,8 @@ The operator who closes v0.1 must confirm, in order:
 - [ ] GitHub release `v0.1` created (none exists as of 2026-11-24 —
   `gh release list -R HuddleScope/huddlescope.github.io`)
 - [ ] Release notes published at `docs/release-notes-v0.1.md` (in this repo)
-- [ ] Links recorded to the latest **actual successful** `refresh-news` runs:
-  `gh run list -R HuddleScope/huddlescope.github.io --workflow refresh-news.yml --json url,conclusion --limit 5`
+- [ ] Links recorded to the latest **actual successful** `publish-site` runs:
+  `gh run list -R HuddleScope/huddlescope.github.io --workflow publish-site.yml --json url,conclusion --limit 5`
 - [ ] Release-gate evidence attached to issue #110 (HS-058):
   `bash scripts/release-gate.sh --live` output + run links
   (`docs/release-gate.md` describes the sections)
@@ -174,9 +202,12 @@ The operator who closes v0.1 must confirm, in order:
 
 If critical issues are discovered after release:
 
-1. Revert the PR or commit on main and push.
-2. Force re-deploy GitHub Pages (dispatch refresh with `publish=true`).
-3. Restore `web/data/homepage.json` from last known good commit if needed.
+1. Revert the PR or commit on main and push. A green CI on `main` publishes
+   the revert (`workflow_run`).
+2. Or redeploy a known-good snapshot without touching Turso:
+   `gh workflow run publish-site.yml -R HuddleScope/huddlescope.github.io --ref main -f restore_artifact=site-snapshot-<id>`
+   (artifacts are kept for 7 days; see `docs/ops-runbook.md` → "Snapshot recovery").
+3. News data is not in Git, so there is no `web/data` commit to restore.
 4. Update GitHub release with rollback note.
 
 ## Notes
@@ -184,12 +215,12 @@ If critical issues are discovered after release:
 - The `scripts/site-test.sh` section added by this PR (HS-023 launch verification)
   replaces the hardcoded unverified/evidence checks with data-driven assertions
   based on `homepage.json` contents.
-- Since HS-056, `web/data/` tracks only `heartbeat.json`. The 2024 sample
+- *(Historical, superseded by #247: `web/data/` is now fully untracked.)* Since HS-056, `web/data/` tracks only `heartbeat.json`. The 2024 sample
   content lives in `web/fixtures/` (test-only), and the homepage renders a
   clearly-labelled empty state until the first real refresh export commits
   `web/data/homepage.json` (see `web/README-data.md`). For local development,
   `make site-seed` copies the fixtures into the production paths (untracked).
-- The refresh workflow's `publish-decision` step (HS-056) gates the homepage
+- *(Historical, superseded by the Turso-manifest publish gate, #247/#250.)* The refresh workflow's `publish-decision` step (HS-056) gates the homepage
   commit and the Pages deploy: ≥1 story → deploy; 0 stories with a prior real
   snapshot → skip commit and deploy (last-good retained); 0 stories never-real
   → deploy the labelled empty state. A hard demo-marker gate blocks any Pages

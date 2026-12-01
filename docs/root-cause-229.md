@@ -1,5 +1,11 @@
 # Root-Cause Report — Issue #229: NFL stories disappearing after refresh or Pages deployment
 
+> **Historical record (2026-11-25).** The workflows described here
+> (`refresh-news.yml` deploying Pages, `site.yml` deploying from committed
+> data) no longer exist in that form. Publication was consolidated into
+> `publish-site.yml` (PUB-02 #248), and `refresh-news.yml` was deleted (PUB-07
+> #253). See `docs/ops-runbook.md` for the current architecture.
+
 ## Executive summary
 
 The disappearance is caused by **two unguarded, non-serialized GitHub Pages publishers racing each other**: `refresh-news.yml` deploys a freshly exported, fully-populated site (with individual story pages), while `site.yml` deploys on *any* green CI on `main` building from the **committed** `web/data/homepage.json` — which does NOT contain the individual story content (those files are generated at export time and never committed). When a `site.yml` deploy lands after a `refresh-news` deploy, it **replaces the full site with a skeleton site** whose story detail pages no longer exist.

@@ -104,11 +104,13 @@ jobs:
             echo "::error::Could not parse the deployed workers.dev URL from wrangler output."
             exit 1
           fi
-          # Post-deploy smoke: /ping must answer with hasToken: true.
+          # Post-deploy smoke: /ping must answer status ok. (`hasToken` only
+          # echoes whether the *request* carried a Bearer header, so it is not
+          # checked here; the worker secret was verified by `secret list`.)
           ping="$(curl -fsS "https://huddlescope-dispatcher.${subdomain}.workers.dev/ping")"
           echo "$ping"
-          echo "$ping" | grep -q '"hasToken":true' \
-            || { echo "::error::Post-deploy /ping smoke check failed (expected hasToken:true)."; exit 1; }
+          echo "$ping" | grep -q '"status":"ok"' \
+            || { echo "::error::Post-deploy /ping smoke check failed (expected status ok)."; exit 1; }
           echo "Post-deploy smoke check passed."
 
       - name: Validate-only summary
