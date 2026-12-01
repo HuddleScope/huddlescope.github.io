@@ -169,6 +169,18 @@ site-watch: ## Run Hugo in watch mode for local development
 	$(MAKE) site-check-hugo
 	$(HUGO) server -s web
 
+# Visual regression, WCAG 2.2 AA and release-integrity tests (issue #150):
+# the fixture site built through the production path, tested with
+# Playwright in the pinned Docker image. See docs/visual-testing.md.
+visual-build: ## Build the deterministic visual-test site into dist/visual-site (production build path)
+	@HUGO="$(HUGO)" HUDDLESCOPE="$(PREFIX)/huddlescope" bash scripts/visual-build.sh
+
+visual-test: ## Visual regression + accessibility suite in Docker (UPDATE=1 refreshes the baselines)
+	@HUGO="$(HUGO)" HUDDLESCOPE="$(PREFIX)/huddlescope" bash scripts/visual-test.sh $(if $(UPDATE),--update-snapshots)
+
+live-smoke-test: ## Offline tests of the post-deploy smoke check (scripts/live-smoke.sh)
+	@HUGO="$(HUGO)" HUDDLESCOPE="$(PREFIX)/huddlescope" bash scripts/live-smoke-test.sh
+
 release-gate: ## Run the end-to-end release gate script
 	@bash scripts/release-gate.sh
 
@@ -181,4 +193,4 @@ e2e: ## Run the offline e2e matrix (binary + failover suites; make test does not
 	@bash scripts/e2e-matrix.sh
 
 # Phony targets
-.PHONY: help fmt lint test coverage check-coverage security build check clean css-check site site-build site-build-test site-check-hugo site-test site-seed site-watch release-gate e2e retention cross-build docker-build
+.PHONY: help fmt lint test coverage check-coverage security build check clean css-check site site-build site-build-test site-check-hugo site-test site-seed site-watch visual-build visual-test live-smoke-test release-gate e2e retention cross-build docker-build

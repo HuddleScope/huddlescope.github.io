@@ -56,6 +56,9 @@ huddlescope ingest status --output json
 gh run list -R HuddleScope/huddlescope.github.io --workflow publish-site.yml --limit 5
 # What is live?
 curl -s https://huddlescope.github.io/data/heartbeat.json | jq '{status, published_at}'
+# Which commit is live? (issue #150; compare with the publish run's SHA)
+curl -s "https://huddlescope.github.io/?nocache=$(date +%s)" | grep -o '<meta name="huddlescope-build"[^>]*>'
+bash scripts/live-smoke.sh --url https://huddlescope.github.io/ --build "$(git rev-parse origin/main)" --attempts 1
 # What does the manifest say was deployed last?
 huddlescope publish manifest get --output /tmp/deployed.json && jq . /tmp/deployed.json
 ```
@@ -1009,7 +1012,7 @@ account, token creation, `wrangler login`, verification).
 - Jobs:
   - `resolve`: trusted-event guard; pins the run to the **`main` HEAD SHA at the moment the run starts** (after any queueing) and computes the publish intent. Every later job checks out exactly that SHA.
   - `build`: checkout (full history) → setup Go → build → **Decide should-run** (Turso freshness) → **Backup ingest** (gated on should_run || force_ingest) → **Export** (always) → package/validate/upload `site-snapshot` → **Load deployed manifest** (`publish manifest get` from Turso) → **Publish gate** (`--require-manifest --source-commit <sha>`; fail closed) → set up pinned Hugo → site verification → build site → demo-marker gate → **verify-html** → upload artifacts → Pages upload (gated)
-  - `deploy`: download + validate the built `site-snapshot` artifact → **Re-check freshness** (re-read the stored manifest and re-run the revision-aware gate; skip a candidate superseded since the build) → deploy to Pages → **Record deployed manifest** from that artifact (`publish manifest put`, commit = source commit = the resolved SHA; no re-export, no git) → live smoke (soft)
+  - `deploy`: download + validate the built `site-snapshot` artifact → **Re-check freshness** (re-read the stored manifest and re-run the revision-aware gate; skip a candidate superseded since the build) → deploy to Pages → **Record deployed manifest** from that artifact (`publish manifest put`, commit = source commit = the resolved SHA; no re-export, no git) → **live smoke** (`scripts/live-smoke.sh`: the live homepage must carry `huddlescope-build` = the deployed SHA, the approved header/hero and matching fingerprinted assets; exponential backoff, then the run fails; see [visual-testing.md](visual-testing.md))
 - Ordering guarantees (no older content over newer content): one workflow-level concurrency group (`huddlescope-pages-deploy`, `cancel-in-progress: false`) serializes every publication and never cancels an active deploy, while GitHub keeps only the newest pending run; the gate denies a candidate whose source commit is an ancestor of the deployed one (`superseded`) or whose data is older; identical data from a newer commit is published (frontend-only merge); `manifest put` is monotonic.
 - Permissions: least privilege; workflow-level `contents: read` only; `resolve` and `build` hold no job-level permissions (no Git mutation); the deploy job requires `pages: write` and `id-token: write`. Production secrets are only referenced by `build` and `deploy`, which run only after the trusted-event guard.
 - `site.yml` is fixture-only verification (manual dispatch, no secrets, no Pages); CI runs the same fixture checks on every PR.

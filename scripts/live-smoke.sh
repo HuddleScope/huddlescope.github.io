@@ -1,0 +1,138 @@
+#!/bin/bash
+# scripts/live-smoke.sh — release smoke check of a deployed HuddleScope site
+# (issue #150 / BRAND-07).
+#
+# Usage:
+#   scripts/live-smoke.sh --url <site URL> --build <expected build marker>
+#                         [--attempts N] [--initial-delay S] [--max-delay S]
+#
+# Fetches the homepage until it serves the expected release, with
+# exponential backoff (GitHub Pages propagation takes a variable time; no
+# fixed sleep), and then checks that the page is the approved design and not
+# an old page served next to new code:
+#   1. <meta name="huddlescope-build" content="..."> equals --build (the
+#      deployed commit SHA in production);
+#   2. the approved header and hero markers are present (site header with
+#      the HuddleScope logo, a single <h1>, the home intro and the "Data as
+#      of" freshness label);
+#   3. every stylesheet and script the page references resolves (HTTP 200)
+#      and its bytes match both the content fingerprint in the file name and
+#      the Subresource Integrity hash, so a stale or missing fingerprinted
+#      asset fails instead of rendering an unstyled page.
+# Exit 0 when every check passes on some attempt; 1 when the attempts run out
+# (the last failure is printed); 2 on usage errors.
+
+set -euo pipefail
+
+URL=""
+BUILD=""
+ATTEMPTS=8
+DELAY=10
+MAX_DELAY=120
+
+usage() { sed -n '4,6p' "$0" | sed 's/^# //' >&2; }
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --url) URL="${2:-}"; shift 2 ;;
+    --build) BUILD="${2:-}"; shift 2 ;;
+    --attempts) ATTEMPTS="${2:-}"; shift 2 ;;
+    --initial-delay) DELAY="${2:-}"; shift 2 ;;
+    --max-delay) MAX_DELAY="${2:-}"; shift 2 ;;
+    -h|--help) usage; exit 0 ;;
+    *) usage; echo "ERROR: unknown argument: $1" >&2; exit 2 ;;
+  esac
+done
+[[ -n "$URL" && -n "$BUILD" ]] || { usage; exit 2; }
+URL="${URL%/}/"
+
+WORK="$(mktemp -d "${TMPDIR:-/tmp}/huddlescope-live-smoke.XXXXXX")"
+trap 'rm -rf "$WORK"' EXIT
+
+# sri FILE: the sha256 Subresource Integrity value of FILE.
+sri() { printf 'sha256-%s' "$(openssl dgst -sha256 -binary "$1" | base64 | tr -d '\n')"; }
+sha256_hex() { openssl dgst -sha256 -r "$1" | cut -d' ' -f1; }
+
+# check_once: one full check; prints the first problem and returns 1.
+check_once() {
+  local page="$WORK/index.html" marker ref href integrity asset name fp
+  # Cache-busting query: Pages' CDN must not hand back an older copy.
+  if ! curl -fsSL --max-time 30 -H 'Cache-Control: no-cache' -o "$page" "${URL}?smoke=$(date +%s)"; then
+    echo "homepage not reachable at $URL"
+    return 1
+  fi
+
+  marker=$(grep -o '<meta name="huddlescope-build" content="[^"]*"' "$page" | sed 's/.*content="//; s/"$//' | head -1 || true)
+  if [[ -z "$marker" ]]; then
+    echo "no huddlescope-build marker in the served homepage (an old page without BRAND-00?)"
+    return 1
+  fi
+  if [[ "$marker" != "$BUILD" ]]; then
+    echo "served build $marker, expected $BUILD (old page still served?)"
+    return 1
+  fi
+
+  local -a want=(
+    'class="site-header"'
+    'class="site-brand"'
+    'huddlescope-logo-horizontal-reversed.svg'
+    'class="home-intro"'
+    'Data as of'
+  )
+  for ref in "${want[@]}"; do
+    if ! grep -qF -- "$ref" "$page"; then
+      echo "approved header/hero marker missing: $ref"
+      return 1
+    fi
+  done
+  if [[ "$(grep -o '<h1[ >]' "$page" | wc -l | tr -d ' ')" != "1" ]]; then
+    echo "homepage must have exactly one <h1>"
+    return 1
+  fi
+
+  # Every local stylesheet/script: reachable, fingerprint and SRI match.
+  local n=0
+  while IFS= read -r ref; do
+    href=$(grep -oE '(href|src)="[^"]*"' <<<"$ref" | head -1 | sed -E 's/^(href|src)="//; s/"$//')
+    [[ "$href" == http* && "$href" != "$URL"* ]] && continue
+    n=$((n + 1))
+    asset="$WORK/asset"
+    if ! curl -fsSL --max-time 30 -o "$asset" "${URL%/}/${href#/}"; then
+      echo "referenced asset $href is not served (stale fingerprint?)"
+      return 1
+    fi
+    integrity=$(sed -n 's/.*integrity="\([^"]*\)".*/\1/p' <<<"$ref" | sed 's/&#43;/+/g; s/&#x2b;/+/gi; s/&#x2f;/\//gi; s/&#61;/=/g')
+    if [[ -n "$integrity" && "$integrity" != "$(sri "$asset")" ]]; then
+      echo "asset $href does not match its integrity hash (stale asset served?)"
+      return 1
+    fi
+    name=$(basename "$href")
+    fp=$(sed -n 's/.*\.\([0-9a-f]\{64\}\)\.[a-z]*$/\1/p' <<<"$name")
+    if [[ -n "$fp" && "$fp" != "$(sha256_hex "$asset")" ]]; then
+      echo "asset $href content does not match its fingerprint"
+      return 1
+    fi
+  done < <(grep -oE '<link rel="stylesheet"[^>]*>|<script [^>]*src="[^"]*"[^>]*>' "$page")
+  if [[ "$n" -eq 0 ]]; then
+    echo "homepage references no local stylesheet"
+    return 1
+  fi
+
+  echo "OK: $URL serves build $marker with the approved header/hero and $n verified asset(s)"
+}
+
+echo "Smoke-checking $URL (expected build $BUILD, up to $ATTEMPTS attempts)..."
+for ((i = 1; i <= ATTEMPTS; i++)); do
+  if result=$(check_once); then
+    echo "$result"
+    exit 0
+  fi
+  echo "Attempt $i/$ATTEMPTS: $result"
+  if ((i < ATTEMPTS)); then
+    echo "Retrying in ${DELAY}s..."
+    sleep "$DELAY"
+    DELAY=$((DELAY * 2 > MAX_DELAY ? MAX_DELAY : DELAY * 2))
+  fi
+done
+echo "ERROR: $URL did not serve build $BUILD with the approved design after $ATTEMPTS attempts: $result" >&2
+exit 1

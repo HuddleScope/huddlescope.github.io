@@ -148,7 +148,7 @@ build job (no job-level permissions, no Git mutation):
   → binding manifest + diagnostic artifacts → configure-pages → upload-pages-artifact (when the gate allows)
 deploy job (pages: write, id-token: write; github-pages environment):
   download + load the snapshot artifact → **Re-check freshness before deploy** (re-read manifest, re-run gate)
-  → deploy-pages → **Record deployed manifest in store** (publish manifest put; no git) → live smoke (soft)
+  → deploy-pages → **Record deployed manifest in store** (publish manifest put; no git) → **Verify live site serves this release** (scripts/live-smoke.sh: build marker = deployed SHA, header/hero, assets; retries with backoff, fails the run; see docs/visual-testing.md)
 ```
 
 ### force_ingest input (issue #163 / AC-6)
