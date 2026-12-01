@@ -10,6 +10,11 @@ own temporary workspace, alongside the full sample in `web/fixtures/`:
 | `malformed/` | truncated JSON | Hugo build fails |
 | `cards/` | card edge cases (issue #148): six publishers, a very long headline/URL/publisher name, a summary equal to the headline, an empty summary, no publishers, an unverified claim with an unnamed publisher | readable cards: `Covered by 6 sources` with four tags and `+2 more`, no repeated or empty summary, an unlinked title without publishers, `Original source` for a missing name, a cautionary unverified card, `Nov 18 · 23:00 UTC` dates, no feed slug |
 
+`latest.jq` (issue #132) generates synthetic snapshots of any size from the main
+sample for the latest-updates tests: 40 stories (at least five latest items, no
+repeats across sections) and 24 stories (exactly three unseen stories in
+latest). The 3-story main sample covers the small-feed fallback.
+
 They derive from the main sample and keep its demo markers (story IDs, or
 `example.com` links in `cards/`), so
 they can never pass `export validate` or reach a production build.

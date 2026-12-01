@@ -948,7 +948,8 @@ main > .breadcrumbs + * {
   line-height: 1.4;
 }
 
-.latest-empty {
+.latest-empty,
+.latest-note {
   margin: 0 0 var(--hs-space-4);
   color: var(--hs-muted);
   font-size: var(--hs-text-sm);
