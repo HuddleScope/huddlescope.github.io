@@ -38,7 +38,17 @@ type Source struct {
 	Verification string
 	// Backoff overrides the global health backoff for this source (issue #27).
 	Backoff *SourceBackoff
+	// PollInterval is the minimum time between two fetches of this source
+	// (issue #175, `poll_interval`); 0 polls it on every ingest run.
+	PollInterval time.Duration
+	// MaxEntries caps how many feed items one fetch keeps, newest first
+	// (issue #175, `max_entries`); 0 keeps every item.
+	MaxEntries int
 }
+
+// MaxPollInterval bounds `poll_interval`: a longer interval would let a
+// healthy source look stale (no successful fetch for 24h) between polls.
+const MaxPollInterval = 12 * time.Hour
 
 // SourceBackoff is a per-source override of the health backoff thresholds
 // (issue #27). Nil fields inherit the global `health:` value; After = 0
@@ -901,6 +911,8 @@ func (c *Config) loadSourcesFromYAML() ([]Source, error) {
 		License       string       `yaml:"license,omitempty"`
 		AcceptableUse string       `yaml:"acceptable_use,omitempty"`
 		Backoff       *yamlBackoff `yaml:"backoff,omitempty"`
+		PollInterval  string       `yaml:"poll_interval,omitempty"`
+		MaxEntries    int          `yaml:"max_entries,omitempty"`
 	}
 
 	type YAMLConfig struct {
@@ -961,6 +973,15 @@ func (c *Config) loadSourcesFromYAML() ([]Source, error) {
 			return nil, fmt.Errorf("source %d (%s): %w", i+1, ys.ID, err)
 		}
 
+		pollInterval, err := parseYAMLDuration("source "+ys.ID+" poll_interval", ys.PollInterval)
+		if err != nil {
+			return nil, fmt.Errorf("source %d (%s): %w", i+1, ys.ID, err)
+		}
+		var poll time.Duration
+		if pollInterval != nil {
+			poll = *pollInterval
+		}
+
 		sources = append(sources, Source{
 			ID:            ys.ID,
 			Name:          ys.Name,
@@ -976,6 +997,8 @@ func (c *Config) loadSourcesFromYAML() ([]Source, error) {
 			License:       ys.License,
 			AcceptableUse: ys.AcceptableUse,
 			Verification:  ys.Verification,
+			PollInterval:  poll,
+			MaxEntries:    ys.MaxEntries,
 		})
 	}
 
@@ -1381,6 +1404,14 @@ func (c Config) Validate() error {
 			errs = append(errs, fmt.Errorf("source %d (%s) Priority must be >= 0", i+1, src.ID))
 		}
 
+		if src.PollInterval < 0 || src.PollInterval > MaxPollInterval {
+			errs = append(errs, fmt.Errorf("source %d (%s) poll_interval must be between 0 and %s; got %s", i+1, src.ID, MaxPollInterval, src.PollInterval))
+		}
+
+		if src.MaxEntries < 0 {
+			errs = append(errs, fmt.Errorf("source %d (%s) max_entries must be >= 0", i+1, src.ID))
+		}
+
 		if src.Timeout < 0 {
 			errs = append(errs, fmt.Errorf("source %d (%s) Timeout must be >= 0", i+1, src.ID))
 		}
@@ -1549,6 +1580,8 @@ func (c Config) ToDomain() []domain.FeedSource {
 			Category:    s.Category,
 			// Issue #177: explicit opt-in to the NFL relevance gate.
 			RequiresNFLFilter: s.Verification == domain.VerificationRequiresNFLFilter,
+			PollInterval:      s.PollInterval,
+			MaxEntries:        s.MaxEntries,
 		}
 		switch s.AcceptableUse {
 		case "allowed":

@@ -31,9 +31,10 @@ func (a *Application) BuildFeedHealth(record domain.RunRecord, now time.Time) do
 			Category: meta.Category,
 		}
 
-		// A source skipped while backing off was not checked in this run.
+		// A source skipped while backing off or not yet due under its poll
+		// interval was not checked in this run.
 		checkedAt := srcStatus.CheckedAt
-		if checkedAt == nil && srcStatus.BackoffUntil == nil {
+		if checkedAt == nil && !srcStatus.Skipped() {
 			checkedAt = srcStatus.FetchedAt // pre-#27 records carry no CheckedAt
 		}
 		feed.Status = domain.DeriveFeedStatus(domain.DeriveFeedStatusInput{

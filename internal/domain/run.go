@@ -103,6 +103,9 @@ type SourceRunStatus struct {
 	NotModified  bool       // the server answered 304 Not Modified
 	Malformed    int        // feed items dropped or degraded as malformed
 	BackoffUntil *time.Time // set when the source was skipped (backing off)
+	// NextPollAt is set when the source was skipped because its
+	// poll_interval has not elapsed since its last attempt (issue #175).
+	NextPollAt *time.Time
 	// Relevance holds the NFL gate decisions for a gated source (issue
 	// #177); nil for sources that are not gated.
 	Relevance *RelevanceCounts
@@ -220,4 +223,10 @@ func AggregateRunRecords(recs ...RunRecord) RunRecord {
 		result.ArticlesSolo += r.ArticlesSolo
 	}
 	return result
+}
+
+// Skipped reports whether the source was not fetched in this run: backing
+// off (issue #27) or not yet due under its poll interval (issue #175).
+func (s SourceRunStatus) Skipped() bool {
+	return s.BackoffUntil != nil || s.NextPollAt != nil
 }

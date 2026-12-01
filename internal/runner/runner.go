@@ -959,6 +959,20 @@ func buildIngestSummary(result *domain.RunRecord) string {
 			src.SourceID, orNone(g.RulesetVersion), g.Classified, g.Accepted, g.Rejected, g.Ambiguous)
 	}
 
+	// Issue #175: sources skipped because their poll_interval has not
+	// elapsed since their last attempt.
+	deferredHeader := false
+	for _, src := range result.Sources {
+		if src.NextPollAt == nil {
+			continue
+		}
+		if !deferredHeader {
+			fmt.Fprintf(buf, "\nNot due (poll_interval):\n")
+			deferredHeader = true
+		}
+		fmt.Fprintf(buf, "  %s: next poll at %s\n", src.SourceID, src.NextPollAt.UTC().Format(time.RFC3339))
+	}
+
 	if result.Homepage != nil {
 		fmt.Fprintf(buf, "\nHomepage:\n")
 		fmt.Fprintf(buf, "  Stories built: %d\n", len(result.Homepage.RankedStories))

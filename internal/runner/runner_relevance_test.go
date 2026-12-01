@@ -37,3 +37,23 @@ func TestBuildIngestSummary_RelevanceGate(t *testing.T) {
 		t.Error("gate section printed without gated sources")
 	}
 }
+
+// TestBuildIngestSummary_PollIntervalDeferred (#175): sources skipped by their
+// poll_interval are listed with their next poll time.
+func TestBuildIngestSummary_PollIntervalDeferred(t *testing.T) {
+	next := time.Date(2026, 11, 20, 13, 0, 0, 0, time.UTC)
+	rec := &domain.RunRecord{
+		RunID:   domain.NewRunID(),
+		Sources: []domain.SourceRunStatus{{SourceID: "team"}, {SourceID: "si", NextPollAt: &next}},
+	}
+	got := buildIngestSummary(rec)
+	if !strings.Contains(got, "Not due (poll_interval):\n  si: next poll at 2026-11-20T13:00:00Z") {
+		t.Errorf("summary missing the deferred source:\n%s", got)
+	}
+	if strings.Contains(got, "team: next poll") {
+		t.Errorf("a fetched source listed as deferred:\n%s", got)
+	}
+	if strings.Contains(buildIngestSummary(&domain.RunRecord{RunID: domain.NewRunID()}), "Not due") {
+		t.Error("deferred section printed without deferred sources")
+	}
+}

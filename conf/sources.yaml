@@ -21,6 +21,20 @@
 #   acceptable_use: allowed, restricted, or unknown (default: unknown)
 #   backoff: optional per-source override of the health backoff below
 #            (after / base / max; after: 0 disables backoff for the source)
+#   poll_interval: minimum time between two fetches of the source, e.g. 1h
+#            (optional, max 12h; default: fetched on every ingest run). A
+#            source that is not due yet is skipped, never counted as failing.
+#   max_entries: keep at most this many items per fetch, newest first
+#            (optional; default: every item). Bounds broad feeds that serve
+#            hundreds of items.
+#
+# Mixed-sport (all-sports) sources are NOT NFL-only feeds. They carry
+# `category: all-sports` and `verification: requires_nfl_filter`, so every
+# entry must pass the deterministic NFL relevance gate (conf/nfl_relevance.yaml)
+# before it is stored or exported; rejected and ambiguous entries are only
+# counted. Enable them one at a time as described in
+# docs/nfl-relevance-rollout.md, and roll back by setting enabled: false
+# (never delete an entry or change its id).
 #
 # Note: This file is read at startup. Changes require application restart.
 
@@ -83,7 +97,7 @@ sources:
   - id: fox-nfl
     name: FOX Sports NFL
     publication: FOX Sports
-    url: https://www.foxsports.com/nfl/rss
+    url: https://api.foxsports.com/v2/content/optimized-rss?partnerKey=MB0Wehpmuj2lUhuRhQaafhBjAJqaPU244mlTDK1i&size=30&tags=fs/nfl
     category: national
     enabled: false
     verification: broken_feed
@@ -110,6 +124,9 @@ sources:
     priority: 3
     acceptable_use: allowed
 
+  # === Mixed-sport publishers behind the NFL gate (issue #175, FEEDS-08) ===
+  # Their full feeds mix every sport (the NFL-only paths of SI and Bleacher
+  # Report return 404). Polled late, at most hourly, with a bounded item count.
   - id: bleacherreport
     name: Bleacher Report — all sports
     publication: Bleacher Report
@@ -117,7 +134,10 @@ sources:
     category: all-sports
     enabled: false
     verification: requires_nfl_filter
-    priority: 2
+    priority: 30
+    poll_interval: 1h
+    max_entries: 200
+    license: Headline, summary and link to the publisher only; full articles stay on the publisher site
     acceptable_use: allowed
 
   - id: sportsillustrated
@@ -127,7 +147,36 @@ sources:
     category: all-sports
     enabled: false
     verification: requires_nfl_filter
-    priority: 3
+    priority: 30
+    poll_interval: 1h
+    max_entries: 100
+    license: Headline, summary and link to the publisher only; full articles stay on the publisher site
+    acceptable_use: allowed
+
+  - id: frontofficesports
+    name: Front Office Sports — all sports
+    publication: Front Office Sports
+    url: https://frontofficesports.com/feed/
+    category: all-sports
+    enabled: false
+    verification: requires_nfl_filter
+    priority: 30
+    poll_interval: 1h
+    max_entries: 100
+    license: Headline, summary and link to the publisher only; full articles stay on the publisher site
+    acceptable_use: allowed
+
+  - id: awfulannouncing
+    name: Awful Announcing — all sports
+    publication: Awful Announcing
+    url: https://awfulannouncing.com/feed
+    category: all-sports
+    enabled: false
+    verification: requires_nfl_filter
+    priority: 30
+    poll_interval: 1h
+    max_entries: 100
+    license: Headline, summary and link to the publisher only; full articles stay on the publisher site
     acceptable_use: allowed
 
   - id: usa-today-nfl
