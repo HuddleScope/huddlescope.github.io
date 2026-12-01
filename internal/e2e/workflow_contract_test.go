@@ -150,12 +150,12 @@ func getOnSection(t *testing.T, wf map[any]any) map[string]any {
 	return nil
 }
 
-// TestWorkflowContract_RefreshNews_Structure validates the structural
-// invariants of refresh-news.yml (issue #163 / AC-3, AC-5, AC-6, AC-7, AC-9).
-func TestWorkflowContract_RefreshNews_Structure(t *testing.T) {
+// TestWorkflowContract_PublishSite_Structure validates the structural
+// invariants of publish-site.yml (issue #163 / AC-3, AC-5, AC-6, AC-7, AC-9).
+func TestWorkflowContract_PublishSite_Structure(t *testing.T) {
 	t.Parallel()
 
-	wfPath := filepath.Join("..", "..", ".github", "workflows", "refresh-news.yml")
+	wfPath := filepath.Join("..", "..", ".github", "workflows", "publish-site.yml")
 	wf := loadWorkflow(t, wfPath)
 	jobs := wf["jobs"].(map[string]any)
 
@@ -163,15 +163,15 @@ func TestWorkflowContract_RefreshNews_Structure(t *testing.T) {
 	onSection := getOnSection(t, wf)
 	dispatch, ok := onSection["workflow_dispatch"].(map[string]any)
 	if !ok {
-		t.Fatal("refresh-news.yml: missing workflow_dispatch trigger")
+		t.Fatal("publish-site.yml: missing workflow_dispatch trigger")
 	}
 	inputs, ok := dispatch["inputs"].(map[string]any)
 	if !ok {
-		t.Fatal("refresh-news.yml: workflow_dispatch missing inputs")
+		t.Fatal("publish-site.yml: workflow_dispatch missing inputs")
 	}
 	forceIngest, ok := inputs["force_ingest"].(map[string]any)
 	if !ok {
-		t.Fatal("refresh-news.yml: missing force_ingest input")
+		t.Fatal("publish-site.yml: missing force_ingest input")
 	}
 	if ft, ok := forceIngest["type"].(string); !ok || ft != "boolean" {
 		t.Errorf("force_ingest input type = %v, want \"boolean\"", forceIngest["type"])
@@ -352,10 +352,10 @@ func TestWorkflowContract_RefreshNews_Structure(t *testing.T) {
 	// inside the publish window.
 	concurrency, ok := wf["concurrency"].(map[string]any)
 	if !ok {
-		t.Fatal("refresh-news.yml: missing concurrency block")
+		t.Fatal("publish-site.yml: missing concurrency block")
 	}
 	if group, _ := concurrency["group"].(string); group != "huddlescope-pages-deploy" {
-		t.Errorf("concurrency.group = %q, want huddlescope-pages-deploy (shared with site.yml)", group)
+		t.Errorf("concurrency.group = %q, want huddlescope-pages-deploy (the single publication group)", group)
 	}
 	if cancel, _ := concurrency["cancel-in-progress"].(bool); cancel != false {
 		t.Error("concurrency.cancel-in-progress must be false (AC-3: no cancel during publish)")
@@ -425,7 +425,7 @@ func TestWorkflowContract_RefreshNews_Structure(t *testing.T) {
 		}
 	}
 	if !foundUpload {
-		t.Error("refresh-news.yml: missing upload-artifact step")
+		t.Error("publish-site.yml: missing upload-artifact step")
 	}
 
 	// --- Build job: Pages steps gated on publish + deploy (AC-4) ---
@@ -440,8 +440,8 @@ func TestWorkflowContract_RefreshNews_Structure(t *testing.T) {
 			if !ok {
 				t.Errorf("Pages step %q must have an if condition", uses)
 			}
-			if !strings.Contains(ifCond, "inputs.publish") {
-				t.Errorf("Pages step %q if must reference inputs.publish", uses)
+			if !strings.Contains(ifCond, "needs.resolve.outputs.publish") {
+				t.Errorf("Pages step %q if must reference needs.resolve.outputs.publish", uses)
 			}
 			if !strings.Contains(ifCond, "deploy") {
 				t.Errorf("Pages step %q if must reference the deploy decision", uses)
@@ -452,30 +452,30 @@ func TestWorkflowContract_RefreshNews_Structure(t *testing.T) {
 	// --- Deploy job: gated on publish + deploy (AC-4) ---
 	deployJob, ok := jobs["deploy"].(map[string]any)
 	if !ok {
-		t.Fatal("refresh-news.yml: missing deploy job")
+		t.Fatal("publish-site.yml: missing deploy job")
 	}
 	deployIf, ok := deployJob["if"].(string)
 	if !ok {
 		t.Fatal("deploy job must have an if condition")
 	}
-	if !strings.Contains(deployIf, "inputs.publish") {
-		t.Error("deploy job if must reference inputs.publish")
+	if !strings.Contains(deployIf, "needs.resolve.outputs.publish") {
+		t.Error("deploy job if must reference needs.resolve.outputs.publish")
 	}
 	if !strings.Contains(deployIf, "deploy") {
 		t.Error("deploy job if must reference the build's deploy output")
 	}
 }
 
-// TestWorkflowContract_RefreshNews_RetentionAbsence (issue #252 / PUB-06
+// TestWorkflowContract_PublishSite_RetentionAbsence (issue #252 / PUB-06
 // AC-1): normal news publication performs NO retention work and holds no
 // Git-mutation capability for it. The retention block of the old contract is
 // repurposed into this absence assertion set.
-func TestWorkflowContract_RefreshNews_RetentionAbsence(t *testing.T) {
+func TestWorkflowContract_PublishSite_RetentionAbsence(t *testing.T) {
 	t.Parallel()
 
-	raw, err := os.ReadFile(filepath.Join("..", "..", ".github", "workflows", "refresh-news.yml"))
+	raw, err := os.ReadFile(filepath.Join("..", "..", ".github", "workflows", "publish-site.yml"))
 	if err != nil {
-		t.Fatalf("read refresh-news.yml: %v", err)
+		t.Fatalf("read publish-site.yml: %v", err)
 	}
 	content := string(raw)
 
@@ -486,18 +486,18 @@ func TestWorkflowContract_RefreshNews_RetentionAbsence(t *testing.T) {
 		"archive/retention", "SITE_DATA_PAT", "[skip ci]",
 	} {
 		if strings.Contains(content, banned) {
-			t.Errorf("refresh-news.yml must NOT contain %q (issue #252 / AC-1)", banned)
+			t.Errorf("publish-site.yml must NOT contain %q (issue #252 / AC-1)", banned)
 		}
 	}
 
 	// No job may request contents:write (the retention-only commit was the
 	// sole consumer; the deploy job is pages:write + id-token:write only).
 	if strings.Contains(content, "contents: write") {
-		t.Error("refresh-news.yml must NOT grant contents: write anywhere (issue #252 / AC-1)")
+		t.Error("publish-site.yml must NOT grant contents: write anywhere (issue #252 / AC-1)")
 	}
 
 	// Structural: no step with a retention-related id in any job.
-	wf := loadWorkflow(t, filepath.Join("..", "..", ".github", "workflows", "refresh-news.yml"))
+	wf := loadWorkflow(t, filepath.Join("..", "..", ".github", "workflows", "publish-site.yml"))
 	jobs := strMap(t, wf["jobs"])
 	for jobID, jv := range jobs {
 		job, ok := jv.(map[string]any)
@@ -797,168 +797,18 @@ func TestWorkflowContract_HeartbeatCheck_Structure(t *testing.T) {
 	}
 }
 
-// TestWorkflowContract_Site_PublishGate validates the publish gate invariants
-// in site.yml (issue #229 / AC-2, AC-3; issue #247 / PUB-01 AC-4, AC-6, AC-8).
-func TestWorkflowContract_Site_PublishGate(t *testing.T) {
-	t.Parallel()
-
-	wfPath := filepath.Join("..", "..", ".github", "workflows", "site.yml")
-	wf := loadWorkflow(t, wfPath)
-
-	// --- Concurrency: shared group + cancel-in-progress: false (AC-3) ---
-	concurrency, ok := wf["concurrency"].(map[string]any)
-	if !ok {
-		t.Fatal("site.yml: missing concurrency block")
-	}
-	if group, _ := concurrency["group"].(string); group != "huddlescope-pages-deploy" {
-		t.Errorf("site.yml concurrency.group = %q, want huddlescope-pages-deploy (shared with refresh-news.yml)", group)
-	}
-	if cancel, _ := concurrency["cancel-in-progress"].(bool); cancel != false {
-		t.Error("site.yml concurrency.cancel-in-progress must be false")
-	}
-
-	// --- Deploy job: pinned feature branch (AC-3) ---
-	jobs := strMap(t, wf["jobs"])
-	deployJob, ok := jobs["deploy"].(map[string]any)
-	if !ok {
-		t.Fatal("site.yml: missing deploy job")
-	}
-	steps := deployJob["steps"].([]any)
-	// Find the checkout step.
-	var checkoutStep map[string]any
-	for _, s := range steps {
-		step, ok := s.(map[string]any)
-		if !ok {
-			continue
-		}
-		if name, _ := step["name"].(string); strings.HasPrefix(name, "Checkout repository") {
-			checkoutStep = step
-			break
-		}
-	}
-	if checkoutStep == nil {
-		t.Fatal("site.yml deploy job: missing Checkout step")
-	}
-	withBlock, ok := checkoutStep["with"].(map[string]any)
-	if !ok {
-		t.Fatal("site.yml deploy job: Checkout step missing with block")
-	}
-	if ref, _ := withBlock["ref"].(string); !strings.Contains(ref, "source-branch") {
-		t.Errorf("site.yml deploy job: Checkout ref = %q, must check out the feature branch (inputs.source-branch)", ref)
-	}
-
-	// Issue #247: the deploy job must re-project the snapshot from Turso
-	// (workspace, not a committed file) and read the manifest from the store.
-	// AC-4: no "git archive" restore of committed data.
-	var reprojected bool
-	var manifestGet bool
-	var gateRequiresManifest bool
-	var foundGitArchive bool
-	for _, s := range steps {
-		step, ok := s.(map[string]any)
-		if !ok {
-			continue
-		}
-		run := stepRunScript(step)
-		if strings.Contains(run, "export run") {
-			reprojected = true
-		}
-		if strings.Contains(run, "publish manifest get") {
-			manifestGet = true
-		}
-		if strings.Contains(run, "publish gate") && strings.Contains(run, "--require-manifest") {
-			gateRequiresManifest = true
-		}
-		if strings.Contains(run, "git archive") {
-			foundGitArchive = true
-		}
-	}
-	if !reprojected {
-		t.Error("site.yml deploy job must re-project the snapshot from Turso (export run)")
-	}
-	if !manifestGet {
-		t.Error("site.yml deploy job must read the manifest from the store (publish manifest get)")
-	}
-	if !gateRequiresManifest {
-		t.Error("site.yml publish gate must use --require-manifest (fail closed, issue #247)")
-	}
-	if foundGitArchive {
-		t.Error("site.yml deploy job must NOT use 'git archive' to restore committed data (issue #247 / AC-4)")
-	}
-
-	// --- Deploy job: publish gate step (AC-2) ---
-	var gateStep map[string]any
-	for _, s := range steps {
-		step, ok := s.(map[string]any)
-		if !ok {
-			continue
-		}
-		if id, _ := step["id"].(string); id == "publish-gate" {
-			gateStep = step
-			break
-		}
-	}
-	if gateStep == nil {
-		t.Fatal("site.yml deploy job: missing publish-gate step")
-	}
-	gateScript := stepRunScript(gateStep)
-	if !strings.Contains(gateScript, "publish gate") {
-		t.Error("site.yml publish-gate step must invoke 'publish gate'")
-	}
-	if !strings.Contains(gateScript, "web/data/deployed.json") {
-		t.Error("site.yml publish-gate step must compare against web/data/deployed.json (the stored manifest)")
-	}
-	if !strings.Contains(gateScript, "--require-manifest") {
-		t.Error("site.yml publish-gate step must invoke with --require-manifest (issue #247)")
-	}
-	// Issue #247 / AC-8: the manifest put step records the deploy in the store
-	// (no git).
-	var foundManifestPut bool
-	for _, s := range steps {
-		step, ok := s.(map[string]any)
-		if !ok {
-			continue
-		}
-		if strings.Contains(stepRunScript(step), "publish manifest put") {
-			foundManifestPut = true
-		}
-	}
-	if !foundManifestPut {
-		t.Error("site.yml deploy job must record the manifest in the store (publish manifest put) after deploy")
-	}
-
-	// --- Deploy job: demo marker gate kept (AC-5) ---
-	var foundMarkerGate bool
-	for _, s := range steps {
-		step, ok := s.(map[string]any)
-		if !ok {
-			continue
-		}
-		if name, _ := step["name"].(string); name == "Verify no demo markers" {
-			foundMarkerGate = true
-			run := stepRunScript(step)
-			if !strings.Contains(run, "MARKERS") {
-				t.Error("site.yml demo marker gate must define MARKERS")
-			}
-		}
-	}
-	if !foundMarkerGate {
-		t.Error("site.yml: missing 'Verify no demo markers' step (AC-5)")
-	}
-}
-
-// TestWorkflowContract_RefreshNews_VerifyHTML (issue #250 / PUB-04 AC6, R7):
-// refresh-news.yml must have a verify-html step that fails closed, is ordered
+// TestWorkflowContract_PublishSite_VerifyHTML (issue #250 / PUB-04 AC6, R7):
+// publish-site.yml must have a verify-html step that fails closed, is ordered
 // after make-site and before Pages uploads, and the manifest put must pass
 // new v2 flags.
-func TestWorkflowContract_RefreshNews_VerifyHTML(t *testing.T) {
+func TestWorkflowContract_PublishSite_VerifyHTML(t *testing.T) {
 	t.Parallel()
-	wf := loadWorkflow(t, filepath.Join("..", "..", ".github", "workflows", "refresh-news.yml"))
+	wf := loadWorkflow(t, filepath.Join("..", "..", ".github", "workflows", "publish-site.yml"))
 
 	// Find the verify-html step in the build job.
 	verifyStep := findStepByID(t, wf, "build", "verify-html")
 	if verifyStep == nil {
-		t.Fatal("refresh-news.yml: build job must have a step with id 'verify-html' (issue #250)")
+		t.Fatal("publish-site.yml: build job must have a step with id 'verify-html' (issue #250)")
 	}
 	// verify-html must fail closed (no continue-on-error).
 	if coe, ok := verifyStep["continue-on-error"].(bool); ok && coe {
@@ -968,7 +818,7 @@ func TestWorkflowContract_RefreshNews_VerifyHTML(t *testing.T) {
 	// The manifest put must pass new v2 flags.
 	putStep := findStepByID(t, wf, "deploy", "stamp-manifest")
 	if putStep == nil {
-		t.Fatal("refresh-news.yml: deploy job must have a step with id 'stamp-manifest'")
+		t.Fatal("publish-site.yml: deploy job must have a step with id 'stamp-manifest'")
 	}
 	runBlock, _ := putStep["run"].(string)
 	if !strings.Contains(runBlock, "--run-id") {
@@ -982,7 +832,7 @@ func TestWorkflowContract_RefreshNews_VerifyHTML(t *testing.T) {
 	jobs := strMap(t, wf["jobs"])
 	buildJob, ok := jobs["build"].(map[string]any)
 	if !ok {
-		t.Fatal("refresh-news.yml: missing build job")
+		t.Fatal("publish-site.yml: missing build job")
 	}
 	steps, _ := buildJob["steps"].([]any)
 	var reportUploadFound bool
@@ -1000,80 +850,15 @@ func TestWorkflowContract_RefreshNews_VerifyHTML(t *testing.T) {
 		}
 	}
 	if !reportUploadFound {
-		t.Error("refresh-news.yml: build job must have a publish diagnostic report upload step (issue #250)")
+		t.Error("publish-site.yml: build job must have a publish diagnostic report upload step (issue #250)")
 	}
 
 	// Concurrency invariants retained.
-	raw, err := os.ReadFile(filepath.Join("..", "..", ".github", "workflows", "refresh-news.yml"))
+	raw, err := os.ReadFile(filepath.Join("..", "..", ".github", "workflows", "publish-site.yml"))
 	if err != nil {
 		t.Fatalf("read fixture: %v", err)
 	}
 	if !strings.Contains(string(raw), "cancel-in-progress: false") {
-		t.Error("refresh-news.yml: concurrency group must retain cancel-in-progress: false")
-	}
-}
-
-// TestWorkflowContract_Site_VerifyHTML (issue #250 / PUB-04 AC2, AC6, R7):
-// site.yml must have a verify-html step that fails closed, the gate must set
-// a deploy output (skip-identical quiesces), and the Pages steps must gate on
-// the deploy output.
-func TestWorkflowContract_Site_VerifyHTML(t *testing.T) {
-	t.Parallel()
-	wf := loadWorkflow(t, filepath.Join("..", "..", ".github", "workflows", "site.yml"))
-
-	// Find the verify-html step in the deploy job.
-	verifyStep := findStepByID(t, wf, "deploy", "verify-html")
-	if verifyStep == nil {
-		t.Fatal("site.yml: deploy job must have a step with id 'verify-html' (issue #250)")
-	}
-	if coe, ok := verifyStep["continue-on-error"].(bool); ok && coe {
-		t.Error("site.yml verify-html must NOT have continue-on-error: true")
-	}
-
-	// The gate must set a deploy output.
-	gateStep := findStepByID(t, wf, "deploy", "publish-gate")
-	if gateStep == nil {
-		t.Fatal("site.yml: deploy job must have a step with id 'publish-gate'")
-	}
-	gateRun, _ := gateStep["run"].(string)
-	if !strings.Contains(gateRun, "deploy=true") || !strings.Contains(gateRun, "deploy=false") {
-		t.Error("site.yml publish-gate must set deploy=true/false output (issue #250)")
-	}
-	if !strings.Contains(gateRun, "skip-identical") {
-		t.Error("site.yml publish-gate must handle skip-identical (quiesce deploy)")
-	}
-
-	// The Pages steps must gate on the deploy output.
-	jobs := strMap(t, wf["jobs"])
-	deployJob, ok := jobs["deploy"].(map[string]any)
-	if !ok {
-		t.Fatal("site.yml: missing deploy job")
-	}
-	steps, _ := deployJob["steps"].([]any)
-	for _, s := range steps {
-		step, ok := s.(map[string]any)
-		if !ok {
-			continue
-		}
-		name, _ := step["name"].(string)
-		if strings.Contains(name, "upload artifact to github pages") || strings.Contains(name, "configure github pages") {
-			ifCond, _ := step["if"].(string)
-			if !strings.Contains(ifCond, "publish-gate.outputs.deploy") {
-				t.Errorf("site.yml %q must gate on publish-gate.outputs.deploy (issue #250)", name)
-			}
-		}
-	}
-
-	// The manifest put must pass new v2 flags.
-	putStep := findStepByNameIn(t, wf, "deploy", "Record deployed manifest in store")
-	if putStep == nil {
-		t.Fatal("site.yml: deploy job must have 'Record deployed manifest in store' step")
-	}
-	putRun, _ := putStep["run"].(string)
-	if !strings.Contains(putRun, "--run-id") {
-		t.Error("site.yml manifest put must pass --run-id (issue #250)")
-	}
-	if !strings.Contains(putRun, "--source-commit") {
-		t.Error("site.yml manifest put must pass --source-commit (issue #250)")
+		t.Error("publish-site.yml: concurrency group must retain cancel-in-progress: false")
 	}
 }

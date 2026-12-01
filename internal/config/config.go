@@ -1026,7 +1026,7 @@ func sanitizeRunnerOrigin(v string) string {
 // "auto" (default), "true", or "false". "auto" writes files in dev/test and skips
 // them in production, so a repo-less VPS/Raspberry host does not create web/data
 // (issue #158 / AC-3, AC-5). GitHub Actions sets HSC_PUBLISH_SITE_DATA=true so
-// refresh-news keeps the committed files fresh.
+// publish-site keeps the committed files fresh.
 func (c Config) ShouldPublishSiteData() bool {
 	switch strings.ToLower(c.PublishSiteData) {
 	case "true":

@@ -30,7 +30,7 @@ Before running the release gate, ensure:
 ### Section G1: Discover Recent Runs
 
 ```bash
-gh run list -R HuddleScope/huddlescope.github.io --workflow refresh-news.yml \
+gh run list -R HuddleScope/huddlescope.github.io --workflow publish-site.yml \
   --json databaseId,displayTitle,runNumber,runName,event,createdAt,status,conclusion,headSha,url \
   --limit 20
 ```
@@ -43,7 +43,7 @@ Record the URLs and artifact IDs from the run list output.
 
 ```bash
 # Dispatch a manual run
-gh workflow run refresh-news.yml -R HuddleScope/huddlescope.github.io --field publish=true
+gh workflow run publish-site.yml -R HuddleScope/huddlescope.github.io --field publish=true
 
 # Poll until complete (bounded timeout)
 gh run wait --run-id <RUN_ID> -R HuddleScope/huddlescope.github.io --timeout 15m
@@ -128,7 +128,7 @@ When posting evidence to GitHub issue #110, include:
 | Pages upload failure | Go tests (publish-decision table) | Actions log shows `upload-pages-artifact` failure, deploy skipped |
 | Empty export | Go tests (publish-decision table), G4 | Homepage shows labeled empty state, `generatedAt` truthful |
 
-## refresh-news.yml step graph (current)
+## publish-site.yml step graph (current)
 
 ```
 build job:

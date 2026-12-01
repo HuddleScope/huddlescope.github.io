@@ -23,10 +23,10 @@ This Cloudflare Worker triggers GitHub Actions workflows on a 30-minute cadence 
                                       │
                                       ▼
 ┌─────────────────────────────────────────────────────────────────────────────────────┐
-│                              GitHub Actions (Refresh News)                         │
+│                              GitHub Actions (Publish site)                         │
 │                                                                                      │
 │  ┌───────────────────────────────────────────────────────────────────────────────┐ │
-│  │                        refresh-news.yml workflow                               │ │
+│  │                        publish-site.yml workflow                               │ │
 │  │                                                                                │ │
 │  │  workflow_dispatch trigger ──► ingress ──► concurrency (cancel-in-progress)  │ │
 │  │     │                                                                          │ │
@@ -160,7 +160,7 @@ To monitor actual workflow status:
 3. Use the GitHub REST API to poll the run status:
    ```bash
    gh api repos/HuddleScope/huddlescope.github.io/actions/runs \
-     --jq '.workflow_runs[] | select(.name=="Refresh news")'
+     --jq '.workflow_runs[] | select(.name=="Publish site")'
    ```
 
 See `docs/ops-runbook.md` for real-time status and known issues.

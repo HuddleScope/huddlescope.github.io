@@ -597,10 +597,11 @@ describe('AC-1 static guard: worker stays a trigger-only dispatch', () => {
       'worker code must not take locks (no ingest/coordination role; it only dispatches)');
   });
 
-  it('must still dispatch the refresh-news workflow on ref main with publish=true', () => {
+  it('must dispatch the canonical publish-site workflow on ref main with publish=true', () => {
     // The dispatch contract (AC-2) must remain intact — the guard must not
     // accidentally strip the core dispatch behavior.
-    ok(workerCode.includes('refresh-news.yml'), 'worker must reference the refresh-news workflow');
+    ok(workerCode.includes("const WORKFLOW_NAME = 'publish-site.yml'"), 'worker must dispatch publish-site.yml (issue #248)');
+    ok(!workerCode.includes('refresh-news.yml'), 'worker must not dispatch the legacy refresh-news workflow');
     ok(workerCode.includes("ref: DEFAULT_BRANCH"), 'worker must dispatch on the default branch (main)');
     ok(workerCode.includes("inputs: { publish: 'true' }"), 'worker must send inputs.publish=true');
   });

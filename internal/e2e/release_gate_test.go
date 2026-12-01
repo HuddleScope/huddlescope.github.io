@@ -10,7 +10,7 @@
 // Scope notes:
 //   - The "retain last-good on empty export" / "deploy real data" / "deploy
 //     labeled empty state" publish decision is implemented as inline bash in
-//     .github/workflows/refresh-news.yml (HS-056), not as a Go function. The
+//     .github/workflows/publish-site.yml (HS-056), not as a Go function. The
 //     Go-level invariant that decision depends on — StoriesExported == 0 — is
 //     what the empty-export test asserts; the commit/deploy gating itself is
 //     verified by the workflow and documented in docs/release-gate.md.
@@ -284,7 +284,7 @@ func TestReleaseGateFeedTotalFailureKeepsLastGood(t *testing.T) {
 
 // TestReleaseGateEmptyExport verifies the Go-level invariants of the empty-export
 // branches of the HS-056 publish-decision table. The commit/deploy gating
-// itself is workflow bash (refresh-news.yml); what the Go layer must guarantee
+// itself is workflow bash (publish-site.yml); what the Go layer must guarantee
 // is that an empty export (a) reports StoriesExported == 0 (the exact value the
 // workflow's publish-decision checks) and (b) when no prior snapshot exists,
 // writes a validating, clearly-empty snapshot with a truthful generatedAt.

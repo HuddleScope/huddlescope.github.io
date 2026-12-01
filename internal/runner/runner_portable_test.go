@@ -177,7 +177,7 @@ func TestRunIngestSiteDataSkippedInProductionDefault(t *testing.T) {
 
 // TestRunIngestSiteDataWrittenWhenPublishTrue verifies that
 // HSC_PUBLISH_SITE_DATA=true writes the site-data files even in production
-// (issue #158 / AC-3). This is the GitHub Actions path (refresh-news sets
+// (issue #158 / AC-3). This is the GitHub Actions path (publish-site sets
 // HSC_PUBLISH_SITE_DATA=true so the committed files keep updating).
 func TestRunIngestSiteDataWrittenWhenPublishTrue(t *testing.T) {
 	cfg := portableTestConfig(t, "production", "true", "false")

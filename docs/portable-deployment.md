@@ -150,7 +150,7 @@ The RPi config uses absolute paths under `/opt/huddlescope/` and
 
 ## GitHub Actions
 
-GitHub Actions (`refresh-news.yml`) runs ingest (as backup, per issue #160)
+GitHub Actions (`publish-site.yml`) runs ingest (as backup, per issue #160)
 and export. It sets:
 
 - `HSC_ENV=production`

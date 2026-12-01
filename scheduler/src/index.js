@@ -1,13 +1,13 @@
 // scheduler/src/index.js
 // HS-019 / HS-PORT-08: Cloudflare Worker cron performs a "publication dispatch"
-// (triggers the refresh-news workflow) every 30 minutes. It never touches Turso,
+// (triggers the canonical publish-site workflow, issue #248) every 30 minutes. It never touches Turso,
 // fetches RSS, exports, or builds Hugo — publication is decided in Actions.
 // Cron: 7,37 * * * * UTC triggers workflow_dispatch on the default branch
 
 const GITHUB_API_BASE = 'https://api.github.com';
 const REPO_OWNER = 'HuddleScope';
 const REPO_NAME = 'huddlescope.github.io';
-const WORKFLOW_NAME = 'refresh-news.yml';
+const WORKFLOW_NAME = 'publish-site.yml';
 const DEFAULT_BRANCH = 'main';
 
 // Configuration
@@ -99,7 +99,7 @@ export async function fetch(request, env, ctx) {
 }
 
 /**
- * Dispatch the refresh-news workflow on the default branch
+ * Dispatch the canonical publish-site workflow on the default branch
  * Implements explicit status checks, timeout, bounded retries, and structured logging
  * @param {string} token - GitHub token with_actions:write
  * @param {Object} opts - Options for testing (injectable sleep)

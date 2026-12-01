@@ -342,7 +342,7 @@ func TestPublishManifestGetCommand_Found_WritesOutputFile(t *testing.T) {
 
 // TestPublishManifestGetThenGate_RoundTrip (#277): the file written by
 // `manifest get --output` must be accepted by `publish gate --manifest`
-// (the refresh-news workflow chains them).
+// (the publish-site workflow chains them).
 func TestPublishManifestGetThenGate_RoundTrip(t *testing.T) {
 	m := domain.DeployedManifest{
 		Version:       domain.ManifestVersion,

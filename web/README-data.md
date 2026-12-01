@@ -175,9 +175,9 @@ the database records. The engine never backdates it, and when the content is
 unchanged the file (and its original `generatedAt`) is preserved rather than
 rewritten with a new timestamp. See `internal/adapters/hugo/data.go`.
 
-## Publish decision (refresh-news, HS-056; manifest in Turso, issue #247)
+## Publish decision (publish-site, HS-056; manifest in Turso, issue #247)
 
-The `refresh-news` workflow makes an explicit publish decision after export.
+The `publish-site` workflow makes an explicit publish decision after export.
 Under issue #247 the "last deployed" state is no longer a committed
 `web/data/deployed.json` file — it is the **deployed manifest stored in the
 shared database (Turso)**. Before the gate the workflow reads it with
