@@ -428,7 +428,9 @@ if ! grep -q 'href="/stories/">More stories' "$WEB_DIR/public/index.html"; then
   exit 1
 fi
 NEWS06_OUT="$TEST_FIXTURES_DIR/news06-public"
-if ! HUGO_PARAMS_HOMEPAGE_RANKED=0 HUGO_PARAMS_ARCHIVE_PAGESIZE=1 hugo -s "$WEB_DIR" --destination "$NEWS06_OUT" >> "$LOG_FILE" 2>&1; then
+# latestmin=0 turns off the latest reservation (issue #132) so the by-team
+# section, not latest, gets the unseen stories of this small sample.
+if ! HUGO_PARAMS_HOMEPAGE_RANKED=0 HUGO_PARAMS_HOMEPAGE_LATESTMIN=0 HUGO_PARAMS_ARCHIVE_PAGESIZE=1 hugo -s "$WEB_DIR" --destination "$NEWS06_OUT" >> "$LOG_FILE" 2>&1; then
   log "FAIL: hugo build with homepage config overrides failed"
   exit 1
 fi
@@ -462,6 +464,57 @@ if [[ ! -f "$NEWS06_OUT/stories/page/2/index.html" ]] || ! grep -q 'rel="next"' 
 fi
 
 log "PASS: NEWS-06 configurable homepage, team section, dedup and archive pagination"
+
+# Issue #132 / UI-03: latest updates are deduplicated against featured,
+# ranked and by-team stories. With default limits (1 featured, 20 ranked,
+# 8 teams, 15 latest, latestmin 5):
+#   large   (40 stories): >= 5 latest items, no URL repeated across sections;
+#   partial (24 stories): only 3 unseen stories, all 3 go to latest, no
+#                         repeats and no fallback;
+#   small   (the 3-story sample): every story is shown above, so latest
+#                         falls back to the newest stories, marked as such;
+#   empty:  no latest list at all (checked with the PUB-05 empty case).
+log "TEST: UI-03 latest updates deduplication"
+latest_items() {
+  sed -n '/id="latest-heading"/,/class="sidebar-about"/p' "$1" | grep -c 'class="latest-item"' || true
+}
+latest_dup_urls() {
+  {
+    sed -n '/id="featured-heading"/,/id="latest-heading"/p' "$1" | grep -o 'href="https://[^"]*"' | sort -u
+    sed -n '/id="latest-heading"/,/class="sidebar-about"/p' "$1" | grep -o 'href="https://[^"]*"' | sort -u
+  } | sort | uniq -d
+}
+latest_case() {
+  local n="$1" ws="$WORK_DIR/case-latest-$1"
+  site_workspace_prepare "$SRC_WEB_DIR" "$ws" > /dev/null
+  cp "$FIXTURES_DIR/feeds.json" "$ws/data/feeds.json"
+  jq --argjson n "$n" -f "$FIXTURES_DIR/cases/latest.jq" "$FIXTURES_DIR/homepage.json" > "$ws/data/homepage.json"
+  if ! hugo -s "$ws" >> "$LOG_FILE" 2>&1; then
+    log "FAIL: hugo build of the $n-story latest fixture failed"
+    exit 1
+  fi
+  echo "$ws/public/index.html"
+}
+LARGE_INDEX="$(latest_case 40)"
+if [[ "$(latest_items "$LARGE_INDEX")" -lt 5 ]]; then
+  log "FAIL: large snapshot must show at least five latest items (got $(latest_items "$LARGE_INDEX"))"
+  exit 1
+fi
+if [[ -n "$(latest_dup_urls "$LARGE_INDEX")" ]] || grep -q 'data-latest-fallback' "$LARGE_INDEX"; then
+  log "FAIL: large snapshot latest updates must not repeat featured, ranked or team stories"
+  exit 1
+fi
+PARTIAL_INDEX="$(latest_case 24)"
+if [[ "$(latest_items "$PARTIAL_INDEX")" != "3" ]] || [[ -n "$(latest_dup_urls "$PARTIAL_INDEX")" ]] || grep -q 'data-latest-fallback' "$PARTIAL_INDEX"; then
+  log "FAIL: partial snapshot latest must list exactly its 3 unseen stories, without repeats"
+  exit 1
+fi
+SMALL_INDEX="$WEB_DIR/public/index.html"
+if ! grep -q 'data-latest-fallback' "$SMALL_INDEX" || [[ "$(latest_items "$SMALL_INDEX")" != "$(jq '.stories | length' "$WEB_DIR/data/homepage.json")" ]]; then
+  log "FAIL: small snapshot latest must fall back to the newest stories"
+  exit 1
+fi
+log "PASS: UI-03 latest updates deduplication (large, partial, small)"
 
 # =============================================================================
 # HS-023: Launch verification — accessibility, SEO, sitemap, cache, data
@@ -718,6 +771,10 @@ if [[ "$(site_story_pages "$EMPTY_WS/public")" != "0" ]]; then
   log "FAIL: an empty snapshot must render no story pages"
   exit 1
 fi
+if grep -q 'class="latest-item"' "$EMPTY_WS/public/index.html"; then
+  log "FAIL: an empty snapshot must render no latest updates"
+  exit 1
+fi
 log "PASS: empty snapshot builds with no story cards or pages"
 
 # Single story: exactly one card and one story page.
@@ -780,7 +837,9 @@ grep -q 'class="story-card story-card-unverified"' "$CARDS" || card_fail "unveri
 grep -q 'story-evidence-unverified">Unverified' "$CARDS" || card_fail "unverified badge missing"
 grep -q 'Rumor/speculation' "$CARDS" || card_fail "unverified disclaimer missing"
 grep -q '>Original source</a>' "$CARDS" || card_fail "a publisher without a name must read 'Original source'"
-[[ "$(grep -c 'Chiefs activate veteran tackle from injured reserve' "$CARDS")" == "1" ]] || card_fail "a summary equal to the headline must not be repeated"
+# Count inside the card column only: the small-feed latest fallback (issue
+# #132) lists the same headline again in the sidebar newswire.
+[[ "$(sed -n '/class="home-primary"/,/class="home-sidebar"/p' "$CARDS" | grep -c 'Chiefs activate veteran tackle from injured reserve')" == "1" ]] || card_fail "a summary equal to the headline must not be repeated"
 [[ "$(grep -c '<p class="story-summary">' "$CARDS")" == "4" ]] || card_fail "empty summaries must render no summary paragraph"
 sed -n '/Cowboys open the 21-day practice window/,/<\/article>/p' "$CARDS" > "$WORK_DIR/card-no-publishers.html"
 if grep -q '<a href=""' "$CARDS" || grep -q 'class="story-source"' "$WORK_DIR/card-no-publishers.html"; then

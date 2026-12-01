@@ -65,11 +65,17 @@ hasCJKLanguage = false
   # limits. A story appears in at most one section (featured, then ranked,
   # then by team, then latest). `publish verify-html` reads the card capacity
   # (featured + ranked) from the rendered homepage, so it follows this config.
+  # Latest updates (issue #132): the newest `latestmin` stories not already
+  # featured or ranked are reserved for latest before the by-team section
+  # picks, so latest shows at least that many when enough unique stories
+  # exist. When every story is already shown above, latest falls back to the
+  # `latestmin` newest stories so the newswire is never empty.
   [params.homepage]
     featured = 1   # top-scored story, large card
     ranked = 20    # next stories by score
     teams = 8      # latest headline of the most recently active teams
     latest = 15    # most recent stories not shown above
+    latestmin = 5  # latest items reserved ahead of teams; also the fallback size
 
   # Story archive (/stories/, /stories/page/N/): newest first, score breaks
   # ties within the same day.

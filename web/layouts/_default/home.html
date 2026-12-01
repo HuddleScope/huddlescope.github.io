@@ -26,11 +26,22 @@
         {{ $rankedN := 20 }}{{ if isset $cfg "ranked" }}{{ $rankedN = int $cfg.ranked }}{{ end }}
         {{ $teamsN := 8 }}{{ if isset $cfg "teams" }}{{ $teamsN = int $cfg.teams }}{{ end }}
         {{ $latestN := 15 }}{{ if isset $cfg "latest" }}{{ $latestN = int $cfg.latest }}{{ end }}
+        {{ $latestMin := 5 }}{{ if isset $cfg "latestmin" }}{{ $latestMin = int $cfg.latestmin }}{{ end }}
+        {{ if gt $latestMin $latestN }}{{ $latestMin = $latestN }}{{ end }}
 
-        {{/* A story appears in one section only: featured, then ranked (by
+        {{/* Latest updates contract (issue #132). Inputs from homepage.json:
+             stories[].id, stories[].publishers[0].url (the linked article)
+             and stories[].lastPublishedAt. The snapshot's own `latest`
+             article list is not used: latest is derived from the stories so
+             it can be deduplicated against the other sections.
+
+             A story appears in one section only: featured, then ranked (by
              score), then by team, then latest (by recency). $shown tracks the
              story IDs already placed and $shownURLs the article links already
-             on the page, so a headline is never repeated (issue #132). */}}
+             on the page, so a headline is never repeated while an unseen
+             alternative exists. The newest $latestMin unseen stories are
+             reserved for latest before the by-team section picks, so latest
+             shows at least $latestMin items when enough unique news exists. */}}
         {{ $byScore := sort $stories "score" "desc" }}
         {{ $byRecency := sort $stories "lastPublishedAt" "desc" }}
         {{ $featured := first $featuredN $byScore }}
@@ -40,6 +51,17 @@
         {{ range $featured | append $ranked }}
           {{ $shown = $shown | append .id }}
           {{ range .publishers }}{{ $shownURLs = $shownURLs | append .url }}{{ end }}
+        {{ end }}
+
+        {{ $reserved := slice }}
+        {{ range $byRecency }}
+          {{ if ge (len $reserved) $latestMin }}{{ break }}{{ end }}
+          {{ $url := "" }}{{ with .publishers }}{{ $url = (index . 0).url }}{{ end }}
+          {{ if and $url (not (or (in $shown .id) (in $shownURLs $url))) }}
+            {{ $reserved = $reserved | append .id }}
+            {{ $shown = $shown | append .id }}
+            {{ $shownURLs = $shownURLs | append $url }}
+          {{ end }}
         {{ end }}
 
         {{/* By team: the latest unseen headline of each of the most recently
@@ -68,14 +90,32 @@
           {{ end }}
         {{ end }}
 
+        {{/* Latest: the reserved stories plus further unseen ones, newest
+             first. */}}
         {{ $latest := slice }}
         {{ range $byRecency }}
           {{ if ge (len $latest) $latestN }}{{ break }}{{ end }}
           {{ $url := "" }}{{ with .publishers }}{{ $url = (index . 0).url }}{{ end }}
-          {{ if and $url (not (or (in $shown .id) (in $shownURLs $url))) }}
+          {{ if in $reserved .id }}
             {{ $latest = $latest | append . }}
+          {{ else if and $url (not (or (in $shown .id) (in $shownURLs $url))) }}
+            {{ $latest = $latest | append . }}
+            {{ $shown = $shown | append .id }}
             {{ $shownURLs = $shownURLs | append $url }}
           {{ end }}
+        {{ end }}
+
+        {{/* Fallback for small feeds: every story is already shown above, so
+             there is no alternative to repeat-free latest updates. Keep the
+             newswire useful with the $latestMin newest stories. */}}
+        {{ $latestFallback := false }}
+        {{ if not $latest }}
+          {{ range $byRecency }}
+            {{ if ge (len $latest) $latestMin }}{{ break }}{{ end }}
+            {{ $story := . }}
+            {{ with $story.publishers }}{{ $latest = $latest | append $story }}{{ end }}
+          {{ end }}
+          {{ $latestFallback = gt (len $latest) 0 }}
         {{ end }}
 
         <div class="home-news-layout" data-home-cards="{{ add $featuredN $rankedN }}">
@@ -126,7 +166,8 @@
             <div class="sidebar-panel">
               <div class="section-heading"><h2 id="latest-heading">Latest updates</h2><span class="section-line" aria-hidden="true"></span></div>
               {{ with $latest }}
-              <ol class="latest-list">
+              {{ if $latestFallback }}<p class="latest-note">Every current story is shown on this page. Newest first:</p>{{ end }}
+              <ol class="latest-list"{{ if $latestFallback }} data-latest-fallback{{ end }}>
                 {{ range . }}
                   {{ $primary := index .publishers 0 }}
                   <li class="latest-item">
@@ -136,7 +177,7 @@
                 {{ end }}
               </ol>
               {{ else }}
-              <p class="latest-empty">Every current story is shown on this page.</p>
+              <p class="latest-empty">No recent updates to list.</p>
               {{ end }}
             </div>
             {{ with hugo.Data.homepage.tagCloud }}
@@ -153,7 +194,7 @@
             </div>
           </aside>
         </div>
-        <p class="home-count">Showing {{ add (len $shown) (len $latest) }} of <strong>{{ $len }}</strong> aggregated {{ if eq $len 1 }}story{{ else }}stories{{ end }}. <a href="{{ "stories/" | relURL }}">More stories <span aria-hidden="true">→</span></a></p>
+        <p class="home-count">Showing {{ len $shown }} of <strong>{{ $len }}</strong> aggregated {{ if eq $len 1 }}story{{ else }}stories{{ end }}. <a href="{{ "stories/" | relURL }}">More stories <span aria-hidden="true">→</span></a></p>
       {{ else }}
         <div class="no-content" aria-labelledby="empty-heading">
           <h2 id="empty-heading">No stories published yet</h2>
