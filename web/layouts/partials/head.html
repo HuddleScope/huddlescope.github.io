@@ -1,32 +1,47 @@
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{{ .Site.Title }}</title>
-  {{- $desc := .Params.description | default .Site.Params.description }}
-  <meta name="description" content="{{ $desc }}">
-  <meta property="og:title" content="{{ .Site.Title }}">
-  <meta property="og:description" content="{{ $desc }}">
-  <meta property="og:url" content="{{ .Permalink }}">
-  <meta property="og:type" content="{{ if .IsPage }}article{{ else }}website{{ end }}">
-  <meta property="og:site_name" content="{{ .Site.Title }}">
-  <meta name="twitter:card" content="summary">
-  <meta name="twitter:title" content="{{ .Site.Title }}">
-  <meta name="twitter:description" content="{{ $desc }}">
+{{- /* Issue #146 (BRAND-03): the contents of the one <head> opened in
+   _default/baseof.html. This partial must not open its own <head>. */ -}}
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+{{- $siteTitle := site.Title }}
+{{- $title := $siteTitle }}
+{{- if and (not .IsHome) .Title (ne .Title $siteTitle) }}
+  {{- $title = printf "%s · %s" .Title $siteTitle }}
+{{- end }}
+{{- $desc := .Params.description | default site.Params.description }}
+{{- $canonical := .Permalink }}
+{{- with .Params.canonical }}{{ $canonical = . | absURL }}{{ end }}
+{{- $ogImage := "branding/huddlescope-mark-512.png" | absURL }}
+<title>{{ $title }}</title>
+<meta name="description" content="{{ $desc }}">
+<link rel="canonical" href="{{ $canonical }}">
+<meta name="theme-color" content="#08284d">
+{{- /* Build marker (BRAND-00): the production build sets HUGO_PARAMS_BUILD
+   to the deployed commit, so the live HTML shows which revision it is. */}}
+{{- with site.Params.build }}
+<meta name="huddlescope-build" content="{{ . }}">
+{{- end }}
 
-  {{ $styles := resources.Get "css/main.css" }}
-  {{ if $styles }}
-    {{ $styles := $styles | resources.Fingerprint }}
-    <link rel="stylesheet" href="{{ $styles.RelPermalink }}" integrity="{{ $styles.Data.Integrity }}" media="screen">
-  {{ end }}
+<meta property="og:site_name" content="{{ $siteTitle }}">
+<meta property="og:title" content="{{ $title }}">
+<meta property="og:description" content="{{ $desc }}">
+<meta property="og:url" content="{{ $canonical }}">
+<meta property="og:type" content="{{ if .IsPage }}article{{ else }}website{{ end }}">
+<meta property="og:image" content="{{ $ogImage }}">
+<meta property="og:image:alt" content="HuddleScope logo">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="{{ $title }}">
+<meta name="twitter:description" content="{{ $desc }}">
+<meta name="twitter:image" content="{{ $ogImage }}">
 
-  {{ $script := resources.Get "js/main.js" }}
-  {{ if $script }}
-    {{ $script := $script | resources.Fingerprint }}
-    <script src="{{ $script.RelPermalink }}" integrity="{{ $script.Data.Integrity }}" defer></script>
-  {{ end }}
+<link rel="icon" href="{{ "favicon.svg" | relURL }}" type="image/svg+xml">
+<link rel="icon" href="{{ "favicon-32.png" | relURL }}" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="{{ "apple-touch-icon.png" | relURL }}" sizes="180x180">
 
-  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-  <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
-  <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180">
-  <link rel="canonical" href="{{ with .Params.canonical }}{{ . | absURL }}{{ else }}{{ .Permalink }}{{ end }}">
-</head>
+{{- with resources.Get "css/main.css" }}
+  {{- $styles := . | resources.Fingerprint }}
+<link rel="stylesheet" href="{{ $styles.RelPermalink }}" integrity="{{ $styles.Data.Integrity }}">
+{{- end }}
+{{- with resources.Get "js/main.js" }}
+  {{- $script := . | resources.Fingerprint }}
+<script src="{{ $script.RelPermalink }}" integrity="{{ $script.Data.Integrity }}" defer></script>
+{{- end }}

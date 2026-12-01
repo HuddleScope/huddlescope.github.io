@@ -516,6 +516,71 @@ for htmlfile in "$WEB_DIR/public"/*.html "$WEB_DIR/public"/*/*.html; do
 done
 log "PASS: All HTML pages have canonical, description, og:title"
 
+# Issue #146 (BRAND-03): branded site shell on every rendered page (alias
+# redirect stubs excluded): one <head>, the logo linking home, the primary
+# navigation, the footer, and a page title as the only H1.
+shell_pages=0
+while IFS= read -r htmlfile; do
+  grep -q 'http-equiv="refresh"' "$htmlfile" && continue
+  shell_pages=$((shell_pages+1))
+  if [[ "$(grep -o '<head>' "$htmlfile" | wc -l | tr -d ' ')" != "1" ]]; then
+    log "FAIL: $htmlfile must have exactly one <head> (no nested head partial)"
+    exit 1
+  fi
+  if ! grep -q '<a class="site-brand" href="/" aria-label="HuddleScope home">' "$htmlfile" \
+    || ! grep -q '<img src="/branding/huddlescope-logo-horizontal-reversed.svg" alt="HuddleScope"' "$htmlfile"; then
+    log "FAIL: $htmlfile must show the HuddleScope logo linking home"
+    exit 1
+  fi
+  if ! grep -q '<nav class="site-nav" aria-label="Primary navigation">' "$htmlfile" \
+    || ! grep -q '<footer class="site-footer">' "$htmlfile" \
+    || ! grep -q 'not affiliated with' "$htmlfile"; then
+    log "FAIL: $htmlfile must render the primary navigation and the independence footer"
+    exit 1
+  fi
+  if ! grep -q 'rel="icon" href="/favicon.svg"' "$htmlfile"; then
+    log "FAIL: $htmlfile must link the HuddleScope favicon"
+    exit 1
+  fi
+  if [[ "$(grep -o '<h1\b' "$htmlfile" | wc -l | tr -d ' ')" -gt 1 ]]; then
+    log "FAIL: $htmlfile has more than one H1 (the brand link must not be a heading)"
+    exit 1
+  fi
+done < <(find "$WEB_DIR/public" -name '*.html')
+if [[ "$shell_pages" -eq 0 ]]; then
+  log "FAIL: no rendered pages found for the site shell checks"
+  exit 1
+fi
+
+# Active navigation: the current page gets aria-current="page", the section
+# of a detail page gets aria-current="true", and Home never matches inner pages.
+SHELL_STORY="$(grep -l 'class="content-title"' "$WEB_DIR"/public/stories/*/index.html | head -1)"
+if ! grep -q '<a href="/" aria-current="page">Home</a>' "$WEB_DIR/public/index.html" \
+  || ! grep -q '<a href="/status/feeds/" aria-current="page">Status</a>' "$WEB_DIR/public/status/feeds/index.html" \
+  || ! grep -q '<a href="/stories/" aria-current="true">Stories</a>' "$SHELL_STORY" \
+  || grep -q '<a href="/" aria-current' "$SHELL_STORY"; then
+  log "FAIL: primary navigation must mark the current page and section with aria-current"
+  exit 1
+fi
+
+# Page titles: inner pages are "<page> · HuddleScope"; the build marker
+# (BRAND-00) is emitted only when HUGO_PARAMS_BUILD is set.
+if ! grep -q '<title>[^<]* · HuddleScope</title>' "$SHELL_STORY"; then
+  log "FAIL: story pages must carry their own title in <title>"
+  exit 1
+fi
+if grep -q 'name="huddlescope-build"' "$WEB_DIR/public/index.html"; then
+  log "FAIL: the build marker must not be emitted without HUGO_PARAMS_BUILD"
+  exit 1
+fi
+SHELL_BUILD_OUT="$WORK_DIR/shell-build-marker"
+if ! HUGO_PARAMS_BUILD=0123abcd hugo -s "$WEB_DIR" --destination "$SHELL_BUILD_OUT" >> "$LOG_FILE" 2>&1 \
+  || ! grep -q '<meta name="huddlescope-build" content="0123abcd">' "$SHELL_BUILD_OUT/index.html"; then
+  log "FAIL: HUGO_PARAMS_BUILD must render the huddlescope-build meta tag"
+  exit 1
+fi
+log "PASS: BRAND-03 site shell (single head, logo home link, nav aria-current, footer, favicon, titles, build marker) on $shell_pages pages"
+
 # HS-023e: Internal link scan — every internal href resolves to a file
 # Skip script/style tags; resolve directory links to index.html
 while IFS= read -r href; do

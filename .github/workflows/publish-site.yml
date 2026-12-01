@@ -380,6 +380,9 @@ jobs:
         env:
           RESTORE_ARTIFACT: ${{ inputs.restore_artifact }}
           RESTORED_SNAPSHOT: ${{ steps.restore-artifact.outputs.artifact_path }}
+          # Issue #146 (BRAND-03): rendered as <meta name="huddlescope-build">
+          # in every page head, so the live HTML names the deployed commit.
+          HUGO_PARAMS_BUILD: ${{ needs.resolve.outputs.sha }}
         run: |
           set -euo pipefail
           if [ -n "$RESTORE_ARTIFACT" ]; then

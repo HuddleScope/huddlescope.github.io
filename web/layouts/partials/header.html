@@ -1,8 +1,12 @@
+{{- /* Issue #146 (BRAND-03): the brand link is not a heading; each page's
+   own title is its only <h1>. The header is navy, so it uses the reversed
+   logo. Explicit width/height (862x200 viewBox) keep the layout stable
+   while the SVG loads; CSS sets the rendered height. */ -}}
 <header class="site-header">
   <div class="container header-inner">
-    <div class="site-brand">
-      <a href="{{ .Site.Home.Permalink }}" aria-label="{{ .Site.Title }} home">{{ .Site.Title }}</a>
-    </div>
+    <a class="site-brand" href="{{ site.Home.RelPermalink }}" aria-label="{{ site.Title }} home">
+      <img src="{{ "branding/huddlescope-logo-horizontal-reversed.svg" | relURL }}" alt="{{ site.Title }}" width="172" height="40">
+    </a>
     {{ partial "nav.html" . }}
   </div>
 </header>

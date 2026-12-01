@@ -1,13 +1,27 @@
+{{- /* Issue #146 (BRAND-03): independence and original-source linking are
+   stated on every page. */ -}}
 <footer class="site-footer">
-  <div class="container">
-    <p class="footer-attribution">
-      HuddleScope — independent NFL news discovery and story aggregation.
-    </p>
-    <p class="footer-legal">
-      No external tracking scripts. <a href="{{ "about/" | relURL }}">Learn more</a>.
-    </p>
-    <p class="footer-copyright">
-      &copy; {{ now.Format "2006" }} HuddleScope. All rights reserved.
-    </p>
+  <div class="container footer-inner">
+    <a class="footer-brand" href="{{ site.Home.RelPermalink }}">
+      <img src="{{ "branding/huddlescope-mark-reversed.svg" | relURL }}" alt="" width="32" height="32">
+      <span>{{ site.Title }}</span>
+    </a>
+    <div class="footer-text">
+      <p class="footer-attribution">
+        HuddleScope is an independent NFL news site. It is not affiliated with,
+        endorsed by or sponsored by the National Football League or any of its
+        teams. Team names are used only to describe the news.
+      </p>
+      <p class="footer-sources">
+        Every story links to its original sources. Headlines and short excerpts
+        belong to their publishers; read the full article on their site.
+        <a href="{{ "sources/" | relURL }}">See our sources</a>.
+      </p>
+      <p class="footer-legal">
+        No tracking scripts or ads. <a href="{{ "about/" | relURL }}">About HuddleScope</a>
+        · <a href="{{ "status/feeds/" | relURL }}">Feed status</a>
+      </p>
+      <p class="footer-copyright">&copy; {{ now.Format "2006" }} HuddleScope</p>
+    </div>
   </div>
 </footer>

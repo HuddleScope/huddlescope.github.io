@@ -85,6 +85,8 @@
   --hs-width: 1200px;
   --hs-gutter: clamp(1rem, 3vw, 2rem);
   --hs-measure: 70ch;
+  /* Header logo: ~40px desktop, ~32px phones (issue #146). */
+  --hs-logo-height: clamp(2rem, 1.6rem + 1vw, 2.5rem);
 
   /* Spacing scale */
   --hs-space-1: 0.25rem;
@@ -332,34 +334,24 @@ button:hover {
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--hs-space-3) var(--hs-space-8);
-  min-height: 5rem;
+  gap: var(--hs-space-2) var(--hs-space-6);
   padding-block: var(--hs-space-3);
 }
 
+/* Brand link: the logo is an image, not a heading (pages own their H1). */
 .site-brand {
-  margin: 0;
-  font-size: 1.5rem;
-  font-weight: 800;
-  line-height: 1.2;
-  letter-spacing: -0.04em;
-}
-
-.site-brand a {
   display: inline-flex;
+  flex-shrink: 0;
   align-items: center;
-  gap: var(--hs-space-3);
+  border-radius: var(--hs-radius-sm);
   color: var(--hs-on-navy);
   text-decoration: none;
 }
 
-.site-brand a::before {
-  content: "";
-  width: 0.55rem;
-  height: 1.6rem;
-  border-radius: 2px;
-  background: var(--hs-teal);
-  transform: skew(-16deg);
+.site-brand img {
+  display: block;
+  width: auto;
+  height: var(--hs-logo-height);
 }
 
 .site-nav {
@@ -383,6 +375,7 @@ button:hover {
   color: var(--hs-on-navy-muted);
   font-size: var(--hs-text-sm);
   font-weight: 600;
+  line-height: 1.5;
   text-decoration: none;
   white-space: nowrap;
 }
@@ -393,8 +386,8 @@ button:hover {
   text-decoration: underline;
 }
 
-/* Current page: weight and an underline bar, not colour alone. */
-.nav-item a[aria-current="page"] {
+/* Current page or section: weight and an underline bar, not colour alone. */
+.nav-item a[aria-current] {
   background: var(--hs-on-navy-current);
   color: var(--hs-on-navy);
   font-weight: 700;
@@ -407,37 +400,57 @@ button:hover {
   background: var(--hs-navy-dark);
   color: var(--hs-on-navy-muted);
   font-size: var(--hs-text-sm);
+  border-top: 3px solid var(--hs-teal);
+}
+
+.footer-inner {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--hs-space-4) var(--hs-space-8);
+  align-items: flex-start;
+}
+
+.footer-brand {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--hs-space-2);
+  color: var(--hs-on-navy);
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.footer-brand img {
+  display: block;
+}
+
+.footer-text {
+  flex: 1 1 24rem;
+  max-width: var(--hs-measure);
 }
 
 .site-footer p {
-  margin: var(--hs-space-1) 0;
+  margin: 0 0 var(--hs-space-2);
 }
 
-.site-footer a {
+.site-footer a:not(.footer-brand) {
   color: var(--hs-teal-light);
 }
 
 @media (max-width: 40rem) {
   .header-inner {
-    padding-block: var(--hs-space-4) var(--hs-space-2);
+    padding-block: var(--hs-space-3) var(--hs-space-2);
   }
 
-  .site-brand {
-    font-size: 1.375rem;
-  }
-
-  /* One scrollable row instead of wrapping into a tall block. */
+  /* Full-width row under the logo; links wrap onto a second line rather
+     than scrolling, so every destination stays visible. */
   .site-nav {
     width: 100%;
-    overflow-x: auto;
-  }
-
-  .nav-list {
-    flex-wrap: nowrap;
+    margin-inline-start: calc(var(--hs-space-2) * -1);
   }
 
   .nav-item a {
-    padding: var(--hs-space-2);
+    padding: var(--hs-space-1) var(--hs-space-2);
   }
 }
 
