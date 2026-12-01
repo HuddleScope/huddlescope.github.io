@@ -115,11 +115,10 @@ the run; a failed deploy never claims success.
   `/ping` endpoint (expects `status: ok`).
 
 > **Current state (2026-12-01):** `CLOUDFLARE_API_TOKEN` and
-> `CLOUDFLARE_ACCOUNT_ID` are **not** provisioned in this repository, so the
-> workflow fails at "Fail fast". The Worker is deployed from an operator
-> workstation with `wrangler login` + `npx wrangler deploy` (the same gate:
-> `npm ci && npm test && npx wrangler deploy --dry-run` first). Provision the
-> two secrets to move deploys into Actions.
+> `CLOUDFLARE_ACCOUNT_ID` are provisioned. A `validate_only=true` run passed:
+> https://github.com/HuddleScope/huddlescope.github.io/actions/runs/46654600711 . Use this workflow for future deploys. A deploy from a
+> workstation (`wrangler login` + `npx wrangler deploy`) is still possible,
+> but run the same gate first.
 
 The workflow's `GITHUB_TOKEN` handling: it **verifies** the worker secret
 exists (`wrangler secret list`) but never creates or rotates it. The worker's

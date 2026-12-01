@@ -135,9 +135,12 @@ applies, and the links live in `docs/ops-runbook.md` → "Validation evidence
   PR (`git log origin/main -- web/data` shows nothing after #255).
 - [x] A frontend-only merge published through `workflow_run`: #293 →
   https://github.com/HuddleScope/huddlescope.github.io/actions/runs/46640363762
-- [ ] Optional: provision `CLOUDFLARE_API_TOKEN`/`CLOUDFLARE_ACCOUNT_ID`
-  (Worker deploys via Actions) and `RETENTION_ARCHIVE_PAT` (retention
-  `apply`). Until then, both paths fail closed.
+- [x] `CLOUDFLARE_API_TOKEN`/`CLOUDFLARE_ACCOUNT_ID` provisioned; the Worker
+  deploy workflow validates: https://github.com/HuddleScope/huddlescope.github.io/actions/runs/46654600711
+- [x] `RETENTION_ARCHIVE_PAT` provisioned and the private archive repo
+  created; the retention dry run passes: https://github.com/HuddleScope/huddlescope.github.io/actions/runs/46654606655
+- [ ] First retention `apply=true` run succeeds, which proves the archive
+  PAT can push.
 
 ## Pending production verification
 
