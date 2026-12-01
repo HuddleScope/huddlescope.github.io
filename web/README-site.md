@@ -6,11 +6,32 @@ This directory contains the Hugo source for the HuddleScope web site.
 
 - `content/` — Markdown pages and articles (home, stories, sources, about)
 - `layouts/` — Hugo templates (base, home, list, single, partials)
-- `assets/css/main.css` — responsive, mobile-first styles with dark mode
+- `assets/css/main.css` — the HuddleScope design system: tokens and one
+  definition per component (see "Design system" below)
 - `assets/js/main.js` — minimal, no tracking
 - `data/` — data files consumed by Hugo (see `README-data.md`)
 - `static/` — static assets (favicon, etc.)
 - `hugo.toml` — site configuration
+
+### Design system (issue #145)
+
+`assets/css/main.css` is a single stylesheet organised in numbered sections
+(tokens, base, typography, links/focus, site shell, story cards, homepage,
+story detail, chips and taxonomies, archive/sources/404, feed dashboard,
+utility states, motion preferences).
+
+- Every colour, radius, shadow, spacing step and title size is a `--hs-*`
+  custom property in the `:root` block; components only use `var(--hs-*)`.
+  The contrast ratios of the token pairs are recorded at the top of the file.
+- The site has one light theme on every system (`color-scheme: light`). A dark
+  theme must redefine every token, never patch individual components.
+- Edit a component in its section instead of appending overrides. Links inside
+  running text stay underlined (link colour alone is not enough contrast
+  against body text); focus uses `:focus-visible` with a 2 px outline.
+- `make css-check` (also run by `scripts/site-test.sh` in CI) fails on
+  duplicate selectors in the same context, hex colours outside the tokens,
+  `!important` outside the reduced-motion block, `prefers-color-scheme`
+  patches, and `@import`/remote `url()`.
 
 ### Team pages (issue #266)
 

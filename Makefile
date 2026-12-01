@@ -156,6 +156,9 @@ site-check-hugo:
 site-test: ## Fixture site verification in a temp workspace (never touches web/)
 	@HUGO="$(HUGO)" bash scripts/site-test.sh
 
+css-check: ## Check web/assets/css/main.css follows the design system rules (tokens, no duplicate selectors)
+	@bash scripts/css-check.sh
+
 site-seed: ## Copy committed sample fixtures into web/data + web/content/stories for local development
 	@mkdir -p web/data web/content/stories
 	cp web/fixtures/homepage.json web/fixtures/feeds.json web/data/
@@ -178,4 +181,4 @@ e2e: ## Run the offline e2e matrix (binary + failover suites; make test does not
 	@bash scripts/e2e-matrix.sh
 
 # Phony targets
-.PHONY: help fmt lint test coverage check-coverage security build check clean site site-build site-build-test site-check-hugo site-test site-seed site-watch release-gate e2e retention cross-build docker-build
+.PHONY: help fmt lint test coverage check-coverage security build check clean css-check site site-build site-build-test site-check-hugo site-test site-seed site-watch release-gate e2e retention cross-build docker-build

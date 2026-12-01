@@ -272,7 +272,7 @@ make site-watch
 
 ### Customization
 - Edit `web/layouts/` for template changes
-- Edit `web/assets/css/main.css` for styles
+- Edit `web/assets/css/main.css` for styles (change `--hs-*` tokens, not component colours; `make css-check` validates it — see `web/README-site.md`)
 - Edit `web/static/js/main.js` for JS enhancements (minimal, no tracking)
 
 ### Deployment
