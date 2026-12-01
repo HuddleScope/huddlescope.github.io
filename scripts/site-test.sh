@@ -72,6 +72,17 @@ fi
 log "=== Site build verification started ==="
 log "Hugo version: $(hugo version)"
 
+# Issue #145 (BRAND-02): the stylesheet stays one consolidated, tokenised
+# design system (no duplicate selectors, no hard-coded colours outside the
+# tokens, no !important overrides, no partial dark mode, no remote assets).
+log "TEST: design system stylesheet"
+if ! bash scripts/css-check.sh "$SRC_WEB_DIR/assets/css/main.css" >> "$LOG_FILE" 2>&1; then
+  log "FAIL: web/assets/css/main.css violates the design system rules (see scripts/css-check.sh)"
+  bash scripts/css-check.sh "$SRC_WEB_DIR/assets/css/main.css" || true
+  exit 1
+fi
+log "PASS: stylesheet uses the design tokens without competing overrides"
+
 # =============================================================================
 # 1. SUCCESS: Build should succeed with fixtures
 # =============================================================================

@@ -39,7 +39,7 @@ The rendering model (`PublisherArticle`) deliberately omits article body/content
 | `web/archetypes/story.md` | Updated archetype with story detail fields |
 | `web/layouts/_default/single.html` | Template with multi-source and single-source branches |
 | `web/layouts/partials/head.html` | Canonical link from front-matter or permalink |
-| `web/assets/css/main.css` | Styles for `.content-sources-list`, `.content-source-item`, `.content-timeline` |
+| `web/assets/css/main.css` | Styles for `.content-sources-list`, `.content-source-item`, `.content-timeline` (unused by the templates; removed in #145) |
 | `scripts/site-test.sh` | Added HS-016 verification |
 
 ## AC Mapping
