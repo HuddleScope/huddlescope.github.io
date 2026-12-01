@@ -134,14 +134,26 @@ clean: ## Remove build artifacts
 # keeps it current. Override with HUGO=hugo to use a system install.
 HUGO ?= scripts/hugo.sh
 
-site: ## Build Hugo site from web/ directory (pinned Hugo)
+site: ## Local development build of web/ in place (not for publication; see site-build)
 	$(MAKE) site-check-hugo
 	$(HUGO) -s web
+
+# Production build (issue #251 / PUB-05): renders ONLY the validated
+# site-snapshot archive SNAPSHOT, in a fresh copy of the Hugo source, into a
+# clean SITE_OUT. Fails (and removes SITE_OUT) without a valid snapshot; it
+# never falls back to web/fixtures or to data already in web/.
+SNAPSHOT ?=
+SITE_OUT ?= web/public
+site-build: ## Production Hugo build from a validated snapshot (SNAPSHOT=dist/site-snapshot.tar.gz [SITE_OUT=web/public])
+	@HUGO="$(HUGO)" HUDDLESCOPE="$(PREFIX)/huddlescope" bash scripts/site-build.sh --snapshot "$(SNAPSHOT)" --out "$(SITE_OUT)"
+
+site-build-test: ## Test the production build entry point with synthetic snapshots (offline)
+	@HUGO="$(HUGO)" HUDDLESCOPE="$(PREFIX)/huddlescope" bash scripts/site-build-test.sh
 
 site-check-hugo:
 	@echo "Hugo version: $$($(HUGO) version | head -1)"
 
-site-test: ## Run site build verification (success/failure/idempotency)
+site-test: ## Fixture site verification in a temp workspace (never touches web/)
 	@HUGO="$(HUGO)" bash scripts/site-test.sh
 
 site-seed: ## Copy committed sample fixtures into web/data + web/content/stories for local development
@@ -166,4 +178,4 @@ e2e: ## Run the offline e2e matrix (binary + failover suites; make test does not
 	@bash scripts/e2e-matrix.sh
 
 # Phony targets
-.PHONY: help fmt lint test coverage check-coverage security build check clean site site-check-hugo site-test site-seed site-watch release-gate e2e retention cross-build docker-build
+.PHONY: help fmt lint test coverage check-coverage security build check clean site site-build site-build-test site-check-hugo site-test site-seed site-watch release-gate e2e retention cross-build docker-build

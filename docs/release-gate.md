@@ -138,8 +138,8 @@ build job:
   → **Export snapshot** (huddlescope export run; always runs; re-publishes site-data from DB)
   → **Publish decision** (jq count + git show HEAD:; if: steps.export.conclusion == 'success')
   → **Commit and push site-data files** (git add web/data/{heartbeat,feeds,homepage}.json; git commit [skip ci]; git push; if: steps.export.conclusion == 'success'; permissions: contents: write at step level)
-  → set up pinned Hugo → **Run site verification** (continue-on-error)
-  → **Build Hugo site** (make site)
+  → set up pinned Hugo
+  → **Build Hugo site from the validated snapshot** (make site-build SNAPSHOT=dist/site-snapshot.tar.gz; issue #251: fresh workspace, clean web/public, no fixture fallback)
   → **Verify no demo markers**
   → **Verify Hugo build artifacts**
   → **Upload site artifacts** (diagnostic only; if: export or make-site success)

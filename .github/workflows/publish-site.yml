@@ -192,6 +192,7 @@ jobs:
           fi
           ./dist/huddlescope export validate --artifact "$ARTIFACT_PATH"
           ./dist/huddlescope export restore --artifact "$ARTIFACT_PATH" --data-dir web/data --content-dir web/content/stories --force
+          echo "artifact_path=$ARTIFACT_PATH" >> "$GITHUB_OUTPUT"
           echo "Snapshot workspace restored"
 
       # Issue #163 / HS-PORT-07 (AC-1, AC-2, AC-5): freshness decision step.
@@ -355,14 +356,18 @@ jobs:
             exit 1
           fi
 
-      # Site verification first (soft): site-test overlays fixture data and
-      # rebuilds web/public/, so the real-data `make site` build below must
-      # happen afterwards to guarantee the deployed artifact is the production
-      # build, never the fixture build.
+      # Issue #251 / PUB-05: the production build renders ONLY the validated
+      # site-snapshot archive (dist/site-snapshot.tar.gz, or the restored
+      # artifact in manual recovery). `make site-build` validates it, restores
+      # it into a fresh copy of the Hugo source and renders into a clean
+      # web/public; without a valid snapshot it fails (and leaves no
+      # web/public) instead of falling back to fixtures or workspace data.
+      # Fixture verification (scripts/site-test.sh) is not run here: it runs
+      # in CI on every PR and push, isolated in a temporary directory.
       # Hugo is pinned in tools/hugo/go.mod (issue #289), the same version
-      # `make site` and scripts/site-test.sh use locally, and Dependabot keeps
-      # it current. Build it once (Go build cache) and expose it as $HUGO and
-      # on PATH for the later steps.
+      # `make site-build` and scripts/site-test.sh use locally, and Dependabot
+      # keeps it current. Build it once (Go build cache) and expose it as $HUGO
+      # and on PATH for the later steps.
       - name: Set up Hugo (pinned in tools/hugo/go.mod)
         run: |
           go build -modfile=tools/hugo/go.mod -o "$RUNNER_TEMP/hugo-bin/hugo" github.com/gohugoio/hugo
@@ -370,20 +375,19 @@ jobs:
           echo "HUGO=$RUNNER_TEMP/hugo-bin/hugo" >> "$GITHUB_ENV"
           echo "Hugo version: $("$RUNNER_TEMP/hugo-bin/hugo" version)"
 
-      - name: Run site verification
-        continue-on-error: true
-        run: |
-          chmod +x scripts/site-test.sh
-          bash scripts/site-test.sh
-
-      - name: Build Hugo site
+      - name: Build Hugo site from the validated snapshot
         id: make-site
+        env:
+          RESTORE_ARTIFACT: ${{ inputs.restore_artifact }}
+          RESTORED_SNAPSHOT: ${{ steps.restore-artifact.outputs.artifact_path }}
         run: |
-          # The site-test step above rebuilt web/public from fixtures; Hugo
-          # does not delete stale outputs, so start from a clean public dir
-          # to guarantee the deployable artifact is the real-data build.
-          rm -rf web/public
-          make site
+          set -euo pipefail
+          if [ -n "$RESTORE_ARTIFACT" ]; then
+            SNAPSHOT="$RESTORED_SNAPSHOT"
+          else
+            SNAPSHOT="dist/site-snapshot.tar.gz"
+          fi
+          make site-build SNAPSHOT="$SNAPSHOT" SITE_OUT=web/public
 
       - name: Verify no demo markers
         run: |

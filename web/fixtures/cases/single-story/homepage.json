@@ -1,0 +1,107 @@
+{
+  "version": "1",
+  "generatedAt": "2026-11-13T10:00:00Z",
+  "stories": [
+    {
+      "id": "top-free-agents-2024",
+      "title": "Top free agents 2024: Complete player movement tracker",
+      "summary": "Real-time tracking of free agent signings and movements across the league",
+      "firstPublishedAt": "2024-03-10T10:00:00Z",
+      "lastPublishedAt": "2024-03-15T14:00:00Z",
+      "score": 90.5,
+      "evidenceLevel": "confirmed",
+      "publishers": [
+        {
+          "id": "espn-nfl",
+          "name": "ESPN",
+          "url": "https://www.espn.com/nfl/story/_/id/40000001"
+        },
+        {
+          "id": "nfl-com",
+          "name": "NFL.com",
+          "url": "https://www.nfl.com/news/top-free-agents-2024"
+        },
+        {
+          "id": "cbs-nfl",
+          "name": "CBS Sports NFL",
+          "url": "https://www.cbssports.com/nfl/free-agents/"
+        },
+        {
+          "id": "the-athletic-nfl",
+          "name": "The Athletic NFL",
+          "url": "https://theathletic.com/nfl/free-agents/"
+        }
+      ],
+      "teams": [
+        "chiefs"
+      ]
+    }
+  ],
+  "latest": [
+    {
+      "source_id": "wbns",
+      "source_name": "WBNS",
+      "title": "Pro Bowl Game 2025 format changes",
+      "url": "https://www.wbns.com/sports/pro-bowl-format-changes",
+      "published_at": "2024-07-20T09:15:00Z"
+    }
+  ],
+  "teams": [
+    {
+      "slug": "49ers",
+      "name": "San Francisco 49ers",
+      "short_name": "49ers",
+      "abbreviation": "SF",
+      "division": "nfc west"
+    },
+    {
+      "slug": "chiefs",
+      "name": "Kansas City Chiefs",
+      "short_name": "Chiefs",
+      "abbreviation": "KC",
+      "division": "afc west"
+    },
+    {
+      "slug": "cowboys",
+      "name": "Dallas Cowboys",
+      "short_name": "Cowboys",
+      "abbreviation": "DAL",
+      "division": "nfc east"
+    }
+  ],
+  "people": [
+    {
+      "slug": "patrick-mahomes",
+      "name": "Patrick Mahomes"
+    }
+  ],
+  "tags": [
+    {
+      "slug": "free-agency",
+      "name": "Free agency"
+    }
+  ],
+  "tagCloud": [
+    {
+      "kind": "team",
+      "slug": "chiefs",
+      "name": "Chiefs",
+      "stories": 3,
+      "weight": 5
+    },
+    {
+      "kind": "topic",
+      "slug": "free-agency",
+      "name": "Free agency",
+      "stories": 2,
+      "weight": 4
+    },
+    {
+      "kind": "person",
+      "slug": "patrick-mahomes",
+      "name": "Patrick Mahomes",
+      "stories": 1,
+      "weight": 2
+    }
+  ]
+}
