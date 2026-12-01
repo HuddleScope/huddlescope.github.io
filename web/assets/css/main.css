@@ -107,7 +107,7 @@
   --hs-text-md: 1rem;
   --hs-title-hero: clamp(2rem, 4vw, 3.5rem);
   --hs-title-featured: clamp(1.55rem, 2.2vw, 2.1rem);
-  --hs-title-card: clamp(1.05rem, 1.25vw, 1.25rem);
+  --hs-title-card: clamp(1.1rem, 1.5vw, 1.25rem);
 
   /* Card padding: 20-28 px */
   --hs-card-padding: clamp(1.25rem, 2vw, 1.75rem);
@@ -494,7 +494,7 @@ button:hover {
 }
 
 .story-card-featured {
-  border-top: 4px solid var(--hs-teal);
+  border-top: 3px solid var(--hs-teal);
 }
 
 .story-overline {
@@ -519,7 +519,7 @@ button:hover {
 .source-name {
   margin: 0;
   font-size: var(--hs-title-card);
-  line-height: 1.35;
+  line-height: 1.33;
   letter-spacing: -0.015em;
   overflow-wrap: anywhere;
 }
@@ -695,23 +695,22 @@ button:hover {
 
 /* 7. Homepage: intro, layout, sidebar, by-team headlines =================== */
 
+/* Centered masthead: eyebrow, one H1, a short explanation and a subdued
+   data timestamp. */
 .home-intro {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: var(--hs-space-5) var(--hs-space-12);
   margin-bottom: clamp(1.75rem, 3vw, 2.5rem);
-  padding-bottom: var(--hs-space-8);
+  padding-block: var(--hs-space-4) var(--hs-space-8);
   border-bottom: 1px solid var(--hs-border);
+  text-align: center;
 }
 
 .home-intro .content-title {
-  max-width: 17ch;
-  margin: 0 0 var(--hs-space-3);
+  max-width: 22ch;
+  margin: 0 auto var(--hs-space-3);
   font-size: var(--hs-title-hero);
   line-height: 1.08;
-  letter-spacing: -0.05em;
+  letter-spacing: -0.04em;
+  text-wrap: balance;
 }
 
 .home-intro .content-title span {
@@ -719,33 +718,26 @@ button:hover {
 }
 
 .home-intro .content-intro {
-  margin: 0;
+  max-width: 60ch;
+  margin: 0 auto var(--hs-space-4);
 }
 
 .update-note {
   display: flex;
-  align-items: flex-start;
-  gap: var(--hs-space-3);
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--hs-space-1) var(--hs-space-2);
   margin: 0;
-  padding: var(--hs-space-3) var(--hs-space-4);
-  border: 1px solid var(--hs-border);
-  border-radius: var(--hs-radius);
-  background: var(--hs-surface);
-  color: var(--hs-heading);
+  color: var(--hs-muted);
   font-size: 0.8125rem;
   line-height: 1.5;
-}
-
-.update-note small {
-  color: var(--hs-muted);
-  font-size: var(--hs-text-xs);
 }
 
 .update-indicator {
   flex: none;
   width: 0.5rem;
   height: 0.5rem;
-  margin-top: 0.35rem;
   border-radius: 50%;
   background: var(--hs-teal);
   box-shadow: 0 0 0 3px var(--hs-teal-tint);
@@ -755,7 +747,7 @@ button:hover {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(17rem, 19rem);
   align-items: start;
-  gap: clamp(1.5rem, 3vw, 2.5rem);
+  gap: clamp(1.5rem, 2.5vw, 2.375rem);
 }
 
 .home-primary,
