@@ -57,6 +57,10 @@ func (a *Application) BuildFeedHealth(record domain.RunRecord, now time.Time) do
 		feed.New = srcStatus.StoriesCreated
 		feed.Duplicates = srcStatus.StoriesUpdated + srcStatus.StoriesSkipped
 		feed.HTTPStatus = srcStatus.HTTPStatus
+		if srcStatus.Relevance != nil {
+			gate := *srcStatus.Relevance
+			feed.NFLGate = &gate
+		}
 		feed.Duration = srcStatus.Duration
 		if len(srcStatus.Errors) > 0 {
 			feed.Error = domain.SanitizeFeedError(srcStatus.Errors[len(srcStatus.Errors)-1])

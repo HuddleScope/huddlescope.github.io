@@ -33,6 +33,9 @@ type Source struct {
 	License       string
 	AcceptableUse string
 	Category      string // Content category (e.g., "national", "all-sports", "team-official")
+	// Verification is the sources.yaml verification note; the value
+	// requires_nfl_filter puts the source behind the NFL gate (issue #177).
+	Verification string
 	// Backoff overrides the global health backoff for this source (issue #27).
 	Backoff *SourceBackoff
 }
@@ -193,6 +196,12 @@ type Config struct {
 	// ClusteringFile holds the story clustering tuning (issue #268,
 	// default conf/clustering.yaml).
 	ClusteringFile string
+	// RelevanceFile holds the NFL relevance ruleset for mixed-sport feeds
+	// (issue #177, default conf/nfl_relevance.yaml).
+	RelevanceFile string
+	// Relevance is the ruleset parsed from RelevanceFile; nil when the file
+	// is missing (gated sources then fail closed).
+	Relevance *domain.RelevanceRules
 	// Clustering is the tuning parsed from ClusteringFile.
 	Clustering ClusteringTuning
 	// similarityThresholdSet records that HSC_SIMILARITY_THRESHOLD was set
@@ -285,6 +294,7 @@ const (
 	defaultTeamsFile      = "conf/teams.yaml"
 	defaultEntitiesFile   = "conf/entities.yaml"
 	defaultClusteringFile = "conf/clustering.yaml"
+	defaultRelevanceFile  = "conf/nfl_relevance.yaml"
 	defaultEnv            = "dev"
 	defaultLookbackWindow = 24 * time.Hour
 	defaultHeartbeatFile  = "web/data/heartbeat.json"
@@ -336,6 +346,7 @@ func LoadWith(configFile string, o Overrides) (Config, error) {
 		TeamsFile:      defaultTeamsFile,
 		EntitiesFile:   defaultEntitiesFile,
 		ClusteringFile: defaultClusteringFile,
+		RelevanceFile:  defaultRelevanceFile,
 		RequestTimeout: defaultRequestTimeout,
 		HugoBaseURL:    defaultHugoBaseURL,
 		StorageBackend: defaultStorageBackend,
@@ -389,6 +400,11 @@ func LoadWith(configFile string, o Overrides) (Config, error) {
 
 	// Parse story clustering tuning (issue #268)
 	if err := cfg.parseClustering(); err != nil {
+		return cfg, err
+	}
+
+	// Parse the NFL relevance ruleset (issue #177)
+	if err := cfg.parseRelevance(); err != nil {
 		return cfg, err
 	}
 
@@ -461,6 +477,9 @@ func (c *Config) loadFromEnv() {
 	}
 	if v := os.Getenv("HSC_CLUSTERING_FILE"); v != "" {
 		c.ClusteringFile = v
+	}
+	if v := os.Getenv("HSC_RELEVANCE_FILE"); v != "" {
+		c.RelevanceFile = v
 	}
 	if v := os.Getenv("HSC_LOOKBACK"); v != "" {
 		if d, err := time.ParseDuration(v); err == nil {
@@ -956,6 +975,7 @@ func (c *Config) loadSourcesFromYAML() ([]Source, error) {
 			Timeout:       ys.Timeout,
 			License:       ys.License,
 			AcceptableUse: ys.AcceptableUse,
+			Verification:  ys.Verification,
 		})
 	}
 
@@ -1142,6 +1162,8 @@ func loadEnvFile(path string, cfg *Config) error {
 			cfg.EntitiesFile = value
 		case "HSC_CLUSTERING_FILE":
 			cfg.ClusteringFile = value
+		case "HSC_RELEVANCE_FILE":
+			cfg.RelevanceFile = value
 		case "HSC_PUBLISH_SITE_DATA":
 			cfg.PublishSiteData = strings.ToLower(value)
 		case "HSC_JSON_LOG":
@@ -1525,6 +1547,8 @@ func (c Config) ToDomain() []domain.FeedSource {
 			License:     s.License,
 			Name:        s.Name,
 			Category:    s.Category,
+			// Issue #177: explicit opt-in to the NFL relevance gate.
+			RequiresNFLFilter: s.Verification == domain.VerificationRequiresNFLFilter,
 		}
 		switch s.AcceptableUse {
 		case "allowed":

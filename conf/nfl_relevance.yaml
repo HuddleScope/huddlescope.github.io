@@ -1,0 +1,148 @@
+# HuddleScope NFL relevance ruleset (issue #177, FEEDS-10)
+#
+# Deterministic gate for mixed-sport feeds (sources with
+# `category: all-sports` or `verification: requires_nfl_filter`). Every entry
+# of such a source is classified from its title, the first summary_max_runes
+# of its summary, its feed categories and its URL path, then:
+#
+#   accept_nfl      stored and published like any other entry
+#   reject_non_nfl  dropped before storage
+#   ambiguous       dropped before storage (withheld) and counted
+#
+# The 32 team names come from conf/teams.yaml: a full name ("Buffalo Bills")
+# is explicit NFL evidence; a short name, alias or abbreviation ("Bills",
+# "Giants", "NYG") is only a weak hint and never accepts an entry on its own.
+#
+# Matching is on whole words after normalization (lower case, accents and
+# punctuation removed), never on substrings. Decision rules, in order:
+#
+#   1. No metadata at all                         -> ambiguous
+#   2. URL section on one side only               -> accept (NFL) / reject
+#      URL sections on both sides                 -> ambiguous
+#   3. Explicit NFL and explicit non-NFL evidence -> ambiguous
+#   4. Explicit NFL evidence                      -> accept
+#   5. Explicit non-NFL evidence                  -> reject
+#   6. Weak hints only (nicknames, football words)-> ambiguous
+#   7. Nothing NFL                                -> reject
+#
+# Bump `version` on every change: it is reported with each decision and in
+# web/data/feeds.json, so decisions stay traceable to the rules that made them.
+# A term may appear in one list only; overlaps fail configuration loading.
+
+version: "1"
+
+# Characters of the summary read per entry (full article bodies are never
+# fetched or read).
+summary_max_runes: 500
+
+# URL path segments (exact, case-insensitive) that mark a publisher section.
+nfl_path_segments:
+  - nfl
+
+non_nfl_path_segments:
+  - nba
+  - wnba
+  - mlb
+  - nhl
+  - soccer
+  - mls
+  - college
+  - college-football
+  - college-basketball
+  - cfb
+  - ncaa
+  - ncaaf
+  - ncaab
+  - golf
+  - tennis
+  - boxing
+  - mma
+  - ufc
+  - wrestling
+  - nascar
+  - f1
+  - olympics
+  - high-school
+
+# Explicit NFL phrases (title, summary or feed category).
+nfl_terms:
+  - nfl
+  - national football league
+  - nflpa
+  - super bowl
+  - pro bowl
+  - afc
+  - nfc
+  - lombardi trophy
+  - franchise tag
+  - monday night football
+  - sunday night football
+  - thursday night football
+
+# Explicit other-sport phrases. They reject an entry, or make it ambiguous
+# when explicit NFL evidence is also present (cross-sport stories).
+non_nfl_terms:
+  - nba
+  - wnba
+  - mlb
+  - nhl
+  - mls
+  - nwsl
+  - ufl
+  - xfl
+  - usfl
+  - cfl
+  - ncaa
+  - ncaaf
+  - college football
+  - college football playoff
+  - cfp
+  - heisman
+  - big ten
+  - big 12
+  - transfer portal
+  - rose bowl
+  - sugar bowl
+  - orange bowl
+  - cotton bowl
+  - fiesta bowl
+  - peach bowl
+  - premier league
+  - champions league
+  - la liga
+  - serie a
+  - bundesliga
+  - liga mx
+  - fifa
+  - uefa
+  - world cup
+  - stanley cup
+  - world series
+  - march madness
+  - final four
+  - pga
+  - liv golf
+  - ufc
+  - nascar
+  - formula 1
+  - olympics
+
+# Generic gridiron words: NFL hints that also occur in college football and
+# other codes, so they are weak evidence only.
+football_terms:
+  - football
+  - gridiron
+  - quarterback
+  - qb
+  - touchdown
+  - wide receiver
+  - running back
+  - tight end
+  - linebacker
+  - cornerback
+  - defensive end
+  - offensive line
+  - field goal
+  - kicker
+  - draft
+  - mock draft

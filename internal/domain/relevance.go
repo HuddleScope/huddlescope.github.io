@@ -1,0 +1,484 @@
+package domain
+
+import (
+	"fmt"
+	"html"
+	"net/url"
+	"sort"
+	"strings"
+	"unicode"
+
+	"golang.org/x/text/unicode/norm"
+)
+
+// Issue #177 (FEEDS-10): deterministic NFL relevance gate for mixed-sport
+// feeds. The classifier works only on feed metadata (title, short summary,
+// feed categories and the URL path) and a versioned ruleset loaded from
+// conf/nfl_relevance.yaml plus the team names of conf/teams.yaml. It never
+// fetches article bodies and uses no model, network call, clock or randomness:
+// identical input and ruleset always yield byte-identical results.
+
+// RelevanceDecision is the outcome of the NFL relevance gate.
+type RelevanceDecision string
+
+const (
+	// RelevanceAcceptNFL admits the entry into the NFL catalogue.
+	RelevanceAcceptNFL RelevanceDecision = "accept_nfl"
+	// RelevanceRejectNonNFL drops the entry as not NFL news.
+	RelevanceRejectNonNFL RelevanceDecision = "reject_non_nfl"
+	// RelevanceAmbiguous withholds the entry: the evidence is weak or
+	// conflicting. Ambiguous entries are never published.
+	RelevanceAmbiguous RelevanceDecision = "ambiguous"
+)
+
+// Stable reason codes. Evidence codes say what was found; outcome codes say
+// why the decision was taken. They are part of the public diagnostics
+// contract: never rename one, add a new code instead.
+const (
+	ReasonURLNFLSection     = "url_nfl_section"
+	ReasonURLNonNFLSection  = "url_non_nfl_section"
+	ReasonTagNFL            = "tag_nfl"
+	ReasonTagNonNFL         = "tag_non_nfl"
+	ReasonTextNFLTerm       = "text_nfl_term"
+	ReasonTextNFLTeam       = "text_nfl_team"
+	ReasonTextNonNFLTerm    = "text_non_nfl_term"
+	ReasonWeakTeamName      = "weak_team_name"
+	ReasonWeakFootballTerm  = "weak_football_term"
+	ReasonURLSectionDecides = "url_section_decides"
+	ReasonConflicting       = "conflicting_evidence"
+	ReasonExplicitNFL       = "explicit_nfl_evidence"
+	ReasonExplicitNonNFL    = "explicit_non_nfl_evidence"
+	ReasonWeakOnly          = "weak_evidence_only"
+	ReasonNoNFLEvidence     = "no_nfl_evidence"
+	ReasonEmptyInput        = "empty_input"
+)
+
+// DefaultRelevanceSummaryRunes bounds the summary text the classifier reads
+// when the ruleset does not set summary_max_runes.
+const DefaultRelevanceSummaryRunes = 500
+
+// maxRelevanceTags bounds how many feed categories are read per entry.
+const maxRelevanceTags = 32
+
+// RelevanceRules is the versioned ruleset (conf/nfl_relevance.yaml). Every
+// list is matched on whole normalized tokens, never on substrings.
+type RelevanceRules struct {
+	// Version identifies the ruleset; it is reported with every decision.
+	Version string
+	// SummaryMaxRunes bounds how much of the summary is read (0: default).
+	SummaryMaxRunes int
+	// NFLPathSegments are URL path segments that mark an NFL section
+	// (e.g. "nfl" in https://www.si.com/nfl/...).
+	NFLPathSegments []string
+	// NonNFLPathSegments mark another sport's section.
+	NonNFLPathSegments []string
+	// NFLTerms are explicit NFL phrases (e.g. "nfl", "super bowl").
+	NFLTerms []string
+	// NonNFLTerms are explicit other-sport phrases (e.g. "nba draft").
+	NonNFLTerms []string
+	// FootballTerms are generic gridiron words that are NFL hints but also
+	// occur in college football (weak evidence on their own).
+	FootballTerms []string
+}
+
+// RelevanceInput is the feed metadata the classifier reads.
+type RelevanceInput struct {
+	Title   string
+	Summary string
+	URL     string
+	Tags    []string
+}
+
+// RelevanceResult is the explainable decision for one entry.
+type RelevanceResult struct {
+	Decision       RelevanceDecision `json:"decision"`
+	Reasons        []string          `json:"reasons"`
+	Evidence       []string          `json:"evidence,omitempty"`
+	RulesetVersion string            `json:"ruleset_version"`
+}
+
+// RelevanceCounts aggregates the gate decisions of one source in one run.
+type RelevanceCounts struct {
+	RulesetVersion string `json:"ruleset_version"`
+	Classified     int    `json:"classified"`
+	Accepted       int    `json:"accepted"`
+	Rejected       int    `json:"rejected"`
+	Ambiguous      int    `json:"ambiguous"`
+}
+
+// Add records one decision.
+func (c *RelevanceCounts) Add(d RelevanceDecision) {
+	c.Classified++
+	switch d {
+	case RelevanceAcceptNFL:
+		c.Accepted++
+	case RelevanceRejectNonNFL:
+		c.Rejected++
+	default:
+		c.Ambiguous++
+	}
+}
+
+// relevanceTerm is one normalized phrase and the reason code it produces.
+type relevanceTerm struct {
+	phrase string // normalized, space-separated tokens
+	reason string
+}
+
+// RelevanceClassifier applies a RelevanceRules ruleset. It is immutable
+// after construction and safe for concurrent use.
+type RelevanceClassifier struct {
+	version       string
+	summaryRunes  int
+	nflPaths      map[string]bool
+	nonNFLPaths   map[string]bool
+	textTerms     []relevanceTerm // explicit NFL/non-NFL terms and full team names
+	weakTerms     []relevanceTerm // team nicknames, aliases and football words
+	abbreviations []string        // team abbreviations, matched case-sensitively
+}
+
+// NewRelevanceClassifier validates the ruleset and builds a classifier. Team
+// full names become explicit NFL evidence; short names and aliases are only
+// weak evidence ("Giants", "Jets" and "Cardinals" are also MLB/NHL teams) and
+// abbreviations are weak evidence matched in upper case only.
+func NewRelevanceClassifier(rules RelevanceRules, teams []Team) (*RelevanceClassifier, error) {
+	if strings.TrimSpace(rules.Version) == "" {
+		return nil, fmt.Errorf("nfl relevance ruleset: version is required")
+	}
+	if rules.SummaryMaxRunes < 0 {
+		return nil, fmt.Errorf("nfl relevance ruleset: summary_max_runes must be >= 0")
+	}
+	if len(rules.NFLTerms) == 0 {
+		return nil, fmt.Errorf("nfl relevance ruleset: nfl_terms must not be empty")
+	}
+	c := &RelevanceClassifier{
+		version:      strings.TrimSpace(rules.Version),
+		summaryRunes: rules.SummaryMaxRunes,
+		nflPaths:     map[string]bool{},
+		nonNFLPaths:  map[string]bool{},
+	}
+	if c.summaryRunes == 0 {
+		c.summaryRunes = DefaultRelevanceSummaryRunes
+	}
+	for _, seg := range rules.NFLPathSegments {
+		s := strings.ToLower(strings.TrimSpace(seg))
+		if s == "" {
+			return nil, fmt.Errorf("nfl relevance ruleset: empty nfl_path_segments entry")
+		}
+		c.nflPaths[s] = true
+	}
+	for _, seg := range rules.NonNFLPathSegments {
+		s := strings.ToLower(strings.TrimSpace(seg))
+		if s == "" {
+			return nil, fmt.Errorf("nfl relevance ruleset: empty non_nfl_path_segments entry")
+		}
+		if c.nflPaths[s] {
+			return nil, fmt.Errorf("nfl relevance ruleset: path segment %q is both NFL and non-NFL", s)
+		}
+		c.nonNFLPaths[s] = true
+	}
+
+	// Every phrase maps to exactly one reason; a phrase listed twice with
+	// different meanings is a ruleset error, never resolved silently.
+	owner := map[string]string{}
+	add := func(list *[]relevanceTerm, raw, reason, field string) error {
+		p := NormalizeRelevanceText(raw)
+		if p == "" {
+			return fmt.Errorf("nfl relevance ruleset: empty %s entry %q", field, raw)
+		}
+		if prev, ok := owner[p]; ok {
+			if prev == reason {
+				return nil
+			}
+			return fmt.Errorf("nfl relevance ruleset: term %q is both %s and %s", p, prev, reason)
+		}
+		owner[p] = reason
+		*list = append(*list, relevanceTerm{phrase: p, reason: reason})
+		return nil
+	}
+	for _, t := range rules.NFLTerms {
+		if err := add(&c.textTerms, t, ReasonTextNFLTerm, "nfl_terms"); err != nil {
+			return nil, err
+		}
+	}
+	for _, t := range rules.NonNFLTerms {
+		if err := add(&c.textTerms, t, ReasonTextNonNFLTerm, "non_nfl_terms"); err != nil {
+			return nil, err
+		}
+	}
+	// Full team names first so an alias equal to a full name stays explicit.
+	for _, tm := range teams {
+		if strings.TrimSpace(tm.Name) == "" {
+			continue
+		}
+		if err := add(&c.textTerms, tm.Name, ReasonTextNFLTeam, "team name"); err != nil {
+			return nil, err
+		}
+	}
+	for _, tm := range teams {
+		for _, alias := range append([]string{tm.ShortName}, tm.Aliases...) {
+			if strings.TrimSpace(alias) == "" {
+				continue
+			}
+			if p := NormalizeRelevanceText(alias); owner[p] == ReasonTextNFLTeam {
+				continue
+			}
+			if err := add(&c.weakTerms, alias, ReasonWeakTeamName, "team alias"); err != nil {
+				return nil, err
+			}
+		}
+		if ab := strings.TrimSpace(tm.Abbreviation); ab != "" {
+			c.abbreviations = append(c.abbreviations, strings.ToUpper(ab))
+		}
+	}
+	for _, t := range rules.FootballTerms {
+		if err := add(&c.weakTerms, t, ReasonWeakFootballTerm, "football_terms"); err != nil {
+			return nil, err
+		}
+	}
+	sortTerms(c.textTerms)
+	sortTerms(c.weakTerms)
+	sort.Strings(c.abbreviations)
+	return c, nil
+}
+
+func sortTerms(ts []relevanceTerm) {
+	sort.Slice(ts, func(i, j int) bool {
+		if ts[i].phrase != ts[j].phrase {
+			return ts[i].phrase < ts[j].phrase
+		}
+		return ts[i].reason < ts[j].reason
+	})
+}
+
+// Version returns the ruleset version.
+func (c *RelevanceClassifier) Version() string { return c.version }
+
+// NormalizeRelevanceText turns free text into the canonical token string the
+// classifier matches on: HTML tags and entities removed, Unicode compatibility
+// decomposition with diacritics dropped, lower case, apostrophes removed
+// ("Bills'" -> "bills") and every other non-alphanumeric rune as a single
+// space. The result is independent of host and locale.
+func NormalizeRelevanceText(s string) string {
+	if s == "" {
+		return ""
+	}
+	if strings.ContainsAny(s, "<&") {
+		s = html.UnescapeString(SanitizeHTML(s, len(s)+1))
+	}
+	s = norm.NFKD.String(s)
+	var b strings.Builder
+	b.Grow(len(s))
+	space := true
+	for _, r := range s {
+		switch {
+		case unicode.Is(unicode.Mn, r):
+			continue
+		case r == '\'' || r == '’' || r == '‘' || r == '`':
+			continue
+		case unicode.IsLetter(r) || unicode.IsDigit(r):
+			b.WriteRune(unicode.ToLower(r))
+			space = false
+		default:
+			if !space {
+				b.WriteByte(' ')
+				space = true
+			}
+		}
+	}
+	return strings.TrimSpace(b.String())
+}
+
+// hasRelevancePhrase reports whether the normalized phrase occurs in the
+// normalized text on whole-token boundaries.
+func hasRelevancePhrase(text, phrase string) bool {
+	if text == "" || phrase == "" {
+		return false
+	}
+	return strings.Contains(" "+text+" ", " "+phrase+" ")
+}
+
+// urlPathSegments returns the lower-cased, non-empty path segments of a URL.
+func urlPathSegments(raw string) []string {
+	u, err := url.Parse(strings.TrimSpace(raw))
+	if err != nil {
+		return nil
+	}
+	var segs []string
+	for _, s := range strings.Split(u.EscapedPath(), "/") {
+		if s = strings.ToLower(strings.TrimSpace(s)); s != "" {
+			segs = append(segs, s)
+		}
+	}
+	return segs
+}
+
+// upperTokens returns the tokens of the original-case title that are written
+// entirely in upper-case letters (candidate abbreviations such as "NYG").
+func upperTokens(s string) map[string]bool {
+	out := map[string]bool{}
+	for _, f := range strings.FieldsFunc(s, func(r rune) bool { return !unicode.IsLetter(r) && !unicode.IsDigit(r) }) {
+		if strings.ToUpper(f) == f && strings.ToLower(f) != f {
+			out[f] = true
+		}
+	}
+	return out
+}
+
+func truncateRunes(s string, n int) string {
+	if n <= 0 {
+		return s
+	}
+	i := 0
+	for pos := range s {
+		if i == n {
+			return s[:pos]
+		}
+		i++
+	}
+	return s
+}
+
+// Classify decides whether an entry is NFL news. Rules, in order:
+//
+//  1. No metadata at all: ambiguous (empty_input).
+//  2. A URL path section is decisive when only one side has one: an NFL
+//     section accepts, another sport's section rejects; both is ambiguous.
+//  3. Explicit NFL evidence (NFL tag, NFL term, full team name) together with
+//     explicit non-NFL evidence is ambiguous (conflicting_evidence).
+//  4. Explicit NFL evidence alone accepts.
+//  5. Explicit non-NFL evidence rejects, even with weak NFL hints.
+//  6. Only weak hints (nicknames, abbreviations, generic football words) are
+//     ambiguous: a single shared word never accepts an entry.
+//  7. Nothing NFL at all rejects (no_nfl_evidence).
+func (c *RelevanceClassifier) Classify(in RelevanceInput) RelevanceResult {
+	title := NormalizeRelevanceText(in.Title)
+	summary := NormalizeRelevanceText(truncateRunes(in.Summary, c.summaryRunes))
+	tags := make([]string, 0, len(in.Tags))
+	for _, t := range in.Tags {
+		if n := NormalizeRelevanceText(t); n != "" {
+			tags = append(tags, n)
+		}
+	}
+	sort.Strings(tags)
+	if len(tags) > maxRelevanceTags {
+		tags = tags[:maxRelevanceTags]
+	}
+	segs := urlPathSegments(in.URL)
+
+	reasons := map[string]bool{}
+	evidence := map[string]bool{}
+	note := func(reason, field, term string) {
+		reasons[reason] = true
+		evidence[field+":"+term] = true
+	}
+
+	for _, s := range segs {
+		if c.nflPaths[s] {
+			note(ReasonURLNFLSection, "url", s)
+		}
+		if c.nonNFLPaths[s] {
+			note(ReasonURLNonNFLSection, "url", s)
+		}
+	}
+	for _, t := range c.textTerms {
+		for _, tag := range tags {
+			if hasRelevancePhrase(tag, t.phrase) {
+				if t.reason == ReasonTextNonNFLTerm {
+					note(ReasonTagNonNFL, "tag", t.phrase)
+				} else {
+					note(ReasonTagNFL, "tag", t.phrase)
+				}
+			}
+		}
+		if hasRelevancePhrase(title, t.phrase) {
+			note(t.reason, "title", t.phrase)
+		}
+		if hasRelevancePhrase(summary, t.phrase) {
+			note(t.reason, "summary", t.phrase)
+		}
+	}
+	for _, t := range c.weakTerms {
+		if hasRelevancePhrase(title, t.phrase) {
+			note(t.reason, "title", t.phrase)
+		}
+		if hasRelevancePhrase(summary, t.phrase) {
+			note(t.reason, "summary", t.phrase)
+		}
+		for _, tag := range tags {
+			if hasRelevancePhrase(tag, t.phrase) {
+				note(t.reason, "tag", t.phrase)
+			}
+		}
+	}
+	if len(c.abbreviations) > 0 {
+		upper := upperTokens(in.Title)
+		for _, ab := range c.abbreviations {
+			if upper[ab] {
+				note(ReasonWeakTeamName, "title", strings.ToLower(ab))
+			}
+		}
+	}
+
+	explicitNFL := reasons[ReasonTagNFL] || reasons[ReasonTextNFLTerm] || reasons[ReasonTextNFLTeam]
+	explicitNon := reasons[ReasonTagNonNFL] || reasons[ReasonTextNonNFLTerm]
+	weak := reasons[ReasonWeakTeamName] || reasons[ReasonWeakFootballTerm]
+	urlNFL, urlNon := reasons[ReasonURLNFLSection], reasons[ReasonURLNonNFLSection]
+
+	var decision RelevanceDecision
+	var outcome string
+	switch {
+	case title == "" && summary == "" && len(tags) == 0 && len(segs) == 0:
+		decision, outcome = RelevanceAmbiguous, ReasonEmptyInput
+	case urlNFL && urlNon:
+		decision, outcome = RelevanceAmbiguous, ReasonConflicting
+	case urlNFL:
+		decision, outcome = RelevanceAcceptNFL, ReasonURLSectionDecides
+	case urlNon:
+		decision, outcome = RelevanceRejectNonNFL, ReasonURLSectionDecides
+	case explicitNFL && explicitNon:
+		decision, outcome = RelevanceAmbiguous, ReasonConflicting
+	case explicitNFL:
+		decision, outcome = RelevanceAcceptNFL, ReasonExplicitNFL
+	case explicitNon:
+		decision, outcome = RelevanceRejectNonNFL, ReasonExplicitNonNFL
+	case weak:
+		decision, outcome = RelevanceAmbiguous, ReasonWeakOnly
+	default:
+		decision, outcome = RelevanceRejectNonNFL, ReasonNoNFLEvidence
+	}
+	reasons[outcome] = true
+
+	return RelevanceResult{
+		Decision:       decision,
+		Reasons:        sortedKeys(reasons),
+		Evidence:       sortedKeys(evidence),
+		RulesetVersion: c.version,
+	}
+}
+
+func sortedKeys(m map[string]bool) []string {
+	if len(m) == 0 {
+		return nil
+	}
+	out := make([]string, 0, len(m))
+	for k := range m {
+		out = append(out, k)
+	}
+	sort.Strings(out)
+	return out
+}
+
+// CategoryAllSports is the sources.yaml category for mixed-sport feeds.
+const CategoryAllSports = "all-sports"
+
+// VerificationRequiresNFLFilter is the sources.yaml verification value that
+// puts a source behind the NFL relevance gate.
+const VerificationRequiresNFLFilter = "requires_nfl_filter"
+
+// NFLGated reports whether entries from this source must pass the NFL
+// relevance gate before storage: mixed-sport sources always do, as does any
+// source explicitly marked requires_nfl_filter.
+func (fs FeedSource) NFLGated() bool {
+	return fs.RequiresNFLFilter || fs.Category == CategoryAllSports
+}

@@ -76,6 +76,9 @@ type FeedHealthFeed struct {
 	MalformedEntries       int             `json:"malformed_entries"`
 	LastNewItems           *time.Time      `json:"last_new_items,omitempty"`
 	BackoffUntil           *time.Time      `json:"backoff_until,omitempty"`
+	// NFLGate holds this run's NFL relevance decisions for a gated
+	// (mixed-sport) source, issue #177; absent for other sources.
+	NFLGate *RelevanceCounts `json:"nfl_gate,omitempty"`
 }
 
 // FeedStatus represents the health status of a feed.
