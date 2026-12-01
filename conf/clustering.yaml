@@ -1,0 +1,108 @@
+# HuddleScope story clustering tuning (issue #268 / NEWS-07)
+#
+# Every value here was chosen by measurement, not by hand: run
+#
+#   huddlescope cluster eval
+#
+# against the labelled corpus (internal/clustereval/testdata/corpus.json) and
+# keep a change only if it raises F1 without lowering precision. The numbers
+# behind the current values, and how to re-measure, are in docs/clustering.md.
+#
+#   similarity_threshold:  minimum merge score (0, 1]. HSC_SIMILARITY_THRESHOLD,
+#                          when set, wins over this value.
+#   stem:                  light rule-based stemming of title/summary tokens
+#                          ("suspends"/"suspended" -> "suspend")
+#   bigram_weight:         share of the title score taken from adjacent-word
+#                          bigram overlap [0, 1]; 0 disables bigrams
+#   person_boost:          added to the title score when both articles name
+#                          the same person (dynamic people, NEWS-03) and their
+#                          teams are compatible [0, 1]; 0 disables it
+#   time_decay_half_life:  the merge score halves for every half-life between
+#                          an article and its story's first article; empty or
+#                          0 disables decay (the 48h window still applies)
+#   title_stopwords:       words ignored when comparing titles and summaries.
+#                          Replaces the built-in list, so keep the function
+#                          words. Generic NFL words that appear in every
+#                          headline ("nfl", "week", "game") belong here too.
+#
+# Deleting this file restores the pre-#268 clusterer.
+
+similarity_threshold: 0.35
+stem: true
+bigram_weight: 0.3
+person_boost: 0.30
+time_decay_half_life: 24h
+
+title_stopwords:
+  # function words (the pre-#268 built-in list)
+  - a
+  - an
+  - the
+  - and
+  - or
+  - but
+  - in
+  - on
+  - at
+  - to
+  - for
+  - of
+  - with
+  - by
+  - from
+  - is
+  - are
+  - was
+  - were
+  - be
+  - been
+  - have
+  - has
+  - had
+  - do
+  - does
+  - did
+  - will
+  - would
+  - could
+  - should
+  - may
+  - might
+  - must
+  - shall
+  - can
+  - need
+  - dare
+  - ought
+  - used
+  # more function words
+  - vs
+  - after
+  - about
+  - his
+  - her
+  - their
+  - its
+  - it
+  - this
+  - that
+  - what
+  - how
+  - why
+  - who
+  - he
+  - she
+  - they
+  - not
+  - "no"
+  - as
+  - into
+  - over
+  - up
+  - out
+  - new
+  # words in nearly every NFL headline: they match unrelated stories
+  - nfl
+  - week
+  - game
+  - report

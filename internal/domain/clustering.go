@@ -123,9 +123,9 @@ type Article struct {
 }
 
 // EntityKeys returns the entity keys used by clustering affinity and
-// importance scoring. It is team slugs only, which preserves the pre-#263
-// behaviour; whether people/tags should influence clustering is decided with
-// measurements in NEWS-07 (#268).
+// importance scoring: team slugs only. People influence clustering through
+// Clusterer.PersonBoost instead (a shared person raises the title score);
+// measured in NEWS-07 (#268), see docs/clustering.md. Tags do not.
 func (a Article) EntityKeys() []string {
 	return a.Teams
 }
@@ -330,15 +330,25 @@ func (g StoryGroup) Size() int {
 	return len(g.Articles)
 }
 
+// sortArticles orders articles by publication time, breaking ties by ID, so
+// clustering and group IDs do not depend on the order the repository returns
+// rows in (issue #268: syndicated copies often share a timestamp).
+func sortArticles(articles []Article) {
+	sort.SliceStable(articles, func(i, j int) bool {
+		ti := articles[i].ParsePublishedAtOrZero()
+		tj := articles[j].ParsePublishedAtOrZero()
+		if !ti.Equal(tj) {
+			return ti.Before(tj)
+		}
+		return articles[i].ID < articles[j].ID
+	})
+}
+
 // computeGroupID computes a deterministic ID for a group.
 func computeGroupID(articles []Article) string {
 	sorted := make([]Article, len(articles))
 	copy(sorted, articles)
-	sort.Slice(sorted, func(i, j int) bool {
-		ti := sorted[i].ParsePublishedAtOrZero()
-		tj := sorted[j].ParsePublishedAtOrZero()
-		return ti.Before(tj)
-	})
+	sortArticles(sorted)
 
 	var parts []string
 	for _, a := range sorted {
@@ -359,6 +369,24 @@ type Clusterer struct {
 	// (AC-1). Defaults to 0.5. Setting it to 1.0 restores the pre-#25 lenient
 	// behavior (any shared entity suffices).
 	EntityAffinityMin float64
+
+	// The fields below are the tuning measured against the labelled corpus
+	// (issue #268, docs/clustering.md). Their zero values keep the pre-#268
+	// behaviour, so a Clusterer built without them clusters exactly as before.
+
+	// Tokenizer tokenizes titles and summaries. nil uses TokenizeTitle.
+	Tokenizer *TitleTokenizer
+	// BigramWeight blends the Jaccard similarity of adjacent-token bigrams
+	// into the title score: title = (1-w)*unigram + w*bigram. 0 disables it.
+	BigramWeight float64
+	// PersonBoost is added to the title score when both articles name the
+	// same person (dynamic people, NEWS-03) and their teams are compatible.
+	// 0 disables it.
+	PersonBoost float64
+	// TimeDecayHalfLife decays the merge score with the gap between the
+	// article and the group's first article: score *= 0.5^(gap/halfLife).
+	// 0 disables it.
+	TimeDecayHalfLife time.Duration
 }
 
 // TitleWeight and SummaryWeight are the weights for combining title and summary
@@ -387,6 +415,215 @@ func FingerprintSummary(text string) []string {
 	return TokenizeTitle(text)
 }
 
+// tokens tokenizes text with the configured tokenizer (TokenizeTitle when
+// none is set).
+func (c *Clusterer) tokens(text string) []string {
+	if c.Tokenizer != nil {
+		return c.Tokenizer.Tokenize(text)
+	}
+	return TokenizeTitle(text)
+}
+
+// titleSimilarity is the title score before entity adjustments: unigram
+// Jaccard, optionally blended with bigram Jaccard (BigramWeight).
+func (c *Clusterer) titleSimilarity(a, b []string) float64 {
+	uni := JaccardSimilarity(a, b)
+	if c.BigramWeight <= 0 {
+		return uni
+	}
+	return (1-c.BigramWeight)*uni + c.BigramWeight*bigramJaccard(a, b)
+}
+
+// bigramJaccard is the Jaccard similarity of the adjacent-token bigrams of
+// two token sequences. Sequences shorter than two tokens have no bigrams and
+// score 0.
+func bigramJaccard(a, b []string) float64 {
+	if len(a) < 2 || len(b) < 2 {
+		return 0
+	}
+	return JaccardSimilarity(bigrams(a), bigrams(b))
+}
+
+func bigrams(tokens []string) []string {
+	out := make([]string, 0, len(tokens)-1)
+	for i := 0; i+1 < len(tokens); i++ {
+		out = append(out, tokens[i]+" "+tokens[i+1])
+	}
+	return out
+}
+
+// sharesPerson reports whether two articles name at least one common person.
+func sharesPerson(a, b Article) bool {
+	if len(a.People) == 0 || len(b.People) == 0 {
+		return false
+	}
+	for _, p := range a.People {
+		for _, q := range b.People {
+			if p.Slug != "" && p.Slug == q.Slug {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// timeDecay is the multiplier applied to a merge score for a time gap.
+func (c *Clusterer) timeDecay(gap time.Duration) float64 {
+	if c.TimeDecayHalfLife <= 0 || gap <= 0 {
+		return 1
+	}
+	return math.Pow(0.5, gap.Hours()/c.TimeDecayHalfLife.Hours())
+}
+
+// Join outcomes reported by ExplainJoin when an article cannot join a group.
+const (
+	BlockedWindow         = "outside-window"
+	BlockedEntityGate     = "disjoint-entities"
+	BlockedAffinity       = "low-entity-affinity"
+	BlockedPartialTitle   = "title-below-threshold-partial-entities"
+	BlockedBelowThreshold = "below-threshold"
+)
+
+// JoinExplanation is the full scoring of one article against one group: the
+// same computation ClusterWithDecisions runs, with every intermediate value
+// exposed for diagnostics (issue #268). Joined is true when the article
+// clears every gate and the threshold; Blocked names the first failing gate
+// otherwise.
+type JoinExplanation struct {
+	Joined         bool    `json:"joined"`
+	Blocked        string  `json:"blocked,omitempty"`
+	Reason         string  `json:"reason,omitempty"`
+	Score          float64 `json:"score"`
+	TitleScore     float64 `json:"titleScore"`
+	SummaryScore   float64 `json:"summaryScore"`
+	EntityAffinity float64 `json:"entityAffinity"`
+	SharedPerson   bool    `json:"sharedPerson"`
+	TimeDecay      float64 `json:"timeDecay"`
+	GapHours       float64 `json:"gapHours"`
+	Threshold      float64 `json:"threshold"`
+}
+
+// ExplainJoin scores article against a group made of head alone, using the
+// same rules as ClusterWithDecisions (issue #268). The evaluation command uses
+// it to show why a labelled pair was merged or split.
+func (c *Clusterer) ExplainJoin(article, head Article) JoinExplanation {
+	return c.evaluateJoin(article, NewStoryGroup(head), c.affinityMin())
+}
+
+func (c *Clusterer) affinityMin() float64 {
+	// If a caller constructed the Clusterer directly without a default affinity
+	// floor (e.g. a zero struct literal), fall back to the documented default so
+	// the AC-1 constraint is always in effect.
+	if c.EntityAffinityMin <= 0 {
+		return DefaultEntityAffinityMin
+	}
+	return c.EntityAffinityMin
+}
+
+// evaluateJoin scores one article against one group.
+func (c *Clusterer) evaluateJoin(article Article, group StoryGroup, affinityMin float64) JoinExplanation {
+	ex := JoinExplanation{Threshold: c.SimilarityThreshold, TimeDecay: 1}
+	if len(group.Articles) == 0 {
+		ex.Blocked = BlockedBelowThreshold
+		return ex
+	}
+	head := group.Articles[0]
+	articleTime := article.ParsePublishedAtOrZero()
+	ex.GapHours = TimeDiffHours(articleTime, group.FirstPublishedAt)
+
+	if !TimeWithinWindow(articleTime, group.FirstPublishedAt, c.TemporalWindow) {
+		ex.Blocked = BlockedWindow
+		return ex
+	}
+
+	// Entity gate (unchanged): an article with entities never joins a group
+	// whose head has entities and shares none of them. This is a hard
+	// disjointness constraint.
+	if article.HasEntities() && head.HasEntities() && !article.HasOverlappingEntity(&head) {
+		ex.Blocked = BlockedEntityGate
+		return ex
+	}
+
+	affinity := EntityAffinity(article, head)
+	bothHaveEntities := article.HasEntities() && head.HasEntities()
+	ex.EntityAffinity = affinity
+
+	// Check for exact URL match (fast path for canonicalized URLs).
+	// AC-1: a cross-source URL match only merges when the entity sets are
+	// compatible (identical) or neutral (one/both sides entity-less), or when
+	// the sources match. Partial-overlap-only URL matches fall through to the
+	// scored path, where the affinity floor applies.
+	if article.URL != "" {
+		urlSameSource := article.SourceID == head.SourceID
+		for _, ga := range group.Articles {
+			if CanonicalURL(article.URL) == CanonicalURL(ga.URL) {
+				if urlSameSource || affinity >= 1.0 || (!article.HasEntities() && !ga.HasEntities()) {
+					ex.Joined, ex.Reason, ex.Score, ex.Threshold = true, "url", 1.0, 1.0
+					return ex
+				}
+				break
+			}
+		}
+	}
+
+	// Scored path.
+	titleScore := c.titleSimilarity(c.tokens(article.Title), c.tokens(group.Headline))
+	if c.PersonBoost > 0 && sharesPerson(article, head) {
+		ex.SharedPerson = true
+		titleScore = math.Min(1, titleScore+c.PersonBoost)
+	}
+
+	summaryScore := 0.0
+	if article.Summary != "" && head.Summary != "" {
+		summaryScore = JaccardSimilarity(c.tokens(article.Summary), c.tokens(head.Summary))
+	}
+	ex.TitleScore, ex.SummaryScore = titleScore, summaryScore
+
+	combinedScore := TitleWeight*titleScore + SummaryWeight*summaryScore
+
+	// AC-1 constraint: when both articles carry entities, the entity sets
+	// must be at least minimally compatible. Disjoint / low-affinity entity
+	// sets (e.g. the same team name on two unrelated events) block merging.
+	if bothHaveEntities && affinity < affinityMin {
+		ex.Blocked = BlockedAffinity
+		return ex
+	}
+
+	// Determine merge score + reason. The raw summary fast path
+	// (math.Max(combined, summary)) is only allowed when entity sets are
+	// identical (affinity == 1.0) or neutral; otherwise the boilerplate-lead
+	// bypass is closed and we require titleScore alone to clear the
+	// threshold.
+	var score float64
+	switch {
+	case affinity >= 1.0, !bothHaveEntities:
+		// Identical/compatible or neutral entity sets: keep the historical
+		// lenient behavior (summary may rescue a changed title).
+		score = math.Max(combinedScore, summaryScore)
+		ex.Reason = reasonForScore(combinedScore, titleScore, summaryScore)
+	default:
+		// Shared-but-not-identical entity sets: require the title alone to
+		// clear the threshold. Kills the boilerplate-summary bypass.
+		if titleScore < c.SimilarityThreshold {
+			ex.Blocked = BlockedPartialTitle
+			ex.Score = math.Max(titleScore, combinedScore)
+			return ex
+		}
+		score = math.Max(titleScore, combinedScore)
+		ex.Reason = "title"
+	}
+
+	ex.TimeDecay = c.timeDecay(articleTime.Sub(group.FirstPublishedAt))
+	ex.Score = score * ex.TimeDecay
+	if ex.Score < c.SimilarityThreshold {
+		ex.Blocked = BlockedBelowThreshold
+		ex.Reason = ""
+		return ex
+	}
+	ex.Joined = true
+	return ex
+}
+
 // Cluster groups the input articles into story groups. It is a thin wrapper
 // over ClusterWithDecisions that discards the per-article join decisions, so
 // existing call sites keep working unchanged.
@@ -404,21 +641,11 @@ func (c *Clusterer) ClusterWithDecisions(articles []Article) ([]StoryGroup, []Jo
 		return nil, nil
 	}
 
-	// If a caller constructed the Clusterer directly without a default affinity
-	// floor (e.g. a zero struct literal), fall back to the documented default so
-	// the AC-1 constraint is always in effect.
-	affinityMin := c.EntityAffinityMin
-	if affinityMin <= 0 {
-		affinityMin = DefaultEntityAffinityMin
-	}
+	affinityMin := c.affinityMin()
 
 	sorted := make([]Article, len(articles))
 	copy(sorted, articles)
-	sort.Slice(sorted, func(i, j int) bool {
-		ti := sorted[i].ParsePublishedAtOrZero()
-		tj := sorted[j].ParsePublishedAtOrZero()
-		return ti.Before(tj)
-	})
+	sortArticles(sorted)
 
 	var groups []StoryGroup
 	var decisions []JoinDecision
@@ -430,117 +657,33 @@ func (c *Clusterer) ClusterWithDecisions(articles []Article) ([]StoryGroup, []Jo
 		var bestDecision JoinDecision
 
 		for i, group := range groups {
-			groupFirstTime := group.FirstPublishedAt
-			articleTime := article.ParsePublishedAtOrZero()
-
-			if !TimeWithinWindow(articleTime, groupFirstTime, c.TemporalWindow) {
+			ex := c.evaluateJoin(article, group, affinityMin)
+			if !ex.Joined {
 				continue
 			}
-
-			if len(group.Articles) == 0 {
-				continue
-			}
-			head := group.Articles[0]
-
-			// Entity gate (unchanged): an article with entities never joins a group
-			// whose head has entities and shares none of them. This is a hard
-			// disjointness constraint.
-			if article.HasEntities() && head.HasEntities() && !article.HasOverlappingEntity(&head) {
-				continue
-			}
-
-			affinity := EntityAffinity(article, head)
-			bothHaveEntities := article.HasEntities() && head.HasEntities()
-
-			// Check for exact URL match (fast path for canonicalized URLs).
-			// AC-1: a cross-source URL match only merges when the entity sets are
-			// compatible (identical) or neutral (one/both sides entity-less), or when
-			// the sources match. Partial-overlap-only URL matches fall through to the
-			// scored path, where the affinity floor applies.
-			urlMatch := false
-			urlSameSource := false
-			if article.URL != "" {
-				urlSameSource = article.SourceID == head.SourceID
-				for _, ga := range group.Articles {
-					if CanonicalURL(article.URL) == CanonicalURL(ga.URL) {
-						if urlSameSource || affinity >= 1.0 || (!article.HasEntities() && !ga.HasEntities()) {
-							urlMatch = true
-						}
-						break
-					}
-				}
-			}
-
-			if urlMatch {
+			if ex.Reason == "url" {
+				// The URL fast path wins over any scored group; among URL
+				// matches the latest group wins (historical behaviour).
 				if i > bestGroup {
 					bestGroup = i
 					bestScore = 1.0
 					bestDecision = JoinDecision{
 						Reason:         "url",
-						EntityAffinity: affinity,
+						EntityAffinity: ex.EntityAffinity,
 						Threshold:      1.0,
 						At:             now,
 					}
 				}
 				continue
 			}
-
-			// Scored path.
-			articleTokens := TokenizeTitle(article.Title)
-			groupTokens := TokenizeTitle(group.Headline)
-			titleScore := JaccardSimilarity(articleTokens, groupTokens)
-
-			summaryScore := 0.0
-			if article.Summary != "" && head.Summary != "" {
-				articleSummaryTokens := FingerprintSummary(article.Summary)
-				groupSummaryTokens := FingerprintSummary(head.Summary)
-				summaryScore = JaccardSimilarity(articleSummaryTokens, groupSummaryTokens)
-			}
-
-			combinedScore := TitleWeight*titleScore + SummaryWeight*summaryScore
-
-			// AC-1 constraint: when both articles carry entities, the entity sets
-			// must be at least minimally compatible. Disjoint / low-affinity entity
-			// sets (e.g. the same team name on two unrelated events) block merging.
-			if bothHaveEntities && affinity < affinityMin {
-				continue
-			}
-
-			// Determine merge score + reason. The raw summary fast path
-			// (math.Max(combined, summary)) is only allowed when entity sets are
-			// identical (affinity == 1.0) or neutral; otherwise the boilerplate-lead
-			// bypass is closed and we require titleScore alone to clear the
-			// threshold.
-			var score float64
-			var reason string
-			switch {
-			case affinity >= 1.0:
-				// Identical/compatible entity sets: keep the historical lenient
-				// behavior (summary may rescue a changed title).
-				score = math.Max(combinedScore, summaryScore)
-				reason = reasonForScore(combinedScore, titleScore, summaryScore)
-			case !bothHaveEntities:
-				// One side entity-less: neutral; keep historical behavior.
-				score = math.Max(combinedScore, summaryScore)
-				reason = reasonForScore(combinedScore, titleScore, summaryScore)
-			default:
-				// Shared-but-not-identical entity sets: require the title alone to
-				// clear the threshold. Kills the boilerplate-summary bypass.
-				if titleScore < c.SimilarityThreshold {
-					continue
-				}
-				score = math.Max(titleScore, combinedScore)
-				reason = "title"
-			}
-
-			if score > bestScore && score >= c.SimilarityThreshold {
-				bestScore = score
+			if ex.Score > bestScore {
+				bestScore = ex.Score
 				bestGroup = i
 				bestDecision = JoinDecision{
-					Reason:         reason,
-					TitleScore:     titleScore,
-					SummaryScore:   summaryScore,
-					EntityAffinity: affinity,
+					Reason:         ex.Reason,
+					TitleScore:     ex.TitleScore,
+					SummaryScore:   ex.SummaryScore,
+					EntityAffinity: ex.EntityAffinity,
 					Threshold:      c.SimilarityThreshold,
 					At:             now,
 				}

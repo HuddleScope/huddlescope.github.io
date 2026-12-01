@@ -76,7 +76,16 @@ type Config struct {
 	TeamsFile   string // Path to YAML teams file (optional)
 	// New for issue #264: YAML file tuning dynamic people extraction.
 	EntitiesFile string
-	People       domain.PeopleConfig
+	// ClusteringFile holds the story clustering tuning (issue #268,
+	// default conf/clustering.yaml).
+	ClusteringFile string
+	// Clustering is the tuning parsed from ClusteringFile.
+	Clustering ClusteringTuning
+	// similarityThresholdSet records that HSC_SIMILARITY_THRESHOLD was set
+	// explicitly (environment or --config file), so it wins over the
+	// similarity_threshold of ClusteringFile.
+	similarityThresholdSet bool
+	People                 domain.PeopleConfig
 	// New for issue #265: dynamic topic tags and tag cloud tuning.
 	Topics           domain.TopicConfig
 	LogLevel         string
@@ -156,6 +165,7 @@ const (
 	defaultStoragePath    = "data/huddlescope.db"
 	defaultTeamsFile      = "conf/teams.yaml"
 	defaultEntitiesFile   = "conf/entities.yaml"
+	defaultClusteringFile = "conf/clustering.yaml"
 	defaultEnv            = "dev"
 	defaultLookbackWindow = 24 * time.Hour
 	defaultHeartbeatFile  = "web/data/heartbeat.json"
@@ -206,6 +216,7 @@ func LoadWith(configFile string, o Overrides) (Config, error) {
 		UserAgent:      defaultUserAgent,
 		TeamsFile:      defaultTeamsFile,
 		EntitiesFile:   defaultEntitiesFile,
+		ClusteringFile: defaultClusteringFile,
 		RequestTimeout: defaultRequestTimeout,
 		HugoBaseURL:    defaultHugoBaseURL,
 		StorageBackend: defaultStorageBackend,
@@ -254,6 +265,11 @@ func LoadWith(configFile string, o Overrides) (Config, error) {
 
 	// Parse entity extraction tuning (issue #264)
 	if err := cfg.parseEntities(); err != nil {
+		return cfg, err
+	}
+
+	// Parse story clustering tuning (issue #268)
+	if err := cfg.parseClustering(); err != nil {
 		return cfg, err
 	}
 
@@ -324,6 +340,9 @@ func (c *Config) loadFromEnv() {
 	if v := os.Getenv("HSC_ENTITIES_FILE"); v != "" {
 		c.EntitiesFile = v
 	}
+	if v := os.Getenv("HSC_CLUSTERING_FILE"); v != "" {
+		c.ClusteringFile = v
+	}
 	if v := os.Getenv("HSC_LOOKBACK"); v != "" {
 		if d, err := time.ParseDuration(v); err == nil {
 			c.LookbackWindow = d
@@ -333,6 +352,7 @@ func (c *Config) loadFromEnv() {
 	if v := os.Getenv("HSC_SIMILARITY_THRESHOLD"); v != "" {
 		if f, err := strconv.ParseFloat(v, 64); err == nil {
 			c.SimilarityThreshold = f
+			c.similarityThresholdSet = true
 		}
 	}
 	// New for issue #262
@@ -914,6 +934,7 @@ func loadEnvFile(path string, cfg *Config) error {
 		case "HSC_SIMILARITY_THRESHOLD":
 			if f, err := strconv.ParseFloat(value, 64); err == nil {
 				cfg.SimilarityThreshold = f
+				cfg.similarityThresholdSet = true
 			} else {
 				return fmt.Errorf("line %d: invalid similarity threshold %q: %v", i+1, value, err)
 			}
@@ -958,6 +979,8 @@ func loadEnvFile(path string, cfg *Config) error {
 			cfg.TeamsFile = value
 		case "HSC_ENTITIES_FILE":
 			cfg.EntitiesFile = value
+		case "HSC_CLUSTERING_FILE":
+			cfg.ClusteringFile = value
 		case "HSC_PUBLISH_SITE_DATA":
 			cfg.PublishSiteData = strings.ToLower(value)
 		case "HSC_JSON_LOG":
@@ -1407,9 +1430,9 @@ func (c Config) ClustererSettings() *domain.Clusterer {
 	if affinityMin <= 0 {
 		affinityMin = domain.DefaultEntityAffinityMin
 	}
-	return &domain.Clusterer{
+	return c.Clustering.apply(&domain.Clusterer{
 		SimilarityThreshold: c.SimilarityThreshold,
 		TemporalWindow:      c.TemporalWindow,
 		EntityAffinityMin:   affinityMin,
-	}
+	})
 }
