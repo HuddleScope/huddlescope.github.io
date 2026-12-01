@@ -68,3 +68,70 @@ This directory contains the Hugo source for the HuddleScope web site.
 - `make site-watch` — local preview server
 
 See [`../README.md`](../README.md) for the full development workflow.
+## Brand assets (issue #144)
+
+The HuddleScope logo is the owner-approved concept kept in
+[`docs/branding/approved-huddlescope-reference.png`](../docs/branding/approved-huddlescope-reference.png):
+six helmeted players in a circular huddle inside a navy scope ring with
+crosshair ticks, a teal X/O play route in the centre, and the wordmark
+`Huddle` (navy) + `Scope` (teal). That PNG is a non-public reference only:
+it is never served by the site and must not be overwritten.
+
+### Origin
+
+The production assets are a manual trace of that reference, written as plain
+SVG primitives in [`scripts/brand-assets.sh`](../scripts/brand-assets.sh),
+the single source of truth. Small details (helmet facemasks, shoulder shapes)
+are simplified for legibility; the six players, the ring, the ticks and the
+route are kept. The wordmark is drawn as stroked geometric letterforms, so no
+font file, remote font/icon CDN or third-party artwork is involved, and no NFL
+or team marks are used. All assets have transparent backgrounds except the
+Apple touch icon (iOS renders transparency as black).
+
+| File (under `static/`) | Use |
+| --- | --- |
+| `branding/huddlescope-mark.svg` | Emblem only, for light backgrounds |
+| `branding/huddlescope-mark-reversed.svg` | Emblem only, for navy/dark backgrounds |
+| `branding/huddlescope-logo-horizontal.svg` | Emblem + wordmark side by side (site header) |
+| `branding/huddlescope-logo-horizontal-reversed.svg` | Same, for navy/dark backgrounds |
+| `branding/huddlescope-logo-stacked.svg` | Emblem above wordmark |
+| `branding/huddlescope-logo-stacked-reversed.svg` | Same, for navy/dark backgrounds |
+| `branding/huddlescope-mark-192.png`, `-512.png` | Transparent raster mark (avatars, social, PWA) |
+| `favicon.svg` | Simplified emblem (solid helmets, route arrow) on a white disc, readable at 16 px on light and dark browser chrome |
+| `favicon-32.png`, `apple-touch-icon.png` | Raster favicon fallbacks (32 px, 180 px) |
+
+Colours: navy `#0b2a4a`, teal `#0aa58a`, white `#ffffff`.
+
+### Regenerating / exporting
+
+Edit `scripts/brand-assets.sh`, then run:
+
+```bash
+scripts/brand-assets.sh         # SVGs + PNG exports (needs rsvg-convert from librsvg)
+scripts/brand-assets.sh --svg   # SVGs only
+```
+
+The PNGs are plain `rsvg-convert` exports of the SVGs (see the end of the
+script). Generated files are committed; the Hugo build does not run the
+script and nothing depends on a third-party image URL.
+
+### Accessible markup and text fallback
+
+Every standalone SVG carries `<title>HuddleScope</title>`. In templates:
+
+- A linked logo carries the accessible name once, on the image, with
+  explicit dimensions so a failed load does not shift the layout. If the SVG
+  cannot load, browsers render the `alt` text, which is the text fallback:
+
+  ```html
+  <a class="site-brand" href="/">
+    <img src="/branding/huddlescope-logo-horizontal.svg" alt="HuddleScope" width="172" height="40">
+  </a>
+  ```
+
+- Do not put an `aria-label` on the link as well, or screen readers announce
+  the name twice.
+- A decorative mark (next to visible "HuddleScope" text) uses `alt=""` so it
+  is not announced again.
+- On navy or dark-mode backgrounds use the `-reversed` variant, for example
+  with `<picture><source media="(prefers-color-scheme: dark)" srcset="…-reversed.svg">`.
