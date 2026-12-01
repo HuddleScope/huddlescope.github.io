@@ -589,6 +589,7 @@ outage apart from a lack of news:
 |---|---|---|
 | `healthy` | Reachable and published new items recently | none |
 | `quiet` | Reachable, but nothing new for longer than `health.quiet_after` | none, unless it lasts; check the feed still carries news |
+| `filtered` | Gated (mixed-sport) feed: reachable and serving entries, but the NFL relevance gate withheld everything it served for longer than `health.quiet_after` (`nfl_gate` counters in `feeds.json` and `ingest sources --output json`) | none; a content decision, not an outage. Review with `huddlescope relevance shadow --source <id> --items` (see `docs/nfl-relevance-rollout.md`) |
 | `unchanged` | `health.repeated_not_modified` consecutive 304 answers | none; the server says nothing changed |
 | `degraded` | Reachable, but the last fetch had malformed items | check the feed's markup |
 | `outage` | The latest attempt failed | read `last_error` / `last_http_status` |

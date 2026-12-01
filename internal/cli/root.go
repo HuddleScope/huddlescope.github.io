@@ -57,6 +57,7 @@ Available Commands:
   retention   Run retention: export expiring rows to a package, archive, restore
   publish     Publish gate and manifest operations (offline, no DB)
   config      Validate and display configuration
+  relevance   Shadow-run the NFL relevance gate on mixed-sport feeds (read-only)
   version     Show CLI version information
 
 Global Flags:
@@ -100,6 +101,7 @@ For more information, visit https://huddlescope.github.io/
 	rootCmd.AddCommand(NewPeopleCommand(d))
 	rootCmd.AddCommand(NewTagsCommand(d))
 	rootCmd.AddCommand(NewClusterCommand(d))
+	rootCmd.AddCommand(NewRelevanceCommand(d))
 	rootCmd.AddCommand(NewVersionCommand(d))
 
 	return rootCmd

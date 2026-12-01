@@ -1,0 +1,154 @@
+# Golden NFL relevance corpus: Front Office Sports (issue #178, FEEDS-11).
+# See README.md in this directory for the format and the review process.
+#
+# Conventions observed in https://frontofficesports.com/feed/ (2026-12-01
+# shadow run): URLs carry no sport section (/article/<slug>/,
+# /videos/<slug>/); categories describe the business beat ("Media",
+# "Leagues", "College Sports", "Law", "Sports Betting"), never the league.
+# Most stories are sports business, media and law. Headlines below are
+# invented; only the shapes are real.
+corpus_version: 1
+ruleset_version: "2"
+publisher: Front Office Sports
+source_id: frontofficesports
+feed_url: https://frontofficesports.com/feed/
+
+cases:
+  - id: fos-01
+    scenario: clear_nfl
+    title: NFL competition committee to revisit the catch rule
+    url: https://frontofficesports.com/article/nfl-revisit-catch-rule/
+    tags: [Leagues]
+    decision: accept_nfl
+    reasons: [explicit_nfl_evidence, text_nfl_term]
+
+  - id: fos-02
+    scenario: clear_nfl
+    title: Pittsburgh Steelers ticket prices fall after quarterback release
+    url: https://frontofficesports.com/article/steelers-ticket-prices-fall/
+    tags: [Teams]
+    decision: accept_nfl
+    reasons: [explicit_nfl_evidence, text_nfl_team, weak_football_term, weak_team_name]
+
+  - id: fos-03
+    scenario: clear_non_nfl
+    title: WNBA union chief on the league's billion-dollar growth
+    url: https://frontofficesports.com/article/wnba-union-chief-growth/
+    tags: [Leagues, Athletes]
+    decision: reject_non_nfl
+    reasons: [explicit_non_nfl_evidence, text_non_nfl_term]
+
+  - id: fos-04
+    scenario: clear_non_nfl
+    title: Arena developer secures financing for downtown district
+    url: https://frontofficesports.com/article/arena-developer-financing/
+    tags: [Stadiums & Real Estate]
+    decision: reject_non_nfl
+    reasons: [no_nfl_evidence]
+
+  - id: fos-05
+    scenario: nfl_vs_nba_draft
+    title: Draft lottery reform gains support among team owners
+    summary: NBA governors will vote on the change in the spring.
+    url: https://frontofficesports.com/article/draft-lottery-reform/
+    tags: [Leagues]
+    decision: reject_non_nfl
+    reasons: [explicit_non_nfl_evidence, text_non_nfl_term, weak_football_term]
+
+  - id: fos-06
+    scenario: nfl_vs_nba_draft
+    title: Host city bids open for the 2029 NFL Draft
+    url: https://frontofficesports.com/article/host-city-bids-nfl-draft/
+    tags: [Leagues]
+    decision: accept_nfl
+    reasons: [explicit_nfl_evidence, text_nfl_term, weak_football_term]
+
+  - id: fos-07
+    scenario: ncaa_vs_nfl
+    title: Revenue-sharing cap tests athletic department budgets
+    summary: NCAA schools brace for a second year of direct payments.
+    url: https://frontofficesports.com/article/revenue-sharing-cap-budgets/
+    tags: [College Sports]
+    decision: reject_non_nfl
+    reasons: [explicit_non_nfl_evidence, text_non_nfl_term]
+
+  - id: fos-08
+    scenario: ncaa_vs_nfl
+    title: Transfer portal window collides with the NFL draft deadline
+    url: https://frontofficesports.com/article/transfer-portal-nfl-draft-deadline/
+    tags: [College Sports]
+    decision: ambiguous
+    reasons: [conflicting_evidence, text_nfl_term, text_non_nfl_term, weak_football_term]
+
+  - id: fos-09
+    scenario: soccer
+    title: World Cup host cities finalize fan festival budgets
+    url: https://frontofficesports.com/article/world-cup-fan-festival-budgets/
+    tags: [Leagues]
+    decision: reject_non_nfl
+    reasons: [explicit_non_nfl_evidence, text_non_nfl_term]
+
+  - id: fos-10
+    scenario: soccer
+    title: Soccer club owner adds a second team to the portfolio
+    url: https://frontofficesports.com/article/club-owner-second-team/
+    tags: [Deals]
+    decision: reject_non_nfl
+    reasons: [explicit_non_nfl_evidence, text_non_nfl_term]
+
+  - id: fos-11
+    scenario: cross_sport_business
+    title: Private equity fund buys minority stakes in NFL and NBA teams
+    url: https://frontofficesports.com/article/private-equity-nfl-nba-stakes/
+    tags: [Deals]
+    decision: ambiguous
+    reasons: [conflicting_evidence, text_nfl_term, text_non_nfl_term]
+
+  - id: fos-12
+    scenario: cross_sport_business
+    title: Sportsbook handle climbs on a busy holiday weekend
+    url: https://frontofficesports.com/article/sportsbook-handle-holiday-weekend/
+    tags: [Sports Betting]
+    decision: reject_non_nfl
+    reasons: [no_nfl_evidence]
+
+  - id: fos-13
+    scenario: media_rights
+    title: Netflix lands a Christmas NFL doubleheader
+    url: https://frontofficesports.com/article/netflix-christmas-nfl-doubleheader/
+    tags: [Media]
+    decision: accept_nfl
+    reasons: [explicit_nfl_evidence, text_nfl_term]
+
+  - id: fos-14
+    scenario: media_rights
+    title: Network renews NBA and MLB packages in one deal
+    url: https://frontofficesports.com/article/network-renews-nba-mlb/
+    tags: [Media]
+    decision: reject_non_nfl
+    reasons: [explicit_non_nfl_evidence, text_non_nfl_term]
+
+  - id: fos-15
+    scenario: ambiguous_team_name
+    title: Falcons still paying a quarterback who beat them on Sunday
+    url: https://frontofficesports.com/article/falcons-paying-quarterback/
+    tags: [Athletes]
+    decision: ambiguous
+    reasons: [weak_evidence_only, weak_football_term, weak_team_name]
+    note: Real NFL story, withheld because a nickname plus a football word is not enough.
+
+  - id: fos-16
+    scenario: ambiguous_team_name
+    title: "'Full confidence': Steelers owner backs his coach"
+    url: https://frontofficesports.com/videos/steelers-owner-backs-coach/
+    tags: [Video]
+    decision: ambiguous
+    reasons: [weak_evidence_only, weak_team_name]
+
+  - id: fos-17
+    scenario: malformed
+    title: "\u0000ÿ broken bytes"
+    url: "%%%://not a url"
+    tags: ["<b>"]
+    decision: reject_non_nfl
+    reasons: [no_nfl_evidence]

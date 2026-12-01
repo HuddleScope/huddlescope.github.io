@@ -1,0 +1,138 @@
+# Golden NFL relevance corpus: Awful Announcing (issue #178, FEEDS-11).
+# See README.md in this directory for the format and the review process.
+#
+# Conventions observed in https://awfulannouncing.com/feed (2026-12-01 shadow
+# run): sports-media coverage; the first URL segment is a league (/nfl/,
+# /nba/, /college-football/) or a media brand (/espn/, /fox/, /netflix/,
+# /newspapers/), and categories mix leagues, networks, shows and people
+# ("NFL", "ESPN", "Pat McAfee", "Monday Night Football", "College Football").
+# Headlines below are invented; only the shapes are real.
+corpus_version: 1
+ruleset_version: "2"
+publisher: Awful Announcing
+source_id: awfulannouncing
+feed_url: https://awfulannouncing.com/feed
+
+cases:
+  - id: aa-01
+    scenario: clear_nfl
+    title: Broadcast booth's loud-noises era reaches a breaking point
+    url: https://awfulannouncing.com/nfl/broadcast-booth-loud-noises.html
+    tags: [NFL, News]
+    decision: accept_nfl
+    reasons: [tag_nfl, url_nfl_section, url_section_decides]
+
+  - id: aa-02
+    scenario: clear_nfl
+    title: Analyst says the quarterback quit on his team
+    url: https://awfulannouncing.com/fox/analyst-quarterback-quit.html
+    tags: [NFL, Fox Sports, News]
+    decision: accept_nfl
+    reasons: [explicit_nfl_evidence, tag_nfl, weak_football_term]
+
+  - id: aa-03
+    scenario: clear_non_nfl
+    title: Courtside reporter departs after a decade on the beat
+    url: https://awfulannouncing.com/nba/courtside-reporter-departs.html
+    tags: [NBA, News]
+    decision: reject_non_nfl
+    reasons: [tag_non_nfl, url_non_nfl_section, url_section_decides]
+
+  - id: aa-04
+    scenario: clear_non_nfl
+    title: Late-night host lands a new podcast deal
+    url: https://awfulannouncing.com/podcasts/late-night-host-podcast.html
+    tags: [News]
+    decision: reject_non_nfl
+    reasons: [no_nfl_evidence]
+
+  - id: aa-05
+    scenario: nfl_vs_nba_draft
+    title: Network loses draft lottery rights to a streamer
+    summary: The NBA moves its lottery show to a streaming service.
+    url: https://awfulannouncing.com/streaming/draft-lottery-rights.html
+    tags: [News]
+    decision: reject_non_nfl
+    reasons: [explicit_non_nfl_evidence, text_non_nfl_term, weak_football_term]
+
+  - id: aa-06
+    scenario: nfl_vs_nba_draft
+    title: Draft-night broadcast team set for the first round
+    url: https://awfulannouncing.com/espn/draft-night-broadcast-team.html
+    tags: [ESPN, News]
+    decision: ambiguous
+    reasons: [weak_evidence_only, weak_football_term]
+    note: No league named anywhere; "draft" alone never accepts.
+
+  - id: aa-07
+    scenario: ncaa_vs_nfl
+    title: Saturday pregame show picks its next campus stop
+    url: https://awfulannouncing.com/college-football/pregame-show-campus-stop.html
+    tags: [College Football, News]
+    decision: reject_non_nfl
+    reasons: [tag_non_nfl, url_non_nfl_section, url_section_decides, weak_football_term]
+
+  - id: aa-08
+    scenario: ncaa_vs_nfl
+    title: Former NFL quarterback joins a college football broadcast crew
+    url: https://awfulannouncing.com/espn/former-quarterback-college-broadcast.html
+    tags: [College Football, ESPN]
+    decision: ambiguous
+    reasons: [conflicting_evidence, tag_non_nfl, text_nfl_term, text_non_nfl_term, weak_football_term]
+
+  - id: aa-09
+    scenario: soccer
+    title: Streamer adds Champions League studio show
+    url: https://awfulannouncing.com/streaming/champions-league-studio-show.html
+    tags: [News]
+    decision: reject_non_nfl
+    reasons: [explicit_non_nfl_evidence, text_non_nfl_term]
+
+  - id: aa-10
+    scenario: soccer
+    title: Commentator's voice to be added to a football video game
+    summary: A tribute to the late soccer commentator.
+    url: https://awfulannouncing.com/video-games/commentator-voice-tribute.html
+    tags: [News]
+    decision: reject_non_nfl
+    reasons: [explicit_non_nfl_evidence, text_non_nfl_term, weak_football_term]
+
+  - id: aa-11
+    scenario: cross_sport_business
+    title: Local newspaper lays off its longtime Bucs reporter
+    url: https://awfulannouncing.com/newspapers/newspaper-lays-off-bucs-reporter.html
+    tags: [Tampa Bay Buccaneers, News]
+    decision: accept_nfl
+    reasons: [explicit_nfl_evidence, tag_nfl, weak_team_name]
+
+  - id: aa-12
+    scenario: media_rights
+    title: Streamer to host the NFL Honors on Super Bowl eve
+    url: https://awfulannouncing.com/netflix/streamer-nfl-honors.html
+    tags: [NFL, Super Bowl, Netflix]
+    decision: accept_nfl
+    reasons: [explicit_nfl_evidence, tag_nfl, text_nfl_term]
+
+  - id: aa-13
+    scenario: media_rights
+    title: Network keeps the NHL and adds college basketball in new deal
+    url: https://awfulannouncing.com/tnt/network-nhl-college-basketball-deal.html
+    tags: [News]
+    decision: reject_non_nfl
+    reasons: [explicit_non_nfl_evidence, text_non_nfl_term]
+
+  - id: aa-14
+    scenario: ambiguous_team_name
+    title: Documentary follows the Panthers through a winless season
+    summary: A small-school football team and its coach, told on YouTube.
+    url: https://awfulannouncing.com/youtube/documentary-winless-season.html
+    tags: [YouTube]
+    decision: ambiguous
+    reasons: [weak_evidence_only, weak_football_term, weak_team_name]
+
+  - id: aa-15
+    scenario: malformed
+    url: https://awfulannouncing.com/
+    decision: ambiguous
+    reasons: [empty_input]
+    note: A bare home-page URL has no path segment, so the entry carries no usable metadata and is withheld.

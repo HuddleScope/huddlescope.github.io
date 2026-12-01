@@ -28,8 +28,17 @@
 # Bump `version` on every change: it is reported with each decision and in
 # web/data/feeds.json, so decisions stay traceable to the rules that made them.
 # A term may appear in one list only; overlaps fail configuration loading.
+#
+# Changelog
+#   1  initial ruleset (issue #177, FEEDS-10)
+#   2  shadow-mode review of the four mixed-sport publishers (issue #178,
+#      FEEDS-11): "soccer" is an explicit non-NFL term, so soccer stories
+#      tagged "Football" are rejected instead of withheld as ambiguous.
+#      "fbs"/"fcs" were tried and dropped: they withheld genuine NFL stories
+#      (a coach's FCS titles) and caught nothing the rules did not already
+#      reject. See docs/nfl-relevance-rollout.md.
 
-version: "1"
+version: "2"
 
 # Characters of the summary read per entry (full article bodies are never
 # fetched or read).
@@ -113,6 +122,7 @@ non_nfl_terms:
   - serie a
   - bundesliga
   - liga mx
+  - soccer
   - fifa
   - uefa
   - world cup

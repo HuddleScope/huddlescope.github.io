@@ -1,0 +1,150 @@
+# Golden NFL relevance corpus: Bleacher Report (issue #178, FEEDS-11).
+# See README.md in this directory for the format and the review process.
+#
+# Conventions observed in https://feeds.bleacherreport.com/articles
+# (2026-12-01 shadow run): article URLs carry no sport section
+# (/articles/<id>-<slug>, /liveblogs/<id>-<slug>); every item has categories
+# naming the league ("NFL", "NBA", "MLB", "College Football", "WWE") plus the
+# author's name. Soccer items are tagged "Football". Headlines below are
+# invented; only the shapes are real.
+corpus_version: 1
+ruleset_version: "2"
+publisher: Bleacher Report
+source_id: bleacherreport
+feed_url: https://feeds.bleacherreport.com/articles
+
+cases:
+  - id: br-01
+    scenario: clear_nfl
+    title: Updated playoff picture and wild-card race after Week 13
+    url: https://bleacherreport.com/articles/10000001-playoff-picture-wild-card-race-week-13
+    tags: [NFL, Staff Writer]
+    decision: accept_nfl
+    reasons: [explicit_nfl_evidence, tag_nfl]
+
+  - id: br-02
+    scenario: clear_nfl
+    title: Kansas City Chiefs star returns to practice ahead of division clash
+    url: https://bleacherreport.com/articles/10000002-chiefs-star-returns-practice
+    tags: [NFL]
+    decision: accept_nfl
+    reasons: [explicit_nfl_evidence, tag_nfl, text_nfl_team, weak_team_name]
+
+  - id: br-03
+    scenario: clear_non_nfl
+    title: Center signs offer sheet as trade rumors swirl
+    url: https://bleacherreport.com/liveblogs/10000003-center-offer-sheet-rumors
+    tags: [NHL, Staff Writer]
+    decision: reject_non_nfl
+    reasons: [explicit_non_nfl_evidence, tag_non_nfl]
+
+  - id: br-04
+    scenario: clear_non_nfl
+    title: Survivor Series winners, grades and reaction
+    url: https://bleacherreport.com/articles/10000004-survivor-series-winners-grades
+    tags: [WWE, Staff Writer]
+    decision: reject_non_nfl
+    reasons: [no_nfl_evidence]
+
+  - id: br-05
+    scenario: nfl_vs_nba_draft
+    title: Big board rankings for the top guards in the 2027 NBA Draft
+    url: https://bleacherreport.com/articles/10000005-big-board-guards-nba-draft
+    tags: [NBA]
+    decision: reject_non_nfl
+    reasons: [explicit_non_nfl_evidence, tag_non_nfl, text_non_nfl_term, weak_football_term]
+
+  - id: br-06
+    scenario: nfl_vs_nba_draft
+    title: 2027 NFL Draft order after Week 12 results
+    url: https://bleacherreport.com/articles/10000006-nfl-draft-order-week-12
+    tags: [NFL]
+    decision: accept_nfl
+    reasons: [explicit_nfl_evidence, tag_nfl, text_nfl_term, weak_football_term]
+
+  - id: br-07
+    scenario: nfl_vs_nba_draft
+    title: Scouting report on a senior quarterback ahead of the NFL Draft
+    summary: The college football season is over; scouts now focus on the draft.
+    url: https://bleacherreport.com/articles/10000007-scouting-report-senior-quarterback
+    tags: [College Football, Football]
+    decision: ambiguous
+    reasons: [conflicting_evidence, tag_non_nfl, text_nfl_term, text_non_nfl_term, weak_football_term]
+    note: NFL draft prospect story tagged college football; withheld, not accepted.
+
+  - id: br-08
+    scenario: ncaa_vs_nfl
+    title: Bowl projections and playoff bracket scenarios
+    url: https://bleacherreport.com/articles/10000008-bowl-projections-playoff-bracket
+    tags: [College Football, Football]
+    decision: reject_non_nfl
+    reasons: [explicit_non_nfl_evidence, tag_non_nfl, weak_football_term]
+
+  - id: br-09
+    scenario: ncaa_vs_nfl
+    title: Former NFL head coach agrees to lead a Pac-12 program
+    url: https://bleacherreport.com/articles/10000009-former-nfl-coach-pac-12
+    tags: [College Football, Football]
+    decision: ambiguous
+    reasons: [conflicting_evidence, tag_non_nfl, text_nfl_term, weak_football_term]
+
+  - id: br-10
+    scenario: soccer
+    title: Ultras groups declare solidarity after police raids
+    url: https://bleacherreport.com/articles/10000010-ultras-solidarity-police-raids
+    tags: [Football, Staff Writer]
+    decision: ambiguous
+    reasons: [weak_evidence_only, weak_football_term]
+    note: Soccer story whose only signal is the generic "Football" tag; withheld.
+
+  - id: br-11
+    scenario: soccer
+    title: Every Premier League club's biggest need before the winter window
+    url: https://bleacherreport.com/articles/10000011-premier-league-winter-window
+    tags: [Football]
+    decision: reject_non_nfl
+    reasons: [explicit_non_nfl_evidence, text_non_nfl_term, weak_football_term]
+
+  - id: br-12
+    scenario: cross_sport_business
+    title: Hoops icon to host celebrity flag football game in Super Bowl week
+    summary: The former NBA center joins a rapper as co-host.
+    url: https://bleacherreport.com/articles/10000012-celebrity-flag-football-super-bowl
+    tags: [NFL]
+    decision: ambiguous
+    reasons: [conflicting_evidence, tag_nfl, text_nfl_term, text_non_nfl_term, weak_football_term]
+
+  - id: br-13
+    scenario: media_rights
+    title: League owners approve new streaming package for international games
+    summary: The NFL will stream two more games abroad next season.
+    url: https://bleacherreport.com/articles/10000013-streaming-package-international-games
+    tags: [NFL]
+    decision: accept_nfl
+    reasons: [explicit_nfl_evidence, tag_nfl, text_nfl_term]
+
+  - id: br-14
+    scenario: ambiguous_team_name
+    title: Giants talks heat up for slugging third baseman
+    url: https://bleacherreport.com/articles/10000014-giants-talks-slugging-third-baseman
+    tags: [MLB]
+    decision: reject_non_nfl
+    reasons: [explicit_non_nfl_evidence, tag_non_nfl, weak_team_name]
+
+  - id: br-15
+    scenario: ambiguous_team_name
+    title: Wizards president questions the roster's toughness
+    summary: Washington has lost five straight.
+    url: https://bleacherreport.com/articles/10000015-wizards-president-toughness
+    tags: []
+    decision: ambiguous
+    reasons: [weak_evidence_only, weak_team_name]
+    note: NBA story without its league tag; "Washington" alone is only a weak hint.
+
+  - id: br-16
+    scenario: malformed
+    title: ""
+    url: ""
+    tags: ["", "  "]
+    decision: ambiguous
+    reasons: [empty_input]

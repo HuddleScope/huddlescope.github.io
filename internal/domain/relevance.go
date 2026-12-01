@@ -119,6 +119,38 @@ func (c *RelevanceCounts) Add(d RelevanceDecision) {
 	}
 }
 
+// Withheld returns the entries kept out of the catalogue (rejected or
+// ambiguous).
+func (c RelevanceCounts) Withheld() int { return c.Rejected + c.Ambiguous }
+
+// AllWithheld reports whether the gate classified entries and admitted none
+// of them. A nil receiver (ungated source) is false.
+func (c *RelevanceCounts) AllWithheld() bool {
+	return c != nil && c.Classified > 0 && c.Accepted == 0
+}
+
+// Merge returns the sum of c (nil: zero) and o. The ruleset version is kept
+// when both agree and becomes "mixed" otherwise.
+func (c *RelevanceCounts) Merge(o RelevanceCounts) *RelevanceCounts {
+	out := o
+	if c != nil {
+		out.Classified += c.Classified
+		out.Accepted += c.Accepted
+		out.Rejected += c.Rejected
+		out.Ambiguous += c.Ambiguous
+		if c.RulesetVersion != o.RulesetVersion {
+			switch {
+			case c.RulesetVersion == "":
+			case o.RulesetVersion == "":
+				out.RulesetVersion = c.RulesetVersion
+			default:
+				out.RulesetVersion = "mixed"
+			}
+		}
+	}
+	return &out
+}
+
 // relevanceTerm is one normalized phrase and the reason code it produces.
 type relevanceTerm struct {
 	phrase string // normalized, space-separated tokens
