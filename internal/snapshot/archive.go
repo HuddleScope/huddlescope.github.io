@@ -34,7 +34,7 @@ import (
 )
 
 // DemoMarkers mirrors the demo-marker grep in
-// .github/workflows/refresh-news.yml; a guard test in internal/cli pins the
+// .github/workflows/publish-site.yml; a guard test in internal/cli pins the
 // workflow list against this constant so the two cannot drift.
 var DemoMarkers = []string{
 	"example.com",

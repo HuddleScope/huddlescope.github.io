@@ -28,7 +28,7 @@ This runbook walks you through provisioning the Cloudflare Worker (`huddlescope-
 
 > **Security note**: Never commit the token to Git, store it in workflow YAML files, or add it to `.env.example`. The worker stores it as a Cloudflare secret.
 
-> **Cloudflare secret vs GitHub Actions secrets**: The `GITHUB_TOKEN` you set here is stored ONLY in Cloudflare secret storage. GitHub Actions workflows in this repository (for example, `refresh-news.yml`) read their own repository secrets; in this repo the refresh-news workflow uses `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN` for the Turso database—a completely separate store. Do NOT add the GitHub PAT to GitHub repository secrets or embed it in workflow YAML. The worker is the only consumer of this token. The Actions-only secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` (used by `deploy-cloudflare-worker.yml`) are likewise separate: they grant *Workers Scripts — Edit* on the Cloudflare account and must never be reused for anything else.
+> **Cloudflare secret vs GitHub Actions secrets**: The `GITHUB_TOKEN` you set here is stored ONLY in Cloudflare secret storage. GitHub Actions workflows in this repository (for example, `publish-site.yml`) read their own repository secrets; in this repo the publish-site workflow uses `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN` for the Turso database—a completely separate store. Do NOT add the GitHub PAT to GitHub repository secrets or embed it in workflow YAML. The worker is the only consumer of this token. The Actions-only secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` (used by `deploy-cloudflare-worker.yml`) are likewise separate: they grant *Workers Scripts — Edit* on the Cloudflare account and must never be reused for anything else.
 
 ## Authentication and deployment
 
@@ -142,7 +142,7 @@ It maps the narrative steps above to a verifiable sequence.
 - [ ] 6. `npx wrangler deploy` succeeds; note the deployed `workers.dev` URL.
 - [ ] 7. `npx wrangler secret put GITHUB_TOKEN` (paste the PAT). Verify: `npx wrangler secret list` shows `GITHUB_TOKEN`.
 - [ ] 8. Health check: `curl https://huddlescope-dispatcher.<subdomain>.workers.dev/ping` returns `status: ok`.
-- [ ] 9. Cron verified: at the next :07/:37 UTC window, `gh run list -R HuddleScope/huddlescope.github.io --workflow refresh-news.yml` shows a new `workflow_dispatch` run (204 = queued, not completed).
+- [ ] 9. Cron verified: at the next :07/:37 UTC window, `gh run list -R HuddleScope/huddlescope.github.io --workflow publish-site.yml` shows a new `workflow_dispatch` run (204 = queued, not completed).
 - [ ] 10. (Optional, for CI deploys) Set repo secrets `CLOUDFLARE_API_TOKEN` + `CLOUDFLARE_ACCOUNT_ID` and run `deploy-cloudflare-worker.yml` with `validate_only=true` once.
 
 ## Verification
@@ -183,7 +183,7 @@ After deployment, verify that the worker is callable and the cron triggers at le
    ```bash
    # Before the next cron window, list recent runs
    gh run list -R HuddleScope/huddlescope.github.io \
-     --workflow refresh-news.yml \
+     --workflow publish-site.yml \
      --json createdAt,displayTitle,event,status,conclusion \
      --limit 10
    ```
@@ -199,6 +199,39 @@ After deployment, verify that the worker is callable and the cron triggers at le
    ```
 
    You’ll see structured logs including publication dispatch events with timestamps matching the :07/:37 UTC schedule.
+
+## Migrating to publish-site.yml (issue #248 / PUB-02)
+
+The Worker now dispatches the canonical publication workflow
+`publish-site.yml` (it used to dispatch `refresh-news.yml`). The Worker is only
+redeployed by the manual **Deploy Cloudflare Worker** workflow, so the switch
+is done in this order, without a gap in scheduled publication:
+
+1. **Merge** the change. `publish-site.yml` is now on `main`, and
+   `refresh-news.yml` is a legacy shim that forwards the still-live Worker's
+   dispatch to `publish-site.yml` (no deploy steps, no secrets).
+2. **Verify the new workflow is callable on `main`** before touching the Worker:
+
+   ```bash
+   gh workflow run publish-site.yml -R HuddleScope/huddlescope.github.io --ref main --field publish=false
+   gh run list -R HuddleScope/huddlescope.github.io --workflow publish-site.yml --limit 3
+   ```
+
+   The run must succeed (gate verdict in the "Publish gate" step log). The
+   merge itself also triggers a CI-on-main publication (`workflow_run` event).
+3. **Switch the live Worker**: run *Deploy Cloudflare Worker* with
+   `validate_only=true`, then again with `validate_only=false` (see
+   "Deployment via GitHub Actions").
+4. **Verify**: at the next two :07/:37 UTC windows,
+   `gh run list --workflow publish-site.yml` shows `workflow_dispatch` runs
+   that publish (or quiesce with `skip-identical`), and
+   `gh run list --workflow refresh-news.yml` shows no new runs. Merge one
+   frontend-only change and confirm its `workflow_run` publication deploys.
+5. **Retire the legacy trigger**: delete `.github/workflows/refresh-news.yml`
+   (PUB-07, #253).
+
+Rollback before step 5: redeploying the previous Worker revision keeps
+publishing through the shim.
 
 ## Cron triggers and propagation delay
 
@@ -219,10 +252,10 @@ If you want to trigger a run outside the cron schedule:
 
 ```bash
 # Without deploy to Pages
-gh workflow run refresh-news.yml -R HuddleScope/huddlescope.github.io --field publish=false
+gh workflow run publish-site.yml -R HuddleScope/huddlescope.github.io --field publish=false
 
 # With deploy to Pages
-gh workflow run refresh-news.yml -R HuddleScope/huddlescope.github.io --field publish=true
+gh workflow run publish-site.yml -R HuddleScope/huddlescope.github.io --field publish=true
 ```
 
 Check run status:
@@ -238,8 +271,8 @@ gh run view <RUN_ID> -R HuddleScope/huddlescope.github.io
 |---------|--------------|--------|
 | `401 Unauthorized` | Token expired or revoked | Regenerate token and run `npx wrangler secret put GITHUB_TOKEN` again |
 | `403 Forbidden` | Token lacks Actions:write scope | Create new fine-grained token with Actions: Read and write |
-| `404 Not Found` | Workflow name or repo incorrect | Verify `WORKFLOW_NAME` (`refresh-news.yml`) and `REPO_OWNER/REPO_NAME` in `src/index.js`; check `refresh-news.yml` exists in `.github/workflows/` |
-| `422 Unprocessable` | Workflow disabled or invalid ref | Ensure `refresh-news.yml` exists and is not disabled; verify the `main` branch exists |
+| `404 Not Found` | Workflow name or repo incorrect | Verify `WORKFLOW_NAME` (`publish-site.yml`) and `REPO_OWNER/REPO_NAME` in `src/index.js`; check `publish-site.yml` exists in `.github/workflows/` |
+| `422 Unprocessable` | Workflow disabled or invalid ref | Ensure `publish-site.yml` exists and is not disabled; verify the `main` branch exists |
 | `429 Too Many Requests` | GitHub rate limit exceeded | Worker honors the `Retry-After` header; wait for the suggested delay |
 | `5xx errors` | GitHub API transient issues | Worker retries up to 3 times with exponential backoff; check worker logs for details |
 | Cron missing trigger | Worker not deployed or config invalid | Run `npx wrangler deploy`; verify `triggers.crons` in `wrangler.toml` |

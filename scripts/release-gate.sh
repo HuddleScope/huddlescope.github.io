@@ -15,7 +15,7 @@ done
 
 # Defaults
 readonly GITHUB_REPOSITORY="HuddleScope/huddlescope.github.io"
-readonly WORKFLOW_NAME="refresh-news.yml"
+readonly WORKFLOW_NAME="publish-site.yml"
 readonly GITHUB_URL="https://github.com/${GITHUB_REPOSITORY}"
 readonly LIVE_URL="https://huddlescope.github.io"
 LIVE_FEED_URL="${LIVE_URL}/status/feeds"

@@ -36,7 +36,12 @@ Output (JSON, single line):
     "deployed_generated_at": "RFC3339",
     "content_sha256": "hex",
     "warning": "..."   // optional
-  }`
+  }
+
+With --source-commit (issue #248) and a manifest, the frontend revision is
+also compared with the deployed manifest's sourceCommit (git ancestry in
+--repo): an older candidate commit is denied as superseded, and identical
+content from a newer commit is allowed (frontend-only change).`
 
 // stampLong is the Long help text for `publish stamp`.
 var stampLong = `Create the deployed manifest from a candidate snapshot and commit SHA.
@@ -129,12 +134,16 @@ func newPublishGateCommand(d *Deps) *cobra.Command {
 	cmd.Flags().String("candidate", "", "Path to candidate homepage.json (required)")
 	cmd.Flags().String("manifest", "", "Path to deployed manifest JSON (empty: never deployed)")
 	cmd.Flags().Bool("require-manifest", false, "Fail closed when no manifest is present (production deploy paths; issue #247 AC-6)")
+	cmd.Flags().String("source-commit", "", "Commit the candidate site is built from; enables the revision check (issue #248)")
+	cmd.Flags().String("repo", ".", "Git checkout used to compare --source-commit with the deployed commit")
 	cmd.Flags().String("output", "json", "Output format: json")
 
 	cmd.RunE = func(cmd *cobra.Command, args []string) error {
 		candidatePath, _ := cmd.Flags().GetString("candidate")
 		manifestPath, _ := cmd.Flags().GetString("manifest")
 		requireManifest, _ := cmd.Flags().GetBool("require-manifest")
+		sourceCommit, _ := cmd.Flags().GetString("source-commit")
+		repoDir, _ := cmd.Flags().GetString("repo")
 		output, _ := cmd.Flags().GetString("output")
 
 		if candidatePath == "" {
@@ -172,6 +181,22 @@ func newPublishGateCommand(d *Deps) *cobra.Command {
 		}
 		if err != nil {
 			return NewExitError(1, err)
+		}
+
+		// Issue #248 / PUB-02: fold the frontend revision into the verdict.
+		// A candidate built from an older commit than the deployed one is
+		// superseded (deny); identical data from a newer revision publishes
+		// (frontend-only change).
+		if sourceCommit != "" && manifest != nil {
+			deployed := manifest.SourceCommit
+			if deployed == "" {
+				deployed = manifest.Commit
+			}
+			rel, rerr := application.RelateRevisions(sourceCommit, deployed, application.GitAncestor(repoDir))
+			if rerr != nil {
+				return NewExitError(1, rerr)
+			}
+			result = application.ApplyRevision(result, rel, sourceCommit, deployed)
 		}
 
 		// Emit JSON to stdout (the single source of the verdict for the

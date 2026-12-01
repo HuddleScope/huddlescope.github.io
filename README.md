@@ -269,9 +269,10 @@ The built site in `web/public/` can be deployed to GitHub Pages, Netlify, Vercel
 
 #### GitHub Pages (automatic via workflow)
 
-This repository uses a GitHub Actions workflow (`.github/workflows/refresh-news.yml`) to refresh news and deploy to GitHub Pages.
+This repository uses a single GitHub Actions workflow (`.github/workflows/publish-site.yml`) to refresh news and deploy to GitHub Pages. It is the only production publication path (issue #248).
 
-- **Manual trigger**: Open the repository Actions tab and select **Run workflow** on the Refresh news workflow.
+- **Triggers**: the Cloudflare Worker cron (`workflow_dispatch` every 30 minutes), a successful `CI` run on `main` (so frontend merges publish right away), and manual dispatch. Pull requests never deploy; `site.yml` is fixture-only verification.
+- **Manual trigger**: Open the repository Actions tab and select **Run workflow** on the Publish site workflow.
 - **Inputs**:
   - `publish` (default `true`): Set to `false` to build the site without deploying.
 - **Secrets required**: `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN` must be configured in repository settings for production mode.
@@ -299,7 +300,7 @@ Publication dispatch (Cloudflare Worker, cron `7,37 * * * *` UTC):
 ```
 
 - The **primary ingest** runs on a Raspberry Pi or VPS *outside* the repo; it pulls RSS feeds and writes to Turso. See [docs/portable-deployment.md](docs/portable-deployment.md).
-- The **Cloudflare Worker** only *triggers* publication: it sends a `workflow_dispatch` to `refresh-news.yml` with `inputs.publish=true` on ref `main`. It **never touches Turso**, fetches RSS, exports, or builds Hugo — the Actions workflow makes all of those decisions. See [docs/worker-deployment.md](docs/worker-deployment.md).
+- The **Cloudflare Worker** only *triggers* publication: it sends a `workflow_dispatch` to `publish-site.yml` with `inputs.publish=true` on ref `main`. It **never touches Turso**, fetches RSS, exports, or builds Hugo — the Actions workflow makes all of those decisions. See [docs/worker-deployment.md](docs/worker-deployment.md).
 
 Release and operations documentation: [docs/release-checklist.md](docs/release-checklist.md) (operator release checklist and evidence rule), [docs/ops-runbook.md](docs/ops-runbook.md) (provisioning, manual refresh, failure diagnosis, cost review), [docs/release-gate.md](docs/release-gate.md) (HS-058 release gate).
 

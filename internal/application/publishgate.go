@@ -341,8 +341,11 @@ func MonotonicStamp(stored *DeployedManifest, candidate DeployedManifest) Monoto
 			Warning: fmt.Sprintf("candidate generatedAt %s is older than stored %s; skipping put (no regression)", candidate.GeneratedAt, stored.GeneratedAt),
 		}
 	}
-	if candT.Equal(depT) && candidate.ContentSHA256 == stored.ContentSHA256 {
-		// Same instant, identical content: no-op, no warning.
+	if candT.Equal(depT) && candidate.ContentSHA256 == stored.ContentSHA256 &&
+		candidate.SourceCommit == stored.SourceCommit {
+		// Same instant, identical content and revision: no-op, no warning.
+		// A different source commit (issue #248: frontend-only publish)
+		// advances so the stored revision matches what Pages serves.
 		return MonotonicStampResult{Skipped: true}
 	}
 	return MonotonicStampResult{Advanced: true, Manifest: candidate}

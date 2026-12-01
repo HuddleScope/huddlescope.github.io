@@ -1,0 +1,680 @@
+# Canonical production publication workflow for HuddleScope (issue #248 /
+# PUB-02). This is the ONLY workflow with GitHub Pages deployment steps and
+# permissions. Every production publication reaches the same path:
+#
+#   - Cloudflare cron Worker (scheduler/) → workflow_dispatch every 30 minutes
+#   - successful CI on a push to main      → workflow_run (frontend merges)
+#   - an operator                          → workflow_dispatch (manual)
+#
+# Pull requests never reach this workflow: there is no pull_request trigger,
+# workflow_run only accepts a successful CI run for a push to main in this
+# repository, and workflow_dispatch is only accepted on main. site.yml is
+# fixture-only verification with no production secrets.
+#
+# Trusted revision: the `resolve` job pins the run to the main HEAD commit at
+# the moment the run starts (after any queueing), and every job checks out that
+# exact SHA. A run that waited behind another one therefore builds the newest
+# frontend, never the commit it was triggered for.
+#
+# Ordering (no older content over newer content):
+#   - one workflow-level concurrency group with cancel-in-progress: false
+#     serializes every publication and never cancels an active deploy; GitHub
+#     keeps a single pending run per group, replacing (cancelling) older
+#     queued candidates;
+#   - the publish gate is revision-aware (`--source-commit`): a candidate built
+#     from a commit older than the deployed one is denied as superseded, and
+#     identical data from a newer commit publishes (frontend-only merge);
+#   - the deploy job re-reads the stored manifest and re-runs the gate right
+#     before deploy-pages, skipping a candidate superseded in the meantime;
+#   - `publish manifest put` is monotonic (never lowers generatedAt).
+#
+# Data flow (unchanged from PUB-01/03/04/06/08): ingest is a BACKUP that runs
+# only when Turso is stale (>75 min, distributed lease, fail closed on a DB
+# error); export always re-projects Turso into the untracked workspace; the
+# export is packaged as a validated site-snapshot artifact; Hugo is built from
+# it, verified (demo markers, verify-html) and that exact build is deployed.
+# The deployed manifest lives in Turso. No Git writes, no data PRs, no
+# retention work (retention.yml).
+
+name: Publish site
+
+on:
+  # Cloudflare cron and operators. Only accepted on main (resolve job).
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: 'Deploy to Pages after successful build'
+        required: true
+        default: 'true'
+        type: boolean
+      force_ingest:
+        description: 'Force backup ingest even if Turso is fresh (maintenance only; still respects the distributed lease)'
+        required: false
+        default: 'false'
+        type: boolean
+      restore_artifact:
+        description: 'Manual recovery (issue #249 / PUB-03): name of a site-snapshot-<id> artifact to restore into the workspace (empty = normal run; DB steps are skipped, deploy still requires publish=true)'
+        required: false
+        default: ''
+        type: string
+  # Frontend changes: publish after CI succeeds on a push to main.
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+
+# Issue #229 / #248: one shared group for every production publication.
+# cancel-in-progress: false never cancels an active deploy; runs serialize.
+concurrency:
+  group: huddlescope-pages-deploy
+  cancel-in-progress: false
+
+# Least privilege: default read access. Only the deploy job gets pages:write +
+# id-token:write for its OIDC Pages deploy. No Git mutation anywhere.
+permissions:
+  contents: read
+
+jobs:
+  resolve:
+    name: Resolve trusted main revision
+    # Trusted events only: a manual/cron dispatch on main, or a successful CI
+    # run for a push to main of this repository (never a PR or a fork).
+    if: >-
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'workflow_run' &&
+       github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.head_branch == 'main' &&
+       github.event.workflow_run.head_repository.full_name == github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      sha: ${{ steps.rev.outputs.sha }}
+      publish: ${{ steps.rev.outputs.publish }}
+    steps:
+      - name: Resolve main HEAD and publish intent
+        id: rev
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT_NAME: ${{ github.event_name }}
+          PUBLISH_INPUT: ${{ inputs.publish }}
+        run: |
+          set -euo pipefail
+          SHA=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
+          if ! [[ "$SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::Could not resolve main HEAD (got '$SHA')"
+            exit 1
+          fi
+          # CI-on-main and cron always publish; a manual dispatch honours the
+          # publish input.
+          PUBLISH=true
+          if [ "$EVENT_NAME" = "workflow_dispatch" ] && [ "$PUBLISH_INPUT" != "true" ]; then
+            PUBLISH=false
+          fi
+          echo "Trusted revision: main@$SHA (event=$EVENT_NAME, publish=$PUBLISH)"
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+          echo "publish=$PUBLISH" >> "$GITHUB_OUTPUT"
+
+  build:
+    name: Refresh and build
+    needs: resolve
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment:
+      name: github-pages
+    outputs:
+      deploy: ${{ steps.publish-gate.outputs.deploy }}
+      # Issue #275 / PUB-08: the deploy job stamps the manifest from this
+      # exact artifact instead of re-exporting from Turso.
+      snapshot_id: ${{ steps.package-snapshot.outputs.snapshot_id }}
+    env:
+      HSC_ENV: production
+      HSC_STORAGE_BACKEND: turso
+      HSC_RUNNER_ORIGIN: github-backup
+      # issue #158 / AC-5 + issue #247: GitHub Actions runs in the repo, so it
+      # publishes the site-data files (heartbeat.json + feeds.json) to the
+      # workspace. With issue #247 the files are untracked/ignored; a repo-less
+      # VPS/Raspberry host leaves this unset (auto) and skips the writes in
+      # production.
+      HSC_PUBLISH_SITE_DATA: "true"
+      TURSO_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
+      TURSO_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
+      HSC_HUGO_BASE_URL: https://huddlescope.github.io/
+      HSC_USER_AGENT: huddlescope-ci/0.1 (+https://huddlescope.github.io/)
+      HSC_LOOKBACK: 24h
+      SOURCE_SHA: ${{ needs.resolve.outputs.sha }}
+    steps:
+      # Full history so the revision-aware gate can compare the candidate
+      # commit with the deployed one (git merge-base --is-ancestor).
+      - name: Checkout trusted main revision
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.resolve.outputs.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up Go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache-dependency-path: |
+            go.sum
+            tools/hugo/go.sum
+          cache: true
+
+      - name: Build unified CLI
+        run: make build-huddlescope
+
+      # Issue #249 / PUB-03 (AC-4): manual recovery. When the operator names a
+      # site-snapshot artifact, it is downloaded and restored into the Hugo
+      # workspace BEFORE any DB step; the DB steps (decision/ingest/export/
+      # package/manifest-get) are then skipped. Recovery works with Turso
+      # unavailable. Deploy still requires the explicit publish=true input; no
+      # automatic rollback to older snapshots is ever performed.
+      - name: Download snapshot artifact for restore
+        id: download-restore-artifact
+        if: inputs.restore_artifact != ''
+        uses: actions/download-artifact@v8
+        with:
+          name: ${{ inputs.restore_artifact }}
+          path: dist/restore
+
+      - name: Restore snapshot workspace
+        id: restore-artifact
+        if: inputs.restore_artifact != ''
+        run: |
+          set -euo pipefail
+          echo "Manual recovery: restoring workspace from ${{ inputs.restore_artifact }}..."
+          ARTIFACT_PATH=$(find dist/restore -name '*.tar.gz' -type f | head -n1)
+          if [ -z "$ARTIFACT_PATH" ]; then
+            echo "::error::No .tar.gz found in downloaded artifact ${{ inputs.restore_artifact }}"
+            exit 1
+          fi
+          ./dist/huddlescope export validate --artifact "$ARTIFACT_PATH"
+          ./dist/huddlescope export restore --artifact "$ARTIFACT_PATH" --data-dir web/data --content-dir web/content/stories --force
+          echo "Snapshot workspace restored"
+
+      # Issue #163 / HS-PORT-07 (AC-1, AC-2, AC-5): freshness decision step.
+      # `ingest should-run` exits 0 on a correct verdict regardless of the
+      # true/false verdict; it exits non-zero (no verdict) on a DB error, which
+      # fails this step and the whole job (fail closed). The JSON contract is
+      # secret-free.
+      - name: Decide whether backup ingest should run
+        id: decision
+        if: inputs.restore_artifact == ''
+        run: |
+          set -euo pipefail
+          echo "Querying Turso for ingest freshness (should-run)..."
+          JSON=$(./dist/huddlescope ingest should-run --stale-after 75m --output json)
+          echo "$JSON"
+          SHOULD_RUN=$(echo "$JSON" | jq -r '.should_run')
+          REASON=$(echo "$JSON" | jq -r '.reason')
+          LAST_INGEST_AT=$(echo "$JSON" | jq -r '.last_successful_ingest_at // empty')
+          echo "Decision: should_run=$SHOULD_RUN reason=$REASON last_ingest_at=${LAST_INGEST_AT:-unknown}"
+          echo "should_run=$SHOULD_RUN" >> "$GITHUB_OUTPUT"
+          echo "reason=$REASON" >> "$GITHUB_OUTPUT"
+          echo "last_ingest_at=$LAST_INGEST_AT" >> "$GITHUB_OUTPUT"
+
+      # Issue #163 / HS-PORT-07 (AC-1, AC-2, AC-6): backup ingest runs only
+      # when the decision says should_run=true or the operator forced it.
+      # `ingest run` re-checks freshness under the distributed lease.
+      - name: Run backup ingest (when stale or forced)
+        id: ingest
+        if: inputs.restore_artifact == '' && (inputs.force_ingest == true || steps.decision.outputs.should_run == 'true')
+        env:
+          FORCE_INGEST: ${{ inputs.force_ingest }}
+        run: |
+          echo "Running backup ingestion pipeline..."
+          if [ "$FORCE_INGEST" = "true" ]; then
+            ./dist/huddlescope ingest run --mode backup --stale-after 75m --force
+          else
+            ./dist/huddlescope ingest run --mode backup --stale-after 75m
+          fi
+          echo "Ingestion step completed (or skipped under lease)"
+
+      # Export always runs after the ingest decision (the healthy case: ingest
+      # skipped, export + Hugo proceed and may deploy). The writes are
+      # workspace-only (untracked/ignored since issue #247).
+      - name: Export snapshot to Hugo data
+        id: export
+        if: inputs.restore_artifact == ''
+        # Issue #262: invalid stories and failing story pages are quarantined
+        # (skipped and reported) instead of blocking the whole export; the
+        # export only fails above HSC_STORY_MAX_FAILURE_RATIO (default 5%).
+        # Quarantined stories surface as a warning annotation and in the
+        # publish diagnostic report (via --summary).
+        run: |
+          echo "Running export pipeline..."
+          set +e
+          ./dist/huddlescope export run --summary dist/export-summary.json
+          EXIT_CODE=$?
+          set -e
+          if [ -f dist/export-summary.json ]; then
+            QUARANTINED=$(jq '.snapshot_quarantined + .story_pages_failed' dist/export-summary.json)
+            if [ "$QUARANTINED" -gt 0 ]; then
+              DETAILS=$(jq -c '{snapshot_quarantined, story_pages_failed, ids: ([.snapshot_quarantined_stories[]?.id] + [.story_page_failures[]?.id])}' dist/export-summary.json)
+              echo "::warning title=Quarantined stories::$DETAILS"
+            fi
+          fi
+          if [ "$EXIT_CODE" -ne 0 ]; then
+            echo "::error::Export failed (exit $EXIT_CODE)"
+            exit "$EXIT_CODE"
+          fi
+          echo "Export completed"
+
+      # Issue #249 / PUB-03 (AC-1, AC-2, AC-3): bundle the already-exported
+      # Hugo workspace files into a deterministic, validated site-snapshot
+      # artifact. The archive is packaged, independently re-validated, and
+      # uploaded with if-no-files-found: error so a missing package fails the
+      # job (the deploy job is skipped and the last-good Pages content is
+      # preserved). The content-derived snapshotId names the artifact so a
+      # specific deployment can be reproduced from it.
+      - name: Package snapshot artifact
+        id: package-snapshot
+        if: inputs.restore_artifact == '' && steps.export.conclusion == 'success'
+        run: |
+          set -euo pipefail
+          echo "Packaging the exported Hugo workspace into a site-snapshot artifact..."
+          PKG_JSON=$(./dist/huddlescope export package --data-dir web/data --content-dir web/content/stories --out dist/site-snapshot --last-ingest "${{ steps.decision.outputs.last_ingest_at }}" --source-commit "$SOURCE_SHA" --output json)
+          echo "$PKG_JSON"
+          SNAPSHOT_ID=$(echo "$PKG_JSON" | jq -r '.snapshotId')
+          echo "snapshot_id=$SNAPSHOT_ID" >> "$GITHUB_OUTPUT"
+          du -sh dist/site-snapshot.tar.gz
+
+      - name: Validate snapshot artifact
+        if: inputs.restore_artifact == '' && steps.package-snapshot.conclusion == 'success'
+        run: |
+          set -euo pipefail
+          echo "Re-validating the site-snapshot artifact (independent pass)..."
+          ./dist/huddlescope export validate --artifact dist/site-snapshot.tar.gz
+
+      - name: Upload site-snapshot artifact
+        if: inputs.restore_artifact == '' && steps.package-snapshot.conclusion == 'success'
+        uses: actions/upload-artifact@v7
+        with:
+          name: site-snapshot-${{ steps.package-snapshot.outputs.snapshot_id }}
+          path: dist/site-snapshot.tar.gz
+          retention-days: 7
+          if-no-files-found: error
+
+      # Issue #247 / PUB-01 (AC-6): read the deployed manifest from the durable
+      # store (Turso) into web/data/deployed.json (an untracked, ignored
+      # workspace path) BEFORE the gate. `publish manifest get` exits 0 whether
+      # or not a manifest is found (absent => no file); it exits non-zero only
+      # on a DB read failure, which must fail closed (no deploy).
+      - name: Load deployed manifest from store
+        id: manifest-get
+        if: inputs.restore_artifact == '' && steps.export.conclusion == 'success'
+        run: |
+          set -euo pipefail
+          echo "Reading deployed manifest from the durable store..."
+          ./dist/huddlescope publish manifest get --output web/data/deployed.json
+          if [ -f web/data/deployed.json ]; then
+            echo "Deployed manifest loaded from store"
+          else
+            echo "No deployed manifest found (never deployed; gate will fail closed with --require-manifest)"
+          fi
+
+      # Issue #229 / AC-2, AC-3 + issue #247 / AC-6 + issue #248: the publish
+      # gate compares the freshly exported snapshot AND the frontend revision
+      # (--source-commit) against the last DEPLOYED manifest read from the
+      # store. --require-manifest makes a missing stored manifest DENY (fail
+      # closed). A candidate built from an older commit than the deployed one
+      # is denied (superseded); identical data from a newer commit is allowed
+      # (frontend-only merge).
+      # Exit codes: 0 allow/skip-identical, 3 deny, 1 invalid input.
+      - name: Publish gate
+        id: publish-gate
+        if: inputs.restore_artifact == '' && steps.export.conclusion == 'success'
+        run: |
+          set -euo pipefail
+          echo "Evaluating publish gate (candidate vs deployed manifest, require-manifest, revision $SOURCE_SHA)..."
+          GATE_JSON=$(./dist/huddlescope publish gate --candidate web/data/homepage.json --manifest web/data/deployed.json --require-manifest --source-commit "$SOURCE_SHA" --repo . --output json) || {
+            EXIT_CODE=$?
+            if [ "$EXIT_CODE" -eq 3 ]; then
+              echo "$GATE_JSON"
+              echo "::warning::Publish gate denied: retaining last-known-good deployment"
+              echo "verdict=deny" >> "$GITHUB_OUTPUT"
+              echo "deploy=false" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            echo "::error::Publish gate failed (exit $EXIT_CODE): $GATE_JSON"
+            exit 1
+          }
+          echo "$GATE_JSON"
+          VERDICT=$(echo "$GATE_JSON" | jq -r '.verdict')
+          echo "Gate verdict: $VERDICT"
+          echo "verdict=$VERDICT" >> "$GITHUB_OUTPUT"
+          if [ "$VERDICT" = "allow" ]; then
+            echo "deploy=true" >> "$GITHUB_OUTPUT"
+          elif [ "$VERDICT" = "skip-identical" ]; then
+            # Identical content and revision: skip the deploy (quiesce).
+            echo "deploy=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "::error::Unexpected gate verdict: $VERDICT"
+            exit 1
+          fi
+
+      # Site verification first (soft): site-test overlays fixture data and
+      # rebuilds web/public/, so the real-data `make site` build below must
+      # happen afterwards to guarantee the deployed artifact is the production
+      # build, never the fixture build.
+      # Hugo is pinned in tools/hugo/go.mod (issue #289), the same version
+      # `make site` and scripts/site-test.sh use locally, and Dependabot keeps
+      # it current. Build it once (Go build cache) and expose it as $HUGO and
+      # on PATH for the later steps.
+      - name: Set up Hugo (pinned in tools/hugo/go.mod)
+        run: |
+          go build -modfile=tools/hugo/go.mod -o "$RUNNER_TEMP/hugo-bin/hugo" github.com/gohugoio/hugo
+          echo "$RUNNER_TEMP/hugo-bin" >> "$GITHUB_PATH"
+          echo "HUGO=$RUNNER_TEMP/hugo-bin/hugo" >> "$GITHUB_ENV"
+          echo "Hugo version: $("$RUNNER_TEMP/hugo-bin/hugo" version)"
+
+      - name: Run site verification
+        continue-on-error: true
+        run: |
+          chmod +x scripts/site-test.sh
+          bash scripts/site-test.sh
+
+      - name: Build Hugo site
+        id: make-site
+        run: |
+          # The site-test step above rebuilt web/public from fixtures; Hugo
+          # does not delete stale outputs, so start from a clean public dir
+          # to guarantee the deployable artifact is the real-data build.
+          rm -rf web/public
+          make site
+
+      - name: Verify no demo markers
+        run: |
+          # HS-056: the production build must never contain the demo sample.
+          # Hard fail before any Pages upload.
+          MARKERS='example\.com|seed-run-|top-free-agents-2024|pro-bowl-2025-format|preseason-week-1-overview'
+          HITS=$(grep -RInE "$MARKERS" web/public/ 2>/dev/null || true)
+          if [ -n "$HITS" ]; then
+            echo "::error::Demo markers found in production build:"
+            echo "$HITS"
+            exit 1
+          fi
+          echo "No demo markers in web/public/"
+
+      - name: Verify Hugo build artifacts
+        run: |
+          if [ ! -d web/public/ ]; then
+            echo "::error::web/public/ directory not found"
+            exit 1
+          fi
+          COVERAGE_COUNT=$(grep -c 'Covered by' web/public/index.html 2>/dev/null || echo 0)
+          echo "Covered by count in index.html: $COVERAGE_COUNT"
+          file_count=$(find web/public/ -type f | wc -l)
+          echo "Total files in web/public/: $file_count"
+
+      # Issue #250 / PUB-04 (AC6): rendered-HTML verification. The publish gate
+      # compares JSON exports; verify-html compares the rendered
+      # web/public/index.html against the candidate (and, when present, the
+      # stored manifest), so a skeleton/zero-story render from a valid JSON
+      # export (the #229 failure mode) is caught by the rendered artifact
+      # itself. Hard fail (no continue-on-error) BEFORE any Pages upload: a
+      # failure fails the build job, the deploy job is skipped, and the
+      # last-known-good Pages content is preserved.
+      - name: Verify rendered HTML against candidate
+        id: verify-html
+        if: steps.make-site.conclusion == 'success'
+        run: |
+          set -euo pipefail
+          echo "Verifying rendered HTML against the candidate snapshot..."
+          VERIFY_JSON=$(./dist/huddlescope publish verify-html --public web/public --candidate web/data/homepage.json --manifest web/data/deployed.json) || {
+            EXIT_CODE=$?
+            if [ "$EXIT_CODE" -eq 3 ]; then
+              echo "$VERIFY_JSON"
+              echo "::error::verify-html denied: retaining last-known-good deployment"
+              echo "verdict=deny" >> "$GITHUB_OUTPUT"
+              echo "deploy=false" >> "$GITHUB_OUTPUT"
+              exit 1
+            fi
+            echo "::error::verify-html failed (exit $EXIT_CODE): $VERIFY_JSON"
+            exit 1
+          }
+          echo "$VERIFY_JSON"
+          echo "verify=pass" >> "$GITHUB_OUTPUT"
+          if [ "${{ steps.publish-gate.outputs.deploy }}" != "true" ]; then
+            echo "verify passed but deploy already false (gate deny/skip); preserving decision"
+          fi
+
+      # Issue #249 / PUB-03 (AC-3): bind the rendered output (the separately
+      # uploaded site-build artifact / Pages upload) to its snapshot and run
+      # identity so a specific deployment can be traced back to the
+      # site-snapshot artifact whose data produced it.
+      - name: Write Pages binding manifest
+        id: pages-binding
+        run: |
+          set -euo pipefail
+          SNAPSHOT_ID="${{ steps.package-snapshot.outputs.snapshot_id }}"
+          if [ -z "$SNAPSHOT_ID" ]; then
+            SNAPSHOT_ID="unknown"
+          fi
+          ARCHIVE_SHA=$(shasum -a 256 dist/site-snapshot.tar.gz 2>/dev/null | awk '{print $1}' || echo unknown)
+          INDEX_SHA=$(shasum -a 256 web/public/index.html 2>/dev/null | awk '{print $1}' || echo unknown)
+          PAGE_COUNT=$(find web/public/ -type f | wc -l | tr -d ' ')
+          cat > dist/pages-binding.json <<EOF
+          {
+            "snapshotId": "$SNAPSHOT_ID",
+            "snapshotArchiveSha256": "$ARCHIVE_SHA",
+            "githubRunId": "${{ github.run_id }}",
+            "githubRunNumber": "${{ github.run_number }}",
+            "githubSha": "$SOURCE_SHA",
+            "pageFileCount": $PAGE_COUNT,
+            "indexHtmlSha256": "$INDEX_SHA"
+          }
+          EOF
+          cat dist/pages-binding.json
+
+      # Diagnostic artifact upload: gated on the build succeeding.
+      - name: Upload site artifacts
+        if: steps.export.conclusion == 'success' || steps.make-site.conclusion == 'success'
+        uses: actions/upload-artifact@v7
+        with:
+          name: site-build
+          path: web/public/
+          retention-days: 7
+          if-no-files-found: ignore
+
+      - name: Upload Pages binding artifact
+        if: steps.pages-binding.conclusion == 'success'
+        uses: actions/upload-artifact@v7
+        with:
+          name: pages-${{ github.run_id }}
+          path: dist/pages-binding.json
+          retention-days: 7
+          if-no-files-found: ${{ (needs.resolve.outputs.publish == 'true' && (steps.publish-gate.outputs.deploy == 'true' || inputs.restore_artifact != '')) && 'error' || 'ignore' }}
+
+      # issue #250 / PUB-04 (AC8): structured, secret-free run diagnostic.
+      - name: Write publish diagnostic report
+        id: publish-report
+        if: steps.export.conclusion == 'success'
+        run: |
+          set -euo pipefail
+          echo "Writing the publish diagnostic report..."
+          ./dist/huddlescope publish report \
+            --run-id "${{ github.run_id }}" \
+            --run-number "${{ github.run_number }}" \
+            --commit "$SOURCE_SHA" \
+            --snapshot-id "${{ steps.package-snapshot.outputs.snapshot_id }}" \
+            --export-summary dist/export-summary.json \
+            --output dist/publish-report.json
+          cat dist/publish-report.json
+
+      - name: Upload publish diagnostic artifact
+        if: steps.publish-report.conclusion == 'success'
+        uses: actions/upload-artifact@v7
+        with:
+          name: pages-diag-${{ github.run_id }}
+          path: dist/publish-report.json
+          retention-days: 7
+          if-no-files-found: error
+
+      - name: Configure GitHub Pages
+        if: needs.resolve.outputs.publish == 'true' && (steps.publish-gate.outputs.deploy == 'true' || inputs.restore_artifact != '')
+        uses: actions/configure-pages@v6
+
+      - name: Upload artifact to GitHub Pages
+        if: needs.resolve.outputs.publish == 'true' && (steps.publish-gate.outputs.deploy == 'true' || inputs.restore_artifact != '')
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: web/public/
+
+  deploy:
+    name: Deploy to Pages
+    needs: [resolve, build]
+    # Issue #249 / PUB-03 (AC-4): the manual-recovery path bypasses the
+    # publish gate ONLY when the operator explicitly set publish=true AND
+    # named a restore_artifact; the manifest put below still runs so the
+    # durable store catches up.
+    if: needs.resolve.outputs.publish == 'true' && (needs.build.outputs.deploy == 'true' || inputs.restore_artifact != '')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+    env:
+      HSC_ENV: production
+      HSC_STORAGE_BACKEND: turso
+      TURSO_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
+      TURSO_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
+      SOURCE_SHA: ${{ needs.resolve.outputs.sha }}
+    steps:
+      - name: Checkout trusted main revision
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.resolve.outputs.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up Go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Build unified CLI
+        run: make build-huddlescope
+
+      # Issue #275 / PUB-08: the manifest must describe what was deployed, so
+      # it is stamped from the deployed site-snapshot artifact (the one built
+      # and validated by the build job, or the operator's restore_artifact),
+      # not from a second DB export that could see newer rows.
+      - name: Download deployed snapshot artifact
+        uses: actions/download-artifact@v8
+        with:
+          name: ${{ inputs.restore_artifact != '' && inputs.restore_artifact || format('site-snapshot-{0}', needs.build.outputs.snapshot_id) }}
+          path: dist/deployed-snapshot
+
+      - name: Load deployed snapshot
+        id: deployed-snapshot
+        run: |
+          set -euo pipefail
+          ARTIFACT_PATH=$(find dist/deployed-snapshot -name '*.tar.gz' -type f | head -n1)
+          if [ -z "$ARTIFACT_PATH" ]; then
+            echo "::error::No .tar.gz found in the deployed snapshot artifact"
+            exit 1
+          fi
+          VALIDATE_JSON=$(./dist/huddlescope export validate --artifact "$ARTIFACT_PATH" --output json)
+          echo "$VALIDATE_JSON"
+          ./dist/huddlescope export restore --artifact "$ARTIFACT_PATH" --data-dir web/data --content-dir dist/deployed-snapshot/stories --force
+          {
+            echo "snapshot_id=$(jq -r '.snapshotId' <<<"$VALIDATE_JSON")"
+            echo "last_ingest=$(jq -r '.lastIngestAt' <<<"$VALIDATE_JSON")"
+            echo "source_commit=$(jq -r '.sourceCommit' <<<"$VALIDATE_JSON")"
+          } >> "$GITHUB_OUTPUT"
+
+      # Issue #248 / PUB-02: freshness re-check immediately before the deploy.
+      # Re-read the stored manifest and re-run the revision-aware gate on the
+      # exact artifact about to be deployed, so a candidate superseded since
+      # the build job (a newer snapshot or frontend already deployed) is
+      # skipped instead of overwriting newer content. A DB read failure fails
+      # closed. The explicit manual-recovery path (restore_artifact) is
+      # exempt: the operator asked for that exact snapshot.
+      - name: Re-check freshness before deploy
+        id: freshness
+        run: |
+          set -euo pipefail
+          if [ -n "${{ inputs.restore_artifact }}" ]; then
+            echo "Manual recovery: deploying the requested artifact"
+            echo "deploy=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          rm -f dist/deployed-now.json
+          ./dist/huddlescope publish manifest get --output dist/deployed-now.json
+          GATE_JSON=$(./dist/huddlescope publish gate --candidate web/data/homepage.json --manifest dist/deployed-now.json --require-manifest --source-commit "$SOURCE_SHA" --repo . --output json) || {
+            EXIT_CODE=$?
+            if [ "$EXIT_CODE" -eq 3 ]; then
+              echo "$GATE_JSON"
+              echo "::warning::Candidate superseded before deploy: retaining the newer deployment"
+              echo "deploy=false" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            echo "::error::Freshness re-check failed (exit $EXIT_CODE): $GATE_JSON"
+            exit 1
+          }
+          echo "$GATE_JSON"
+          if [ "$(jq -r '.verdict' <<<"$GATE_JSON")" = "allow" ]; then
+            echo "deploy=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Already deployed (skip-identical); nothing to do"
+            echo "deploy=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Deploy to GitHub Pages
+        id: deploy
+        if: steps.freshness.outputs.deploy == 'true'
+        uses: actions/deploy-pages@v5
+
+      # issue #247 / PUB-01 (AC-6) + issue #250 / PUB-04 (AC3, AC4): after a
+      # successful deploy, record what was actually deployed in the durable
+      # store (Turso) via `publish manifest put`. The put is monotonic (never
+      # lowers the stored generatedAt) and records the v2 binding fields
+      # (snapshotId, lastIngestAt, sourceCommit, runId) so a deployment is
+      # traceable to the exact validated artifact. The candidate is the
+      # homepage.json restored from the deployed artifact (#275). The commit is
+      # the trusted main revision the site was built from (#248), which the
+      # next run's revision-aware gate compares against. A failed put does NOT
+      # undo the deploy; the next run re-deploys (correct, just noisy).
+      - name: Record deployed manifest in store
+        id: stamp-manifest
+        if: steps.deploy.conclusion == 'success'
+        run: |
+          set -euo pipefail
+          echo "Recording deployed manifest in the durable store..."
+          RUN_ID="${{ github.run_id }}"
+          ./dist/huddlescope publish manifest put --candidate web/data/homepage.json --commit "$SOURCE_SHA" --run-id "$RUN_ID" \
+            --snapshot-id "${{ steps.deployed-snapshot.outputs.snapshot_id }}" \
+            --last-ingest "${{ steps.deployed-snapshot.outputs.last_ingest }}" \
+            --source-commit "$SOURCE_SHA"
+          echo "Deployed manifest recorded in the durable store"
+
+      # issue #250 / PUB-04 (AC9): live smoke. Soft (continue-on-error: true):
+      # a transient Pages propagation lag fails the observation, NOT the run.
+      - name: Verify live site smoke (soft)
+        if: steps.deploy.conclusion == 'success'
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          echo "Smoke-checking the live site post-deploy..."
+          SITE_URL="https://huddlescope.github.io/"
+          BODY=$(curl -fsSL --max-time 30 "$SITE_URL" || echo "")
+          if [ -z "$BODY" ]; then
+            echo "::warning::Live site returned no body (Pages propagation lag?)"
+            exit 0
+          fi
+          if ! echo "$BODY" | grep -q "Data as of"; then
+            echo "::warning::Live site missing 'Data as of' freshness label"
+            exit 0
+          fi
+          STORY_CARDS=$(echo "$BODY" | grep -c 'story-card' || echo 0)
+          echo "Live site story-card count: $STORY_CARDS"
+          if [ "$STORY_CARDS" -eq 0 ]; then
+            echo "::warning::Live site has no story cards (skeleton render or propagation lag?)"
+          fi
+          echo "Live site smoke: OK"

@@ -27,7 +27,7 @@ updates:
           - "patch"
 
   # Hugo (issue #289): the site generator is pinned as a Go tool in
-  # tools/hugo/go.mod, the single version used by CI (ci/site/refresh-news)
+  # tools/hugo/go.mod, the single version used by CI (ci/site/publish-site)
   # and by `make site` / scripts/site-test.sh locally. Only Hugo itself is
   # tracked; its transitive modules move with it. CI's site verification
   # builds the site with the proposed version before merge.

@@ -2,7 +2,7 @@
 # (issue #252 / PUB-06; engine from issue #120 / HS-065).
 #
 # This workflow is the ONLY place `retention apply` runs in CI. The news
-# publication workflow (refresh-news.yml) never exports, archives, or deletes
+# publication workflow (publish-site.yml) never exports, archives, or deletes
 # rows (AC-1). All destructive work is isolated here, scheduled weekly and
 # manual-dispatchable, and defaults to non-destructive dry-run (AC-2, AC-5).
 #

@@ -13,8 +13,8 @@ import (
 	"github.com/HuddleScope/huddlescope.github.io/internal/snapshot"
 )
 
-// TestRefreshNewsWorkflow_Issue247 (issue #247 / PUB-01, AC-3, AC-8) parses
-// refresh-news.yml and asserts the structural invariants that make news data
+// TestPublishSiteWorkflow_Issue247 (issue #247 / PUB-01, AC-3, AC-8) parses
+// publish-site.yml and asserts the structural invariants that make news data
 // repo-less: no news-data commit/PR step, an explicit manifest get before the
 // gate, the gate invoked with --require-manifest, Turso env on the deploy
 // job, and a manifest put (no git) after deploy. The text-parse gate stands
@@ -22,30 +22,30 @@ import (
 //
 // issue #252 / PUB-06 (AC-1) repurposes the retention assertions: the
 // retention-only commit step is REMOVED. Retention/archival is isolated to
-// the dedicated retention.yml workflow, so refresh-news.yml must contain no
+// the dedicated retention.yml workflow, so publish-site.yml must contain no
 // retention step, no archive/retention staging, no contents:write, and no
 // SITE_DATA_PAT.
-func TestRefreshNewsWorkflow_Issue247(t *testing.T) {
+func TestPublishSiteWorkflow_Issue247(t *testing.T) {
 	root := repoRoot(t)
-	data, err := os.ReadFile(filepath.Join(root, ".github", "workflows", "refresh-news.yml"))
-	require.NoError(t, err, "refresh-news.yml must exist")
+	data, err := os.ReadFile(filepath.Join(root, ".github", "workflows", "publish-site.yml"))
+	require.NoError(t, err, "publish-site.yml must exist")
 	c := string(data)
 
 	// AC-3: no news-data commit/PR step remains.
 	assert.NotContains(t, c, "Commit and push site-data files", "old site-data commit step must be removed (AC-3)")
 	assert.NotContains(t, c, "Clean up site-data PR", "old site-data PR cleanup step must be removed (AC-3)")
 
-	// issue #252 / AC-1: retention is isolated to retention.yml. refresh-news
+	// issue #252 / AC-1: retention is isolated to retention.yml. publish-site
 	// must contain NO retention commit/apply step, no archive/retention
 	// staging, no contents:write, and no retention PAT.
 	assert.NotContains(t, c, "Commit and push retention package", "retention-only commit step must be removed (issue #252 / AC-1)")
-	assert.NotContains(t, c, "git add archive/retention", "refresh-news must not stage archive/retention (issue #252 / AC-1)")
+	assert.NotContains(t, c, "git add archive/retention", "publish-site must not stage archive/retention (issue #252 / AC-1)")
 	assert.NotContains(t, c, "Clean up retention PR", "retention PR cleanup step must be removed (issue #252 / AC-1)")
-	assert.NotContains(t, c, "retention apply", "refresh-news must not run retention apply (issue #252 / AC-1)")
-	assert.NotContains(t, c, "retention export", "refresh-news must not run retention export (issue #252 / AC-1)")
-	assert.NotContains(t, c, "run-retention", "refresh-news must not have a run-retention input (issue #252 / AC-1)")
-	assert.NotContains(t, c, "SITE_DATA_PAT", "refresh-news must not reference a retention PAT (issue #252 / AC-1)")
-	assert.NotContains(t, c, "contents: write", "refresh-news must not grant contents:write (issue #252 / AC-1)")
+	assert.NotContains(t, c, "retention apply", "publish-site must not run retention apply (issue #252 / AC-1)")
+	assert.NotContains(t, c, "retention export", "publish-site must not run retention export (issue #252 / AC-1)")
+	assert.NotContains(t, c, "run-retention", "publish-site must not have a run-retention input (issue #252 / AC-1)")
+	assert.NotContains(t, c, "SITE_DATA_PAT", "publish-site must not reference a retention PAT (issue #252 / AC-1)")
+	assert.NotContains(t, c, "contents: write", "publish-site must not grant contents:write (issue #252 / AC-1)")
 
 	// AC-6: manifest get before the gate, and the gate uses --require-manifest.
 	assert.Contains(t, c, "publish manifest get", "manifest get step must be present (AC-6)")
@@ -107,41 +107,27 @@ func TestRetentionWorkflow_Issue252(t *testing.T) {
 	assert.Contains(t, c, "steps.persist.conclusion == 'success'", "apply must be gated on persist success (fail closed)")
 }
 
-// TestSiteWorkflow_Issue247 (issue #247 / PUB-01, AC-4, AC-6, AC-8) parses
-// site.yml and asserts the deploy job no longer depends on committed data:
-// no "Restore web/data ... from main" git-archive step, no "committed homepage
-// missing" failure branch, an explicit manifest get + --require-manifest gate,
-// and a manifest put after deploy.
-func TestSiteWorkflow_Issue247(t *testing.T) {
+// TestSiteWorkflow_Issue248 (issue #248 / PUB-02): site.yml no longer
+// deploys or merges a feature branch; it is fixture-only verification with no
+// production secrets, so publish-site.yml is the only production path.
+func TestSiteWorkflow_Issue248(t *testing.T) {
 	root := repoRoot(t)
 	data, err := os.ReadFile(filepath.Join(root, ".github", "workflows", "site.yml"))
 	require.NoError(t, err, "site.yml must exist")
 	c := string(data)
 
-	// AC-4: the deploy job no longer restores committed web/data (git archive).
-	assert.NotContains(t, c, "Restore web/data and web/public from main", "old git-archive restore step must be removed (AC-4)")
-	assert.NotContains(t, c, "committed homepage missing", "old 'committed homepage missing' failure branch must be removed (AC-4)")
-
-	// The deploy job re-projects the snapshot from Turso (workspace).
-	assert.Contains(t, c, "Re-project production snapshot", "deploy job must re-project the snapshot (AC-4)")
-
-	// AC-6: manifest get + gate with --require-manifest.
-	assert.Contains(t, c, "publish manifest get", "manifest get step must be present (AC-6)")
-	assert.Contains(t, c, "--require-manifest", "gate must be invoked with --require-manifest (AC-6)")
-
-	// AC-8: manifest put records the deploy in the store (no git).
-	assert.Contains(t, c, "publish manifest put", "manifest put step must be present after deploy (AC-8)")
-
-	// Turso env on the deploy job.
-	assert.Contains(t, c, "TURSO_DATABASE_URL:", "deploy job must have Turso env")
+	assert.Contains(t, c, "scripts/site-test.sh", "site.yml must run the fixture verification")
+	assert.NotContains(t, c, "SITE_DATA_PAT", "site.yml must not use the data PAT")
+	assert.NotContains(t, c, "TURSO_DATABASE_URL", "site.yml must not reach production data")
+	assert.NotContains(t, c, "deploy-pages", "site.yml must not deploy Pages")
+	assert.NotContains(t, c, "gh pr merge", "site.yml must not merge PRs")
 }
 
-// TestWorkflows_NoNewsDataCommit asserts neither workflow commits web/data.
-// refresh-news.yml performs no Git mutation of any kind (issue #252); site.yml
-// commits editorial content (stories, docs) but never web/data.
+// TestWorkflows_NoNewsDataCommit asserts no publication-related workflow
+// commits web/data (none of them performs any Git mutation since #248).
 func TestWorkflows_NoNewsDataCommit(t *testing.T) {
 	root := repoRoot(t)
-	for _, wf := range []string{"refresh-news.yml", "site.yml"} {
+	for _, wf := range []string{"publish-site.yml", "site.yml", "refresh-news.yml"} {
 		data, err := os.ReadFile(filepath.Join(root, ".github", "workflows", wf))
 		require.NoError(t, err, "%s must exist", wf)
 		c := string(data)
@@ -150,17 +136,17 @@ func TestWorkflows_NoNewsDataCommit(t *testing.T) {
 	}
 }
 
-// TestRefreshNewsWorkflow_Issue249 (issue #249 / PUB-03, AC-3, AC-4) parses
-// refresh-news.yml and asserts the snapshot-artifact invariants: a
+// TestPublishSiteWorkflow_Issue249 (issue #249 / PUB-03, AC-3, AC-4) parses
+// publish-site.yml and asserts the snapshot-artifact invariants: a
 // deterministic package/validate/upload step chain with the content-derived
 // artifact name, 7-day retention and if-no-files-found: error, the
 // pages-binding manifest/run-identity artifact, the manual-recovery
 // restore_artifact dispatch path with the DB steps gated off, and the
 // demo-marker list pinned to snapshot.DemoMarkers.
-func TestRefreshNewsWorkflow_Issue249(t *testing.T) {
+func TestPublishSiteWorkflow_Issue249(t *testing.T) {
 	root := repoRoot(t)
-	data, err := os.ReadFile(filepath.Join(root, ".github", "workflows", "refresh-news.yml"))
-	require.NoError(t, err, "refresh-news.yml must exist")
+	data, err := os.ReadFile(filepath.Join(root, ".github", "workflows", "publish-site.yml"))
+	require.NoError(t, err, "publish-site.yml must exist")
 	c := string(data)
 
 	// AC-1/AC-2: package + independent validate before upload.
@@ -204,13 +190,13 @@ func TestRefreshNewsWorkflow_Issue249(t *testing.T) {
 }
 
 // workflowDemoMarkers extracts the MARKERS='a|b|c' list from the
-// "Verify no demo markers" step of refresh-news.yml (unescaping the regexp
+// "Verify no demo markers" step of publish-site.yml (unescaping the regexp
 // dot escapes) so the guard test can pin it against snapshot.DemoMarkers.
 func workflowDemoMarkers(t *testing.T, yml string) []string {
 	t.Helper()
 	re := regexp.MustCompile(`MARKERS='([^']+)'`)
 	m := re.FindStringSubmatch(yml)
-	require.NotNil(t, m, "MARKERS grep list must exist in refresh-news.yml")
+	require.NotNil(t, m, "MARKERS grep list must exist in publish-site.yml")
 	parts := strings.Split(m[1], "|")
 	for i := range parts {
 		parts[i] = strings.ReplaceAll(parts[i], `\.`, ".")
