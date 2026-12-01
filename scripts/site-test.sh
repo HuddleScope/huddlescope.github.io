@@ -379,8 +379,12 @@ if ! grep -q 'aria-labelledby' "$WEB_DIR/public/index.html"; then
 fi
 
 # HS-015: Verify featured story is top-scored (score sort F1 guard)
-FEATURED_SCORE=$(grep -o 'class="story-score"[^>]*>[0-9.]*' "$WEB_DIR/public/index.html" | head -1 | sed 's/.*>//')
-MAX_SCORE=$(grep -o 'class="story-score"[^>]*>[0-9.]*' "$WEB_DIR/public/index.html" | sed 's/.*>//g' | sort -n | tail -1)
+FEATURED_SCORE=$(grep -o 'class="story-score" data-score="[0-9.]*"' "$WEB_DIR/public/index.html" | head -1 | sed 's/.*data-score="//; s/"$//')
+MAX_SCORE=$(grep -o 'class="story-score" data-score="[0-9.]*"' "$WEB_DIR/public/index.html" | sed 's/.*data-score="//; s/"$//' | sort -n | tail -1)
+if [ -z "$FEATURED_SCORE" ]; then
+  log "FAIL: story cards must carry their relevance score (data-score)"
+  exit 1
+fi
 if [ "$FEATURED_SCORE" != "$MAX_SCORE" ]; then
   log "FAIL: featured story score ($FEATURED_SCORE) != max score ($MAX_SCORE)"
   exit 1
@@ -681,7 +685,7 @@ done
 # =============================================================================
 # Issue #251 / PUB-05: edge-case fixtures, each in its own workspace
 # =============================================================================
-log "TEST: PUB-05 edge-case fixtures (empty, single story, malformed)"
+log "TEST: PUB-05 edge-case fixtures (empty, single story, malformed, cards)"
 
 # Empty snapshot: the site still builds, shows the freshness note and no
 # story cards or story pages.
@@ -737,6 +741,42 @@ if hugo -s "$MALFORMED_WS" >> "$LOG_FILE" 2>&1; then
   exit 1
 fi
 log "PASS: malformed homepage.json fails the build"
+
+# Issue #148 (BRAND-05): readable, editorial card metadata. The cards case
+# covers multiple publishers, a very long headline/URL/publisher name, a
+# summary equal to the headline, an empty summary, no publishers and an
+# unverified claim from an unnamed publisher.
+CARDS_WS="$WORK_DIR/case-cards"
+fixture_workspace "$CARDS_WS" cards
+if ! hugo -s "$CARDS_WS" >> "$LOG_FILE" 2>&1; then
+  log "FAIL: the card edge-case snapshot must build"
+  exit 1
+fi
+CARDS="$CARDS_WS/public/index.html"
+card_fail() { log "FAIL: cards: $*"; exit 1; }
+[[ "$(grep -c '<article class="story-card' "$CARDS")" == "6" ]] || card_fail "every story must render one card"
+grep -q '<p class="story-publishers-count">Covered by 6 sources</p>' "$CARDS" || card_fail "multi-publisher card must say 'Covered by 6 sources'"
+[[ "$(sed -n '/Covered by 6 sources/,/<\/ul>/p' "$CARDS" | grep -c 'class="story-coverage-item"')" == "4" ]] || card_fail "multi-publisher card must show four compact publisher tags"
+grep -q '+2 more' "$CARDS" || card_fail "extra publishers must collapse into '+2 more'"
+grep -q '>Las Vegas Raiders</a>' "$CARDS" || card_fail "publisher label must be the exported name"
+if grep -qE '>[^<]*official-[a-z]+' "$CARDS"; then card_fail "a raw official-* feed slug is visible"; fi
+grep -q 'datetime="2026-11-18T23:00:00Z">Nov 18 · 23:00 UTC</time>' "$CARDS" || card_fail "dates must read 'Nov 18 · 23:00 UTC' with an exact datetime"
+if grep -qE '>[^<]*[0-9]{4}-[0-9]{2}-[0-9]{2}[T ][0-9]{2}:[0-9]{2}' "$CARDS"; then card_fail "a raw timestamp is shown as text"; fi
+grep -q 'data-score="91.46" title="HuddleScope relevance score, 0–100">Relevance 91</span>' "$CARDS" || card_fail "score must be a rounded, quiet 'Relevance N' hint"
+if grep -qE 'class="story-score"[^>]*>[^<]*[0-9]\.[0-9]' "$CARDS"; then card_fail "score must not show decimals"; fi
+if grep -qiE 'story-evidence-unknown|>unknown<' "$CARDS"; then card_fail "unknown evidence must not render a badge"; fi
+grep -q 'class="story-card story-card-unverified"' "$CARDS" || card_fail "unverified card must be marked cautionary"
+grep -q 'story-evidence-unverified">Unverified' "$CARDS" || card_fail "unverified badge missing"
+grep -q 'Rumor/speculation' "$CARDS" || card_fail "unverified disclaimer missing"
+grep -q '>Original source</a>' "$CARDS" || card_fail "a publisher without a name must read 'Original source'"
+[[ "$(grep -c 'Chiefs activate veteran tackle from injured reserve' "$CARDS")" == "1" ]] || card_fail "a summary equal to the headline must not be repeated"
+[[ "$(grep -c '<p class="story-summary">' "$CARDS")" == "4" ]] || card_fail "empty summaries must render no summary paragraph"
+sed -n '/Cowboys open the 21-day practice window/,/<\/article>/p' "$CARDS" > "$WORK_DIR/card-no-publishers.html"
+if grep -q '<a href=""' "$CARDS" || grep -q 'class="story-source"' "$WORK_DIR/card-no-publishers.html"; then
+  card_fail "a story without publishers must render no empty link or source block"
+fi
+grep -q 'Supercalifragilisticexpialidociousquarterback' "$CARDS" || card_fail "long headline missing"
+log "PASS: BRAND-05 readable cards (publisher labels, coverage tags, dates, quiet score, evidence, empty and long fields)"
 
 # =============================================================================
 # Issue #251 / PUB-05: the repository tree was not touched

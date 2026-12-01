@@ -50,8 +50,8 @@
           {{ range $byRecency }}
             {{ if ge (len $teamPicks) $teamsN }}{{ break }}{{ end }}
             {{ $story := . }}
-            {{ $url := (index $story.publishers 0).url }}
-            {{ if not (or (in $shown $story.id) (in $shownURLs $url)) }}
+            {{ $url := "" }}{{ with $story.publishers }}{{ $url = (index . 0).url }}{{ end }}
+            {{ if and $url (not (or (in $shown $story.id) (in $shownURLs $url))) }}
               {{ range $story.teams }}
                 {{ $slug := . }}
                 {{ if not (in $pickedTeams $slug) }}
@@ -71,8 +71,8 @@
         {{ $latest := slice }}
         {{ range $byRecency }}
           {{ if ge (len $latest) $latestN }}{{ break }}{{ end }}
-          {{ $url := (index .publishers 0).url }}
-          {{ if not (or (in $shown .id) (in $shownURLs $url)) }}
+          {{ $url := "" }}{{ with .publishers }}{{ $url = (index . 0).url }}{{ end }}
+          {{ if and $url (not (or (in $shown .id) (in $shownURLs $url))) }}
             {{ $latest = $latest | append . }}
             {{ $shownURLs = $shownURLs | append $url }}
           {{ end }}
@@ -113,7 +113,7 @@
                         <span>{{ .team.Title }}</span>
                       </a>
                       <a class="team-headline-title" href="{{ $primary.url }}" rel="noopener nofollow">{{ $story.title }}</a>
-                      <p class="latest-meta"><span>{{ $primary.name }}</span><span aria-hidden="true">·</span><time datetime="{{ $story.lastPublishedAt }}">{{ time.Format "Jan 2 · 15:04" $story.lastPublishedAt }}</time></p>
+                      <p class="latest-meta"><span>{{ $primary.name | default "Original source" }}</span><span aria-hidden="true">·</span><time datetime="{{ $story.lastPublishedAt }}">{{ time.Format "Jan 2 · 15:04 UTC" $story.lastPublishedAt }}</time></p>
                     </li>
                   {{ end }}
                 </ul>
@@ -131,7 +131,7 @@
                   {{ $primary := index .publishers 0 }}
                   <li class="latest-item">
                     <a href="{{ $primary.url }}" rel="noopener nofollow">{{ .title }}</a>
-                    <p class="latest-meta"><span>{{ $primary.name }}</span><span aria-hidden="true">·</span><time datetime="{{ .lastPublishedAt }}">{{ time.Format "Jan 2 · 15:04" .lastPublishedAt }}</time></p>
+                    <p class="latest-meta"><span>{{ $primary.name | default "Original source" }}</span><span aria-hidden="true">·</span><time datetime="{{ .lastPublishedAt }}">{{ time.Format "Jan 2 · 15:04 UTC" .lastPublishedAt }}</time></p>
                   </li>
                 {{ end }}
               </ol>

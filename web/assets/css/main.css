@@ -477,6 +477,9 @@ button:hover {
   display: flex;
   flex-direction: column;
   min-width: 0;
+  /* Long headlines, URLs and publisher names wrap inside a 300px column
+     instead of overflowing the page (#148). */
+  overflow-wrap: anywhere;
   padding: var(--hs-card-padding);
   border: 1px solid var(--hs-border);
   border-radius: var(--hs-radius);
@@ -495,6 +498,11 @@ button:hover {
 
 .story-card-featured {
   border-top: 3px solid var(--hs-teal);
+}
+
+/* Unverified stories stay visibly cautionary in any section (#148). */
+.story-card-unverified {
+  border-left: 3px solid var(--hs-warning-line);
 }
 
 .story-overline {
@@ -558,8 +566,6 @@ button:hover {
 .story-card-featured .story-summary {
   max-width: 65ch;
   font-size: var(--hs-text-md);
-  -webkit-line-clamp: 4;
-  line-clamp: 4;
 }
 
 /* Publisher attribution sits at the bottom of the card. */
@@ -577,6 +583,11 @@ button:hover {
 .story-publishers-count {
   display: block;
   margin: 0;
+}
+
+.story-coverage-more {
+  align-self: center;
+  font-weight: 650;
 }
 
 .story-coverage {
@@ -643,9 +654,15 @@ button:hover {
   font-weight: 650;
 }
 
-/* Small secondary badges. The visible word carries the meaning; colour only
-   reinforces it. */
-.story-score,
+/* The relevance score is a quiet hint, never the card's focus (#148). */
+.story-score {
+  color: var(--hs-muted);
+  font-size: var(--hs-text-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Evidence: the visible word carries the meaning; colour only reinforces
+   it. Confirmed is a quiet note, unverified a cautionary badge. */
 .story-evidence {
   display: inline-block;
   flex: none;
@@ -654,21 +671,12 @@ button:hover {
   font-size: 0.6875rem;
   font-weight: 700;
   line-height: 1.5;
-}
-
-.story-score {
-  background: var(--hs-neutral-tint);
-  color: var(--hs-neutral-ink);
-  font-variant-numeric: tabular-nums;
-}
-
-.story-evidence {
   letter-spacing: 0.05em;
   text-transform: uppercase;
 }
 
 .story-evidence-confirmed {
-  background: var(--hs-success-tint);
+  padding: 0;
   color: var(--hs-success-ink);
 }
 

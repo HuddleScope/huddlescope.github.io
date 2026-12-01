@@ -1,0 +1,95 @@
+{
+  "version": "2",
+  "generatedAt": "2026-11-19T08:00:00Z",
+  "stories": [
+    {
+      "id": "card-multi-publishers",
+      "title": "Raiders name new starting QB ahead of Week 13 divisional game",
+      "summary": "Las Vegas turns to its backup after a third straight loss, with the head coach calling the move a fresh start for the offense.",
+      "firstPublishedAt": "2026-11-18T19:30:00Z",
+      "lastPublishedAt": "2026-11-18T23:00:00Z",
+      "score": 91.46,
+      "evidenceLevel": "confirmed",
+      "evidenceLevelCSS": "confirmed",
+      "publishers": [
+        { "id": "official-lv", "name": "Las Vegas Raiders", "url": "https://raiders.example.com/news/new-starting-qb" },
+        { "id": "espn-nfl", "name": "ESPN", "url": "https://espn.example.com/nfl/raiders-qb" },
+        { "id": "nfl-com", "name": "NFL.com", "url": "https://nfl.example.com/news/raiders-qb" },
+        { "id": "cbs-nfl", "name": "CBS Sports", "url": "https://cbs.example.com/nfl/raiders-qb" },
+        { "id": "yahoo-nfl", "name": "Yahoo Sports", "url": "https://yahoo.example.com/nfl/raiders-qb" },
+        { "id": "pft", "name": "ProFootballTalk", "url": "https://pft.example.com/raiders-qb" }
+      ],
+      "teams": ["chiefs"]
+    },
+    {
+      "id": "card-long-headline",
+      "title": "Supercalifragilisticexpialidociousquarterbackcontroversycontinuesunabated as the league office reviews every single snap of the overtime period, the replay booth communication logs and the officiating crew's post-game pool report in full detail",
+      "summary": "Read the full pool report at https://officiating.example.com/reports/2026/week-12/overtime-review-of-the-final-drive-and-every-replay-booth-communication-log-in-full.html before judging the call.",
+      "firstPublishedAt": "2026-11-17T12:00:00Z",
+      "lastPublishedAt": "2026-11-17T12:05:00Z",
+      "score": 80,
+      "evidenceLevel": "unknown",
+      "evidenceLevelCSS": "unknown",
+      "publishers": [
+        { "id": "a-publisher-with-an-unusually-long-identifier", "name": "The Extraordinarily Long-Named Regional Football Newsletter and Podcast Network", "url": "https://newsletter.example.com/2026/11/17/an-extremely-long-article-path-that-never-breaks-on-its-own-overtime-review" }
+      ]
+    },
+    {
+      "id": "card-summary-is-title",
+      "title": "Chiefs activate veteran tackle from injured reserve",
+      "summary": "Chiefs activate veteran tackle from injured reserve",
+      "firstPublishedAt": "2026-11-16T15:00:00Z",
+      "lastPublishedAt": "2026-11-16T15:00:00Z",
+      "score": 70,
+      "evidenceLevel": "confirmed",
+      "evidenceLevelCSS": "confirmed",
+      "publishers": [
+        { "id": "official-kc", "name": "Kansas City Chiefs", "url": "https://chiefs.example.com/news/activation" }
+      ]
+    },
+    {
+      "id": "card-empty-summary",
+      "title": "49ers sign practice squad receiver",
+      "summary": "",
+      "firstPublishedAt": "2026-11-15T15:00:00Z",
+      "lastPublishedAt": "2026-11-15T15:00:00Z",
+      "score": 60,
+      "evidenceLevel": "unknown",
+      "evidenceLevelCSS": "unknown",
+      "publishers": [
+        { "id": "niners-nation", "name": "Niners Nation", "url": "https://niners.example.com/practice-squad" }
+      ],
+      "teams": ["49ers"]
+    },
+    {
+      "id": "card-no-publishers",
+      "title": "Cowboys open the 21-day practice window for their rookie linebacker",
+      "summary": "The linebacker returns to practice after a preseason knee injury.",
+      "firstPublishedAt": "2026-11-14T15:00:00Z",
+      "lastPublishedAt": "2026-11-14T15:00:00Z",
+      "score": 50,
+      "evidenceLevel": "confirmed",
+      "evidenceLevelCSS": "confirmed",
+      "publishers": []
+    },
+    {
+      "id": "card-unverified",
+      "title": "Report: star receiver could request a trade before the deadline",
+      "summary": "Anonymous sources suggest frustration over targets; neither the team nor the agent has commented.",
+      "firstPublishedAt": "2026-11-13T15:00:00Z",
+      "lastPublishedAt": "2026-11-13T15:00:00Z",
+      "score": 40,
+      "evidenceLevel": "unverified",
+      "evidenceLevelCSS": "unverified",
+      "publishers": [
+        { "id": "rumors-blog", "name": "", "url": "https://rumors.example.com/receiver-trade" }
+      ]
+    }
+  ],
+  "latest": [],
+  "teams": [
+    { "slug": "49ers", "name": "San Francisco 49ers", "short_name": "49ers", "abbreviation": "SF", "division": "nfc west" },
+    { "slug": "chiefs", "name": "Kansas City Chiefs", "short_name": "Chiefs", "abbreviation": "KC", "division": "afc west" },
+    { "slug": "cowboys", "name": "Dallas Cowboys", "short_name": "Cowboys", "abbreviation": "DAL", "division": "nfc east" }
+  ]
+}

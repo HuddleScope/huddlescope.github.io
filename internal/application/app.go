@@ -99,6 +99,9 @@ type Application struct {
 	personExtractor *domain.PersonExtractor
 	// New for issue #265: dynamic topic tags and the tag cloud.
 	topicExtractor *domain.TopicExtractor
+	// headlineCaser cleans exported headlines (issue #148); nil still
+	// decodes HTML entities and collapses whitespace.
+	headlineCaser *domain.HeadlineCaser
 }
 
 // Option configures the Application.
@@ -190,6 +193,14 @@ func WithPersonExtractor(e *domain.PersonExtractor) Option {
 func WithTopicExtractor(e *domain.TopicExtractor) Option {
 	return func(a *Application) {
 		a.topicExtractor = e
+	}
+}
+
+// WithHeadlineCaser sets the export-time headline cleaner (issue #148):
+// entity decoding and title case for all-lowercase/all-uppercase headlines.
+func WithHeadlineCaser(c *domain.HeadlineCaser) Option {
+	return func(a *Application) {
+		a.headlineCaser = c
 	}
 }
 

@@ -8,6 +8,8 @@ own temporary workspace, alongside the full sample in `web/fixtures/`:
 | `empty/` | no stories, no latest articles | site builds, no story cards or story pages, freshness note shown |
 | `single-story/` | one story (`top-free-agents-2024`) | one story card, one story page |
 | `malformed/` | truncated JSON | Hugo build fails |
+| `cards/` | card edge cases (issue #148): six publishers, a very long headline/URL/publisher name, a summary equal to the headline, an empty summary, no publishers, an unverified claim with an unnamed publisher | readable cards: `Covered by 6 sources` with four tags and `+2 more`, no repeated or empty summary, an unlinked title without publishers, `Original source` for a missing name, a cautionary unverified card, `Nov 18 · 23:00 UTC` dates, no feed slug |
 
-They derive from the main sample and keep its demo markers (story IDs), so
+They derive from the main sample and keep its demo markers (story IDs, or
+`example.com` links in `cards/`), so
 they can never pass `export validate` or reach a production build.

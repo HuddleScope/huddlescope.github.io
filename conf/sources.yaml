@@ -10,7 +10,9 @@
 #   category: Type of source (draft, national, aggregator, all-sports, team-official)
 #   enabled: true to poll this source, false to skip
 #   verification: How the feed was verified (directory_listed, confirmed_xml, etc.)
-#   publication: Publisher name for display (optional, defaults to name)
+#   publication: Reader-facing publisher label shown on cards and story pages
+#                (optional, defaults to name). Use the brand readers know
+#                ("NFL.com", "Las Vegas Raiders"), never a slug or feed suffix.
 #   priority: Lower number polled first (default: 0)
 #   team: NFL team abbreviation for team-specific feeds (optional)
 #   language: BCP-47 language tag (default: en)
@@ -34,7 +36,7 @@ sources:
 
   - id: espn-nfl
     name: ESPN — NFL
-    publication: ESPN  NFL
+    publication: ESPN
     url: https://www.espn.com/espn/rss/nfl/news
     category: national
     enabled: false
@@ -54,7 +56,7 @@ sources:
 
   - id: cbs-nfl
     name: CBS Sports NFL
-    publication: CBS Sports NFL
+    publication: CBS Sports
     url: https://www.cbssports.com/rss/headlines/nfl/
     category: national
     enabled: true
@@ -64,7 +66,7 @@ sources:
 
   - id: fox-nfl
     name: FOX Sports NFL
-    publication: FOX Sports NFL
+    publication: FOX Sports
     url: https://www.foxsports.com/nfl/rss
     category: national
     enabled: false
@@ -74,7 +76,7 @@ sources:
 
   - id: nfl-com
     name: NFL.com News
-    publication: NFLcom News
+    publication: NFL.com
     url: https://www.nfl.com/news/rss
     category: national
     enabled: false
@@ -84,7 +86,7 @@ sources:
 
   - id: nfl-com-boxscore
     name: NFL.com Boxscore
-    publication: NFLcom Boxscore
+    publication: NFL.com
     url: https://www.nfl.com/scoreboard/rss
     category: national
     enabled: false
@@ -94,7 +96,7 @@ sources:
 
   - id: bleacherreport
     name: Bleacher Report — all sports
-    publication: Bleacher Report  all sports
+    publication: Bleacher Report
     url: https://feeds.bleacherreport.com/articles
     category: all-sports
     enabled: false
@@ -104,7 +106,7 @@ sources:
 
   - id: sportsillustrated
     name: Sports Illustrated — all sports
-    publication: Sports Illustrated  all sports
+    publication: Sports Illustrated
     url: https://www.si.com/feed
     category: all-sports
     enabled: false
@@ -114,7 +116,7 @@ sources:
 
   - id: usa-today-nfl
     name: USA Today Sports NFL
-    publication: USA Today Sports NFL
+    publication: USA Today Sports
     url: https://www.usatoday.com/rss-sports/nfl
     category: national
     enabled: false
@@ -124,7 +126,7 @@ sources:
 
   - id: the-score
     name: The Score NFL
-    publication: The Score NFL
+    publication: theScore
     url: https://www.thescore.com/nfl/rss
     category: national
     enabled: false
@@ -134,7 +136,7 @@ sources:
 
   - id: the-athletic-nfl
     name: The Athletic NFL
-    publication: The Athletic NFL
+    publication: The Athletic
     url: https://theathletic.com/nfl/rss
     category: national
     enabled: false
@@ -144,7 +146,7 @@ sources:
 
   - id: reddit-r-nfl
     name: Reddit r/nfl
-    publication: Reddit rnfl
+    publication: Reddit r/nfl
     url: https://www.reddit.com/r/nfl/.rss
     category: aggregator
     enabled: false
@@ -155,7 +157,7 @@ sources:
   # === Aggregators ===
   - id: pft-nbc
     name: ProFootballTalk / NBC Sports
-    publication: ProFootballTalk NBC Sports
+    publication: ProFootballTalk
     url: https://www.nbcsports.com/profootballtalk.rss
     category: national
     enabled: true
@@ -165,7 +167,7 @@ sources:
 
   - id: yahoo-sports-nfl
     name: Yahoo Sports NFL
-    publication: Yahoo Sports NFL
+    publication: Yahoo Sports
     url: https://sports.yahoo.com/nfl/rss/
     category: national
     enabled: true
@@ -205,7 +207,7 @@ sources:
 
   - id: yardbarker-nfl
     name: Yardbarker — NFL
-    publication: Yardbarker NFL
+    publication: Yardbarker
     url: https://www.yardbarker.com/rss/sport/2
     category: aggregator
     enabled: true
@@ -216,7 +218,7 @@ sources:
   # === Team Official Feeds ===
   - id: official-ari
     name: Arizona Cardinals (official)
-    publication: Arizona Cardinals official
+    publication: Arizona Cardinals
     url: https://www.azcardinals.com/rss/news
     category: team-official
     team: ARI
@@ -227,7 +229,7 @@ sources:
 
   - id: official-atl
     name: Atlanta Falcons (official)
-    publication: Atlanta Falcons official
+    publication: Atlanta Falcons
     url: https://www.atlantafalcons.com/rss/news
     category: team-official
     team: ATL
@@ -238,7 +240,7 @@ sources:
 
   - id: official-bal
     name: Baltimore Ravens (official)
-    publication: Baltimore Ravens official
+    publication: Baltimore Ravens
     url: https://www.baltimoreravens.com/rss/news
     category: team-official
     team: BAL
@@ -249,7 +251,7 @@ sources:
 
   - id: official-buf
     name: Buffalo Bills (official)
-    publication: Buffalo Bills official
+    publication: Buffalo Bills
     url: https://www.buffalobills.com/rss/news
     category: team-official
     team: BUF
@@ -260,7 +262,7 @@ sources:
 
   - id: official-car
     name: Carolina Panthers (official)
-    publication: Carolina Panthers official
+    publication: Carolina Panthers
     url: https://www.panthers.com/rss/news
     category: team-official
     team: CAR
@@ -271,7 +273,7 @@ sources:
 
   - id: official-chi
     name: Chicago Bears (official)
-    publication: Chicago Bears official
+    publication: Chicago Bears
     url: https://www.chicagobears.com/rss/news
     category: team-official
     team: CHI
@@ -282,7 +284,7 @@ sources:
 
   - id: official-cin
     name: Cincinnati Bengals (official)
-    publication: Cincinnati Bengals official
+    publication: Cincinnati Bengals
     url: https://www.bengals.com/rss/news
     category: team-official
     team: CIN
@@ -293,7 +295,7 @@ sources:
 
   - id: official-cle
     name: Cleveland Browns (official)
-    publication: Cleveland Browns official
+    publication: Cleveland Browns
     url: https://www.clevelandbrowns.com/rss/news
     category: team-official
     team: CLE
@@ -304,7 +306,7 @@ sources:
 
   - id: official-dal
     name: Dallas Cowboys (official)
-    publication: Dallas Cowboys official
+    publication: Dallas Cowboys
     url: https://www.dallascowboys.com/rss/news
     category: team-official
     team: DAL
@@ -315,7 +317,7 @@ sources:
 
   - id: official-den
     name: Denver Broncos (official)
-    publication: Denver Broncos official
+    publication: Denver Broncos
     url: https://www.denverbroncos.com/rss/news
     category: team-official
     team: DEN
@@ -326,7 +328,7 @@ sources:
 
   - id: official-det
     name: Detroit Lions (official)
-    publication: Detroit Lions official
+    publication: Detroit Lions
     url: https://www.detroitlions.com/rss/news
     category: team-official
     team: DET
@@ -337,7 +339,7 @@ sources:
 
   - id: official-gb
     name: Green Bay Packers (official)
-    publication: Green Bay Packers official
+    publication: Green Bay Packers
     url: https://www.packers.com/rss/news
     category: team-official
     team: GB
@@ -348,7 +350,7 @@ sources:
 
   - id: official-hou
     name: Houston Texans (official)
-    publication: Houston Texans official
+    publication: Houston Texans
     url: https://www.houstontexans.com/rss/news
     category: team-official
     team: HOU
@@ -359,7 +361,7 @@ sources:
 
   - id: official-ind
     name: Indianapolis Colts (official)
-    publication: Indianapolis Colts official
+    publication: Indianapolis Colts
     url: https://www.colts.com/rss/news
     category: team-official
     team: IND
@@ -370,7 +372,7 @@ sources:
 
   - id: official-jax
     name: Jacksonville Jaguars (official)
-    publication: Jacksonville Jaguars official
+    publication: Jacksonville Jaguars
     url: https://www.jaguars.com/rss/news
     category: team-official
     team: JAX
@@ -381,7 +383,7 @@ sources:
 
   - id: official-kc
     name: Kansas City Chiefs (official)
-    publication: Kansas City Chiefs official
+    publication: Kansas City Chiefs
     url: https://www.chiefs.com/rss/news
     category: team-official
     team: KC
@@ -392,7 +394,7 @@ sources:
 
   - id: official-lac
     name: Los Angeles Chargers (official)
-    publication: Los Angeles Chargers official
+    publication: Los Angeles Chargers
     url: https://www.chargers.com/rss/news
     category: team-official
     team: LAC
@@ -403,7 +405,7 @@ sources:
 
   - id: official-lar
     name: Los Angeles Rams (official)
-    publication: Los Angeles Rams official
+    publication: Los Angeles Rams
     url: https://www.therams.com/rss/news
     category: team-official
     team: LAR
@@ -414,7 +416,7 @@ sources:
 
   - id: official-lv
     name: Las Vegas Raiders (official)
-    publication: Las Vegas Raiders official
+    publication: Las Vegas Raiders
     url: https://www.raiders.com/rss/news
     category: team-official
     team: LV
@@ -425,7 +427,7 @@ sources:
 
   - id: official-mia
     name: Miami Dolphins (official)
-    publication: Miami Dolphins official
+    publication: Miami Dolphins
     url: https://www.miamidolphins.com/rss/news
     category: team-official
     team: MIA
@@ -436,7 +438,7 @@ sources:
 
   - id: official-min
     name: Minnesota Vikings (official)
-    publication: Minnesota Vikings official
+    publication: Minnesota Vikings
     url: https://www.vikings.com/rss/news
     category: team-official
     team: MIN
@@ -447,7 +449,7 @@ sources:
 
   - id: official-ne
     name: New England Patriots (official)
-    publication: New England Patriots official
+    publication: New England Patriots
     url: https://www.patriots.com/rss/news
     category: team-official
     team: NE
@@ -458,7 +460,7 @@ sources:
 
   - id: official-no
     name: New Orleans Saints (official)
-    publication: New Orleans Saints official
+    publication: New Orleans Saints
     url: https://www.neworleanssaints.com/rss/news
     category: team-official
     team: NO
@@ -479,7 +481,7 @@ sources:
 
   - id: theguardian-nfl
     name: The Guardian NFL
-    publication: The Guardian NFL
+    publication: The Guardian
     url: https://www.theguardian.com/sport/nfl/rss
     category: national
     enabled: true
@@ -489,7 +491,7 @@ sources:
 
   - id: skysports-nfl
     name: Sky Sports NFL
-    publication: Sky Sports NFL
+    publication: Sky Sports
     url: https://www.skysports.com/rss/12118
     category: national
     enabled: true
@@ -499,7 +501,7 @@ sources:
 
   - id: bbc-american-football
     name: BBC American Football
-    publication: BBC American Football
+    publication: BBC Sport
     url: https://feeds.bbci.co.uk/sport/american-football/rss.xml
     category: national
     enabled: true
@@ -509,7 +511,7 @@ sources:
 
   - id: official-nyg
     name: New York Giants (official)
-    publication: New York Giants official
+    publication: New York Giants
     url: https://www.giants.com/rss/news
     category: team-official
     team: NYG
@@ -520,7 +522,7 @@ sources:
 
   - id: official-nyj
     name: New York Jets (official)
-    publication: New York Jets official
+    publication: New York Jets
     url: https://www.newyorkjets.com/rss/news
     category: team-official
     team: NYJ
@@ -531,7 +533,7 @@ sources:
 
   - id: official-phi
     name: Philadelphia Eagles (official)
-    publication: Philadelphia Eagles official
+    publication: Philadelphia Eagles
     url: https://www.philadelphiaeagles.com/rss/news
     category: team-official
     team: PHI
@@ -542,7 +544,7 @@ sources:
 
   - id: official-pit
     name: Pittsburgh Steelers (official)
-    publication: Pittsburgh Steelers official
+    publication: Pittsburgh Steelers
     url: https://www.steelers.com/rss/news
     category: team-official
     team: PIT
@@ -553,7 +555,7 @@ sources:
 
   - id: official-sf
     name: San Francisco 49ers (official)
-    publication: San Francisco 49ers official
+    publication: San Francisco 49ers
     url: https://www.49ers.com/rss/news
     category: team-official
     team: SF
@@ -564,7 +566,7 @@ sources:
 
   - id: official-sea
     name: Seattle Seahawks (official)
-    publication: Seattle Seahawks official
+    publication: Seattle Seahawks
     url: https://www.seahawks.com/rss/news
     category: team-official
     team: SEA
@@ -575,7 +577,7 @@ sources:
 
   - id: official-tb
     name: Tampa Bay Buccaneers (official)
-    publication: Tampa Bay Buccaneers official
+    publication: Tampa Bay Buccaneers
     url: https://www.buccaneers.com/rss/news
     category: team-official
     team: TB
@@ -586,7 +588,7 @@ sources:
 
   - id: official-ten
     name: Tennessee Titans (official)
-    publication: Tennessee Titans official
+    publication: Tennessee Titans
     url: https://www.tennesseetitans.com/rss/news
     category: team-official
     team: TEN
@@ -599,7 +601,7 @@ sources:
   # Keeping disabled until feed resumes with recent content
   # - id: official-was
   #   name: Washington Commanders (official)
-  #   publication: Washington Commanders official
+  #   publication: Washington Commanders
   #   url: https://www.commanders.com/rss/news
   #   category: team-official
   #   team: WAS

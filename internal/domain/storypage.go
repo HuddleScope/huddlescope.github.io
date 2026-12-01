@@ -120,7 +120,7 @@ func BuildStoryDetailPage(group StoryGroup, resolver SourceNameResolver, now tim
 		}
 		articles = append(articles, PublisherArticle{
 			SourceID:    art.SourceID,
-			SourceName:  resolver.Resolve(art.SourceID),
+			SourceName:  PublisherDisplayName(resolver, art.SourceID, art.URL),
 			Title:       art.Display(),
 			URL:         art.URL,
 			PublishedAt: art.ParsePublishedAtOrZero(),

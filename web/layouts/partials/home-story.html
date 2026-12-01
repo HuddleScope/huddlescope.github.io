@@ -1,6 +1,12 @@
+{{- /* Homepage story card (issues #147, #148). Reads one homepage.json story:
+       publisher labels come from the source registry via the exporter, so
+       the template never maps slugs itself. Every field is optional: a story
+       without publishers, summary or date still renders a readable card. */ -}}
 {{- $story := .story }}
-{{- $publishers := $story.publishers }}
-{{- $primary := index $publishers 0 }}
+{{- $publishers := $story.publishers | default slice }}
+{{- $primary := dict }}
+{{- with $publishers }}{{ $primary = index . 0 }}{{ end }}
+{{- $maxTags := 4 }}
 {{- $elCSS := $story.evidenceLevelCSS }}
 {{- if not $elCSS }}
   {{- $elCSS = "unknown" }}
@@ -10,45 +16,71 @@
     {{- $elCSS = "unverified" }}
   {{- end }}
 {{- end }}
-<article class="story-card{{ if .featured }} story-card-featured{{ end }}">
+<article class="story-card{{ if .featured }} story-card-featured{{ end }}{{ if eq $elCSS "unverified" }} story-card-unverified{{ end }}">
   <div class="story-overline">
     <span class="story-overline-label">{{ if .featured }}Featured coverage{{ else }}Across the NFL{{ end }}</span>
+    {{- /* Unverified is always visible and cautionary; confirmed is a quiet
+           note; unknown evidence shows nothing. */}}
     {{- if eq $elCSS "unverified" }}
-      <span class="story-evidence story-evidence-unverified" aria-label="Evidence: unverified">Unverified</span>
+      <span class="story-evidence story-evidence-unverified">Unverified</span>
     {{- else if eq $elCSS "confirmed" }}
-      <span class="story-evidence story-evidence-confirmed" aria-label="Evidence: confirmed">Confirmed</span>
+      <span class="story-evidence story-evidence-confirmed">Confirmed</span>
     {{- end }}
   </div>
   <header class="story-header">
     <h3 class="story-title{{ if .featured }} story-title-featured{{ end }}">
-      <a href="{{ $primary.url }}" rel="noopener nofollow" aria-label="{{ $story.title }} — read original article">{{ $story.title }}</a>
+      {{- with $primary.url }}
+      <a href="{{ . }}" rel="noopener nofollow">{{ $story.title }}</a>
+      {{- else }}
+      {{ $story.title }}
+      {{- end }}
     </h3>
   </header>
 
-  {{ with $story.summary }}<p class="story-summary">{{ . }}</p>{{ end }}
+  {{- /* The exporter falls back to the headline when a feed has no
+         description; repeating the headline as a summary adds nothing. */}}
+  {{- with $story.summary }}
+    {{- if ne (trim . " ") (trim $story.title " ") }}
+  <p class="story-summary">{{ . }}</p>
+    {{- end }}
+  {{- end }}
 
   {{ partial "team-chips.html" $story.teams }}
 
+  {{- $len := len $publishers }}
+  {{- if gt $len 0 }}
   <div class="story-source">
-    {{- $len := len $publishers }}
     {{- if gt $len 1 }}
-      <span class="story-publishers-count">Covered by {{ $len }} independent publishers</span>
-      <ul class="story-coverage">
-        {{- range $publishers }}
-          <li class="story-coverage-item">
-            <a href="{{ .url }}" rel="noopener nofollow">{{ .name }}</a>
+      <p class="story-publishers-count">Covered by {{ $len }} sources</p>
+      <ul class="story-coverage" aria-label="Publishers covering this story">
+        {{- range first $maxTags $publishers }}
+          <li class="story-coverage-item"><a href="{{ .url }}" rel="noopener nofollow">{{ .name | default "Original source" }}</a></li>
+        {{- end }}
+        {{- if gt $len $maxTags }}
+          {{- $more := sub $len $maxTags }}
+          <li class="story-coverage-more">
+            {{- with site.GetPage (printf "/stories/%s" $story.id) }}
+            <a href="{{ .RelPermalink }}" aria-label="See all {{ $len }} sources">+{{ $more }} more</a>
+            {{- else }}
+            +{{ $more }} more
+            {{- end }}
           </li>
         {{- end }}
       </ul>
-    {{- else if eq $len 1 }}
-      <span class="story-source-single">From <a href="{{ $primary.url }}" rel="noopener nofollow">{{ $primary.name }}</a></span>
+    {{- else }}
+      <p class="story-source-single">From <a href="{{ $primary.url }}" rel="noopener nofollow">{{ $primary.name | default "Original source" }}</a></p>
     {{- end }}
   </div>
+  {{- end }}
 
   <div class="story-meta">
-    <time class="story-date" datetime="{{ $story.lastPublishedAt }}">{{ time.Format "Jan 2, 2006 · 15:04 UTC" $story.lastPublishedAt }}</time>
+    {{- with $story.lastPublishedAt }}
+      {{- $t := (time.AsTime .).UTC }}
+    <time class="story-date" datetime="{{ $t.Format "2006-01-02T15:04:05Z07:00" }}">{{ $t.Format "Jan 2 · 15:04 UTC" }}</time>
+    {{- end }}
+    {{- /* A quiet ranking hint, never the dominant element (#148). */}}
     {{- if $story.score }}
-      <span class="story-score" title="HuddleScope relevance score (0–100)" aria-label="Relevance score {{ printf "%.1f" $story.score }}">{{ printf "%.1f" $story.score }}</span>
+    <span class="story-score" data-score="{{ $story.score }}" title="HuddleScope relevance score, 0–100">Relevance {{ math.Round $story.score }}</span>
     {{- end }}
   </div>
 
