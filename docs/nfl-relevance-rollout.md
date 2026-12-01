@@ -95,13 +95,33 @@ source, and after every ruleset change.
 One publisher at a time:
 
 1. The source is in `conf/sources.yaml` with `category: all-sports` and
-   `verification: requires_nfl_filter`, `enabled: false`. The golden test
-   fails if a publisher with a golden file is registered ungated.
+   `verification: requires_nfl_filter`, `enabled: false`. All four
+   publishers are registered this way (#175), under the ids of their golden
+   files: `sportsillustrated`, `bleacherreport`, `frontofficesports` and
+   `awfulannouncing`. The golden test fails if a golden publisher is missing,
+   registered twice, registered under another feed URL or ungated.
+   `TestRepoMixedSportSourcesAreBounded` fails if a `requires_nfl_filter`
+   source is described as an NFL-only feed or lacks `poll_interval`,
+   `max_entries`, a publisher label or license notes.
 2. Shadow-run it (`--source <id> --items`) and review it as above.
-3. Set `enabled: true` with a conservative `priority`, then commit and
-   deploy.
+3. Set `enabled: true`, then commit and deploy. The registrations already
+   carry the conservative settings: `priority: 30` (polled after the
+   national NFL feeds), `poll_interval: 1h` (fetched at most hourly
+   although ingest runs every 30 minutes) and `max_entries` (200 for
+   Bleacher Report, which serves about 700 items, 100 for the others; the
+   newest items are kept). Requests to one host stay at least 1 s apart and
+   the response body is capped at 10 MiB.
 4. Watch the next runs (see section 4). Enable the next publisher only after
    one day without false positives.
+
+Stored entries keep the publisher's canonical link (tracking parameters
+removed) and its `publication` label, and carry only the headline and a
+sanitized summary of at most 1,024 characters: readers follow the link to the
+publisher for the article. A story carried by several feeds (the publisher's
+own feed, a syndicated copy under the same headline on another source, or
+another feed linking the same canonical URL) is clustered into one story and
+counted once (`TestCluster_MixedSportSyndicationCountsOnce`). A re-fetched
+entry is deduplicated by its GUID or canonical URL.
 
 ## 4. Monitoring after rollout
 
@@ -115,6 +135,7 @@ counted as a failure:
 | diagnosis `filtered` / `summary.filtered` | `feeds.json`, `/status/feeds/`, `huddlescope ingest sources` | reachable and serving entries, but nothing new for `health.quiet_after` because the gate withheld everything. A content decision, not an outage |
 | `outage`, `backing_off`, `degraded`, `unchanged`, `stale` | same | real feed health problems (HTTP, parse, malformed items, 304s, no successful fetch for 24 h). A failing gated feed is an outage, never `filtered` |
 | `NFL relevance gate:` section | `huddlescope ingest run` summary | per-source counters for this run |
+| `Not due (poll_interval):` section | `huddlescope ingest run` summary | sources skipped this run because their `poll_interval` has not elapsed. Not an attempt: health history, gate counters and diagnosis are unchanged |
 | `nfl_gate` | `huddlescope ingest sources --output json` | persisted counters per source |
 
 What to watch for:

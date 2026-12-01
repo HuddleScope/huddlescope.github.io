@@ -12,6 +12,7 @@ import (
 	"log"
 	"net/http"
 	"net/url"
+	"sort"
 	"strings"
 	"sync"
 	"time"
@@ -42,6 +43,9 @@ type FeedResult struct {
 	// Malformed counts items that were dropped or kept degraded: no title,
 	// no link/GUID, or no parseable date (issue #27).
 	Malformed int
+	// Truncated counts items dropped by the source's max_entries cap (issue
+	// #175): the oldest items beyond the cap are not processed.
+	Truncated int
 }
 
 // RetryPolicy defines the retry behavior for failed requests.
@@ -532,9 +536,28 @@ func (f *HTTPFetcher) fetchFeed(ctx context.Context) (*FeedResult, error) {
 		result.Entries = append(result.Entries, entry)
 	}
 
+	result.Entries, result.Truncated = capEntries(result.Entries, f.source.MaxEntries)
 	result.ItemCount = len(result.Entries)
 
 	return result, nil
+}
+
+// capEntries keeps the max newest entries (issue #175): broad feeds such as
+// Bleacher Report serve hundreds of items per fetch. Feeds do not always list
+// items newest first, so entries are ordered by publication time (undated
+// last, feed order on ties) before the cap. max <= 0 keeps every entry.
+func capEntries(entries []domain.FeedEntry, max int) ([]domain.FeedEntry, int) {
+	if max <= 0 || len(entries) <= max {
+		return entries, 0
+	}
+	sort.SliceStable(entries, func(i, j int) bool {
+		ti, tj := entries[i].PublishedAt, entries[j].PublishedAt
+		if ti.IsZero() || tj.IsZero() {
+			return !ti.IsZero() && tj.IsZero()
+		}
+		return ti.After(tj)
+	})
+	return entries[:max:max], len(entries) - max
 }
 
 // parseTime returns a time.Time from parsed time values, with fallback to zero.

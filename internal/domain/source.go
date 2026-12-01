@@ -102,6 +102,26 @@ type FeedSource struct {
 	// RequiresNFLFilter is set by `verification: requires_nfl_filter`
 	// (issue #177); see NFLGated.
 	RequiresNFLFilter bool
+	// PollInterval is the minimum time between two fetches (issue #175);
+	// 0 fetches the source on every ingest run. See DueForPoll.
+	PollInterval time.Duration
+	// MaxEntries caps the items kept from one fetch, newest first (issue
+	// #175); 0 keeps every item.
+	MaxEntries int
+}
+
+// DueForPoll reports whether the source should be fetched at now, given the
+// time of its last fetch attempt (nil = never attempted), and otherwise
+// returns when it becomes due.
+func (fs FeedSource) DueForPoll(lastAttempt *time.Time, now time.Time) (bool, time.Time) {
+	if fs.PollInterval <= 0 || lastAttempt == nil {
+		return true, time.Time{}
+	}
+	next := lastAttempt.Add(fs.PollInterval)
+	if now.Before(next) {
+		return false, next
+	}
+	return true, time.Time{}
 }
 
 // Validate validates a FeedSource.
@@ -124,6 +144,12 @@ func (fs *FeedSource) Validate() error {
 	// Priority validation
 	if fs.Priority < 0 {
 		return fmt.Errorf("feed source %s priority must be >= 0", fs.ID)
+	}
+	if fs.PollInterval < 0 {
+		return fmt.Errorf("feed source %s poll interval must be >= 0", fs.ID)
+	}
+	if fs.MaxEntries < 0 {
+		return fmt.Errorf("feed source %s max entries must be >= 0", fs.ID)
 	}
 	return nil
 }

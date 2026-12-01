@@ -133,8 +133,9 @@ func NewIngestRunFromRecord(rec RunRecord, origin string) IngestRun {
 	checked := 0
 	var firstErr error
 	for _, s := range rec.Sources {
-		if s.BackoffUntil != nil {
-			// Skipped while backing off (issue #27): not checked this run.
+		if s.Skipped() {
+			// Skipped while backing off (issue #27) or not yet due under its
+			// poll interval (issue #175): not checked this run.
 			continue
 		}
 		checked++

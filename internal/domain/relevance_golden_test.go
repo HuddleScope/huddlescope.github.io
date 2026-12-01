@@ -300,8 +300,9 @@ func TestRelevanceGolden_Deterministic(t *testing.T) {
 	}
 }
 
-// TestRelevanceGolden_PublishersAreGated: a golden publisher already listed
-// in conf/sources.yaml must be behind the gate there (FEEDS-08 adds the rest).
+// TestRelevanceGolden_PublishersAreGated: every golden publisher is
+// registered in conf/sources.yaml exactly once, under its golden source_id and
+// feed URL, and behind the gate there (issue #175, FEEDS-08).
 func TestRelevanceGolden_PublishersAreGated(t *testing.T) {
 	data, err := os.ReadFile(filepath.Join("..", "..", "conf", "sources.yaml"))
 	if err != nil {
@@ -310,6 +311,7 @@ func TestRelevanceGolden_PublishersAreGated(t *testing.T) {
 	var doc struct {
 		Sources []struct {
 			ID           string `yaml:"id"`
+			URL          string `yaml:"url"`
 			Category     string `yaml:"category"`
 			Verification string `yaml:"verification"`
 		} `yaml:"sources"`
@@ -317,17 +319,28 @@ func TestRelevanceGolden_PublishersAreGated(t *testing.T) {
 	if err := yaml.Unmarshal(data, &doc); err != nil {
 		t.Fatal(err)
 	}
-	gated := map[string]bool{}
+	golden := map[string]goldenFile{}
 	for _, f := range loadGoldenCorpus(t) {
-		gated[f.SourceID] = true
+		golden[f.SourceID] = f
 	}
+	seen := map[string]int{}
 	for _, s := range doc.Sources {
-		if !gated[s.ID] {
+		f, ok := golden[s.ID]
+		if !ok {
 			continue
+		}
+		seen[s.ID]++
+		if s.URL != f.FeedURL {
+			t.Errorf("source %q url = %q; want the golden feed %q", s.ID, s.URL, f.FeedURL)
 		}
 		fs := FeedSource{Category: s.Category, RequiresNFLFilter: s.Verification == VerificationRequiresNFLFilter}
 		if !fs.NFLGated() {
 			t.Errorf("source %q has a golden corpus but is not gated in conf/sources.yaml", s.ID)
+		}
+	}
+	for id := range golden {
+		if seen[id] != 1 {
+			t.Errorf("golden publisher %q is registered %d times in conf/sources.yaml; want exactly once", id, seen[id])
 		}
 	}
 }

@@ -327,7 +327,7 @@ func ObservationFromSourceStatus(runID string, st SourceRunStatus, at time.Time)
 		obs.At = *st.CheckedAt
 	}
 	switch {
-	case st.BackoffUntil != nil:
+	case st.Skipped():
 		obs.Outcome = FetchOutcomeSkipped
 	case len(st.Errors) > 0:
 		obs.Outcome = FetchOutcomeFailed

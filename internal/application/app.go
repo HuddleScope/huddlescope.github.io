@@ -222,7 +222,8 @@ func WithMaxStoryFailureRatio(ratio float64) Option {
 // WithSourceHealth enables feed quality tracking (issue #27): states is the
 // persisted per-source state loaded before the run (nil map = none yet) and
 // policyFor resolves each source's thresholds (nil = built-in defaults).
-// Sources whose state is backing off are skipped, and the states are updated
+// Sources whose state is backing off, or whose poll_interval has not elapsed
+// since their last attempt, are skipped, and the states are updated
 // with the run's outcomes (read them back with SourceHealth).
 func WithSourceHealth(states map[string]domain.SourceHealthState, policyFor func(string) domain.SourceHealthPolicy) Option {
 	return func(a *Application) {
@@ -735,6 +736,14 @@ func (a *Application) runIngestPipeline(ctx context.Context, record domain.RunRe
 			until := *st.BackoffUntil
 			record.AddSourceStatus(domain.SourceRunStatus{SourceID: src.ID, BackoffUntil: &until})
 			continue
+		}
+		// Issue #175: a source with a poll_interval is fetched at most once
+		// per interval. Not being due is neither a failure nor an attempt.
+		if st, ok := a.sourceHealth[src.ID]; ok {
+			if due, next := src.DueForPoll(st.LastAttemptAt, record.StartedAt); !due {
+				record.AddSourceStatus(domain.SourceRunStatus{SourceID: src.ID, NextPollAt: &next})
+				continue
+			}
 		}
 		checkedAt := record.StartedAt
 

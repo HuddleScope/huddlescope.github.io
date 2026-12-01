@@ -401,6 +401,11 @@ Available fields:
 - `timeout`: HTTP timeout in seconds (default: 0 = global)
 - `license`: License or acceptable-use notes (optional)
 - `acceptable_use`: allowed/restricted/unknown (default: unknown)
+- `poll_interval`: minimum time between two fetches, e.g. `1h` (optional, max
+  `12h`; default: every ingest run). A source that is not due is skipped and
+  listed under "Not due" in the `ingest run` summary, never counted as failing
+- `max_entries`: keep at most this many items per fetch, newest first
+  (optional; default: every item)
 
 See `conf/sources.yaml` for the complete list of NFL sources.
 
