@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200" role="img" aria-labelledby="title">
+  <title id="title">HuddleScope</title>
+  <g id="emblem">
+    <circle cx="100" cy="100" r="84" fill="none" stroke="#0b2a4a" stroke-width="7"/>
+    <path d="M100 2V22M100 178V198M2 100H22M178 100H198" stroke="#0b2a4a" stroke-width="7"/>
+    <g transform="rotate(0 100 100)">
+      <ellipse cx="100" cy="35" rx="29" ry="13" fill="#0b2a4a"/>
+      <circle cx="100" cy="46" r="16.5" fill="#0b2a4a" stroke="#ffffff" stroke-width="2.6"/>
+      <rect x="96.5" y="30.5" width="7" height="17" rx="1.3" fill="#ffffff"/>
+      <rect x="98.5" y="29.5" width="3" height="18" fill="#0b2a4a"/>
+      <path d="M87.5 53.5Q100 65 112.5 53.5M91 58Q100 64.5 109 58" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round"/>
+    </g>
+    <g transform="rotate(60 100 100)">
+      <ellipse cx="100" cy="35" rx="29" ry="13" fill="#0b2a4a"/>
+      <circle cx="100" cy="46" r="16.5" fill="#0b2a4a" stroke="#ffffff" stroke-width="2.6"/>
+      <rect x="96.5" y="30.5" width="7" height="17" rx="1.3" fill="#ffffff"/>
+      <rect x="98.5" y="29.5" width="3" height="18" fill="#0b2a4a"/>
+      <path d="M87.5 53.5Q100 65 112.5 53.5M91 58Q100 64.5 109 58" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round"/>
+    </g>
+    <g transform="rotate(120 100 100)">
+      <ellipse cx="100" cy="35" rx="29" ry="13" fill="#0b2a4a"/>
+      <circle cx="100" cy="46" r="16.5" fill="#0b2a4a" stroke="#ffffff" stroke-width="2.6"/>
+      <rect x="96.5" y="30.5" width="7" height="17" rx="1.3" fill="#ffffff"/>
+      <rect x="98.5" y="29.5" width="3" height="18" fill="#0b2a4a"/>
+      <path d="M87.5 53.5Q100 65 112.5 53.5M91 58Q100 64.5 109 58" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round"/>
+    </g>
+    <g transform="rotate(180 100 100)">
+      <ellipse cx="100" cy="35" rx="29" ry="13" fill="#0b2a4a"/>
+      <circle cx="100" cy="46" r="16.5" fill="#0b2a4a" stroke="#ffffff" stroke-width="2.6"/>
+      <rect x="96.5" y="30.5" width="7" height="17" rx="1.3" fill="#ffffff"/>
+      <rect x="98.5" y="29.5" width="3" height="18" fill="#0b2a4a"/>
+      <path d="M87.5 53.5Q100 65 112.5 53.5M91 58Q100 64.5 109 58" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round"/>
+    </g>
+    <g transform="rotate(240 100 100)">
+      <ellipse cx="100" cy="35" rx="29" ry="13" fill="#0b2a4a"/>
+      <circle cx="100" cy="46" r="16.5" fill="#0b2a4a" stroke="#ffffff" stroke-width="2.6"/>
+      <rect x="96.5" y="30.5" width="7" height="17" rx="1.3" fill="#ffffff"/>
+      <rect x="98.5" y="29.5" width="3" height="18" fill="#0b2a4a"/>
+      <path d="M87.5 53.5Q100 65 112.5 53.5M91 58Q100 64.5 109 58" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round"/>
+    </g>
+    <g transform="rotate(300 100 100)">
+      <ellipse cx="100" cy="35" rx="29" ry="13" fill="#0b2a4a"/>
+      <circle cx="100" cy="46" r="16.5" fill="#0b2a4a" stroke="#ffffff" stroke-width="2.6"/>
+      <rect x="96.5" y="30.5" width="7" height="17" rx="1.3" fill="#ffffff"/>
+      <rect x="98.5" y="29.5" width="3" height="18" fill="#0b2a4a"/>
+      <path d="M87.5 53.5Q100 65 112.5 53.5M91 58Q100 64.5 109 58" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round"/>
+    </g>
+    <g fill="none" stroke="#0aa58a" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M83 76L91 84M91 76L83 84M69 93L77 101M77 93L69 101"/>
+      <circle cx="78" cy="122" r="4.3"/>
+      <path d="M80 117.5C84 104 93 104 102 98S115 88 119 77"/>
+      <path d="M111.5 80.5L119.5 76L121 85"/>
+      <circle cx="128" cy="104" r="4.3"/>
+      <path d="M88 131C94 119 108 112 123 106" stroke-dasharray="5 4.5"/>
+    </g>
+  </g>
+</svg>
