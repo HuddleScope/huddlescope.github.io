@@ -1,0 +1,7 @@
+{{- /* Issue #149: one feed's status as a CSS slug and a readable label.
+   Context: a feeds.json entry. The exporter writes `status` (and, in
+   production, `statusCSS`) as snake_case ("no_updates"); classes and filter
+   values use kebab-case. The label is always shown, so colour never carries
+   the meaning alone. Returns dict "css" "label". */ -}}
+{{- $raw := .statusCSS | default .status | default "not_checked" }}
+{{- return dict "css" (replace $raw "_" "-") "label" (humanize $raw) }}

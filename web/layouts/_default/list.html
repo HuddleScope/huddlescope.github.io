@@ -1,17 +1,30 @@
 {{ define "main" }}
-  <section class="content-list">
-    <h1 class="content-title">{{ .Title }}</h1>
-    <p class="content-intro">{{ .Params.description | default "" }}</p>
+  {{/* Generic section list (issue #149): same archive grid and pager as
+       /stories/. Sections with their own layout (stories, sources, teams,
+       people, tags) do not use it. */}}
+  <section class="content-list" aria-labelledby="list-heading">
+    <header class="page-header">
+      <h1 class="content-title" id="list-heading">{{ .Title }}</h1>
+      {{ with .Description }}<p class="content-intro">{{ . }}</p>{{ end }}
+    </header>
 
     {{ if .Pages }}
-    <div class="list-grid">
-      {{ range .Pages }}
-        {{ partial "story.html" . }}
+      {{ $pager := .Paginate .Pages.ByDate.Reverse }}
+      <div class="list-grid">
+        {{ range $pager.Pages }}
+          {{ partial "story.html" . }}
+        {{ end }}
+      </div>
+      {{ if gt $pager.TotalPages 1 }}
+      <nav class="pager" aria-label="{{ .Title }} pages">
+        {{ with $pager.Prev }}<a class="pager-link" href="{{ .URL }}" rel="prev">Newer</a>{{ end }}
+        <span class="pager-status">Page {{ $pager.PageNumber }} of {{ $pager.TotalPages }}</span>
+        {{ with $pager.Next }}<a class="pager-link" href="{{ .URL }}" rel="next">Older</a>{{ end }}
+      </nav>
       {{ end }}
-    </div>
     {{ else }}
     <div class="no-content">
-      <p>No {{ .Title | lower }} published yet.</p>
+      <p>Nothing published here yet.</p>
     </div>
     {{ end }}
   </section>

@@ -19,8 +19,10 @@
   {{ $pageSize := 24 }}{{ with site.Params.archive }}{{ if isset . "pagesize" }}{{ $pageSize = int .pagesize }}{{ end }}{{ end }}
 
   <section class="content-list" aria-labelledby="stories-heading">
-    <h1 class="content-title" id="stories-heading">{{ .Title }}</h1>
-    <p class="content-intro">{{ .Params.description | default "" }}</p>
+    <header class="page-header">
+      <h1 class="content-title" id="stories-heading">{{ .Title }}</h1>
+      {{ with .Description }}<p class="content-intro">{{ . }}</p>{{ end }}
+    </header>
 
     {{ if $ordered }}
       {{ $pager := .Paginate $ordered $pageSize }}

@@ -1,0 +1,19 @@
+{{- /* One source from data/feeds.json on /sources/ (issue #149). The badge
+   is the publisher's initial in brand colours, never a publisher logo. The
+   status is a word, linked to the feed's row on the status dashboard. */ -}}
+{{- $st := partial "feed-status.html" . }}
+{{- $name := .name | default .source_id }}
+<li class="source-card" id="source-{{ .source_id }}">
+  <div class="source-header">
+    <span class="source-badge" aria-hidden="true">{{ substr $name 0 1 | upper }}</span>
+    <h3 class="source-name">{{ $name }}</h3>
+  </div>
+  <p class="source-facts">
+    {{- with .category }}<span class="source-category">{{ humanize . }}</span>{{ end }}
+    <a class="status-pill status-{{ $st.css }}" href="{{ "status/feeds/" | relURL }}#feed-{{ .source_id }}">{{ $st.label }}<span class="visually-hidden"> — feed health for {{ $name }}</span></a>
+  </p>
+  <p class="source-links">
+    {{- with .url }}<a href="{{ . }}" rel="noopener nofollow">Official feed<span class="visually-hidden"> for {{ $name }}</span></a>{{ end }}
+    {{- with site.GetPage (printf "/sources/%s" $.source_id) }}<a href="{{ .RelPermalink }}">About this source</a>{{ end }}
+  </p>
+</li>

@@ -7,8 +7,12 @@
   {{ partial "skip-link.html" . }}
   {{ partial "header.html" . }}
   <main id="main-content" class="container" tabindex="-1">
+    {{ partial "breadcrumbs.html" . }}
     {{ block "main" . }}{{ end }}
   </main>
   {{ partial "footer.html" . }}
+  {{- /* Page-specific progressive enhancement (the feed status filters).
+     Pages work without it; no framework, no external script. */}}
+  {{ block "scripts" . }}{{ end }}
 </body>
 </html>

@@ -1,25 +1,17 @@
+{{- /* Hand-written source page summary (content/sources/*.md; issue #149).
+   Context: the source page. Used on /sources/ when no feed registry data
+   is available. */ -}}
 <div class="source-card">
-  <header class="source-header">
-    <h2 class="source-name">{{ .Title }}</h2>
-    {{ if .Params.publication }}
-    <p class="source-publication">{{ .Params.publication }}</p>
-    {{ end }}
-  </header>
-  {{ if .Params.license }}
-  <p class="source-license">License: {{ .Params.license }}</p>
-  {{ end }}
-  {{ if .Params.acceptableUse }}
-  <p class="source-usage">
-    Acceptable use: <strong>{{ .Params.acceptableUse }}</strong>
+  <div class="source-header">
+    <span class="source-badge" aria-hidden="true">{{ substr (.Params.publication | default .Title) 0 1 | upper }}</span>
+    <h2 class="source-name"><a href="{{ .RelPermalink }}">{{ .Title }}</a></h2>
+  </div>
+  {{ with .Description }}<p class="source-description">{{ . }}</p>{{ end }}
+  <p class="source-facts">
+    {{- with .Params.publication }}<span class="source-category">{{ . }}</span>{{ end }}
+    {{- with .Params.acceptableUse }}<span class="source-category">Use: {{ humanize . }}</span>{{ end }}
   </p>
-  {{ end }}
-  <p class="source-url">
-    <a href="{{ .Params.feedURL }}" target="_blank" rel="noopener noreferrer">
-      {{ .Params.feedURL }}
-    </a>
-  </p>
-  <p class="source-language">Language: {{ .Params.language | default "en" }}</p>
-  {{ if .Params.priority }}
-  <p class="source-priority">Priority: {{ .Params.priority }}</p>
+  {{ with .Params.feedURL }}
+  <p class="source-links"><a href="{{ . }}" rel="noopener nofollow">Official feed<span class="visually-hidden"> for {{ $.Title }}</span></a></p>
   {{ end }}
 </div>

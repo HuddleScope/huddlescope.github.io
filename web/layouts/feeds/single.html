@@ -1,192 +1,185 @@
 {{ define "main" }}
 {{- $data := hugo.Data.feeds }}
 {{- if $data }}
-<section class="content-feeds">
-  <header class="content-header">
-    <h1 class="content-title">Feed Health Dashboard</h1>
-    <p class="content-intro">Real-time health status of all RSS feed sources</p>
-    <p class="content-meta">Data as of {{ $data.generatedAt }} | Run ID: {{ $data.run_id }}</p>
+{{- $feeds := $data.feeds | default slice }}
+{{- $cats := slice }}
+{{- range $feeds }}{{ with .category }}{{ $cats = $cats | append . }}{{ end }}{{ end }}
+{{- $cats = $cats | uniq | sort }}
+{{- /* Feed status dashboard (issues #149, BRAND-06): a real data table
+   with a caption, column headers and one row header per feed. Every status
+   is a word; colour only reinforces it. The filters need JavaScript, so
+   they stay hidden until the script below reveals them; without it the full
+   table is still readable. */}}
+<section class="content-feeds" aria-labelledby="feeds-heading">
+  <header class="page-header">
+    <h1 class="content-title" id="feeds-heading">{{ .Title }}</h1>
+    <p class="content-intro">How each RSS feed HuddleScope reads did on the latest ingestion run. Runs happen about every 30 minutes; this page is not live.</p>
+    <p class="content-meta">
+      {{- with $data.generatedAt }}Data as of <time datetime="{{ (time.AsTime .).UTC.Format "2006-01-02T15:04:05Z07:00" }}">{{ (time.AsTime .).UTC.Format "Jan 2, 2006 · 15:04 UTC" }}</time>{{ end }}
+      {{- with $data.run_id }} · Run {{ . }}{{ end }}
+    </p>
   </header>
 
   {{- with $data.summary }}
-  <div class="dashboard-summary">
-    <div class="summary-card summary-card-healthy">
-      <span class="summary-label">Healthy</span>
-      <span class="summary-value">{{ .healthy }}</span>
-    </div>
-    <div class="summary-card summary-card-no-updates">
-      <span class="summary-label">No Updates</span>
-      <span class="summary-value">{{ .no_updates }}</span>
-    </div>
-    <div class="summary-card summary-card-failed">
-      <span class="summary-label">Failed</span>
-      <span class="summary-value">{{ .failed }}</span>
-    </div>
-    <div class="summary-card summary-card-stale">
-      <span class="summary-label">Stale</span>
-      <span class="summary-value">{{ .stale }}</span>
-    </div>
-  </div>
+  <ul class="dashboard-summary" aria-label="Feeds by status">
+    <li class="summary-card summary-card-healthy"><span class="summary-value">{{ .healthy | default 0 }}</span> <span class="summary-label">Healthy</span></li>
+    <li class="summary-card summary-card-no-updates"><span class="summary-value">{{ .no_updates | default 0 }}</span> <span class="summary-label">No updates</span></li>
+    <li class="summary-card summary-card-failed"><span class="summary-value">{{ .failed | default 0 }}</span> <span class="summary-label">Failed</span></li>
+    <li class="summary-card summary-card-stale"><span class="summary-value">{{ .stale | default 0 }}</span> <span class="summary-label">Stale</span></li>
+    <li class="summary-card summary-card-disabled"><span class="summary-value">{{ .disabled | default 0 }}</span> <span class="summary-label">Disabled</span></li>
+  </ul>
   {{- end }}
 
-  <div class="dashboard-controls">
-    <input type="text" id="search-input" placeholder="Search feeds..." aria-label="Search feeds">
-    <select id="status-filter" aria-label="Filter by status">
-      <option value="all">All Statuses</option>
-      <option value="healthy">Healthy</option>
-      <option value="no-updates">No Updates</option>
-      <option value="failed">Failed</option>
-      <option value="disabled">Disabled</option>
-      <option value="not-checked">Not Checked</option>
-    </select>
-  </div>
+  <form class="dashboard-controls" id="feed-filters" role="search" aria-label="Filter feeds" hidden>
+    <div class="dashboard-field">
+      <label for="search-input">Search feeds</label>
+      <input type="search" id="search-input" autocomplete="off" placeholder="Name, ID or error">
+    </div>
+    <div class="dashboard-field">
+      <label for="status-filter">Status</label>
+      <select id="status-filter">
+        <option value="all">All statuses</option>
+        <option value="healthy">Healthy</option>
+        <option value="no-updates">No updates</option>
+        <option value="failed">Failed</option>
+        <option value="stale">Stale</option>
+        <option value="disabled">Disabled</option>
+        <option value="not-checked">Not checked</option>
+      </select>
+    </div>
+    {{- with $cats }}
+    <div class="dashboard-field">
+      <label for="category-filter">Category</label>
+      <select id="category-filter">
+        <option value="all">All categories</option>
+        {{- range . }}
+        <option value="{{ . }}">{{ humanize . }}</option>
+        {{- end }}
+      </select>
+    </div>
+    {{- end }}
+    <p class="dashboard-count" id="feed-count" aria-live="polite"></p>
+  </form>
 
-  <div class="dashboard-table-container">
+  <div class="dashboard-table-container" role="region" aria-labelledby="feed-table-caption" tabindex="0">
     <table class="dashboard-table" id="feed-table">
+      <caption id="feed-table-caption">All configured feeds ({{ len $feeds }}). Scroll sideways for more columns.</caption>
       <thead>
         <tr>
-          <th>Feed</th>
-          <th>Category</th>
-          <th>Status</th>
-          <th>Last Checked</th>
-          <th>Last Success</th>
-          <th>Entries</th>
-          <th>New</th>
-          <th>Dups</th>
-          <th>Duration</th>
-          <th>HTTP</th>
-          <th>Error</th>
+          <th scope="col">Feed</th>
+          <th scope="col">Category</th>
+          <th scope="col">Status</th>
+          <th scope="col">Last checked</th>
+          <th scope="col">Last success</th>
+          <th scope="col" class="num">Entries</th>
+          <th scope="col" class="num">New</th>
+          <th scope="col" class="num">Dups</th>
+          <th scope="col" class="num">Duration</th>
+          <th scope="col" class="num">HTTP</th>
+          <th scope="col">Error</th>
         </tr>
       </thead>
       <tbody>
-        {{- range $data.feeds }}
-        <tr class="feed-row feed-status-{{ .statusCSS }}{{ if .stale }} feed-stale{{ end }}" data-status="{{ .statusCSS }}" data-category="{{ .category | default "" }}">
-          <td class="feed-name">
-            <a href="{{ .url }}" target="_blank" rel="noopener noreferrer">{{ .name }}</a>
-            <br><span class="feed-source-id">ID: {{ .source_id }}</span>
-          </td>
-          <td class="feed-category">{{ .category | default "" }}</td>
+        {{- range $feeds }}
+        {{- $st := partial "feed-status.html" . }}
+        {{- $name := .name | default .source_id }}
+        <tr class="feed-row feed-status-{{ $st.css }}{{ if .stale }} feed-stale{{ end }}" id="feed-{{ .source_id }}" data-status="{{ $st.css }}" data-stale="{{ if .stale }}true{{ else }}false{{ end }}" data-category="{{ .category | default "" }}">
+          <th scope="row" class="feed-name">
+            {{- with .url }}<a href="{{ . }}" rel="noopener nofollow">{{ $name }}</a>{{ else }}{{ $name }}{{ end }}
+            <span class="feed-source-id">{{ .source_id }}</span>
+          </th>
+          <td class="feed-category">{{ with .category }}{{ humanize . }}{{ else }}<span class="feed-empty">—</span>{{ end }}</td>
           <td class="feed-status">
-            <span class="status-pill status-{{ .statusCSS }}">{{ .statusCSS }}</span>
+            <span class="status-pill status-{{ $st.css }}">{{ $st.label }}</span>
+            {{- if .stale }} <span class="status-pill status-stale">Stale</span>{{ end }}
           </td>
-          <td class="feed-last-checked">
-            {{- if .last_checked }}
-            {{ .last_checked }}
-            {{- else }}
-            N/A
-            {{- end }}
-          </td>
-          <td class="feed-last-succeeded">
-            {{- if .last_succeeded }}
-            {{ .last_succeeded }}
-            {{- else }}
-            N/A
-            {{- end }}
-          </td>
-          <td class="feed-entries">{{ .entries_total }}</td>
-          <td class="feed-new">{{ .new }}</td>
-          <td class="feed-duplicates">{{ .duplicates }}</td>
-          <td class="feed-duration">{{ .duration_ms | default 0 }}ms</td>
-          <td class="feed-http">{{ .http_status | default 0 }}</td>
-          <td class="feed-error">
-            {{- if .error }}
-            <span class="error-text" title="{{ .error }}">{{ .error }}</span>
-            {{- end }}
-          </td>
+          <td class="feed-last-checked">{{ with .last_checked }}{{ $t := (time.AsTime .).UTC }}<time datetime="{{ $t.Format "2006-01-02T15:04:05Z07:00" }}">{{ $t.Format "Jan 2 · 15:04 UTC" }}</time>{{ else }}<span class="feed-empty">Never</span>{{ end }}</td>
+          <td class="feed-last-succeeded">{{ with .last_succeeded }}{{ $t := (time.AsTime .).UTC }}<time datetime="{{ $t.Format "2006-01-02T15:04:05Z07:00" }}">{{ $t.Format "Jan 2 · 15:04 UTC" }}</time>{{ else }}<span class="feed-empty">Never</span>{{ end }}</td>
+          <td class="feed-entries num">{{ .entries_total | default 0 }}</td>
+          <td class="feed-new num">{{ .new | default 0 }}</td>
+          <td class="feed-duplicates num">{{ .duplicates | default 0 }}</td>
+          <td class="feed-duration num">{{ .duration_ms | default 0 }} ms</td>
+          <td class="feed-http num">{{ with .http_status }}{{ . }}{{ else }}<span class="feed-empty">—</span>{{ end }}</td>
+          <td class="feed-error">{{ with .error }}<span class="error-text">{{ . }}</span>{{ end }}</td>
         </tr>
         {{- end }}
       </tbody>
     </table>
-    <div id="no-results" class="no-results" style="display:none;">No feeds match the current filters</div>
+    <p id="no-results" class="no-results" hidden>No feeds match the current filters.</p>
   </div>
 
+  {{- with $data.summary }}
   <details class="dashboard-stats">
-    <summary>Statistics</summary>
-    <ul>
-      <li>Total configured: {{ $data.summary.configured }}</li>
-      <li>Enabled: {{ $data.summary.enabled }}</li>
-      <li>Disabled: {{ $data.summary.disabled }}</li>
-      <li>Processed: {{ $data.summary.processed }}</li>
-      <li>Total entries: {{ $data.summary.entries }}</li>
-      <li>Stories created: {{ $data.summary.new }}</li>
-      <li>Stories duplicated: {{ $data.summary.duplicates }}</li>
-    </ul>
+    <summary>Run statistics</summary>
+    <dl>
+      <dt>Configured</dt><dd>{{ .configured | default 0 }}</dd>
+      <dt>Enabled</dt><dd>{{ .enabled | default 0 }}</dd>
+      <dt>Disabled</dt><dd>{{ .disabled | default 0 }}</dd>
+      <dt>Processed</dt><dd>{{ .processed | default 0 }}</dd>
+      <dt>Not checked</dt><dd>{{ .not_checked | default 0 }}</dd>
+      <dt>Total entries</dt><dd>{{ .entries | default 0 }}</dd>
+      <dt>Stories created</dt><dd>{{ .new | default 0 }}</dd>
+      <dt>Stories duplicated</dt><dd>{{ .duplicates | default 0 }}</dd>
+    </dl>
   </details>
+  {{- end }}
 </section>
 {{ else }}
-<section class="content-error">
-  <h1 class="content-title">Dashboard Unavailable</h1>
-  <p>Feed health data is not yet available. Please run the ingestion pipeline first.</p>
+<section class="content-error" aria-labelledby="feeds-heading">
+  <h1 class="content-title" id="feeds-heading">Feed status unavailable</h1>
+  <p>Feed health data is not available yet. It appears after the next ingestion run.</p>
 </section>
 {{ end }}
 {{ end }}
 
 {{ define "scripts" }}
+{{- if hugo.Data.feeds }}
 <script>
-document.addEventListener('DOMContentLoaded', function() {
-  const table = document.getElementById('feed-table');
-  const searchInput = document.getElementById('search-input');
-  const statusFilter = document.getElementById('status-filter');
-  const noResults = document.getElementById('no-results');
+(function () {
+  var form = document.getElementById('feed-filters');
+  var table = document.getElementById('feed-table');
+  if (!form || !table) return;
+  var search = document.getElementById('search-input');
+  var status = document.getElementById('status-filter');
+  var category = document.getElementById('category-filter');
+  var count = document.getElementById('feed-count');
+  var noResults = document.getElementById('no-results');
+  var rows = Array.prototype.slice.call(table.querySelectorAll('tbody tr.feed-row'));
 
-  if (!table) return;
-
-  const statusMap = {
-    'healthy': 0,
-    'no_updates': 1,
-    'failed': 2,
-    'disabled': 3,
-    'not_checked': 4
-  };
-
-  function getStatusRank(status) {
-    return statusMap[status] || 99;
+  // Problems first: failed, stale, no updates, then the rest.
+  var rank = { 'failed': 0, 'no-updates': 2, 'not-checked': 3, 'healthy': 4, 'disabled': 5 };
+  function weight(row) {
+    if (row.dataset.stale === 'true' && row.dataset.status !== 'failed') return 1;
+    return Object.prototype.hasOwnProperty.call(rank, row.dataset.status) ? rank[row.dataset.status] : 9;
   }
+  var tbody = table.tBodies[0];
+  rows.sort(function (a, b) { return weight(a) - weight(b); })
+      .forEach(function (row) { tbody.appendChild(row); });
 
-  function sortRows() {
-    const tbody = table.querySelector('tbody');
-    const rows = Array.from(tbody.querySelectorAll('tr'));
-    rows.sort((a, b) => {
-      const statusA = a.dataset.status;
-      const statusB = b.dataset.status;
-      return getStatusRank(statusA) - getStatusRank(statusB);
+  function apply() {
+    var q = search.value.trim().toLowerCase();
+    var s = status.value;
+    var c = category ? category.value : 'all';
+    var shown = 0;
+    rows.forEach(function (row) {
+      var okStatus = s === 'all' || (s === 'stale' ? row.dataset.stale === 'true' : row.dataset.status === s);
+      var okCategory = c === 'all' || row.dataset.category === c;
+      var okText = q === '' || row.textContent.toLowerCase().indexOf(q) !== -1;
+      var visible = okStatus && okCategory && okText;
+      row.hidden = !visible;
+      if (visible) shown++;
     });
-    rows.forEach(row => tbody.appendChild(row));
+    noResults.hidden = shown !== 0;
+    count.textContent = 'Showing ' + shown + ' of ' + rows.length + ' feeds';
   }
 
-  function filterRows() {
-    const search = searchInput.value.toLowerCase();
-    const status = statusFilter.value;
-
-    let visibleCount = 0;
-    const rows = table.querySelectorAll('tr.feed-row');
-    rows.forEach(row => {
-      const rowStatus = row.dataset.status;
-      const rowCategory = row.dataset.category || '';
-      const rowText = row.innerText.toLowerCase();
-
-      const matchesSearch = search === '' || rowText.includes(search);
-      const matchesStatus = status === 'all' || rowStatus === status;
-      const matchesCategory = status === 'all' || rowCategory === status;
-
-      const isVisible = matchesSearch && matchesStatus;
-      row.style.display = isVisible ? '' : 'none';
-
-      if (isVisible) visibleCount++;
-    });
-
-    noResults.style.display = visibleCount === 0 ? 'block' : 'none';
-  }
-
-  // Initial sort
-  sortRows();
-
-  // Event listeners
-  searchInput.addEventListener('input', filterRows);
-  statusFilter.addEventListener('change', filterRows);
-
-  // Expose for potential external use
-  window.dashboardFilter = { filterRows, sortRows };
-});
+  form.addEventListener('submit', function (e) { e.preventDefault(); });
+  search.addEventListener('input', apply);
+  status.addEventListener('change', apply);
+  if (category) category.addEventListener('change', apply);
+  form.hidden = false;
+  apply();
+})();
 </script>
+{{- end }}
 {{ end }}

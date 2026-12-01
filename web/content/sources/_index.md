@@ -1,5 +1,5 @@
 +++
 title = "Sources"
-description = "NFL news sources"
+description = "The publishers and RSS feeds behind HuddleScope's headlines."
 type = "sources"
 +++

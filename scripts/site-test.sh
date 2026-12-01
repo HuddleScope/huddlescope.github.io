@@ -585,33 +585,44 @@ if ! HUGO_PARAMS_BUILD=0123abcd hugo -s "$WEB_DIR" --destination "$SHELL_BUILD_O
 fi
 log "PASS: BRAND-03 site shell (single head, logo home link, nav aria-current, footer, favicon, titles, build marker) on $shell_pages pages"
 
-# HS-023e: Internal link scan — every internal href resolves to a file
-# Skip script/style tags; resolve directory links to index.html
-while IFS= read -r href; do
-  [[ -z "$href" ]] && continue
-  # Skip external links
-  case "$href" in
-    http://*|https://*|mailto:*|tel:*|//*) continue ;;
-    \#*) continue ;;  # fragment only
-    /*) href="${href#/}" ;;  # absolute path within site
-  esac
-  # Normalize directory → index.html
-  target="$WEB_DIR/public/$href"
-  if [[ -d "$target" ]]; then
-    target="$target/index.html"
-  else
-    target="$target"
-  fi
-  # Allow hash-suffixed links to remain in site (anchor links on same page)
-  if [[ "$href" == *"#"* ]]; then
-    continue
-  fi
-  if [[ ! -f "$target" ]]; then
-    log "FAIL: broken internal link $href (target $target missing)"
-    exit 1
-  fi
-done < <(grep -oE 'href="[^"]*"' "$WEB_DIR/public/index.html" | sed 's/href="\(.*\)"/\1/' | grep -v '^https\?://' | grep -v '^//' | grep -v '^mailto:' | grep -v '^tel:')
-log "PASS: No broken internal links on homepage"
+# HS-023e / issue #149 (BRAND-06): internal link scan on every rendered page.
+# Each internal href (absolute or relative to its page) must resolve to a
+# built file; a fragment must name an id on the target page. Empty hrefs
+# are broken links too.
+link_checks=0
+while IFS= read -r htmlfile; do
+  page_dir="$(dirname "$htmlfile")"
+  while IFS= read -r href; do
+    link_checks=$((link_checks+1))
+    if [[ -z "$href" ]]; then
+      log "FAIL: empty href in ${htmlfile#"$WEB_DIR/public/"}"
+      exit 1
+    fi
+    case "$href" in
+      http://*|https://*|mailto:*|tel:*|//*) continue ;;
+    esac
+    fragment=""
+    if [[ "$href" == *"#"* ]]; then
+      fragment="${href#*#}"
+      href="${href%%#*}"
+    fi
+    case "$href" in
+      "") target="$htmlfile" ;;
+      /*) target="$WEB_DIR/public/${href#/}" ;;
+      *) target="$page_dir/$href" ;;
+    esac
+    [[ -d "$target" ]] && target="${target%/}/index.html"
+    if [[ ! -f "$target" ]]; then
+      log "FAIL: broken internal link $href in ${htmlfile#"$WEB_DIR/public/"} (target $target missing)"
+      exit 1
+    fi
+    if [[ -n "$fragment" ]] && ! grep -q "id=\"$fragment\"" "$target"; then
+      log "FAIL: link to missing anchor #$fragment in ${htmlfile#"$WEB_DIR/public/"}"
+      exit 1
+    fi
+  done < <(grep -oE '<a [^>]*href="[^"]*"' "$htmlfile" | sed -E 's/.*href="([^"]*)"/\1/')
+done < <(find "$WEB_DIR/public" -name '*.html')
+log "PASS: No broken internal links or anchors on any page ($link_checks links checked)"
 
 # HS-023f: Homepage JSON validation
 if ! python3 -c "import json; json.load(open('$WEB_DIR/public/../data/homepage.json'))" 2>/dev/null; then
@@ -777,6 +788,74 @@ if grep -q '<a href=""' "$CARDS" || grep -q 'class="story-source"' "$WORK_DIR/ca
 fi
 grep -q 'Supercalifragilisticexpialidociousquarterback' "$CARDS" || card_fail "long headline missing"
 log "PASS: BRAND-05 readable cards (publisher labels, coverage tags, dates, quiet score, evidence, empty and long fields)"
+
+# Issue #149 (BRAND-06): archive, story detail, sources, feed status and
+# About share the design system: breadcrumbs, one readable column, labelled
+# statuses and an accessible status table. Checked on the full sample build.
+b6_fail() { log "FAIL: BRAND-06: $*"; exit 1; }
+PUB="$WEB_DIR/public"
+for page in stories/index.html stories/top-free-agents-2024/index.html sources/index.html \
+  status/feeds/index.html about/index.html teams/chiefs/index.html tags/index.html; do
+  grep -q '<nav class="breadcrumbs" aria-label="Breadcrumb">' "$PUB/$page" || b6_fail "$page must have breadcrumbs"
+  grep -q '<li><a href="/">Home</a></li>' "$PUB/$page" || b6_fail "$page breadcrumbs must start at Home"
+  [[ "$(grep -o '<h1\b' "$PUB/$page" | wc -l | tr -d ' ')" == "1" ]] || b6_fail "$page must have exactly one H1"
+done
+if grep -q 'class="breadcrumbs"' "$PUB/index.html"; then b6_fail "the homepage must not show breadcrumbs"; fi
+# /status/ has no page, so the dashboard's trail is Home > Feed status.
+if [[ -e "$PUB/status/index.html" ]] || grep -q 'href="/status/"' "$PUB/status/feeds/index.html"; then
+  b6_fail "/status/ must not be rendered or linked"
+fi
+
+# Archive: two-column card grid, each card linking to its story page.
+grep -q '<div class="list-grid">' "$PUB/stories/index.html" || b6_fail "archive must use the card grid"
+grep -q '<h2 class="story-title"><a href="/stories/top-free-agents-2024/">' "$PUB/stories/index.html" || b6_fail "archive card must link to the grouped story page"
+grep -q 'class="story-original" href="https://www.espn.com/nfl/story/_/id/40000002"' "$PUB/stories/index.html" || b6_fail "single-source card must link to the original article"
+
+# Story detail: one measured column, coverage links out, no article text.
+for page in stories/top-free-agents-2024/index.html stories/preseason-week-1-overview/index.html; do
+  grep -q '<article class="content-single story-detail"' "$PUB/$page" || b6_fail "$page must use the single-column story layout"
+  grep -q 'class="coverage-headline" href="https://' "$PUB/$page" || b6_fail "$page must link to the original reporting"
+  if grep -q 'Reporting Sources\|View original article' "$PUB/$page"; then b6_fail "$page must not render the Markdown body"; fi
+  if grep -qE '>[^<]*[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}' "$PUB/$page"; then b6_fail "$page shows a raw timestamp"; fi
+done
+grep -qE '^\.content-single \{' "$WEB_DIR/assets/css/main.css" || b6_fail "detail pages must cap their width"
+measure="$(sed -nE 's/^ *--hs-measure: ([0-9]+)ch;/\1/p' "$WEB_DIR/assets/css/main.css")"
+[[ -n "$measure" && "$measure" -ge 68 && "$measure" -le 75 ]] || b6_fail "reading measure must be 68-75ch (is '${measure}ch')"
+
+# Sources: registry names, text badges (no logos), feed and health links.
+grep -q '<h3 class="source-name">ESPN NFL</h3>' "$PUB/sources/index.html" || b6_fail "sources must show publisher names"
+grep -q '<span class="source-badge" aria-hidden="true">E</span>' "$PUB/sources/index.html" || b6_fail "sources must use logo-neutral badges"
+if sed -n '/<main/,/<\/main>/p' "$PUB/sources/index.html" | grep -q '<img'; then b6_fail "sources must not show publisher logos"; fi
+grep -q 'href="https://www.espn.com/nfl/rss" rel="noopener nofollow">Official feed' "$PUB/sources/index.html" || b6_fail "sources must link the official feed"
+grep -q 'href="/status/feeds/#feed-espn-nfl">Healthy' "$PUB/sources/index.html" || b6_fail "sources must link each feed's health"
+grep -q 'id="paused-sources-heading"' "$PUB/sources/index.html" || b6_fail "disabled feeds must be listed as paused"
+
+# Feed status: real table semantics, labelled filters, worded statuses.
+STATUS="$PUB/status/feeds/index.html"
+grep -q '<caption id="feed-table-caption">' "$STATUS" || b6_fail "status table needs a caption"
+grep -q '<th scope="col">Status</th>' "$STATUS" || b6_fail "status table needs column headers"
+grep -q '<th scope="row" class="feed-name">' "$STATUS" || b6_fail "each feed row needs a row header"
+grep -q 'class="dashboard-table-container" role="region" aria-labelledby="feed-table-caption" tabindex="0"' "$STATUS" || b6_fail "the scrolling table must be a focusable, labelled region"
+for id in search-input status-filter category-filter; do
+  grep -q "<label for=\"$id\">" "$STATUS" || b6_fail "filter #$id needs a visible label"
+done
+grep -q '<script>' "$STATUS" || b6_fail "the filter script must be rendered (baseof needs the scripts block)"
+grep -q 'id="feed-filters" role="search" aria-label="Filter feeds" hidden' "$STATUS" || b6_fail "filters must stay hidden until the script runs"
+if grep -q 'class="status-pill status-"' "$STATUS"; then b6_fail "a status pill has no status"; fi
+grep -q '<span class="status-pill status-no-updates">No updates</span>' "$STATUS" || b6_fail "snake_case statusCSS must become a kebab-case class and a readable label"
+grep -q '<span class="status-pill status-not-checked">Not checked</span>' "$STATUS" || b6_fail "a status without statusCSS must fall back to status"
+if ! grep -q 'data-stale="true"' "$STATUS" || ! grep -q '<span class="status-pill status-stale">Stale</span>' "$STATUS"; then b6_fail "stale feeds must say 'Stale' in text"; fi
+grep -q 'id="feed-espn-nfl"' "$STATUS" || b6_fail "feed rows need ids for links from /sources/"
+if grep -qE '>[^<]*[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}' "$STATUS"; then b6_fail "status shows a raw timestamp"; fi
+if grep -qi 'real-time' "$STATUS"; then b6_fail "status must not claim to be real-time"; fi
+
+# About: how HuddleScope works and its independence.
+ABOUT="$PUB/about/index.html"
+for phrase in 'RSS' 'relevance score' '30 minutes' 'links directly to the' 'not affiliated with'; do
+  sed -n '/<article/,/<\/article>/p' "$ABOUT" | tr '\n' ' ' | grep -q "$phrase" || b6_fail "About must explain: $phrase"
+done
+if grep -q 'Read original article' "$ABOUT"; then b6_fail "About must not render story-only links"; fi
+log "PASS: BRAND-06 branded archive, story detail, sources, feed status and About"
 
 # =============================================================================
 # Issue #251 / PUB-05: the repository tree was not touched

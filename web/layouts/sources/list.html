@@ -1,0 +1,44 @@
+{{ define "main" }}
+  {{/* Sources (issue #149). The list comes from the feed registry exported
+       with each run (data/feeds.json): the publisher name readers know, a
+       logo-neutral text badge, the official feed and its health. Without
+       that data it falls back to the hand-written source pages. */}}
+  <section class="content-list sources-page" aria-labelledby="sources-heading">
+    <header class="page-header">
+      <h1 class="content-title" id="sources-heading">{{ .Title }}</h1>
+      {{ with .Description }}<p class="content-intro">{{ . }}</p>{{ end }}
+      <p class="page-note">HuddleScope reads the public RSS feeds listed here, shows each headline with its publisher's name and links to the original article. No publisher logos are used. See <a href="{{ "status/feeds/" | relURL }}">feed status</a> for how each feed did on the latest run.</p>
+    </header>
+
+    {{ with hugo.Data.feeds }}
+      {{ $feeds := sort .feeds "name" }}
+      {{ $active := where $feeds "status" "ne" "disabled" }}
+      {{ $paused := where $feeds "status" "eq" "disabled" }}
+      {{ with $active }}
+      <section aria-labelledby="active-sources-heading">
+        <div class="section-heading"><h2 id="active-sources-heading">Active sources ({{ len . }})</h2><span class="section-line" aria-hidden="true"></span></div>
+        <ul class="source-grid">
+          {{ range . }}{{ partial "source-feed.html" . }}{{ end }}
+        </ul>
+      </section>
+      {{ end }}
+      {{ with $paused }}
+      <section aria-labelledby="paused-sources-heading">
+        <div class="section-heading"><h2 id="paused-sources-heading">Paused sources ({{ len . }})</h2><span class="section-line" aria-hidden="true"></span></div>
+        <p class="page-note">These feeds are configured but switched off, so HuddleScope does not read them right now.</p>
+        <ul class="source-grid">
+          {{ range . }}{{ partial "source-feed.html" . }}{{ end }}
+        </ul>
+      </section>
+      {{ end }}
+    {{ else }}
+      {{ with .Pages }}
+      <ul class="source-grid">
+        {{ range .ByTitle }}<li>{{ partial "source.html" . }}</li>{{ end }}
+      </ul>
+      {{ else }}
+      <div class="no-content"><p>No sources configured yet.</p></div>
+      {{ end }}
+    {{ end }}
+  </section>
+{{ end }}

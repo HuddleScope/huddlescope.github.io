@@ -1,0 +1,63 @@
+{{ define "main" }}
+  {{/* Story detail (issues #281, #149): one readable column. HuddleScope
+       shows the headline, dates and who reported it, then links to each
+       original article; it never reproduces article text. The internal
+       story key (storyID) stays in the front matter and is never shown.
+       Legacy single-source pages are rendered as a one-entry coverage
+       list. */}}
+  {{ $articles := .Params.articles | default slice }}
+  {{ if and (not $articles) .Params.sourceURL }}
+    {{ $articles = slice (dict "source" (.Params.publication | default .Params.source | default "Original source") "sourceURL" .Params.sourceURL "title" .Title "published" (cond .Date.IsZero "" (.Date.UTC.Format "2006-01-02T15:04:05Z07:00"))) }}
+  {{ end }}
+  {{ $names := slice }}
+  {{ range $articles }}{{ if and .source (not (in $names .source)) }}{{ $names = $names | append .source }}{{ end }}{{ end }}
+  {{ $first := .Params.firstPublished }}
+  {{ if and (not $first) (not .Date.IsZero) }}{{ $first = .Date }}{{ end }}
+  {{ $last := .Params.lastPublished | default $first }}
+
+  <article class="content-single story-detail" aria-labelledby="story-heading">
+    <header class="story-detail-header">
+      {{ if in (slice "archived" "closed") .Params.status }}
+      <p class="story-detail-archived">This story is archived. Reporting on it is no longer being tracked.</p>
+      {{ end }}
+      <p class="eyebrow">Story{{ with $names }} · {{ len . }} {{ if eq (len .) 1 }}publisher{{ else }}publishers{{ end }}{{ end }}</p>
+      <h1 class="content-title" id="story-heading">{{ .Title }}</h1>
+      {{ if not .Params.articles }}{{ with .Description }}<p class="content-intro">{{ . }}</p>{{ end }}{{ end }}
+      <p class="story-detail-meta">
+        {{ with $names }}<span>{{ if gt (len .) 1 }}Reported by {{ len . }} publishers{{ else }}Reported by {{ index . 0 }}{{ end }}</span>{{ end }}
+        {{ with $first }}{{ $t := (time.AsTime .).UTC }}
+        <span>First reported <time datetime="{{ $t.Format "2006-01-02T15:04:05Z07:00" }}">{{ $t.Format "January 2, 2006" }}</time></span>
+        {{ end }}
+        {{ if and .Params.lastPublished $first }}{{ $l := (time.AsTime $last).UTC }}{{ $f := (time.AsTime $first).UTC }}
+          {{ if ne ($l.Format "2006-01-02T15:04") ($f.Format "2006-01-02T15:04") }}
+        <span>Updated <time datetime="{{ $l.Format "2006-01-02T15:04:05Z07:00" }}">{{ $l.Format "January 2, 2006, 15:04 UTC" }}</time></span>
+          {{ end }}
+        {{ end }}
+      </p>
+      {{ partial "team-chips.html" .Params.teams }}
+      {{ partial "entity-chips.html" (dict "section" "people" "slugs" .Params.people) }}
+      {{ partial "entity-chips.html" (dict "section" "tags" "slugs" .Params.tags) }}
+    </header>
+
+    {{ with $articles }}
+    <section class="story-coverage-detail" aria-labelledby="coverage-heading">
+      <h2 id="coverage-heading">Coverage</h2>
+      <p class="coverage-note">HuddleScope links to the original reporting. Read the full articles on each publisher's site.</p>
+      <ol class="coverage-list">
+        {{ range . }}
+        <li class="coverage-item">
+          <span class="coverage-publisher">{{ .source | default "Original source" }}</span>
+          <a class="coverage-headline" href="{{ .sourceURL }}" rel="noopener nofollow">{{ .title }}<span class="visually-hidden"> (opens {{ .source | default "the publisher" }})</span><span aria-hidden="true"> ↗</span></a>
+          {{ with .published }}{{ $t := (time.AsTime .).UTC }}<time class="coverage-date" datetime="{{ $t.Format "2006-01-02T15:04:05Z07:00" }}">{{ $t.Format "January 2, 2006, 15:04 UTC" }}</time>{{ end }}
+        </li>
+        {{ end }}
+      </ol>
+    </section>
+    {{ end }}
+
+    <footer class="page-footer-nav">
+      <a href="{{ "stories/" | relURL }}"><span aria-hidden="true">←</span> All stories</a>
+      <a href="{{ "sources/" | relURL }}">Our sources</a>
+    </footer>
+  </article>
+{{ end }}
