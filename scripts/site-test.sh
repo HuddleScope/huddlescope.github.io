@@ -2,100 +2,56 @@
 # scripts/site-test.sh — HS-014: Bootstrap Hugo and responsive site design
 # Verify: success, failure, idempotency of site build
 #
-# HS-056: the build-under-test runs against the committed sample data in
-# web/fixtures (overlayed onto web/data + web/content/stories with an exact
-# backup/restore, so the repository tree returns to its prior state).
+# HS-056 / issue #251 (PUB-05): the build-under-test runs against the
+# committed sample data in web/fixtures, inside a throwaway copy of the Hugo
+# source in a temporary directory. The script never writes web/data,
+# web/content/stories, web/public or any other path in the repository, needs
+# no credentials and no network, and asserts at the end that web/ is
+# byte-for-byte unchanged.
 
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
+REPO_ROOT="$(pwd)"
+# shellcheck source=scripts/lib/site-workspace.sh
+source scripts/lib/site-workspace.sh
 
-WEB_DIR="web"
-BUILD_DIR="web/public"
-DATA_DIR="web/data"
-STORIES_DIR="web/content/stories"
-FIXTURES_DIR="web/fixtures"
-TEST_FIXTURES_DIR="web/.site-test-tmp"
-LOG_FILE="web/site-test.log"
+SRC_WEB_DIR="web"
+FIXTURES_DIR="$REPO_ROOT/web/fixtures"
+WORK_DIR="$(mktemp -d "${TMPDIR:-/tmp}/huddlescope-site-test.XXXXXX")"
+WEB_DIR="$WORK_DIR/web"
+TEST_FIXTURES_DIR="$WORK_DIR/tmp"
+LOG_FILE="$WORK_DIR/site-test.log"
+mkdir -p "$TEST_FIXTURES_DIR"
 
-# apply_fixture_overlay backs up any pre-existing web/data/*.json and
-# web/content/stories/*.md into the transient test dir, then copies the
-# committed fixtures over them so every assertion below runs against the same
-# deterministic sample data regardless of the state of web/data (e.g. an
-# empty production data dir).
-apply_fixture_overlay() {
-  if ls "$DATA_DIR"/*.json >/dev/null 2>&1; then
-    mkdir -p "$TEST_FIXTURES_DIR/backup/data"
-    for f in "$DATA_DIR"/*.json; do
-      if [ -f "$f" ]; then
-        cp -p "$f" "$TEST_FIXTURES_DIR/backup/data/"
-      fi
-    done
-  fi
-  if ls "$STORIES_DIR"/*.md >/dev/null 2>&1; then
-    mkdir -p "$TEST_FIXTURES_DIR/backup/stories"
-    for f in "$STORIES_DIR"/*.md; do
-      if [ -f "$f" ]; then
-        cp -p "$f" "$TEST_FIXTURES_DIR/backup/stories/"
-      fi
-    done
-  fi
-  # web/data is untracked since #247, so a fresh checkout (CI) has no
-  # web/data directory until something creates it.
-  mkdir -p "$DATA_DIR" "$STORIES_DIR"
-  cp "$FIXTURES_DIR/homepage.json" "$DATA_DIR/homepage.json"
-  cp "$FIXTURES_DIR/feeds.json" "$DATA_DIR/feeds.json"
-  cp "$FIXTURES_DIR/content/stories/"*.md "$STORIES_DIR/"
-  touch "$TEST_FIXTURES_DIR/overlay-applied"
-  log "Fixture overlay applied: $(ls "$FIXTURES_DIR/content/stories/"*.md | wc -l | tr -d ' ') story pages + homepage/feeds JSON"
-}
+# Digest of the repository's Hugo tree before the test (checked at the end).
+WEB_DIGEST_BEFORE="$(site_tree_digest "$SRC_WEB_DIR")"
 
-# restore_fixture_overlay undoes exactly what apply_fixture_overlay changed:
-# backed-up files are restored, and files the overlay added (absent before
-# the test) are removed.
-restore_fixture_overlay() {
-  local f base
-  # No marker means the overlay never ran: nothing to restore or remove.
-  [ -f "$TEST_FIXTURES_DIR/overlay-applied" ] || return 0
-  if [ -d "$TEST_FIXTURES_DIR/backup/data" ]; then
-    for f in "$TEST_FIXTURES_DIR/backup/data/"*; do
-      if [ -f "$f" ]; then
-        cp -p "$f" "$DATA_DIR/"
-      fi
-    done
+# fixture_workspace DEST [CASE] builds a fixture workspace in DEST: a clean
+# copy of the Hugo source plus the committed fixture data. Without CASE it is
+# the full sample (web/fixtures/homepage.json and every fixture story page);
+# with CASE it uses web/fixtures/cases/CASE/homepage.json and only the fixture
+# story pages whose IDs that homepage lists (none for a malformed file).
+fixture_workspace() {
+  local dest="$1" case_name="${2:-}" homepage id
+  site_workspace_prepare "$SRC_WEB_DIR" "$dest"
+  cp "$FIXTURES_DIR/feeds.json" "$dest/data/feeds.json"
+  if [[ -z "$case_name" ]]; then
+    cp "$FIXTURES_DIR/homepage.json" "$dest/data/homepage.json"
+    cp "$FIXTURES_DIR/content/stories/"*.md "$dest/content/stories/"
+    return 0
   fi
-  for f in "$DATA_DIR"/*.json; do
-    if [ -f "$f" ]; then
-      base=$(basename "$f")
-      if [ ! -f "$TEST_FIXTURES_DIR/backup/data/$base" ]; then
-        rm -f "$DATA_DIR/$base"
-      fi
-    fi
-  done
-  if [ -d "$TEST_FIXTURES_DIR/backup/stories" ]; then
-    for f in "$TEST_FIXTURES_DIR/backup/stories/"*; do
-      if [ -f "$f" ]; then
-        cp -p "$f" "$STORIES_DIR/"
-      fi
-    done
-  fi
-  for f in "$STORIES_DIR"/*.md; do
-    if [ -f "$f" ]; then
-      base=$(basename "$f")
-      if [ ! -f "$TEST_FIXTURES_DIR/backup/stories/$base" ]; then
-        rm -f "$STORIES_DIR/$base"
-      fi
+  homepage="$FIXTURES_DIR/cases/$case_name/homepage.json"
+  cp "$homepage" "$dest/data/homepage.json"
+  for id in $(jq -r '.stories[].id' "$homepage" 2>/dev/null || true); do
+    if [[ -f "$FIXTURES_DIR/content/stories/$id.md" ]]; then
+      cp "$FIXTURES_DIR/content/stories/$id.md" "$dest/content/stories/"
     fi
   done
 }
 
 cleanup() {
-  restore_fixture_overlay || true
-  # The test builds web/public from fixtures; remove the build it produced
-  # so the repository tree (and any later production build) starts clean.
-  rm -rf "$BUILD_DIR" 2>/dev/null || true
-  rm -rf "$TEST_FIXTURES_DIR" 2>/dev/null || true
-  rm -f "$LOG_FILE" 2>/dev/null || true
+  rm -rf "$WORK_DIR" 2>/dev/null || true
 }
 trap cleanup EXIT
 
@@ -121,17 +77,11 @@ log "Hugo version: $(hugo version)"
 # =============================================================================
 log "TEST: success path"
 
-# Create transient test dir
-mkdir -p "$TEST_FIXTURES_DIR"
+# HS-056: build against the committed sample data (deterministic, AC-4) in
+# the temporary workspace; Hugo writes to $WEB_DIR/public inside it.
+fixture_workspace "$WEB_DIR"
+log "Fixture workspace ready: $(find "$WEB_DIR/content/stories" -name '*.md' ! -name _index.md | wc -l | tr -d ' ') story pages + homepage/feeds JSON in $WEB_DIR"
 
-# Simple fixture: minimal valid content
-echo "# Test story" > "$TEST_FIXTURES_DIR/test-story.md"
-
-# HS-056: build against the committed sample data (deterministic, AC-4)
-apply_fixture_overlay
-
-# Build normally
-# Hugo outputs to 'public/' relative to -s; web/public/ in our case
 if ! hugo -s "$WEB_DIR" > "$LOG_FILE" 2>&1; then
   log "FAIL: hugo build failed"
   cat "$LOG_FILE"
@@ -463,7 +413,7 @@ if ! grep -q 'href="/stories/">More stories' "$WEB_DIR/public/index.html"; then
   exit 1
 fi
 NEWS06_OUT="$TEST_FIXTURES_DIR/news06-public"
-if ! HUGO_PARAMS_HOMEPAGE_RANKED=0 HUGO_PARAMS_ARCHIVE_PAGESIZE=1 hugo -s "$WEB_DIR" --destination "$(pwd)/$NEWS06_OUT" >> "$LOG_FILE" 2>&1; then
+if ! HUGO_PARAMS_HOMEPAGE_RANKED=0 HUGO_PARAMS_ARCHIVE_PAGESIZE=1 hugo -s "$WEB_DIR" --destination "$NEWS06_OUT" >> "$LOG_FILE" 2>&1; then
   log "FAIL: hugo build with homepage config overrides failed"
   exit 1
 fi
@@ -651,6 +601,75 @@ for level in $VISIBLE_EVIDENCE_LEVELS; do
     log "PASS: confirmed evidence badge present"
   fi
 done
+
+# =============================================================================
+# Issue #251 / PUB-05: edge-case fixtures, each in its own workspace
+# =============================================================================
+log "TEST: PUB-05 edge-case fixtures (empty, single story, malformed)"
+
+# Empty snapshot: the site still builds, shows the freshness note and no
+# story cards or story pages.
+EMPTY_WS="$WORK_DIR/case-empty"
+fixture_workspace "$EMPTY_WS" empty
+if ! hugo -s "$EMPTY_WS" >> "$LOG_FILE" 2>&1; then
+  log "FAIL: an empty snapshot must still build"
+  exit 1
+fi
+if [[ "$(grep -c '<article class="story-card' "$EMPTY_WS/public/index.html" || true)" != "0" ]]; then
+  log "FAIL: an empty snapshot must render no story cards"
+  exit 1
+fi
+if ! grep -q 'Data as of' "$EMPTY_WS/public/index.html"; then
+  log "FAIL: an empty snapshot must still render the freshness note"
+  exit 1
+fi
+if [[ "$(site_story_pages "$EMPTY_WS/public")" != "0" ]]; then
+  log "FAIL: an empty snapshot must render no story pages"
+  exit 1
+fi
+log "PASS: empty snapshot builds with no story cards or pages"
+
+# Single story: exactly one card and one story page.
+SINGLE_WS="$WORK_DIR/case-single-story"
+fixture_workspace "$SINGLE_WS" single-story
+if ! hugo -s "$SINGLE_WS" >> "$LOG_FILE" 2>&1; then
+  log "FAIL: a single-story snapshot must build"
+  exit 1
+fi
+if [[ "$(grep -c '<article class="story-card' "$SINGLE_WS/public/index.html")" != "1" ]]; then
+  log "FAIL: a single-story snapshot must render exactly one story card"
+  exit 1
+fi
+if [[ "$(site_story_pages "$SINGLE_WS/public")" != "1" ]]; then
+  log "FAIL: a single-story snapshot must render exactly one story page"
+  exit 1
+fi
+log "PASS: single-story snapshot renders one card and one story page"
+
+# Multi-story (the full sample, built above): one page per fixture story page.
+if [[ "$(site_story_pages "$WEB_DIR/public")" != "$(find "$FIXTURES_DIR/content/stories" -name '*.md' | wc -l | tr -d ' ')" ]]; then
+  log "FAIL: multi-story sample must render one page per fixture story page"
+  exit 1
+fi
+log "PASS: multi-story sample renders one page per story"
+
+# Malformed homepage.json: Hugo must reject the data, not render a site.
+MALFORMED_WS="$WORK_DIR/case-malformed"
+fixture_workspace "$MALFORMED_WS" malformed
+if hugo -s "$MALFORMED_WS" >> "$LOG_FILE" 2>&1; then
+  log "FAIL: a malformed homepage.json must fail the build"
+  exit 1
+fi
+log "PASS: malformed homepage.json fails the build"
+
+# =============================================================================
+# Issue #251 / PUB-05: the repository tree was not touched
+# =============================================================================
+if [[ "$(site_tree_digest "$SRC_WEB_DIR")" != "$WEB_DIGEST_BEFORE" ]]; then
+  log "FAIL: site-test modified files under web/ (fixture tests must be isolated)"
+  exit 1
+fi
+log "PASS: web/ unchanged (no production data, content or build output touched)"
 
 # SUMMARY
 # =============================================================================

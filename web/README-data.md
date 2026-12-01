@@ -207,10 +207,16 @@ news.
 
 ## Using the fixtures
 
-- **CI** — `scripts/site-test.sh` (the Site workflow's hard gate) overlays
-  `web/fixtures/` onto `web/data/` + `web/content/stories/` for the test
-  builds only, backed up and restored around the run, so every assertion has
-  deterministic sample input regardless of the production data state.
+- **CI** — `scripts/site-test.sh` (run by CI on every PR and by the Site
+  workflow) copies the Hugo source into a temporary directory and adds
+  `web/fixtures/` there, so every assertion has deterministic sample input and
+  `web/data/`, `web/content/stories/` and `web/public/` are never touched (the
+  script fails if anything under `web/` changes; issue #251). The edge cases in
+  `web/fixtures/cases/` (`empty`, `single-story`, `malformed`) are built the
+  same way.
+- **Production** — `scripts/site-build.sh` (`make site-build`) renders only a
+  validated site-snapshot archive and never reads `web/fixtures/`; the
+  fixtures cannot even be packaged as a snapshot (demo markers).
 - **Local development** — `make site-seed` copies the fixtures into
   `web/data/` and `web/content/stories/` (untracked copies) so
   `make site-watch` shows representative content. Remove them afterwards with

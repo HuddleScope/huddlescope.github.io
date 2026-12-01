@@ -113,8 +113,10 @@ npm test
 - `make check` — Run fmt, lint, test, coverage, security
 
 **Site targets**
-- `make site` — Build Hugo site to web/public/
-- `make site-test` — Run site verification (success/failure/idempotency)
+- `make site` — Local development build of web/ in place (not for publication)
+- `make site-build SNAPSHOT=<site-snapshot.tar.gz>` — Production build: renders only the validated snapshot into a clean web/public/ (fails without one)
+- `make site-test` — Fixture verification in a temporary directory (never touches web/)
+- `make site-build-test` — Tests for the production build (synthetic snapshots, offline)
 - `make site-watch` — Run Hugo server locally
 
 ### Run ingest (fetch feeds)
@@ -233,12 +235,20 @@ The site is built with Hugo and hosted as a static site.
 ### Build
 ```sh
 make site
-# Site builds to web/public/
+# Local development build of web/ to web/public/ (uses whatever is in web/data)
 ```
 
-### Verify (CI tests: success/failure/idempotency)
+Production builds go through `scripts/site-build.sh` (issue #251), which
+renders only a validated site-snapshot archive, in a fresh copy of the Hugo
+source, into a clean output directory, and fails without a valid snapshot:
 ```sh
-make site-test
+make site-build SNAPSHOT=dist/site-snapshot.tar.gz   # SITE_OUT=web/public by default
+```
+
+### Verify (CI tests)
+```sh
+make site-test        # fixtures, built in a temporary directory; web/ is never modified
+make site-build-test  # production build with synthetic snapshots (failures, cleanup, consecutive builds)
 ```
 
 ### Local development
@@ -248,8 +258,10 @@ make site-watch
 ```
 
 ### Available site Make targets
-- `make site` — Build site to web/public/
-- `make site-test` — Run site verification tests
+- `make site` — Local development build of web/ in place (not for publication)
+- `make site-build SNAPSHOT=<site-snapshot.tar.gz>` — Production build: renders only the validated snapshot into a clean web/public/ (fails without one)
+- `make site-test` — Fixture verification in a temporary directory (never touches web/)
+- `make site-build-test` — Tests for the production build (synthetic snapshots, offline)
 - `make site-watch` — Run Hugo server in watch mode
 
 ### Content structure

@@ -1,0 +1,32 @@
+{
+  "version": "1",
+  "generatedAt": "2026-11-13T10:00:00Z",
+  "stories": [],
+  "latest": [],
+  "teams": [
+    {
+      "slug": "49ers",
+      "name": "San Francisco 49ers",
+      "short_name": "49ers",
+      "abbreviation": "SF",
+      "division": "nfc west"
+    },
+    {
+      "slug": "chiefs",
+      "name": "Kansas City Chiefs",
+      "short_name": "Chiefs",
+      "abbreviation": "KC",
+      "division": "afc west"
+    },
+    {
+      "slug": "cowboys",
+      "name": "Dallas Cowboys",
+      "short_name": "Cowboys",
+      "abbreviation": "DAL",
+      "division": "nfc east"
+    }
+  ],
+  "people": [],
+  "tags": [],
+  "tagCloud": []
+}

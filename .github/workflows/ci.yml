@@ -147,9 +147,18 @@ jobs:
       # Build the site from the committed fixtures with the production Hugo
       # version and run the site assertions (issue #266). Offline: no Turso,
       # no feeds. Catches template/config regressions on the PR instead of in
-      # the scheduled refresh.
+      # the scheduled refresh. Since issue #251 (PUB-05) it builds in a
+      # temporary directory and fails if anything under web/ changes.
       - name: Site verification (fixtures, Hugo)
         run: bash scripts/site-test.sh
+
+      # Issue #251 / PUB-05: test the production build entry point
+      # (scripts/site-build.sh, used by publish-site.yml) with synthetic
+      # snapshots: it fails without a valid snapshot and leaves no output,
+      # never falls back to fixtures, and consecutive builds keep no stale
+      # pages. Offline, no secrets, temporary directories only.
+      - name: Production build entry point (synthetic snapshots)
+        run: bash scripts/site-build-test.sh
 
       - name: Verify binaries
         run: ls -la dist/

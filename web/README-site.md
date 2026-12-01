@@ -59,8 +59,12 @@ This directory contains the Hugo source for the HuddleScope web site.
 
 ## Commands
 
-- `make site` — build site to `web/public/`
-- `make site-test` — verify build (success/failure/idempotency)
+- `make site` — local development build of `web/` to `web/public/`
+- `make site-build SNAPSHOT=<archive>` — production build from a validated
+  site snapshot into a clean `web/public/` (issue #251)
+- `make site-test` — fixture verification in a temporary directory (never
+  touches `web/`)
+- `make site-build-test` — production build tests with synthetic snapshots
 - `make site-watch` — local preview server
 
 See [`../README.md`](../README.md) for the full development workflow.

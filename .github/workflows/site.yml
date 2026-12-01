@@ -8,9 +8,10 @@
 #
 # What remains is a manual, read-only check of any branch: build the pinned
 # Hugo and run scripts/site-test.sh against web/fixtures/. No production
-# secrets, no Turso, no Pages permissions, no Git writes. (CI runs the same
-# fixture verification on every PR; isolating it further from production
-# build outputs is PUB-05, #251.)
+# secrets, no Turso, no Pages permissions, no Git writes. CI runs the same
+# fixture verification on every PR. Since issue #251 (PUB-05) the script
+# builds in a temporary directory and never writes web/data,
+# web/content/stories or web/public.
 
 name: Site
 

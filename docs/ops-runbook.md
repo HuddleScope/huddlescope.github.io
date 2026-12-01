@@ -791,8 +791,10 @@ make build
 # Check heartbeat staleness
 ./dist/huddlescope heartbeat check --file web/data/heartbeat.json --stale-after 90m
 
-# Build Hugo site
+# Build Hugo site (local development, builds web/ in place)
 make site
+# Production build: only from a validated site-snapshot archive (issue #251)
+make site-build SNAPSHOT=dist/site-snapshot.tar.gz
 # or run local dev server
 make site-watch
 
@@ -818,8 +820,10 @@ use `make site-seed` for representative sample content (see
 - `make coverage` — Run tests with coverage report
 - `make security` — Run gosec and govulncheck (may fail locally; rely on CI)
 - `make check` — Run fmt, lint, test, coverage, security
-- `make site` — Build Hugo site
-- `make site-test` — Run site verification script
+- `make site` — Build Hugo site (local development, in place)
+- `make site-build SNAPSHOT=...` — Production build from a validated snapshot
+- `make site-test` — Fixture verification (temporary directory)
+- `make site-build-test` — Production build tests (synthetic snapshots)
 - `make site-watch` — Run Hugo server for local development
 
 ## Cloudflare cron and GitHub Pages configuration
