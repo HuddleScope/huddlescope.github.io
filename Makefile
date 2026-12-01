@@ -129,16 +129,20 @@ clean: ## Remove build artifacts
 	$(RM) coverage.out
 
 # Site (Hugo)
-site: ## Build Hugo site from web/ directory
+# Hugo is pinned in tools/hugo/go.mod (issue #289) and run through
+# scripts/hugo.sh, so local builds and CI use the same version and Dependabot
+# keeps it current. Override with HUGO=hugo to use a system install.
+HUGO ?= scripts/hugo.sh
+
+site: ## Build Hugo site from web/ directory (pinned Hugo)
 	$(MAKE) site-check-hugo
-	hugo -s web
+	$(HUGO) -s web
 
 site-check-hugo:
-	@command -v hugo >/dev/null 2>&1 || { echo "Error: hugo not found in PATH"; exit 1; }
-	@echo "Hugo version: $$(hugo version | head -1)"
+	@echo "Hugo version: $$($(HUGO) version | head -1)"
 
 site-test: ## Run site build verification (success/failure/idempotency)
-	@bash scripts/site-test.sh
+	@HUGO="$(HUGO)" bash scripts/site-test.sh
 
 site-seed: ## Copy committed sample fixtures into web/data + web/content/stories for local development
 	@mkdir -p web/data web/content/stories
@@ -148,7 +152,7 @@ site-seed: ## Copy committed sample fixtures into web/data + web/content/stories
 
 site-watch: ## Run Hugo in watch mode for local development
 	$(MAKE) site-check-hugo
-	hugo server -s web
+	$(HUGO) server -s web
 
 release-gate: ## Run the end-to-end release gate script
 	@bash scripts/release-gate.sh

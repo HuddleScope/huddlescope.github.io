@@ -4,7 +4,7 @@
        (scores come from the homepage snapshot, keyed by storyID). Page size is
        [params.archive] pageSize in hugo.toml. */}}
   {{ $s := newScratch }}
-  {{ with site.Data.homepage }}
+  {{ with hugo.Data.homepage }}
     {{ range .stories }}{{ $s.SetInMap "scores" .id .score }}{{ end }}
   {{ end }}
   {{ $scores := $s.Get "scores" | default dict }}

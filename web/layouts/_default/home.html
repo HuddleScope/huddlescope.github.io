@@ -6,7 +6,7 @@
         <h1 class="content-title" id="home-heading">Around the league.<br><span>All in one place.</span></h1>
         <p class="content-intro">The latest NFL headlines, gathered from across the league. One clear view of what matters.</p>
       </div>
-      {{ with .Site.Data.homepage }}
+      {{ with hugo.Data.homepage }}
         <p class="update-note">
           <span class="update-indicator" aria-hidden="true"></span>
           <span>Data as of <time datetime="{{ .generatedAt }}">{{ time.Format "Jan 2, 2006 · 15:04 UTC" .generatedAt }}</time><br>
@@ -15,7 +15,7 @@
       {{ end }}
     </div>
 
-    {{ with .Site.Data.homepage }}
+    {{ with hugo.Data.homepage }}
       {{ $stories := .stories }}
       {{ $len := len $stories }}
 
@@ -140,7 +140,7 @@
               <p class="latest-empty">Every current story is shown on this page.</p>
               {{ end }}
             </div>
-            {{ with site.Data.homepage.tagCloud }}
+            {{ with hugo.Data.homepage.tagCloud }}
             <div class="sidebar-panel">
               <div class="section-heading"><h2 id="trending-heading">Trending</h2><span class="section-line" aria-hidden="true"></span></div>
               {{ partial "tag-cloud.html" . }}

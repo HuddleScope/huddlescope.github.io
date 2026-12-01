@@ -6,7 +6,7 @@ baseURL = "https://huddlescope.github.io/"
 
 # Site metadata
 title = "HuddleScope"
-languageCode = "en"
+locale = "en"
 description = "Independent NFL news discovery and story aggregation"
 
 # Theme (none: custom implementation)
