@@ -487,8 +487,8 @@ func storyPageFailureRunner(t *testing.T, ratio float64) (*Runner, *bytes.Buffer
 	repo := storage.NewMemoryRepository()
 	now := time.Now().UTC()
 	for _, s := range []domain.Story{
-		{ID: "good", Title: "Good story", Source: "src-1", Summary: "Fine.", URL: "https://example.invalid/good", PublishedAt: now.Add(-2 * time.Hour)},
-		{ID: "bad", Title: "Bad story", Source: "src-2", Summary: "Broken page.", URL: "https://example.invalid/bad", PublishedAt: now.Add(-time.Hour)},
+		{ID: "good", Title: "Good story", Source: "src-1", Summary: "Fine.", URL: "https://example.invalid/good", PublishedAt: now.Add(-2 * time.Hour), Admission: recordedStrict()},
+		{ID: "bad", Title: "Bad story", Source: "src-2", Summary: "Broken page.", URL: "https://example.invalid/bad", PublishedAt: now.Add(-time.Hour), Admission: recordedStrict()},
 	} {
 		_, err := repo.Upsert(s)
 		require.NoError(t, err)
@@ -542,7 +542,7 @@ func TestExportUsesPublicationNames(t *testing.T) {
 	cfg := exportTestConfig(t, "false", "dev")
 	cfg.Sources = []config.Source{{ID: "src-1", Name: "Test Feed", Publication: "Test Publication", URL: "https://example.invalid/feed.xml", Enabled: true}}
 	repo := storage.NewMemoryRepository()
-	_, err := repo.Upsert(domain.Story{ID: "s1", Title: "Story", Source: "src-1", Summary: "Summary.", URL: "https://example.invalid/s1", PublishedAt: time.Now().UTC().Add(-time.Hour)})
+	_, err := repo.Upsert(domain.Story{ID: "s1", Title: "Story", Source: "src-1", Summary: "Summary.", URL: "https://example.invalid/s1", PublishedAt: time.Now().UTC().Add(-time.Hour), Admission: recordedStrict()})
 	require.NoError(t, err)
 
 	r := exportTestRunner(t, cfg, &exportFakeIngestRunRepo{})
@@ -557,4 +557,12 @@ func TestExportUsesPublicationNames(t *testing.T) {
 	require.Len(t, snap.Stories, 1)
 	require.Len(t, snap.Stories[0].Publishers, 1)
 	assert.Equal(t, "Test Publication", snap.Stories[0].Publishers[0].Name)
+}
+
+// recordedStrict is the admission record the ingest gate stores with a story
+// it admitted under the strict policy. Export only publishes stories with a
+// valid admission decision (issue #339).
+func recordedStrict() *domain.AdmissionRecord {
+	return &domain.AdmissionRecord{RulesetVersion: "fixture", Policy: domain.AdmissionStrict,
+		Decision: domain.RelevanceAcceptNFL, Reasons: []string{domain.ReasonExplicitNFL}}
 }

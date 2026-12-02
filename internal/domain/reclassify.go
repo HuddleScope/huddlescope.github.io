@@ -127,8 +127,13 @@ type ReclassifyItem struct {
 	Reasons     []string          `json:"reasons"`
 	Evidence    []string          `json:"evidence,omitempty"`
 	Notes       []string          `json:"notes,omitempty"`
-	TeamsBefore []string          `json:"teams_before,omitempty"`
-	TeamsAfter  []string          `json:"teams_after,omitempty"`
+	// History compares the stored admission record with the current gate
+	// (issue #339): unrecorded legacy rows, records the current gate now
+	// withholds (recorded_admitted_now_withheld), policy or ruleset
+	// changes, or consistent.
+	History     string   `json:"history"`
+	TeamsBefore []string `json:"teams_before,omitempty"`
+	TeamsAfter  []string `json:"teams_after,omitempty"`
 }
 
 // ReclassifyPlanner applies the current gate and attribution to stored
@@ -162,6 +167,16 @@ func (p ReclassifyPlanner) Plan(records []StoredRecord) []ReclassifyItem {
 }
 
 func (p ReclassifyPlanner) planOne(r StoredRecord) ReclassifyItem {
+	it := p.planDecision(r)
+	ruleset := ""
+	if p.Classifier != nil {
+		ruleset = p.Classifier.Version()
+	}
+	it.History = CompareAdmissionRecord(r.Admission, it.Policy, it.Decision, ruleset)
+	return it
+}
+
+func (p ReclassifyPlanner) planDecision(r StoredRecord) ReclassifyItem {
 	it := ReclassifyItem{
 		StoryKey:    r.StoryKey,
 		SourceID:    r.SourceID,

@@ -18,6 +18,10 @@ type SnapshotResult struct {
 	// Quarantined lists the stories excluded from the snapshot because they
 	// failed per-story validation (issue #262).
 	Quarantined []QuarantinedStory
+	// Eligibility is the export eligibility pass (issue #339): stories
+	// without a valid admission decision the current gate does not admit
+	// are withheld before clustering and ranking.
+	Eligibility domain.EligibilityReport
 }
 
 // QuarantinedStory identifies a story excluded from publication and why.
@@ -47,8 +51,9 @@ func (a *Application) runSnapshot(ctx context.Context, now time.Time, dryRun boo
 	}
 
 	// Build the snapshot
-	snapshot, quarantined, err := a.buildSnapshot(now)
+	snapshot, quarantined, eligibility, err := a.buildSnapshot(now)
 	result.Quarantined = quarantined
+	result.Eligibility = eligibility
 	if err == nil && a.ExceedsStoryFailureRatio(len(quarantined), len(quarantined)+len(snapshot.Stories)) {
 		err = fmt.Errorf("%d of %d stories quarantined, above the allowed ratio %.2f",
 			len(quarantined), len(quarantined)+len(snapshot.Stories), a.maxStoryFailureRatio)
@@ -122,11 +127,12 @@ func (a *Application) RunSnapshotPreview(ctx context.Context, now time.Time) Sna
 // buildSnapshot constructs the domain.Snapshot from stories and scoring.
 // Stories that fail per-story validation are removed and returned as
 // quarantined (issue #262) instead of invalidating the whole snapshot.
-func (a *Application) buildSnapshot(now time.Time) (domain.Snapshot, []QuarantinedStory, error) {
-	// List stories
-	stories, err := a.repo.List()
+func (a *Application) buildSnapshot(now time.Time) (domain.Snapshot, []QuarantinedStory, domain.EligibilityReport, error) {
+	// List the publishable stories: the admission eligibility invariant
+	// (issue #339) runs before clustering and scoring.
+	stories, eligibility, err := a.publishableStories()
 	if err != nil {
-		return domain.Snapshot{}, nil, fmt.Errorf("list stories: %w", err)
+		return domain.Snapshot{}, nil, eligibility, fmt.Errorf("list stories: %w", err)
 	}
 
 	// Exclude stored rows without a usable title (#270): ingest now rejects
@@ -144,7 +150,7 @@ func (a *Application) buildSnapshot(now time.Time) (domain.Snapshot, []Quarantin
 			Stories:     []domain.SnapshotStory{},
 			Latest:      []domain.SnapshotArticle{},
 			Teams:       []domain.SnapshotTeam{},
-		}, nil, nil
+		}, nil, eligibility, nil
 	}
 
 	// Convert to Articles for clustering
@@ -154,7 +160,7 @@ func (a *Application) buildSnapshot(now time.Time) (domain.Snapshot, []Quarantin
 	groups := a.clusteringEngine.Cluster(articles)
 
 	if len(groups) == 0 {
-		return domain.Snapshot{}, nil, fmt.Errorf("clustering produced no groups from %d stories", len(stories))
+		return domain.Snapshot{}, nil, eligibility, fmt.Errorf("clustering produced no groups from %d stories", len(stories))
 	}
 
 	// Build the snapshot
@@ -168,7 +174,7 @@ func (a *Application) buildSnapshot(now time.Time) (domain.Snapshot, []Quarantin
 		10, // latest limit
 	)
 	if err != nil {
-		return domain.Snapshot{}, nil, fmt.Errorf("build snapshot domain: %w", err)
+		return domain.Snapshot{}, nil, eligibility, fmt.Errorf("build snapshot domain: %w", err)
 	}
 
 	// Quarantine individually invalid stories (issue #262).
@@ -185,12 +191,12 @@ func (a *Application) buildSnapshot(now time.Time) (domain.Snapshot, []Quarantin
 
 	// Validate the remaining snapshot as a whole
 	if err := snapshot.Validate(); err != nil {
-		return domain.Snapshot{}, quarantined, fmt.Errorf("snapshot validation failed (stories=%d latest=%d teams=%d): %w",
+		return domain.Snapshot{}, quarantined, eligibility, fmt.Errorf("snapshot validation failed (stories=%d latest=%d teams=%d): %w",
 			len(snapshot.Stories), len(snapshot.Latest), len(snapshot.Teams), err)
 	}
 
 	a.indexEntities(&snapshot, now)
-	return snapshot, quarantined, nil
+	return snapshot, quarantined, eligibility, nil
 }
 
 // withEntities attaches dynamically extracted people (#264) and topic tags

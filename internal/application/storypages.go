@@ -67,7 +67,7 @@ func (a *Application) RunStoryPages(ctx context.Context, now time.Time, publishe
 	}
 
 	// List stories
-	stories, err := a.repo.List()
+	stories, _, err := a.publishableStories()
 	if err != nil {
 		result.Errors = append(result.Errors, fmt.Errorf("failed to list stories: %w", err))
 		result.FailedStories = 1

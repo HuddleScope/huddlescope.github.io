@@ -151,6 +151,10 @@ gate compares the result with the deployed manifest:
 
 ### 4. Verify the live site
 
+The story pages outlive their homepage slot, so also check the sitemap and
+story pages by slug; see
+[admission-diagnostics.md](admission-diagnostics.md#verify-the-six-reported-urls-on-the-live-site).
+
 For each reported URL, check that it is absent from the homepage, `/latest/`,
 the archive, team pages (`/teams/atlanta-falcons/` for the Jim Mora story),
 person and tag pages, and story details. Check that the previously valid NFL

@@ -23,6 +23,10 @@ type ShadowItem struct {
 	Admission RelevanceDecision `json:"admission"`
 	Reasons   []string          `json:"reasons"`
 	Evidence  []string          `json:"evidence,omitempty"`
+	// Basis says why the policy admitted or withheld the entry and Anomaly
+	// flags admitted content to review (issue #339).
+	Basis   string `json:"basis"`
+	Anomaly string `json:"anomaly,omitempty"`
 }
 
 // ShadowSourceReport is the shadow evaluation of one feed. Fetch failures
@@ -34,8 +38,12 @@ type ShadowSourceReport struct {
 	Publication string `json:"publication,omitempty"`
 	URL         string `json:"url"`
 	Enabled     bool   `json:"enabled"`
-	HTTPStatus  int    `json:"http_status,omitempty"`
-	Error       string `json:"error,omitempty"`
+	// Category and DeclaredPolicy are the source configuration; the
+	// effective policy applied is RelevanceCounts.Policy (issue #339).
+	Category       string          `json:"category,omitempty"`
+	DeclaredPolicy AdmissionPolicy `json:"declared_policy,omitempty"`
+	HTTPStatus     int             `json:"http_status,omitempty"`
+	Error          string          `json:"error,omitempty"`
 	// Fetched is the number of entries the feed served; Classified is the
 	// number read (bounded by the run's max entries).
 	Fetched int `json:"fetched"`
@@ -43,8 +51,21 @@ type ShadowSourceReport struct {
 	// Outcomes counts decisions by outcome reason code
 	// (explicit_nfl_evidence, weak_evidence_only, ...).
 	Outcomes map[string]int `json:"outcomes,omitempty"`
-	Items    []ShadowItem   `json:"items,omitempty"`
+	// Withheld is Rejected + Ambiguous.
+	Withheld int `json:"withheld"`
+	// Bases counts admissions by basis code and Anomalies counts admitted
+	// entries flagged for review, by anomaly code (issue #339).
+	Bases     map[string]int `json:"bases,omitempty"`
+	Anomalies map[string]int `json:"anomalies,omitempty"`
+	Items     []ShadowItem   `json:"items,omitempty"`
+	// Samples is a bounded diagnostic sample (without --items): the first
+	// MaxShadowSamples entries per admission decision and per anomaly.
+	Samples []ShadowItem `json:"samples,omitempty"`
 }
+
+// MaxShadowSamples bounds the samples kept per admission decision and per
+// anomaly when items are not listed.
+const MaxShadowSamples = 3
 
 // outcomeReasons are the reason codes that explain a decision (as opposed to
 // evidence codes). Exactly one of them is present in every result.
@@ -100,28 +121,54 @@ func ShadowClassifyPolicy(c *RelevanceClassifier, policy AdmissionPolicy, entrie
 	if len(entries) > maxEntries {
 		entries = entries[:maxEntries]
 	}
+	sampled := map[string]int{}
 	for _, e := range entries {
 		res := c.Classify(RelevanceInput{Title: e.Title, Summary: e.Summary, URL: e.URL, Tags: e.Categories})
 		admission := policy.Admit(res)
 		rep.Add(admission)
 		if code := res.OutcomeReason(); code != "" {
-			if rep.Outcomes == nil {
-				rep.Outcomes = map[string]int{}
-			}
-			rep.Outcomes[code]++
+			rep.Outcomes = incr(rep.Outcomes, code)
+		}
+		item := ShadowItem{
+			Title:     SanitizeHTML(e.Title, 300),
+			URL:       SanitizeURL(e.URL),
+			Decision:  res.Decision,
+			Admission: admission,
+			Reasons:   res.Reasons,
+			Evidence:  res.Evidence,
+			Basis:     AdmissionBasis(policy, res, admission),
+			Anomaly:   AdmissionAnomaly(res, admission),
+		}
+		rep.Bases = incr(rep.Bases, item.Basis)
+		if item.Anomaly != "" {
+			rep.Anomalies = incr(rep.Anomalies, item.Anomaly)
 		}
 		if withItems {
-			rep.Items = append(rep.Items, ShadowItem{
-				Title:     SanitizeHTML(e.Title, 300),
-				URL:       e.URL,
-				Decision:  res.Decision,
-				Admission: admission,
-				Reasons:   res.Reasons,
-				Evidence:  res.Evidence,
-			})
+			rep.Items = append(rep.Items, item)
+			continue
+		}
+		keys := []string{"decision:" + string(admission)}
+		if item.Anomaly != "" {
+			keys = append(keys, "anomaly:"+item.Anomaly)
+		}
+		for _, k := range keys {
+			if sampled[k] < MaxShadowSamples {
+				sampled[k]++
+				rep.Samples = append(rep.Samples, item)
+				break
+			}
 		}
 	}
+	rep.Withheld = rep.RelevanceCounts.Withheld()
 	return rep
+}
+
+func incr(m map[string]int, k string) map[string]int {
+	if m == nil {
+		m = map[string]int{}
+	}
+	m[k]++
+	return m
 }
 
 // SortedOutcomes returns the outcome codes of a report in a stable order.

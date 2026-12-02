@@ -18,7 +18,7 @@ func TestRunSnapshot_Empty(t *testing.T) {
 	scorer := domain.NewScorer()
 
 	app := New(
-		WithRepository(repo),
+		withRecordedRepo(repo),
 		WithTeamRegistry(teamReg),
 		WithClusterer(clustering),
 		WithScorer(scorer),
@@ -71,7 +71,7 @@ func TestRunSnapshot_Scenario(t *testing.T) {
 	}
 
 	app := New(
-		WithRepository(repo),
+		withRecordedRepo(repo),
 		WithTeamRegistry(teamReg),
 		WithClusterer(clustering),
 		WithScorer(scorer),
@@ -118,7 +118,7 @@ func TestRunSnapshot_IdempotentNoop(t *testing.T) {
 	}
 
 	app := New(
-		WithRepository(repo),
+		withRecordedRepo(repo),
 		WithTeamRegistry(teamReg),
 		WithClusterer(clustering),
 		WithScorer(scorer),
@@ -173,7 +173,7 @@ func TestRunSnapshot_NoScorer(t *testing.T) {
 	clustering := domain.NewClusterer()
 
 	app := New(
-		WithRepository(repo),
+		withRecordedRepo(repo),
 		WithTeamRegistry(teamReg),
 		WithClusterer(clustering),
 		// No scorer set
@@ -197,7 +197,7 @@ func TestRunSnapshot_NoClustering(t *testing.T) {
 	scorer := domain.NewScorer()
 
 	app := New(
-		WithRepository(repo),
+		withRecordedRepo(repo),
 		WithTeamRegistry(teamReg),
 		// No clustering engine
 		WithScorer(scorer),
@@ -231,7 +231,7 @@ func TestBuildSnapshotWithStoriesAndClustering(t *testing.T) {
 	}
 
 	app := New(
-		WithRepository(repo),
+		withRecordedRepo(repo),
 		WithTeamRegistry(teamReg),
 		WithClusterer(clustering),
 		WithScorer(scorer),
@@ -278,7 +278,7 @@ func TestRunSnapshotPreview(t *testing.T) {
 	}
 
 	app := New(
-		WithRepository(repo),
+		withRecordedRepo(repo),
 		WithTeamRegistry(teamReg),
 		WithClusterer(clustering),
 		WithScorer(scorer),
@@ -311,7 +311,7 @@ func TestRunSnapshotPreviewEmpty(t *testing.T) {
 	scorer := domain.NewScorer()
 
 	app := New(
-		WithRepository(repo),
+		withRecordedRepo(repo),
 		WithTeamRegistry(teamReg),
 		WithClusterer(clustering),
 		WithScorer(scorer),
@@ -368,7 +368,7 @@ func TestRunSnapshot_EmptySummaryRowStored(t *testing.T) {
 	}
 
 	app := New(
-		WithRepository(repo),
+		withRecordedRepo(repo),
 		WithTeamRegistry(teamReg),
 		WithClusterer(clustering),
 		WithScorer(scorer),
@@ -431,7 +431,7 @@ func TestRunSnapshot_DisplayTitleEndToEnd(t *testing.T) {
 	}
 
 	app := New(
-		WithRepository(repo),
+		withRecordedRepo(repo),
 		WithTeamRegistry(teamReg),
 		WithClusterer(clustering),
 		WithScorer(scorer),
@@ -521,7 +521,7 @@ func TestRunSnapshot_EmptyTitleRowStored(t *testing.T) {
 	}
 
 	app := New(
-		WithRepository(repo),
+		withRecordedRepo(repo),
 		WithTeamRegistry(domain.NewTeamRegistry()),
 		WithClusterer(domain.NewClusterer()),
 		WithScorer(domain.NewScorer()),
@@ -581,7 +581,7 @@ func quarantineFixture(t *testing.T) *storage.MemoryRepository {
 // snapshot is still published when the failure ratio is within the limit.
 func TestRunSnapshot_QuarantinesInvalidStoryWithinRatio(t *testing.T) {
 	app := New(
-		WithRepository(quarantineFixture(t)),
+		withRecordedRepo(quarantineFixture(t)),
 		WithTeamRegistry(domain.NewTeamRegistry()),
 		WithClusterer(domain.NewClusterer()),
 		WithScorer(domain.NewScorer()),
@@ -615,7 +615,7 @@ func TestRunSnapshot_QuarantinesInvalidStoryWithinRatio(t *testing.T) {
 func TestRunSnapshot_FailsAboveRatio(t *testing.T) {
 	pub := &countingSnapshotPublisher{}
 	app := New(
-		WithRepository(quarantineFixture(t)),
+		withRecordedRepo(quarantineFixture(t)),
 		WithTeamRegistry(domain.NewTeamRegistry()),
 		WithClusterer(domain.NewClusterer()),
 		WithScorer(domain.NewScorer()),
@@ -665,7 +665,7 @@ func TestRunSnapshot_StructuredEntities(t *testing.T) {
 	}
 
 	app := New(
-		WithRepository(repo),
+		withRecordedRepo(repo),
 		WithTeamRegistry(domain.NewTeamRegistry(domain.GetTestTeams()...)),
 		WithClusterer(domain.NewClusterer()),
 		WithScorer(domain.NewScorer()),
@@ -701,7 +701,7 @@ func TestRunSnapshot_DynamicPeople(t *testing.T) {
 	}
 	extractor := domain.NewPersonExtractor(domain.PeopleConfig{MinSources: 2, RolePrefixes: []string{"quarterback"}}, domain.NewTeamRegistry(), nil)
 	app := New(
-		WithRepository(repo),
+		withRecordedRepo(repo),
 		WithTeamRegistry(domain.NewTeamRegistry()),
 		WithClusterer(domain.NewClusterer()),
 		WithScorer(domain.NewScorer()),
@@ -740,7 +740,7 @@ func TestRunSnapshot_TopicsIndexesAndCloud(t *testing.T) {
 		}
 	}
 	app := New(
-		WithRepository(repo),
+		withRecordedRepo(repo),
 		WithTeamRegistry(domain.NewTeamRegistry()),
 		WithClusterer(domain.NewClusterer()),
 		WithScorer(domain.NewScorer()),

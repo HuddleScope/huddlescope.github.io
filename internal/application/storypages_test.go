@@ -32,7 +32,7 @@ func TestRunStoryPagesNoRepoErrors(t *testing.T) {
 
 func TestRunStoryPagesNoClusteringErrors(t *testing.T) {
 	repo := storage.NewMemoryRepository()
-	app := New(WithRepository(repo))
+	app := New(withRecordedRepo(repo))
 
 	result := app.RunStoryPages(context.Background(), time.Now(), nil)
 
@@ -67,7 +67,7 @@ func TestRunStoryPagesNoopPublisherSuccess(t *testing.T) {
 	}
 
 	app := New(
-		WithRepository(repo),
+		withRecordedRepo(repo),
 		WithClusterer(domain.NewClusterer()),
 	)
 
@@ -98,7 +98,7 @@ func TestRunStoryPagesPerStoryFailureIsolation(t *testing.T) {
 	}
 
 	app := New(
-		WithRepository(repo),
+		withRecordedRepo(repo),
 		WithClusterer(domain.NewClusterer()),
 	)
 
@@ -126,7 +126,7 @@ func TestRunStoryPagesIdempotent(t *testing.T) {
 	}
 
 	app := New(
-		WithRepository(repo),
+		withRecordedRepo(repo),
 		WithClusterer(domain.NewClusterer()),
 	)
 
@@ -161,7 +161,7 @@ func TestRunStoryPagesHugoPublisherIdempotentAndStalePrune(t *testing.T) {
 	}
 
 	app := New(
-		WithRepository(repo),
+		withRecordedRepo(repo),
 		WithClusterer(domain.NewClusterer()),
 	)
 
@@ -245,7 +245,7 @@ func TestRunStoryPagesCleanerErrorIsolation(t *testing.T) {
 	}
 
 	app := New(
-		WithRepository(repo),
+		withRecordedRepo(repo),
 		WithClusterer(domain.NewClusterer()),
 	)
 
@@ -280,7 +280,7 @@ func TestRunStoryPagesUnsafeMetadataRoundTrip(t *testing.T) {
 	}
 
 	app := New(
-		WithRepository(repo),
+		withRecordedRepo(repo),
 		WithClusterer(domain.NewClusterer()),
 	)
 
@@ -405,7 +405,7 @@ func TestRunStoryPagesMultiDayStable(t *testing.T) {
 	storiesDir := filepath.Join(outDir, "stories")
 	publisher := hugo.NewPublisher(outDir, "")
 
-	app := New(WithRepository(repo), WithClusterer(domain.NewClusterer()))
+	app := New(withRecordedRepo(repo), WithClusterer(domain.NewClusterer()))
 
 	// Run 1 (day 1).
 	res1 := app.RunStoryPages(context.Background(), now, publisher)
@@ -525,7 +525,7 @@ func TestRunStoryPagesWithRuleRepoMergeAndArchive(t *testing.T) {
 	publisher := hugo.NewPublisher(outDir, "")
 
 	// --- Baseline: no rule repo (engine independence). ---
-	appNoRules := New(WithRepository(repo), WithClusterer(domain.NewClusterer()))
+	appNoRules := New(withRecordedRepo(repo), WithClusterer(domain.NewClusterer()))
 	resNoRules := appNoRules.RunStoryPages(context.Background(), now, publisher)
 	if len(resNoRules.Errors) > 0 {
 		t.Fatalf("no-rules run errors: %v", resNoRules.Errors)
@@ -546,7 +546,7 @@ func TestRunStoryPagesWithRuleRepoMergeAndArchive(t *testing.T) {
 	if err := ruleRepo.SaveRule(domain.CorrectionRule{ID: "arc-solo", Kind: domain.CorrectionArchive, StoryID: soloSlug}); err != nil {
 		t.Fatalf("SaveRule archive: %v", err)
 	}
-	appWithRules := New(WithRepository(repo), WithClusterer(domain.NewClusterer()), WithRuleRepository(ruleRepo))
+	appWithRules := New(withRecordedRepo(repo), WithClusterer(domain.NewClusterer()), WithRuleRepository(ruleRepo))
 
 	resWithRules := appWithRules.RunStoryPages(context.Background(), now, publisher)
 	if len(resWithRules.Errors) > 0 {
@@ -665,7 +665,7 @@ func TestRunStoryPagesMultiSourceResolver(t *testing.T) {
 	outDir := filepath.Join(t.TempDir(), "web", "content")
 	publisher := hugo.NewPublisher(outDir, "")
 
-	app := New(WithRepository(repo), WithClusterer(domain.NewClusterer()), WithRegistry(registry))
+	app := New(withRecordedRepo(repo), WithClusterer(domain.NewClusterer()), WithRegistry(registry))
 	res := app.RunStoryPages(context.Background(), now, publisher)
 	if len(res.Errors) > 0 {
 		t.Fatalf("run errors: %v", res.Errors)
@@ -710,7 +710,7 @@ func TestRunStoryPages_DisplayTitleEndToEnd(t *testing.T) {
 	}
 
 	app := New(
-		WithRepository(repo),
+		withRecordedRepo(repo),
 		WithClusterer(domain.NewClusterer()),
 	)
 
@@ -780,7 +780,7 @@ func TestRunStoryPages_TeamsFilteredByRegistry(t *testing.T) {
 		t.Fatalf("Upsert: %v", err)
 	}
 	app := New(
-		WithRepository(repo),
+		withRecordedRepo(repo),
 		WithTeamRegistry(domain.NewTeamRegistry(domain.GetTestTeams()...)),
 		WithClusterer(domain.NewClusterer()),
 	)
@@ -823,7 +823,7 @@ func TestRunStoryPages_PublicationNames(t *testing.T) {
 	if err != nil {
 		t.Fatalf("NewFeedRegistry: %v", err)
 	}
-	app := New(WithRepository(repo), WithRegistry(registry), WithClusterer(domain.NewClusterer()))
+	app := New(withRecordedRepo(repo), WithRegistry(registry), WithClusterer(domain.NewClusterer()))
 	cap := &capturingPagePublisher{}
 	if res := app.RunStoryPages(context.Background(), time.Now(), cap); len(res.Errors) > 0 {
 		t.Fatalf("RunStoryPages: %v", res.Errors)
@@ -857,13 +857,13 @@ func TestRunSnapshot_CleansDisplayTitles(t *testing.T) {
 		}
 	}
 	app := New(
-		WithRepository(repo),
+		withRecordedRepo(repo),
 		WithClusterer(domain.NewClusterer()),
 		WithScorer(domain.NewScorer()),
 		WithTeamRegistry(domain.DefaultTeamRegistry()),
 		WithHeadlineCaser(domain.NewHeadlineCaser(domain.HeadlineConfig{Acronyms: []string{"QB"}, SmallWords: []string{"for"}})),
 	)
-	snap, _, err := app.buildSnapshot(pub)
+	snap, _, _, err := app.buildSnapshot(pub)
 	if err != nil {
 		t.Fatalf("buildSnapshot: %v", err)
 	}

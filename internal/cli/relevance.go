@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"net/url"
+	"sort"
 	"strings"
 	"text/tabwriter"
 
@@ -23,6 +24,7 @@ func NewRelevanceCommand(d *Deps) *cobra.Command {
 	}
 	cmd.AddCommand(newRelevanceShadowCommand(d))
 	cmd.AddCommand(newRelevanceTraceCommand(d))
+	cmd.AddCommand(newRelevanceExplainCommand(d))
 	cmd.AddCommand(newRelevanceReclassifyCommand(d))
 	return cmd
 }
@@ -105,6 +107,102 @@ not reach) a team page.`,
 	return cmd
 }
 
+func newRelevanceExplainCommand(d *Deps) *cobra.Command {
+	cmd := &cobra.Command{
+		Use:   "explain",
+		Short: "Explain why one entry of a source would be admitted or withheld",
+		Long: `Metadata-only explanation of one entry (issue #339): the source's admission
+configuration (category, declared and effective policy, and why they differ),
+the ruleset version, the classifier decision with its outcome and evidence
+codes, and the admission decision with its basis code. Admitted content that
+deserves review is flagged as an anomaly.
+
+Offline and deterministic: nothing is fetched (not even the article), stored
+or published, and the same input and configuration always print the same
+explanation. It is the verdict of the current configuration, not a record of
+what production stored; for stored stories, "relevance reclassify" (dry run)
+reports each row's recorded decision against the current gate (history).`,
+		Annotations: map[string]string{"commandType": "relevance_explain"},
+	}
+	cmd.Flags().String("source", "", "Source ID whose admission policy applies (unknown or empty: strict)")
+	cmd.Flags().String("title", "", "Entry title")
+	cmd.Flags().String("summary", "", "Entry summary (read, never printed)")
+	cmd.Flags().String("url", "", "Entry URL")
+	cmd.Flags().StringSlice("tag", nil, "Feed category (repeatable)")
+	cmd.Flags().StringP("output", "o", "text", "Output format: text|json")
+
+	cmd.RunE = func(cmd *cobra.Command, _ []string) error {
+		title, _ := cmd.Flags().GetString("title")
+		summary, _ := cmd.Flags().GetString("summary")
+		rawURL, _ := cmd.Flags().GetString("url")
+		tags, _ := cmd.Flags().GetStringSlice("tag")
+		sourceID, _ := cmd.Flags().GetString("source")
+		output, _ := cmd.Flags().GetString("output")
+		if output != "text" && output != "json" {
+			return NewExitError(2, fmt.Errorf("--output must be text or json"))
+		}
+		if strings.TrimSpace(title+summary+rawURL) == "" && len(tags) == 0 {
+			return NewExitError(2, fmt.Errorf("pass at least one of --title, --summary, --url or --tag"))
+		}
+		cmd.SilenceUsage = true
+
+		cfg, err := loadConfigFromFlags(cmd, d)("", config.Overrides{})
+		if err != nil {
+			return NewExitError(1, fmt.Errorf("load config: %w", err))
+		}
+		classifier, err := cfg.RelevanceClassifier()
+		if err != nil {
+			return NewExitError(1, fmt.Errorf("build relevance classifier: %w", err))
+		}
+		sourceID = strings.TrimSpace(sourceID)
+		var src *domain.FeedSource
+		if sourceID != "" {
+			src, _ = cfg.SourceRegistry().Get(sourceID)
+		}
+		ex := domain.ExplainAdmission(classifier, domain.DescribeSource(sourceID, src), domain.RelevanceInput{
+			Title: title, Summary: summary, URL: rawURL, Tags: tags,
+		})
+		out := cmd.OutOrStdout()
+		if output == "json" {
+			enc := json.NewEncoder(out)
+			enc.SetIndent("", "  ")
+			if err := enc.Encode(ex); err != nil {
+				return fmt.Errorf("encode explanation: %w", err)
+			}
+			return nil
+		}
+		return writeExplainText(out, ex)
+	}
+	return cmd
+}
+
+func writeExplainText(w io.Writer, ex domain.AdmissionExplanation) error {
+	or := func(s, alt string) string {
+		if s == "" {
+			return alt
+		}
+		return s
+	}
+	src := ex.Source
+	_, _ = fmt.Fprintln(w, "mode        explain (current configuration; nothing fetched, stored or published)")
+	_, _ = fmt.Fprintf(w, "source      %s (known %t, enabled %t, category %s, requires_nfl_filter %t)\n",
+		or(src.ID, "-"), src.Known, src.Enabled, or(src.Category, "-"), src.RequiresNFLFilter)
+	policy := string(src.EffectivePolicy)
+	if src.PolicyOverride != "" {
+		policy += fmt.Sprintf(" (declared %s, overridden: %s)", or(string(src.DeclaredPolicy), "none"), src.PolicyOverride)
+	}
+	_, _ = fmt.Fprintf(w, "policy      %s\n", policy)
+	_, _ = fmt.Fprintf(w, "ruleset     %s\n", or(ex.RulesetVersion, "(none loaded)"))
+	_, _ = fmt.Fprintf(w, "classifier  %s (%s)\n", ex.Classifier.Decision, or(ex.OutcomeReason, "-"))
+	_, _ = fmt.Fprintf(w, "reasons     %s\n", or(strings.Join(ex.Classifier.Reasons, " "), "-"))
+	_, _ = fmt.Fprintf(w, "evidence    %s\n", or(strings.Join(ex.Classifier.Evidence, " "), "-"))
+	_, _ = fmt.Fprintf(w, "admission   %s (admitted %t, basis %s)\n", ex.Admission, ex.Admitted, ex.Basis)
+	if ex.Anomaly != "" {
+		_, _ = fmt.Fprintf(w, "anomaly     %s\n", ex.Anomaly)
+	}
+	return nil
+}
+
 func writeTraceText(w io.Writer, tr domain.AttributionTrace) error {
 	_, _ = fmt.Fprintf(w, "relevance  %s (ruleset %s)\n", tr.Relevance.Decision, tr.Relevance.RulesetVersion)
 	_, _ = fmt.Fprintf(w, "reasons    %s\n", strings.Join(tr.Relevance.Reasons, " "))
@@ -135,9 +233,14 @@ func writeTraceText(w io.Writer, tr domain.AttributionTrace) error {
 
 // shadowReportJSON is the stable JSON document of `relevance shadow`.
 type shadowReportJSON struct {
-	RulesetVersion string                      `json:"ruleset_version"`
-	MaxEntries     int                         `json:"max_entries"`
-	Sources        []domain.ShadowSourceReport `json:"sources"`
+	// Mode is always "shadow" and ProductionWrite always false (issue
+	// #339): the verdicts are what production would decide for the
+	// entries fetched now, never a record of what production admitted.
+	Mode            string                      `json:"mode"`
+	ProductionWrite bool                        `json:"production_write"`
+	RulesetVersion  string                      `json:"ruleset_version"`
+	MaxEntries      int                         `json:"max_entries"`
+	Sources         []domain.ShadowSourceReport `json:"sources"`
 }
 
 func newRelevanceShadowCommand(d *Deps) *cobra.Command {
@@ -199,7 +302,7 @@ gate counters, and make the command exit 1 after printing the report.`,
 			return NewExitError(2, fmt.Errorf("no strict-policy source configured: pass --source or --url"))
 		}
 
-		doc := shadowReportJSON{RulesetVersion: classifier.Version(), MaxEntries: maxEntries}
+		doc := shadowReportJSON{Mode: "shadow", RulesetVersion: classifier.Version(), MaxEntries: maxEntries}
 		failed := 0
 		for _, src := range sources {
 			rep := shadowSource(cmd, d, classifier, src, maxEntries, withItems)
@@ -285,13 +388,15 @@ func shadowSource(cmd *cobra.Command, d *Deps, c *domain.RelevanceClassifier, sr
 	rep.Publication = src.Publication
 	rep.URL = domain.SanitizeURL(src.URL)
 	rep.Enabled = src.Enabled
+	rep.Category = src.Category
+	rep.DeclaredPolicy = src.Admission
 	return rep
 }
 
 func writeShadowText(w io.Writer, doc shadowReportJSON, withItems bool) error {
-	_, _ = fmt.Fprintf(w, "NFL relevance shadow run: ruleset %s, up to %d entries per feed. Nothing is stored or published.\n\n", doc.RulesetVersion, doc.MaxEntries)
+	_, _ = fmt.Fprintf(w, "NFL relevance shadow run: ruleset %s, up to %d entries per feed. Nothing is stored or published; these are shadow verdicts, not production admissions.\n\n", doc.RulesetVersion, doc.MaxEntries)
 	tw := tabwriter.NewWriter(w, 0, 4, 2, ' ', 0)
-	_, _ = fmt.Fprintln(tw, "SOURCE\tPOLICY\tENABLED\tFETCH\tFETCHED\tCLASSIFIED\tACCEPTED\tREJECTED\tAMBIGUOUS")
+	_, _ = fmt.Fprintln(tw, "SOURCE\tCATEGORY\tPOLICY\tENABLED\tFETCH\tFETCHED\tCLASSIFIED\tACCEPTED\tREJECTED\tAMBIGUOUS\tWITHHELD\tANOMALIES")
 	for _, r := range doc.Sources {
 		fetch := "ok"
 		if r.Error != "" {
@@ -300,8 +405,16 @@ func writeShadowText(w io.Writer, doc shadowReportJSON, withItems bool) error {
 		if r.HTTPStatus != 0 {
 			fetch = fmt.Sprintf("%s (%d)", fetch, r.HTTPStatus)
 		}
-		_, _ = fmt.Fprintf(tw, "%s\t%s\t%t\t%s\t%d\t%d\t%d\t%d\t%d\n",
-			r.SourceID, r.Policy, r.Enabled, fetch, r.Fetched, r.Classified, r.Accepted, r.Rejected, r.Ambiguous)
+		category := r.Category
+		if category == "" {
+			category = "-"
+		}
+		anomalies := 0
+		for _, n := range r.Anomalies {
+			anomalies += n
+		}
+		_, _ = fmt.Fprintf(tw, "%s\t%s\t%s\t%t\t%s\t%d\t%d\t%d\t%d\t%d\t%d\t%d\n",
+			r.SourceID, category, r.Policy, r.Enabled, fetch, r.Fetched, r.Classified, r.Accepted, r.Rejected, r.Ambiguous, r.Withheld, anomalies)
 	}
 	if err := tw.Flush(); err != nil {
 		return err
@@ -315,13 +428,32 @@ func writeShadowText(w io.Writer, doc shadowReportJSON, withItems bool) error {
 		for _, code := range r.SortedOutcomes() {
 			_, _ = fmt.Fprintf(w, "  %-26s %d\n", code, r.Outcomes[code])
 		}
-		if withItems {
-			for _, it := range r.Items {
-				_, _ = fmt.Fprintf(w, "  %-14s %s\n  %14s %s [%s]\n", shadowItemLabel(it), it.Title, "", it.URL, strings.Join(it.Evidence, " "))
+		for _, code := range sortedKeys(r.Anomalies) {
+			_, _ = fmt.Fprintf(w, "  anomaly %-18s %d\n", code, r.Anomalies[code])
+		}
+		items := r.Items
+		if !withItems && len(r.Samples) > 0 {
+			_, _ = fmt.Fprintln(w, "  samples (bounded; --items lists every entry):")
+			items = r.Samples
+		}
+		for _, it := range items {
+			basis := it.Basis
+			if it.Anomaly != "" {
+				basis += " !" + it.Anomaly
 			}
+			_, _ = fmt.Fprintf(w, "  %-14s %s\n  %14s %s [%s] (%s)\n", shadowItemLabel(it), it.Title, "", it.URL, strings.Join(it.Evidence, " "), basis)
 		}
 	}
 	return nil
+}
+
+func sortedKeys(m map[string]int) []string {
+	out := make([]string, 0, len(m))
+	for k := range m {
+		out = append(out, k)
+	}
+	sort.Strings(out)
+	return out
 }
 
 // shadowItemLabel is the classifier decision, followed by the admission
