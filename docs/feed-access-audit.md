@@ -316,11 +316,11 @@ falls under the same ESPN terms. It has not been probed and belongs to #315.
   reproducible probe (one request, cooldown-aware, credentials redacted; see
   "Reproducing one source" in [ops-runbook.md](ops-runbook.md)). Running it
   from the Pi/VPS and Actions rows above is still a manual, opt-in step.
-- **RSS-ACCESS-05 (#330):** `espn-nfl` (after the environment and advertising
-  checks), the four gated publishers (after the terms review) and the PFF team
-  feeds (after the terms review and the team-attribution decision) are the
-  only candidates for re-enabling.
-- **Config hygiene (not changed here):** the `verification` labels of
-  `espn-fantasy` (`bot_protection` → retired), `fox-nfl` (`broken_feed` →
-  restricted), `usa-today-nfl` and `reddit-r-nfl` (`rate_limited` →
-  restricted) no longer describe the failure.
+- **RSS-ACCESS-05 (#330), in progress:** wave 1 enabled `espn-nfl` and
+  `awfulannouncing` on 2026-12-02. Production evidence, exit criteria, later
+  waves and rollback are in [feed-recovery.md](feed-recovery.md).
+- **Config hygiene, done in #330:** `espn-fantasy` and `the-score` are labelled
+  `verification: retired`. `fox-nfl`, `nfl-com`, `nfl-com-boxscore`,
+  `usa-today-nfl` and `reddit-r-nfl` are `verification: restricted`, with
+  `acceptable_use: restricted` (`unknown` for USA Today, whose policy could not
+  be read). A test keeps restricted and retired feeds disabled.
