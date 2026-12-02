@@ -566,6 +566,11 @@ To disable a feed source without deleting it permanently:
      `./dist/huddlescope ingest run` then `./dist/huddlescope export`)
 
 3. **Re-enable**
+   - Follow [feed-recovery.md](feed-recovery.md) (issue #330): document
+     permission, probe once from an authorized host, enable with
+     `poll_interval: 1h`, and record production evidence before calling the
+     feed recovered. Feeds labelled `restricted` or `retired` stay disabled
+     (enforced by `TestRepoEnabledSourcesAreNotRestricted`).
    - Set `enabled: true` and re-commit
    - The next scheduled run will resume data collection
 

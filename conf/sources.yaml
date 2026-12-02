@@ -9,7 +9,11 @@
 #   url: Full RSS/Atom feed URL (must start with http:// or https://)
 #   category: Type of source (draft, national, aggregator, all-sports, team-official)
 #   enabled: true to poll this source, false to skip
-#   verification: How the feed was verified (directory_listed, confirmed_xml, etc.)
+#   verification: How the feed was verified (directory_listed, confirmed_xml, etc.).
+#                Disabled feeds record why: retired (URL gone, no official
+#                replacement) or restricted (the publisher refuses or forbids
+#                automated access; never worked around). See
+#                docs/feed-access-audit.md and docs/feed-recovery.md.
 #   publication: Reader-facing publisher label shown on cards and story pages
 #                (optional, defaults to name). Use the brand readers know
 #                ("NFL.com", "Las Vegas Raiders"), never a slug or feed suffix.
@@ -70,15 +74,19 @@ sources:
     priority: 10
     acceptable_use: allowed
 
+  # Re-enabled 2026-12-02 by RSS-ACCESS-05 (#330), wave 1. Evidence, rollback
+  # and the production observation ledger: docs/feed-recovery.md.
   - id: espn-nfl
     name: ESPN — NFL
     publication: ESPN
     url: https://www.espn.com/espn/rss/nfl/news
     category: national
-    enabled: false
-    verification: bot_protection
+    enabled: true
+    verification: confirmed_xml
     priority: 1
     acceptable_use: allowed
+    poll_interval: 1h
+    license: "ESPN RSS terms: display feed content unmodified (headline, summary, URL), link to espn.com, no advertising in ESPN RSS content"
 
   - id: espn-fantasy
     name: ESPN Fantasy
@@ -86,7 +94,7 @@ sources:
     url: https://www.espn.com/fantasy/football/rss
     category: all-sports
     enabled: false
-    verification: bot_protection
+    verification: retired
     priority: 2
     acceptable_use: allowed
 
@@ -106,9 +114,9 @@ sources:
     url: https://api.foxsports.com/v2/content/optimized-rss?partnerKey=MB0Wehpmuj2lUhuRhQaafhBjAJqaPU244mlTDK1i&size=30&tags=fs/nfl
     category: national
     enabled: false
-    verification: broken_feed
+    verification: restricted
     priority: 2
-    acceptable_use: allowed
+    acceptable_use: restricted
 
   - id: nfl-com
     name: NFL.com News
@@ -116,9 +124,9 @@ sources:
     url: https://www.nfl.com/news/rss
     category: national
     enabled: false
-    verification: broken_feed
+    verification: restricted
     priority: 1
-    acceptable_use: allowed
+    acceptable_use: restricted
 
   - id: nfl-com-boxscore
     name: NFL.com Boxscore
@@ -126,9 +134,9 @@ sources:
     url: https://www.nfl.com/scoreboard/rss
     category: national
     enabled: false
-    verification: broken_feed
+    verification: restricted
     priority: 3
-    acceptable_use: allowed
+    acceptable_use: restricted
 
   # === Mixed-sport publishers behind the NFL gate (issue #175, FEEDS-08) ===
   # Their full feeds mix every sport (the NFL-only paths of SI and Bleacher
@@ -172,12 +180,13 @@ sources:
     license: Headline, summary and link to the publisher only; full articles stay on the publisher site
     acceptable_use: allowed
 
+  # Enabled 2026-12-02 by RSS-ACCESS-05 (#330), wave 1; see docs/feed-recovery.md.
   - id: awfulannouncing
     name: Awful Announcing — all sports
     publication: Awful Announcing
     url: https://awfulannouncing.com/feed
     category: all-sports
-    enabled: false
+    enabled: true
     verification: requires_nfl_filter
     priority: 30
     poll_interval: 1h
@@ -191,9 +200,9 @@ sources:
     url: https://www.usatoday.com/rss-sports/nfl
     category: national
     enabled: false
-    verification: rate_limited
+    verification: restricted
     priority: 3
-    acceptable_use: allowed
+    acceptable_use: unknown
 
   - id: the-score
     name: The Score NFL
@@ -201,9 +210,9 @@ sources:
     url: https://www.thescore.com/nfl/rss
     category: national
     enabled: false
-    verification: broken_feed
+    verification: retired
     priority: 4
-    acceptable_use: allowed
+    acceptable_use: unknown
 
   - id: the-athletic-nfl
     name: The Athletic NFL
@@ -221,9 +230,9 @@ sources:
     url: https://www.reddit.com/r/nfl/.rss
     category: aggregator
     enabled: false
-    verification: rate_limited
+    verification: restricted
     priority: 6
-    acceptable_use: allowed
+    acceptable_use: restricted
 
   # === Aggregators ===
   - id: pft-nbc
