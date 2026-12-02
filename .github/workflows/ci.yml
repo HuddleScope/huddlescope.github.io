@@ -68,6 +68,19 @@ jobs:
             go.sum
             tools/hugo/go.sum
 
+      # Hugo is pinned in tools/hugo/go.mod (issue #289), the same version
+      # `make site` and scripts/site-test.sh use locally, and Dependabot keeps
+      # it current. Build it once (Go build cache) and expose it as $HUGO and
+      # on PATH for the later steps. It runs before the tests: the reported
+      # non-NFL leak E2E (issue #338) renders the exported site with it and
+      # fails under CI when Hugo is missing.
+      - name: Set up Hugo (pinned in tools/hugo/go.mod)
+        run: |
+          go build -modfile=tools/hugo/go.mod -o "$RUNNER_TEMP/hugo-bin/hugo" github.com/gohugoio/hugo
+          echo "$RUNNER_TEMP/hugo-bin" >> "$GITHUB_PATH"
+          echo "HUGO=$RUNNER_TEMP/hugo-bin/hugo" >> "$GITHUB_ENV"
+          echo "Hugo version: $("$RUNNER_TEMP/hugo-bin/hugo" version)"
+
       - name: Install linters
         if: steps.go-changes.outputs.has_go == 'true'
         # The Makefile expects golangci-lint, gosec and govulncheck on PATH
@@ -132,17 +145,6 @@ jobs:
       # any are present), DBs in temp dirs, no external feeds, no web/data writes.
       - name: E2E matrix (offline)
         run: make e2e
-
-      # Hugo is pinned in tools/hugo/go.mod (issue #289), the same version
-      # `make site` and scripts/site-test.sh use locally, and Dependabot keeps
-      # it current. Build it once (Go build cache) and expose it as $HUGO and
-      # on PATH for the later steps.
-      - name: Set up Hugo (pinned in tools/hugo/go.mod)
-        run: |
-          go build -modfile=tools/hugo/go.mod -o "$RUNNER_TEMP/hugo-bin/hugo" github.com/gohugoio/hugo
-          echo "$RUNNER_TEMP/hugo-bin" >> "$GITHUB_PATH"
-          echo "HUGO=$RUNNER_TEMP/hugo-bin/hugo" >> "$GITHUB_ENV"
-          echo "Hugo version: $("$RUNNER_TEMP/hugo-bin/hugo" version)"
 
       # Build the site from the committed fixtures with the production Hugo
       # version and run the site assertions (issue #266). Offline: no Turso,

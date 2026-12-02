@@ -15,6 +15,8 @@ import (
 
 // Issue #178 (FEEDS-11): the golden NFL/non-NFL corpus. One reviewed file per
 // mixed-sport publisher in testdata/nfl_relevance/golden (see its README.md).
+// Issue #338 (GATE-05) adds the two publishers of the December 2, 2026
+// production leaks (pfn, pft-nbc) with every reported URL pinned.
 // It runs offline in regular CI against the committed conf/nfl_relevance.yaml
 // and conf/teams.yaml.
 
@@ -23,11 +25,12 @@ const goldenCorpusDir = "testdata/nfl_relevance/golden"
 // goldenCorpusVersion is the corpus format/content version the test expects.
 // Bump it (and corpus_version in every file) when cases are added, removed or
 // relabelled, so a corpus change is always a reviewed, visible change.
-const goldenCorpusVersion = 2
+const goldenCorpusVersion = 3
 
 // goldenPublishers are the mixed-sport publishers that must have a reviewed
-// golden file before they are enabled (issue #175, FEEDS-08).
-var goldenPublishers = []string{"awfulannouncing", "bleacherreport", "frontofficesports", "sportsillustrated"}
+// golden file before they are enabled (issue #175, FEEDS-08), plus the NFL
+// publishers that leaked other-sport stories (issue #338, GATE-05).
+var goldenPublishers = []string{"awfulannouncing", "bleacherreport", "frontofficesports", "pfn", "pft-nbc", "sportsillustrated"}
 
 // goldenScenarios are the scenarios every publisher file must cover.
 var goldenScenarios = []string{
@@ -42,9 +45,34 @@ var goldenScenarios = []string{
 	"malformed",
 }
 
+// optionalScenarios may appear in any file but are not required in every
+// one (issue #338, GATE-05).
+var optionalScenarios = []string{
+	"reported_leak",           // a reported production leak, at its exact URL
+	"misleading_url",          // the URL suggests the wrong sport
+	"conflicting_tags",        // feed categories contradict the subject
+	"nickname_on_nfl_section", // a shared nickname corroborated by an /nfl/ section
+}
+
 // neverAccepted are scenarios whose metadata is deliberately ambiguous or
-// broken: no reviewed label may ever accept them.
-var neverAccepted = map[string]bool{"ambiguous_team_name": true, "malformed": true}
+// broken, or that reproduce a production leak: no reviewed label may ever
+// accept them.
+var neverAccepted = map[string]bool{"ambiguous_team_name": true, "malformed": true, "reported_leak": true}
+
+// reportedLeaks are the non-NFL stories published on December 2, 2026
+// (issue #338), by source. Each must be in the corpus as a reported_leak.
+var reportedLeaks = map[string][]string{
+	"pfn": {
+		"https://www.profootballnetwork.com/nba/luka-doncic-lakers-future-fans-react/",
+		"https://www.profootballnetwork.com/nba/lebron-james-2011-finals-fans-react/",
+		"https://www.profootballnetwork.com/wnba/whitlock-stephanie-white-kelsey-mitchell-liberty/",
+		"https://www.profootballnetwork.com/nba/chalamet-starstruck-lebron-james-podcast/",
+	},
+	"pft-nbc": {
+		"https://www.nbcsports.com/nfl/profootballtalk/rumor-mill/news/long-expected-mlb-lockout-is-coming-tonight",
+		"https://www.nbcsports.com/nfl/profootballtalk/rumor-mill/news/colorado-state-fires-jim-mora-for-cause",
+	},
+}
 
 type goldenCase struct {
 	ID       string   `yaml:"id"`
@@ -56,6 +84,10 @@ type goldenCase struct {
 	Decision string   `yaml:"decision"`
 	Reasons  []string `yaml:"reasons"`
 	Note     string   `yaml:"note"`
+	// Provenance is empty for an invented case, "saved" for verbatim saved
+	// feed metadata and "reported" for a reported production leak (exact
+	// URL, synthetic title and summary).
+	Provenance string `yaml:"provenance"`
 }
 
 func (gc goldenCase) input() RelevanceInput {
@@ -151,6 +183,15 @@ func TestRelevanceGolden_CorpusIsComplete(t *testing.T) {
 			if neverAccepted[gc.Scenario] && gc.Decision == string(RelevanceAcceptNFL) {
 				t.Errorf("%s: scenario %s must never be labelled accept_nfl", gc.ID, gc.Scenario)
 			}
+			switch gc.Provenance {
+			case "", "saved":
+			case "reported":
+				if gc.Scenario != "reported_leak" {
+					t.Errorf("%s: provenance reported is only for reported_leak cases", gc.ID)
+				}
+			default:
+				t.Errorf("%s: unknown provenance %q", gc.ID, gc.Provenance)
+			}
 		}
 		known := map[string]bool{}
 		for _, s := range goldenScenarios {
@@ -158,6 +199,9 @@ func TestRelevanceGolden_CorpusIsComplete(t *testing.T) {
 			if !covered[s] {
 				t.Errorf("%s: no case for scenario %q", f.path, s)
 			}
+		}
+		for _, s := range optionalScenarios {
+			known[s] = true
 		}
 		for s := range covered {
 			if !known[s] {
@@ -305,22 +349,7 @@ func TestRelevanceGolden_Deterministic(t *testing.T) {
 // registered in conf/sources.yaml exactly once, under its golden source_id and
 // feed URL, and behind the gate there (issue #175, FEEDS-08).
 func TestRelevanceGolden_PublishersAreGated(t *testing.T) {
-	data, err := os.ReadFile(filepath.Join("..", "..", "conf", "sources.yaml"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	var doc struct {
-		Sources []struct {
-			ID           string `yaml:"id"`
-			URL          string `yaml:"url"`
-			Category     string `yaml:"category"`
-			Verification string `yaml:"verification"`
-			Admission    string `yaml:"admission"`
-		} `yaml:"sources"`
-	}
-	if err := yaml.Unmarshal(data, &doc); err != nil {
-		t.Fatal(err)
-	}
+	doc := loadConfSources(t)
 	golden := map[string]goldenFile{}
 	for _, f := range loadGoldenCorpus(t) {
 		golden[f.SourceID] = f
@@ -335,7 +364,7 @@ func TestRelevanceGolden_PublishersAreGated(t *testing.T) {
 		if s.URL != f.FeedURL {
 			t.Errorf("source %q url = %q; want the golden feed %q", s.ID, s.URL, f.FeedURL)
 		}
-		fs := FeedSource{Category: s.Category, RequiresNFLFilter: s.Verification == VerificationRequiresNFLFilter, Admission: AdmissionPolicy(s.Admission)}
+		fs := s.feedSource()
 		if s.Admission != string(AdmissionStrict) || fs.EffectiveAdmission() != AdmissionStrict {
 			t.Errorf("source %q has a golden corpus but is not under the strict admission policy in conf/sources.yaml", s.ID)
 		}
@@ -343,6 +372,158 @@ func TestRelevanceGolden_PublishersAreGated(t *testing.T) {
 	for id := range golden {
 		if seen[id] != 1 {
 			t.Errorf("golden publisher %q is registered %d times in conf/sources.yaml; want exactly once", id, seen[id])
+		}
+	}
+}
+
+// confSource is the part of a conf/sources.yaml entry the gate reads.
+type confSource struct {
+	ID           string `yaml:"id"`
+	URL          string `yaml:"url"`
+	Category     string `yaml:"category"`
+	Verification string `yaml:"verification"`
+	Admission    string `yaml:"admission"`
+}
+
+func (s confSource) feedSource() FeedSource {
+	return FeedSource{ID: s.ID, URL: s.URL, Category: s.Category,
+		RequiresNFLFilter: s.Verification == VerificationRequiresNFLFilter, Admission: AdmissionPolicy(s.Admission)}
+}
+
+func loadConfSources(t *testing.T) (doc struct {
+	Sources []confSource `yaml:"sources"`
+}) {
+	t.Helper()
+	data, err := os.ReadFile(filepath.Join("..", "..", "conf", "sources.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := yaml.Unmarshal(data, &doc); err != nil {
+		t.Fatal(err)
+	}
+	return doc
+}
+
+// preFixGated is the admission rule before issue #334 (GATE-01): only
+// all-sports or requires_nfl_filter sources were classified, every other
+// source was published ungated. Kept here as the reproducer of the
+// December 2, 2026 leaks.
+func preFixGated(fs FeedSource) bool {
+	return fs.Category == CategoryAllSports || fs.RequiresNFLFilter
+}
+
+// TestRelevanceGolden_ReportedLeaks (issue #338, GATE-05): every reported
+// URL is pinned in its publisher's golden file, and none of them is ever
+// admitted: not under the production configuration of its real source, not
+// under any admission policy, not with an NFL feed category or
+// high-editorial-score wording added to its metadata.
+func TestRelevanceGolden_ReportedLeaks(t *testing.T) {
+	c := loadRelevanceTestClassifier(t)
+	files := map[string]goldenFile{}
+	for _, f := range loadGoldenCorpus(t) {
+		files[f.SourceID] = f
+	}
+	conf := map[string]confSource{}
+	for _, s := range loadConfSources(t).Sources {
+		conf[s.ID] = s
+	}
+
+	total := 0
+	for source, urls := range reportedLeaks {
+		src, ok := conf[source]
+		if !ok {
+			t.Fatalf("source %q missing from conf/sources.yaml", source)
+		}
+		fs := src.feedSource()
+		for _, url := range urls {
+			var pinned []goldenCase
+			for _, gc := range files[source].Cases {
+				if gc.URL == url && gc.Scenario == "reported_leak" && gc.Provenance == "reported" {
+					pinned = append(pinned, gc)
+				}
+			}
+			if len(pinned) == 0 {
+				t.Errorf("%s: reported leak %s is not pinned in the golden corpus", source, url)
+				continue
+			}
+			for _, gc := range pinned {
+				total++
+				variants := map[string]RelevanceInput{
+					"as reported":       gc.input(),
+					"nfl feed category": {Title: gc.Title, Summary: gc.Summary, URL: gc.URL, Tags: append([]string{"NFL"}, gc.Tags...)},
+					"breaking headline": {Title: "Breaking: " + gc.Title + " in blockbuster news", Summary: gc.Summary, URL: gc.URL, Tags: gc.Tags},
+					"title only":        {Title: gc.Title, URL: gc.URL},
+				}
+				for name, in := range variants {
+					res := c.Classify(in)
+					if res.Decision == RelevanceAcceptNFL {
+						t.Errorf("%s %s: classified accept_nfl (%v)", gc.ID, name, res.Reasons)
+					}
+					if got := fs.EffectiveAdmission().Admit(res); got == RelevanceAcceptNFL {
+						t.Errorf("%s %s: admitted by %s under its configured policy", gc.ID, name, source)
+					}
+					for _, p := range AdmissionPolicies {
+						if p.Admit(res) == RelevanceAcceptNFL {
+							t.Errorf("%s %s: admitted under %s", gc.ID, name, p)
+						}
+					}
+				}
+			}
+		}
+	}
+	if total < 6 {
+		t.Errorf("pinned reported leaks = %d, want at least the six reported URLs", total)
+	}
+}
+
+// TestRelevanceGolden_PreFixReproducer (issue #338): with the real source IDs
+// and their production category and verification (national, confirmed_xml),
+// the pre-#334 rule published every reported leak ungated; the current
+// configuration puts both sources under the strict policy, which withholds
+// every one and still admits the publishers' NFL positive controls.
+func TestRelevanceGolden_PreFixReproducer(t *testing.T) {
+	c := loadRelevanceTestClassifier(t)
+	conf := map[string]confSource{}
+	for _, s := range loadConfSources(t).Sources {
+		conf[s.ID] = s
+	}
+	for _, f := range loadGoldenCorpus(t) {
+		if _, reported := reportedLeaks[f.SourceID]; !reported {
+			continue
+		}
+		src := conf[f.SourceID]
+		if src.Category != "national" || src.Verification != "confirmed_xml" {
+			t.Fatalf("%s: category/verification = %s/%s; the reproducer expects the production national/confirmed_xml labels",
+				f.SourceID, src.Category, src.Verification)
+		}
+		fs := src.feedSource()
+		if preFixGated(fs) {
+			t.Fatalf("%s: the pre-fix rule would have gated it; the reproducer no longer reproduces", f.SourceID)
+		}
+		if fs.EffectiveAdmission() != AdmissionStrict {
+			t.Errorf("%s: effective admission = %s, want strict", f.SourceID, fs.EffectiveAdmission())
+		}
+		var leaked, withheld, controls int
+		for _, gc := range f.Cases {
+			res := c.Classify(gc.input())
+			admitted := fs.EffectiveAdmission().Admit(res) == RelevanceAcceptNFL
+			switch {
+			case gc.Scenario == "reported_leak":
+				leaked++ // ungated before the fix: published as is
+				if admitted {
+					t.Errorf("%s: reported leak still admitted (%v)", gc.ID, res.Reasons)
+				} else {
+					withheld++
+				}
+			case gc.Decision == string(RelevanceAcceptNFL):
+				controls++
+				if !admitted {
+					t.Errorf("%s: positive control withheld (%v)", gc.ID, res.Reasons)
+				}
+			}
+		}
+		if leaked == 0 || withheld != leaked || controls == 0 {
+			t.Errorf("%s: %d reported leaks (pre-fix published), %d withheld now, %d positive controls", f.SourceID, leaked, withheld, controls)
 		}
 	}
 }

@@ -81,6 +81,12 @@ article's **primary subject**:
 - **College subject.** `college_terms` (programs, conferences, signing day)
   are read in the headline and feed categories only. In a summary they are a
   player's background and are not read.
+- **Feed categories and college subjects (ruleset 4, issue #338).** A feed
+  category is publisher routing, like a URL section: an `NFL` category on
+  "Colorado State fires Jim Mora for cause" no longer accepts it, the entry
+  is withheld as `conflicting_primary_topic`. An NFL headline about a college
+  prospect ("Ohio State edge rusher tops the NFL Draft big board") is still
+  accepted.
 - **URL slug.** The path segments that are not a section form the slug. Its
   first 32 tokens are matched against the NFL terms, team names, non-NFL terms
   and `other_sport_teams`. A slug never accepts an entry on its own.
@@ -110,6 +116,7 @@ article's **primary subject**:
 | 4 | primary NFL and primary non-NFL evidence | `ambiguous` | `conflicting_primary_topic` |
 | 5 | primary non-NFL evidence, NFL context (summary, URL, slug, incidental) overruled | `reject_non_nfl` | `primary_non_nfl` |
 | 5 | primary non-NFL evidence, no NFL context | `reject_non_nfl` | `explicit_non_nfl_evidence` |
+| 6 | college headline subject whose only primary NFL evidence is a feed category (ruleset 4) | `ambiguous` | `conflicting_primary_topic` |
 | 6 | primary NFL evidence | `accept_nfl` | `explicit_nfl_evidence` |
 | 7 | college subject, with an NFL nickname in the headline or NFL wording in the summary | `ambiguous` | `conflicting_primary_topic` |
 | 7 | college subject, NFL context only from the URL, slug, a summary nickname or incidental mentions | `reject_non_nfl` | `primary_non_nfl` |

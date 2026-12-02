@@ -1,0 +1,440 @@
+# Versioned fixtures for conf/nfl_relevance.yaml (issue #177; v2: issue #178; v3: issue #335; v4: issue #338).
+#
+# Metadata-only, invented headlines (no copyrighted article text). Each case
+# pins the exact decision and reason codes produced by the ruleset version
+# below together with conf/teams.yaml. When a rule change alters a result,
+# bump `version` in conf/nfl_relevance.yaml, copy this file to the new
+# version, review every changed case and update its expectation.
+ruleset_version: "4"
+
+cases:
+  # --- URL section evidence ---------------------------------------------
+  - name: nfl url section
+    title: Late comeback seals a wild finish
+    url: https://www.si.com/nfl/chiefs/news/late-comeback-wild-finish
+    decision: accept_nfl
+    reasons: [corroborated_nfl_evidence, url_nfl_section, weak_team_name]
+
+  - name: college url section beats football words
+    title: Bulldogs quarterback named starter for the opener
+    url: https://www.si.com/college/georgia/football/quarterback-named-starter
+    decision: reject_non_nfl
+    reasons: [college_context, url_non_nfl_section, url_section_decides, weak_football_term]
+
+  - name: nba url section beats nfl word in title
+    title: Former NFL star sits courtside
+    url: https://www.si.com/nba/2026/11/20/courtside
+    decision: reject_non_nfl
+    reasons: [incidental_nfl_mention, url_non_nfl_section, url_section_decides]
+
+  - name: conflicting url sections
+    title: Weekend preview
+    url: https://example.com/nfl/nba/weekend-preview
+    decision: ambiguous
+    reasons: [conflicting_evidence, url_nfl_section, url_non_nfl_section]
+
+  # --- ambiguous team nicknames -------------------------------------------
+  - name: giants nfl with league context
+    title: Giants name new offensive coordinator ahead of NFL season
+    decision: accept_nfl
+    reasons: [explicit_nfl_evidence, text_nfl_term, weak_team_name]
+
+  - name: giants mlb
+    title: Giants walk off against the Dodgers in MLB thriller
+    decision: reject_non_nfl
+    reasons: [explicit_non_nfl_evidence, text_non_nfl_term, text_other_sport_team, weak_team_name]
+
+  - name: jets nhl
+    title: Jets rally past the Oilers in NHL overtime
+    decision: reject_non_nfl
+    reasons: [explicit_non_nfl_evidence, text_non_nfl_term, text_other_sport_team, weak_team_name]
+
+  - name: bears college football
+    title: Baylor Bears pull off college football upset
+    decision: reject_non_nfl
+    reasons: [explicit_non_nfl_evidence, text_non_nfl_term, weak_football_term, weak_team_name]
+
+  - name: bills without context
+    title: Bills pass the state senate
+    decision: ambiguous
+    reasons: [weak_evidence_only, weak_team_name]
+
+  - name: washington without context
+    title: Washington lawmakers debate stadium funding
+    decision: ambiguous
+    reasons: [weak_evidence_only, weak_team_name]
+
+  - name: washington commanders full name
+    title: Washington Commanders hire a new general manager
+    decision: accept_nfl
+    reasons: [explicit_nfl_evidence, text_nfl_team, weak_team_name]
+
+  - name: full team name
+    title: Buffalo Bills sign veteran pass rusher
+    decision: accept_nfl
+    reasons: [explicit_nfl_evidence, text_nfl_team, weak_team_name]
+
+  - name: abbreviations only
+    title: "KC vs. BUF: three things to watch"
+    decision: ambiguous
+    reasons: [weak_evidence_only, weak_team_name]
+
+  - name: lowercase abbreviation is not evidence
+    title: There is no easy answer for the bullpen
+    decision: reject_non_nfl
+    reasons: [no_nfl_evidence]
+
+  # --- draft and football ---------------------------------------------------
+  - name: nfl draft
+    title: "NFL Draft: top quarterback prospects to watch"
+    decision: accept_nfl
+    reasons: [explicit_nfl_evidence, text_nfl_term, weak_football_term]
+
+  - name: nba draft
+    title: "NBA Draft: top prospects to watch"
+    decision: reject_non_nfl
+    reasons: [explicit_non_nfl_evidence, text_non_nfl_term, weak_football_term]
+
+  - name: draft alone
+    title: Mock draft roundup for the first round
+    decision: ambiguous
+    reasons: [weak_evidence_only, weak_football_term]
+
+  - name: soccer football
+    title: "Premier League: Arsenal top the table after a football weekend"
+    decision: reject_non_nfl
+    reasons: [explicit_non_nfl_evidence, text_non_nfl_term, weak_football_term]
+
+  - name: spring league
+    title: "UFL: Stallions quarterback throws four touchdowns"
+    decision: reject_non_nfl
+    reasons: [explicit_non_nfl_evidence, text_non_nfl_term, weak_football_term]
+
+  - name: college prospects for the nfl draft are cross-league
+    title: College football stars declare for the NFL Draft
+    decision: ambiguous
+    reasons: [conflicting_primary_topic, text_nfl_term, text_non_nfl_term, weak_football_term]
+
+  # --- cross-sport business and media ---------------------------------------
+  - name: multi-league media rights
+    title: NFL and NBA media rights deals reshape sports TV
+    decision: ambiguous
+    reasons: [conflicting_primary_topic, text_nfl_term, text_non_nfl_term]
+
+  - name: nfl broadcast business
+    title: Thursday Night Football sets a streaming record
+    decision: accept_nfl
+    reasons: [explicit_nfl_evidence, text_nfl_term, weak_football_term]
+
+  # --- tags and summary -----------------------------------------------------
+  - name: nfl feed category
+    title: Week 12 takeaways
+    tags: [NFL, Analysis]
+    decision: accept_nfl
+    reasons: [explicit_nfl_evidence, tag_nfl]
+
+  - name: college feed category
+    title: Week 12 takeaways
+    tags: [College Football]
+    decision: reject_non_nfl
+    reasons: [explicit_non_nfl_evidence, tag_non_nfl, weak_football_term]
+
+  - name: summary carries the evidence
+    title: Three things to watch this weekend
+    summary: The NFL returns with a loaded Sunday slate.
+    decision: accept_nfl
+    reasons: [explicit_nfl_evidence, text_nfl_term]
+
+  - name: html and entities are normalized
+    title: "Patriots&#8217; defense dominates AFC East clash"
+    summary: "<p>The New England Patriots&nbsp;won <b>again</b>.</p>"
+    decision: accept_nfl
+    reasons: [explicit_nfl_evidence, text_nfl_team, text_nfl_term, weak_team_name]
+
+  # --- no evidence and malformed metadata -----------------------------------
+  - name: unrelated sport
+    title: Tennis academy opens with new courts
+    decision: reject_non_nfl
+    reasons: [no_nfl_evidence]
+
+  - name: nfl inside another word
+    title: NFLX stock surges on subscriber growth
+    decision: reject_non_nfl
+    reasons: [no_nfl_evidence]
+
+  - name: empty input
+    decision: ambiguous
+    reasons: [empty_input]
+
+  - name: malformed url
+    title: "   "
+    url: "http://[::1"
+    decision: ambiguous
+    reasons: [empty_input]
+
+  # --- v2 (issue #178): soccer -------------------------------------------
+  - name: soccer word rejects a generic football hint
+    title: Soccer star suspended after late-night incident
+    tags: [Football]
+    decision: reject_non_nfl
+    reasons: [explicit_non_nfl_evidence, text_non_nfl_term, weak_football_term]
+
+  - name: former soccer player in an nfl story is background
+    title: Former soccer player wins the NFL kicking job
+    decision: accept_nfl
+    reasons: [explicit_nfl_evidence, incidental_non_nfl_mention, text_nfl_term]
+
+  - name: fcs is not a rule; an nfl coach obituary stays accepted
+    title: Denver Broncos assistant who won two FCS titles dies at 46
+    decision: accept_nfl
+    reasons: [explicit_nfl_evidence, text_nfl_team, weak_team_name]
+
+  # --- issue #335 (GATE-02): reported production leaks ---------------------
+  # Titles are derived from the reported URLs (PFN) or the reported headline
+  # (PFT); summaries are synthetic reproductions, no article text.
+  - name: reported pfn nba doncic
+    title: Luka Doncic sparks fan debate with stance on Lakers future
+    url: https://www.profootballnetwork.com/nba/luka-doncic-lakers-future-fans-react/
+    decision: reject_non_nfl
+    reasons: [text_other_sport_team, url_non_nfl_section, url_section_decides, url_slug_non_nfl]
+
+  - name: reported pfn nba lebron finals
+    title: Fans react to LeBron James revisiting the 2011 Finals
+    url: https://www.profootballnetwork.com/nba/lebron-james-2011-finals-fans-react/
+    decision: reject_non_nfl
+    reasons: [url_non_nfl_section, url_section_decides]
+
+  - name: reported pfn wnba liberty
+    title: Whitlock weighs in on Stephanie White, Kelsey Mitchell and the Liberty
+    url: https://www.profootballnetwork.com/wnba/whitlock-stephanie-white-kelsey-mitchell-liberty/
+    decision: reject_non_nfl
+    reasons: [url_non_nfl_section, url_section_decides]
+
+  - name: reported pfn nba chalamet
+    title: Chalamet starstruck by LeBron James on podcast
+    url: https://www.profootballnetwork.com/nba/chalamet-starstruck-lebron-james-podcast/
+    decision: reject_non_nfl
+    reasons: [url_non_nfl_section, url_section_decides]
+
+  - name: reported pft mlb lockout under nfl path
+    title: Long-expected MLB lockout is coming tonight
+    summary: Baseball owners are expected to lock out the players when the labor deal expires.
+    url: https://www.nbcsports.com/nfl/profootballtalk/rumor-mill/news/long-expected-mlb-lockout-is-coming-tonight
+    decision: reject_non_nfl
+    reasons: [primary_non_nfl, text_non_nfl_term, url_nfl_section, url_slug_non_nfl]
+
+  - name: reported pft colorado state jim mora
+    title: Colorado State fires Jim Mora for cause
+    summary: Mora, a former Atlanta Falcons and Seattle Seahawks head coach, was in his second season.
+    url: https://www.nbcsports.com/nfl/profootballtalk/rumor-mill/news/colorado-state-fires-jim-mora-for-cause
+    decision: ambiguous
+    reasons: [college_context, conflicting_primary_topic, incidental_nfl_mention, text_nfl_team, url_nfl_section, weak_team_name]
+
+  # "former" masks only the team right after it, so "Seattle Seahawks" above
+  # still reads as NFL context and the entry is withheld, never accepted.
+  - name: reported pft colorado state, no nfl context
+    title: Colorado State fires Jim Mora for cause
+    url: https://www.nbcsports.com/nfl/profootballtalk/rumor-mill/news/colorado-state-fires-jim-mora-for-cause
+    decision: reject_non_nfl
+    reasons: [college_context, primary_non_nfl, url_nfl_section]
+
+  - name: reported pft colorado state with nfl team in summary
+    title: Colorado State fires Jim Mora for cause
+    summary: Mora coached the Atlanta Falcons before moving to the college ranks.
+    url: https://www.nbcsports.com/nfl/profootballtalk/rumor-mill/news/colorado-state-fires-jim-mora-for-cause
+    decision: ambiguous
+    reasons: [college_context, conflicting_primary_topic, text_nfl_team, url_nfl_section, weak_team_name]
+
+  - name: college coaching news without a known program under nfl path
+    title: Jim Mora out after two seasons
+    url: https://www.nbcsports.com/nfl/profootballtalk/rumor-mill/news/jim-mora-out-after-two-seasons
+    decision: ambiguous
+    reasons: [url_nfl_section, weak_evidence_only]
+
+  - name: former nfl coach hired by a college is not nfl
+    title: Colorado State hires former NFL coach Jim Mora
+    decision: reject_non_nfl
+    reasons: [college_context, incidental_nfl_mention, primary_non_nfl]
+
+  - name: former nfl players headline is only incidental
+    title: Former NFL players open a youth camp
+    decision: ambiguous
+    reasons: [incidental_nfl_context, incidental_nfl_mention]
+
+  # --- the /nfl/ path is a routing hint, not proof --------------------------
+  - name: nfl path alone does not accept
+    title: Late comeback seals a wild finish
+    url: https://www.nbcsports.com/nfl/profootballtalk/rumor-mill/news/late-comeback-wild-finish
+    decision: ambiguous
+    reasons: [url_nfl_section, weak_evidence_only]
+
+  - name: nfl path corroborated by a headline nickname
+    title: Cowboys rally late to stay alive
+    url: https://www.nbcsports.com/nfl/profootballtalk/rumor-mill/news/cowboys-rally-late
+    decision: accept_nfl
+    reasons: [corroborated_nfl_evidence, url_nfl_section, weak_team_name]
+
+  - name: nfl path cannot override an other-sport team headline
+    title: Dodgers re-sign their ace
+    url: https://www.nbcsports.com/nfl/profootballtalk/rumor-mill/news/dodgers-re-sign-ace
+    decision: reject_non_nfl
+    reasons: [primary_non_nfl, text_other_sport_team, url_nfl_section, url_slug_non_nfl]
+
+  - name: nfl path with an other-sport slug
+    title: Lockout looms tonight
+    url: https://www.nbcsports.com/nfl/profootballtalk/rumor-mill/news/mlb-lockout-looms
+    decision: reject_non_nfl
+    reasons: [explicit_non_nfl_evidence, url_nfl_section, url_slug_non_nfl]
+
+  - name: explicit slug alone does not accept
+    title: Late comeback seals a wild finish
+    url: https://example.com/news/buffalo-bills-late-comeback
+    decision: ambiguous
+    reasons: [url_slug_nfl, weak_evidence_only, weak_team_name]
+
+  - name: explicit slug corroborated by a headline nickname
+    title: Bills rally late
+    url: https://example.com/news/buffalo-bills-rally-late
+    decision: accept_nfl
+    reasons: [corroborated_nfl_evidence, url_slug_nfl, weak_team_name]
+
+  # --- positive controls: NFL action with incidental non-NFL context ---------
+  - name: nfl team signs a player with an ncaa past
+    title: Atlanta Falcons sign former Colorado State linebacker
+    summary: He played four seasons in the Mountain West before going undrafted.
+    url: https://www.nbcsports.com/nfl/profootballtalk/rumor-mill/news/falcons-sign-linebacker
+    decision: accept_nfl
+    reasons: [explicit_nfl_evidence, incidental_non_nfl_mention, text_nfl_team, url_nfl_section, weak_football_term, weak_team_name]
+
+  - name: nfl draft coverage naming a college
+    title: Ohio State receiver tops the latest NFL Draft big board
+    decision: accept_nfl
+    reasons: [college_context, explicit_nfl_evidence, text_nfl_term, weak_football_term]
+
+  - name: nfl story with an nba comparison in the summary
+    title: Kansas City Chiefs extend their tight end
+    summary: The deal tops what the Lakers paid their center this summer.
+    decision: accept_nfl
+    reasons: [explicit_nfl_evidence, text_nfl_team, text_other_sport_team, weak_football_term, weak_team_name]
+
+  - name: nfl trade with former team mention
+    title: Former Jets receiver traded to the Denver Broncos
+    decision: accept_nfl
+    reasons: [explicit_nfl_evidence, incidental_nfl_mention, text_nfl_team, weak_team_name]
+
+  - name: dedicated-feed style headline with a college nickname
+    title: Bears sign former Buckeyes captain
+    decision: ambiguous
+    reasons: [incidental_non_nfl_mention, weak_evidence_only, weak_team_name]
+
+  - name: college headline with an nfl nickname is withheld
+    title: Ohio State star declares for the draft, Giants interested
+    decision: ambiguous
+    reasons: [college_context, conflicting_primary_topic, weak_football_term, weak_team_name]
+
+  # --- URL parsing: query, fragment, encoding, case, boundaries -------------
+  - name: query and fragment are not read
+    title: Late comeback seals a wild finish
+    url: https://example.com/story?section=nba#mlb
+    decision: reject_non_nfl
+    reasons: [no_nfl_evidence]
+
+  - name: percent-encoded section is decoded
+    title: Fans react to the trade
+    url: https://example.com/%6E%62%61/fans-react
+    decision: reject_non_nfl
+    reasons: [url_non_nfl_section, url_section_decides]
+
+  - name: upper-case section matches
+    title: Fans react to the trade
+    url: HTTPS://EXAMPLE.COM/NBA/fans-react
+    decision: reject_non_nfl
+    reasons: [url_non_nfl_section, url_section_decides]
+
+  - name: encoded slash is not a segment boundary
+    title: Fans react to the trade
+    url: https://example.com/news%2Fnba/fans-react
+    decision: reject_non_nfl
+    reasons: [explicit_non_nfl_evidence, url_slug_non_nfl]
+
+  - name: section must be a whole segment
+    title: Fans react to the trade
+    url: https://example.com/nba-draft-coverage/fans-react
+    decision: reject_non_nfl
+    reasons: [explicit_non_nfl_evidence, url_slug_non_nfl]
+
+  - name: invalid percent-encoding ignores the url
+    title: Fans react to the trade
+    url: https://example.com/nfl/%zz/fans-react
+    decision: reject_non_nfl
+    reasons: [no_nfl_evidence]
+
+  - name: non-http url is ignored
+    title: Cowboys rally late to stay alive
+    url: javascript://example.com/nfl/cowboys
+    decision: ambiguous
+    reasons: [weak_evidence_only, weak_team_name]
+
+  - name: relative url is ignored
+    title: Cowboys rally late to stay alive
+    url: /nfl/cowboys-rally-late
+    decision: ambiguous
+    reasons: [weak_evidence_only, weak_team_name]
+
+  # --- conflicting metadata --------------------------------------------------
+  - name: nfl tag against an nba headline
+    title: Lakers star sits out again
+    tags: [NFL]
+    decision: ambiguous
+    reasons: [conflicting_primary_topic, tag_nfl, text_other_sport_team]
+
+  - name: nba tag against an nfl headline
+    title: NFL owners approve new kickoff rule
+    tags: [NBA]
+    decision: ambiguous
+    reasons: [conflicting_primary_topic, tag_non_nfl, text_nfl_term]
+
+  - name: summary nfl against summary other sport
+    title: Weekend roundup
+    summary: The NFL and MLB both announced schedule changes.
+    decision: ambiguous
+    reasons: [conflicting_evidence, text_nfl_term, text_non_nfl_term]
+
+  # --- everyday words are not other-sport teams -----------------------------
+  - name: golden nuggets column is nfl
+    title: "Golden Nuggets: We're on the New York Giants"
+    url: https://sports.yahoo.com/nfl/articles/golden-nuggets-york-giants-100000558.html
+    decision: accept_nfl
+    reasons: [explicit_nfl_evidence, text_nfl_team, url_nfl_section, weak_team_name]
+
+  # --- possessives (live PFT shadow, 2026-12-02) -----------------------------
+  # Synthetic summary. "State's" must still match the college term
+  # "colorado state"; the NFL past in the summary makes it ambiguous, never
+  # accepted.
+  - name: reported pft jim mora denies colorado states allegations
+    title: Jim Mora strongly denies Colorado State's allegations
+    summary: Mora, who coached the Falcons and the Seahawks in the NFL, called the claims false.
+    url: https://www.nbcsports.com/nfl/profootballtalk/rumor-mill/news/jim-mora-strongly-denies-colorado-states-allegations
+    decision: ambiguous
+    reasons: [college_context, conflicting_primary_topic, text_nfl_term, url_nfl_section, weak_team_name]
+
+  # --- ruleset 4 (issue #338): a feed category never outranks a college
+  # headline subject. Summaries are synthetic, no article text.
+  - name: reported pft colorado state tagged nfl
+    title: Colorado State fires Jim Mora for cause
+    url: https://www.nbcsports.com/nfl/profootballtalk/rumor-mill/news/colorado-state-fires-jim-mora-for-cause
+    tags: [NFL]
+    decision: ambiguous
+    reasons: [college_context, conflicting_primary_topic, tag_nfl, url_nfl_section]
+
+  - name: college headline tagged nfl without url
+    title: Colorado State fires its coach
+    tags: [NFL]
+    decision: ambiguous
+    reasons: [college_context, conflicting_primary_topic, tag_nfl]
+
+  - name: nfl headline about a college prospect is still accepted with an nfl tag
+    title: Ohio State edge rusher tops the NFL Draft big board
+    tags: [NFL]
+    decision: accept_nfl
+    reasons: [college_context, explicit_nfl_evidence, tag_nfl, text_nfl_term, weak_football_term]

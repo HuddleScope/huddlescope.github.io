@@ -68,8 +68,12 @@
 #      "Colorado State fires Jim Mora" are not accepted. Headline and feed
 #      categories outrank summary, URL and slug. New lists
 #      other_sport_teams, college_terms and incidental_prefixes.
+#   4  reported-leak regression corpus (issue #338, GATE-05): a feed category
+#      ("NFL") no longer accepts a college headline subject on its own, so
+#      "Colorado State fires Jim Mora" tagged NFL is withheld as ambiguous
+#      (conflicting_primary_topic) instead of accepted.
 
-version: "3"
+version: "4"
 
 # Characters of the summary read per entry (full article bodies are never
 # fetched or read).
