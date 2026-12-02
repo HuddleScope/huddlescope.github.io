@@ -217,7 +217,7 @@ type HTTPFetcher struct {
 	source         domain.FeedSource
 	client         *http.Client
 	parser         *gofeed.Parser
-	userAgent      string
+	httpDefaults   domain.HTTPProfile // configured global request defaults
 	defaultTimeout time.Duration
 	retryPolicy    RetryPolicy
 	limiter        *HostRateLimiter
@@ -238,10 +238,19 @@ func WithClient(c *http.Client) Option {
 	}
 }
 
-// WithUserAgent sets the User-Agent header.
+// WithUserAgent sets the global default User-Agent; a source's own
+// http.user_agent still takes precedence (issue #328).
 func WithUserAgent(ua string) Option {
 	return func(f *HTTPFetcher) {
-		f.userAgent = ua
+		f.httpDefaults.UserAgent = ua
+	}
+}
+
+// WithHTTPDefaults sets the global default request profile; a source's own
+// http settings take precedence field by field (issue #328).
+func WithHTTPDefaults(p domain.HTTPProfile) Option {
+	return func(f *HTTPFetcher) {
+		f.httpDefaults = p
 	}
 }
 
@@ -286,7 +295,6 @@ func NewHTTPFetcher(src domain.FeedSource, opts ...Option) *HTTPFetcher {
 		source:         src,
 		client:         &http.Client{},
 		parser:         gofeed.NewParser(),
-		userAgent:      DefaultUserAgent,
 		defaultTimeout: DefaultFeedTimeout,
 		retryPolicy:    DefaultRetryPolicy,
 		maxBytes:       DefaultMaxBodyBytes,
@@ -338,6 +346,8 @@ func (f *HTTPFetcher) fetchFeed(ctx context.Context) (*FeedResult, error) {
 	}
 	timeout := resolveTimeout(f.source, f.defaultTimeout)
 	client := withFeedRedirectPolicy(f.client, nil)
+	profile := RequestProfile(f.source, f.httpDefaults)
+	cacheKey := conditionalKey(f.source.URL, profile)
 
 	// Wait for rate limiter
 	if f.limiter != nil {
@@ -358,7 +368,7 @@ func (f *HTTPFetcher) fetchFeed(ctx context.Context) (*FeedResult, error) {
 
 		// Prepare request tied to this attempt's context
 		// Shared request construction: User-Agent, Accept, conditional GET
-		req, err := newFeedRequest(attemptCtx, f.source.URL, f.userAgent, f.etagCache)
+		req, err := newFeedRequest(attemptCtx, f.source.URL, profile, f.etagCache)
 		if err != nil {
 			return nil, err
 		}
@@ -455,10 +465,10 @@ func (f *HTTPFetcher) fetchFeed(ctx context.Context) (*FeedResult, error) {
 		etag := resp.Header.Get("ETag")
 		lastModified := resp.Header.Get("Last-Modified")
 		if etag != "" || lastModified != "" {
-			f.etagCache.Set(f.source.URL, etag, lastModified)
+			f.etagCache.Set(cacheKey, etag, lastModified)
 		} else if len(body) > 0 {
 			// 200 without validators → clear cached validators
-			f.etagCache.Clear(f.source.URL)
+			f.etagCache.Clear(cacheKey)
 		}
 	}
 

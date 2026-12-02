@@ -70,12 +70,14 @@ func DefaultNewPublisher() *publish.LogPublisher {
 func DefaultNewFetcher(source domain.FeedSource, opts ...rss.Option) domain.FeedFetcher {
 	rateLimiter := rss.NewHostRateLimiter(1 * time.Second)
 	etagCache := rss.NewETagCache()
-	return rss.NewHTTPFetcher(source,
-		rss.WithUserAgent("huddlescope/0.1"),
-		rss.WithDefaultTimeout(30*time.Second),
+	// Caller options (the runner's configured request profile, timeout,
+	// shared limiter and cache) override these defaults (issue #328).
+	defaults := []rss.Option{
+		rss.WithDefaultTimeout(rss.DefaultFeedTimeout),
 		rss.WithRateLimiter(rateLimiter),
 		rss.WithETagCache(etagCache),
-	)
+	}
+	return rss.NewHTTPFetcher(source, append(defaults, opts...)...)
 }
 
 // DefaultNow is the default time function.

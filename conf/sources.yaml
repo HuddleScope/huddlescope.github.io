@@ -27,6 +27,12 @@
 #   max_entries: keep at most this many items per fetch, newest first
 #            (optional; default: every item). Bounds broad feeds that serve
 #            hundreds of items.
+#   http: optional request profile overrides with only two keys, user_agent
+#            and accept (issue #328). Each value falls back to HSC_USER_AGENT /
+#            HSC_FEED_ACCEPT and then to the built-in honest HuddleScope
+#            identity and RSS/Atom Accept. Set one only for a requirement the
+#            publisher documents (see docs/feed-access-audit.md). Never use a
+#            browser identity; other headers are rejected.
 #
 # Mixed-sport (all-sports) sources are NOT NFL-only feeds. They carry
 # `category: all-sports` and `verification: requires_nfl_filter`, so every

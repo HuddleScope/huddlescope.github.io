@@ -8,6 +8,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"strings"
 	"time"
 
 	"github.com/mmcdole/gofeed"
@@ -19,9 +20,9 @@ import (
 // #326), so a validator verdict describes what ingestion would see.
 const (
 	// DefaultUserAgent is sent when no User-Agent is configured.
-	DefaultUserAgent = "huddlescope/0.1"
-	// FeedAccept is the Accept header sent with every feed request.
-	FeedAccept = "application/rss+xml, application/atom+xml, application/xml;q=0.9, text/xml;q=0.8, */*;q=0.5"
+	DefaultUserAgent = domain.DefaultFeedUserAgent
+	// FeedAccept is the Accept header sent when no Accept is configured.
+	FeedAccept = domain.DefaultFeedAccept
 	// DefaultFeedTimeout applies when a source sets no timeout.
 	DefaultFeedTimeout = 30 * time.Second
 	// DefaultMaxBodyBytes caps the decoded response body.
@@ -63,20 +64,34 @@ func resolveTimeout(src domain.FeedSource, def time.Duration) time.Duration {
 	return DefaultFeedTimeout
 }
 
-// newFeedRequest builds the GET request for a feed: User-Agent, Accept and,
-// when cache holds validators for the URL, conditional GET headers.
-func newFeedRequest(ctx context.Context, feedURL, userAgent string, cache *ETagCache) (*http.Request, error) {
+// RequestProfile returns the headers a request for src sends (issue #328):
+// the source's own http settings, then defaults (the configured global
+// defaults), then the built-in profile. The fetcher and the validator both
+// resolve the profile here, so they always send the same request.
+func RequestProfile(src domain.FeedSource, defaults domain.HTTPProfile) domain.HTTPProfile {
+	return domain.ResolveHTTPProfile(src.HTTP, defaults)
+}
+
+// conditionalKey scopes cached ETag/Last-Modified validators to the URL and
+// the request profile: a different Accept or User-Agent may be served a
+// different representation, whose validators must not be reused.
+func conditionalKey(feedURL string, p domain.HTTPProfile) string {
+	return feedURL + "\x00" + p.UserAgent + "\x00" + p.Accept
+}
+
+// newFeedRequest builds the GET request for a feed: the profile's
+// User-Agent and Accept and, when cache holds validators for the URL and
+// profile, conditional GET headers. No other header is ever set.
+func newFeedRequest(ctx context.Context, feedURL string, profile domain.HTTPProfile, cache *ETagCache) (*http.Request, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, feedURL, nil)
 	if err != nil {
 		return nil, fmt.Errorf("failed to create request: %w", err)
 	}
-	if userAgent == "" {
-		userAgent = DefaultUserAgent
-	}
-	req.Header.Set("User-Agent", userAgent)
-	req.Header.Set("Accept", FeedAccept)
+	profile = domain.ResolveHTTPProfile(profile)
+	req.Header.Set("User-Agent", profile.UserAgent)
+	req.Header.Set("Accept", profile.Accept)
 	if cache != nil {
-		if etag, lastModified, ok := cache.Get(feedURL); ok {
+		if etag, lastModified, ok := cache.Get(conditionalKey(feedURL, profile)); ok {
 			if etag != "" {
 				req.Header.Set("If-None-Match", etag)
 			}
@@ -88,8 +103,18 @@ func newFeedRequest(ctx context.Context, feedURL, userAgent string, cache *ETagC
 	return req, nil
 }
 
+// crossHostDropHeaders are removed from a redirected request whose host
+// differs from the original one: conditional validators belong to the
+// original URL, and credentials must never follow a redirect (the feed
+// request sets none, so this is defence in depth).
+var crossHostDropHeaders = []string{
+	"If-None-Match", "If-Modified-Since",
+	"Authorization", "Proxy-Authorization", "Cookie",
+}
+
 // withFeedRedirectPolicy returns a shallow copy of c whose redirects follow
-// the source policy: at most maxRedirects hops, http(s) targets only. Any
+// the source policy: at most maxRedirects hops, http(s) targets only, and
+// no conditional or credential headers sent to another host. Any
 // CheckRedirect already set on c still runs afterwards. onRedirect, when
 // non-nil, observes every hop that is followed.
 func withFeedRedirectPolicy(c *http.Client, onRedirect func(req *http.Request, via []*http.Request)) *http.Client {
@@ -104,6 +129,11 @@ func withFeedRedirectPolicy(c *http.Client, onRedirect func(req *http.Request, v
 		}
 		if req.URL.Scheme != "http" && req.URL.Scheme != "https" {
 			return fmt.Errorf("redirect to unsupported scheme %q", req.URL.Scheme)
+		}
+		if len(via) > 0 && !strings.EqualFold(req.URL.Host, via[0].URL.Host) {
+			for _, h := range crossHostDropHeaders {
+				req.Header.Del(h)
+			}
 		}
 		if inner != nil {
 			if err := inner(req, via); err != nil {

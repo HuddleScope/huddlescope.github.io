@@ -22,8 +22,8 @@ func TestLoad(t *testing.T) {
 	if cfg.LogLevel != "info" {
 		t.Errorf("LogLevel = %q; want %q", cfg.LogLevel, "info")
 	}
-	if cfg.UserAgent != "huddlescope/0.1" {
-		t.Errorf("UserAgent = %q; want %q", cfg.UserAgent, "huddlescope/0.1")
+	if cfg.UserAgent != domain.DefaultFeedUserAgent {
+		t.Errorf("UserAgent = %q; want %q", cfg.UserAgent, domain.DefaultFeedUserAgent)
 	}
 	if cfg.RequestTimeout != 30*time.Second {
 		t.Errorf("RequestTimeout = %v; want %v", cfg.RequestTimeout, 30*time.Second)
