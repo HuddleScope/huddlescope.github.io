@@ -49,13 +49,17 @@ type ShadowSourceReport struct {
 // outcomeReasons are the reason codes that explain a decision (as opposed to
 // evidence codes). Exactly one of them is present in every result.
 var outcomeReasons = map[string]bool{
-	ReasonURLSectionDecides: true,
-	ReasonConflicting:       true,
-	ReasonExplicitNFL:       true,
-	ReasonExplicitNonNFL:    true,
-	ReasonWeakOnly:          true,
-	ReasonNoNFLEvidence:     true,
-	ReasonEmptyInput:        true,
+	ReasonURLSectionDecides:  true,
+	ReasonConflicting:        true,
+	ReasonExplicitNFL:        true,
+	ReasonExplicitNonNFL:     true,
+	ReasonWeakOnly:           true,
+	ReasonNoNFLEvidence:      true,
+	ReasonEmptyInput:         true,
+	ReasonPrimaryNonNFL:      true,
+	ReasonConflictingPrimary: true,
+	ReasonIncidentalNFL:      true,
+	ReasonCorroboratedNFL:    true,
 }
 
 // OutcomeReason returns the outcome code of a result (empty when absent).

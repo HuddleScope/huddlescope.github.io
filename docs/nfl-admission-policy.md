@@ -22,7 +22,7 @@ the feed was accessed):
 | Policy | Admits | Use for |
 | --- | --- | --- |
 | `strict` | only entries the classifier decides `accept_nfl` | mixed-content, general, all-sports, draft/aggregator or uncertain feeds |
-| `nfl_dedicated` | every entry **except** those with explicit evidence of another sport or competition (non-NFL URL section, tag or term) that the classifier does not accept, and entries without metadata | a feed the publisher scopes to the NFL: an NFL section feed or an NFL-only site |
+| `nfl_dedicated` | every entry **except** those with explicit evidence of another sport or competition (non-NFL URL section or slug, tag, term, other-sport team or college headline subject) that the classifier does not accept, and entries without metadata | a feed the publisher scopes to the NFL: an NFL section feed or an NFL-only site |
 | `team_dedicated` | same as `nfl_dedicated` | one NFL team's own or team-focused feed (requires `team:`) |
 
 The negative-content check applies to dedicated feeds too. For example, ESPN's
@@ -62,7 +62,7 @@ classified under the policy shown.
 | Source(s) | Policy | Reason | Shadow |
 | --- | --- | --- | --- |
 | `pfn` | strict | PFN publishes NBA, WNBA and college football (`/nba/`, `/wnba/`, `/cfb/`) | 34/50 admitted; all 16 NBA/WNBA/CFB items withheld, including the 4 reported URLs |
-| `pft-nbc` | strict, **disabled** | MLB and college stories under `/nfl/profootballtalk/` URLs | 30/30 admitted, **including** "Long-expected MLB lockout is coming tonight" and "Colorado State fires Jim Mora for cause": ruleset 2 lets an `/nfl/` path decide (GATE-02, #335) |
+| `pft-nbc` | strict, **disabled** | MLB and college stories under `/nfl/profootballtalk/` URLs | ruleset 2: 30/30 admitted, **including** "Long-expected MLB lockout is coming tonight" and "Colorado State fires Jim Mora for cause". Ruleset 3 (GATE-02, #335): 24/30, both reported stories rejected, 4 NFL stories without a team name withheld |
 | `pff` | strict | PFF also covers college football | 21/25; withholds "College Football Playoff Rankings", "NFL & NCAA" trackers |
 | `walterfootball` | strict | NFL draft site with college prospect coverage | 9/10 |
 | `bbc-american-football` | strict | the section is American football, not only the NFL | 47/48 |
@@ -83,20 +83,28 @@ keeps these declarations honest. Every source must have a valid policy, every
 dedicated one a reason, and the mixed-content publishers above must stay
 `strict`.
 
-## PFT stays disabled until GATE-02
+## PFT and the `/nfl/` path (GATE-02)
 
-The strict policy is not enough for PFT. Its non-NFL stories live under
-`/nfl/profootballtalk/`, and ruleset 2 treats an NFL URL section as decisive.
-`pft-nbc` is therefore disabled (its id and history are kept), and
-`TestPFTStaysDisabledUntilGate02` fails if it is re-enabled while ruleset 2 is
-in force. To re-enable it after GATE-02 (#335) ships:
+The strict policy alone was not enough for PFT. Its non-NFL stories live under
+`/nfl/profootballtalk/`, and ruleset 2 treated an NFL URL section as decisive.
+`pft-nbc` was therefore disabled (its id and history are kept).
+
+Ruleset 3 (issue #335) makes an NFL URL section a routing hint: it accepts
+only when a team name corroborates it, and it never overrides a headline about
+another sport or a college. A shadow run on December 2, 2026 rejected both
+reported stories and admitted 24 of 30 entries, all NFL news.
+`TestPFTReportedLeaksWithheld` (`internal/config/admission_test.go`) fails if
+the committed ruleset would admit either reported story under PFT's policy.
+
+PFT stays disabled until an operator re-enables it. Before setting
+`enabled: true`, review a fresh run:
 
 ```bash
 huddlescope relevance shadow --source pft-nbc --items   # review every decision
 ```
 
-then set `enabled: true`. Disabling does not remove stories already
-published during the incident; GATE-04 (#337) cleans those up.
+Disabling does not remove stories already published during the incident;
+GATE-04 (#337) cleans those up.
 
 ## Changing a declaration
 

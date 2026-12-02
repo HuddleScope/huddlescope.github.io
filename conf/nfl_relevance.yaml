@@ -18,16 +18,38 @@
 # "Giants", "NYG") is only a weak hint and never accepts an entry on its own.
 #
 # Matching is on whole words after normalization (lower case, accents and
-# punctuation removed), never on substrings. Decision rules, in order:
+# punctuation removed), never on substrings. URLs are read only when they are
+# absolute http(s) URLs: the path is split into segments, each segment is
+# percent-decoded on its own, and the query and fragment are ignored.
 #
-#   1. No metadata at all                         -> ambiguous
-#   2. URL section on one side only               -> accept (NFL) / reject
-#      URL sections on both sides                 -> ambiguous
-#   3. Explicit NFL and explicit non-NFL evidence -> ambiguous
-#   4. Explicit NFL evidence                      -> accept
-#   5. Explicit non-NFL evidence                  -> reject
-#   6. Weak hints only (nicknames, football words)-> ambiguous
-#   7. Nothing NFL                                -> reject
+# Evidence strength (ruleset 3, issue #335 GATE-02):
+#
+#   primary    the headline and the feed categories: they name the subject
+#   secondary  the summary, the URL section, the URL slug (first 32 tokens),
+#              and any NFL mention introduced by an incidental prefix
+#              ("former NFL coach"): context, never proof of the subject
+#   weak       team nicknames, abbreviations, generic football words
+#
+# Decision rules, first match wins (docs/nfl-relevance.md has the table):
+#
+#    1. No metadata at all                               -> ambiguous
+#    2. NFL and non-NFL URL sections                     -> ambiguous
+#    3. Non-NFL URL section (exclusion)                  -> reject
+#    4. Primary NFL and primary non-NFL evidence         -> ambiguous
+#    5. Primary non-NFL evidence                         -> reject
+#       (an /nfl/ path never overrides the headline)
+#    6. Primary NFL evidence                             -> accept
+#    7. College headline subject with an NFL nickname in
+#       the headline or NFL wording in the summary       -> ambiguous
+#       College headline subject otherwise               -> reject
+#    8. Secondary NFL and secondary non-NFL evidence     -> ambiguous
+#    9. Secondary non-NFL evidence                       -> reject
+#   10. Headline mentions the NFL only incidentally      -> ambiguous
+#   11. Explicit NFL wording in the summary              -> accept
+#   12. NFL URL section or slug corroborated by a team   -> accept
+#   13. Incidental NFL mentions only                     -> ambiguous
+#   14. Weak hints or a lone URL hint                    -> ambiguous
+#   15. Nothing NFL                                      -> reject
 #
 # Bump `version` on every change: it is reported with each decision and in
 # web/data/feeds.json, so decisions stay traceable to the rules that made them.
@@ -41,8 +63,13 @@
 #      "fbs"/"fcs" were tried and dropped: they withheld genuine NFL stories
 #      (a coach's FCS titles) and caught nothing the rules did not already
 #      reject. See docs/nfl-relevance-rollout.md.
+#   3  evidence precedence (issue #335, GATE-02): an /nfl/ URL section is a
+#      routing hint, no longer decisive, so PFT's "MLB lockout" and
+#      "Colorado State fires Jim Mora" are not accepted. Headline and feed
+#      categories outrank summary, URL and slug. New lists
+#      other_sport_teams, college_terms and incidental_prefixes.
 
-version: "2"
+version: "3"
 
 # Characters of the summary read per entry (full article bodies are never
 # fetched or read).
@@ -160,3 +187,129 @@ football_terms:
   - kicker
   - draft
   - mock draft
+
+# Distinctive NBA/WNBA/MLB/NHL team names: explicit evidence of another sport
+# in a headline, summary, feed category or URL slug. Names shared with an NFL
+# team (Giants, Cardinals, Jets, Panthers) or with everyday words (Heat,
+# Magic, Thunder, Kings, Nuggets, Rockies, Islanders) are deliberately left
+# out: "Golden Nuggets: We're on the New York Giants" is an NFL column.
+other_sport_teams:
+  # NBA
+  - lakers
+  - celtics
+  - knicks
+  - mavericks
+  - mavs
+  - clippers
+  - timberwolves
+  - grizzlies
+  - pelicans
+  - cavaliers
+  - cavs
+  - pistons
+  - raptors
+  - 76ers
+  - sixers
+  - trail blazers
+  # WNBA
+  - lynx
+  - mystics
+  - valkyries
+  # MLB
+  - dodgers
+  - yankees
+  - mets
+  - red sox
+  - white sox
+  - cubs
+  - phillies
+  - padres
+  - astros
+  - mariners
+  - orioles
+  - blue jays
+  - brewers
+  - diamondbacks
+  - marlins
+  # NHL
+  - maple leafs
+  - canadiens
+  - bruins
+  - blackhawks
+  - red wings
+  - oilers
+  - canucks
+  - sabres
+  - blue jackets
+  - golden knights
+  - kraken
+
+# College programs, conferences and college-only events. Read in the
+# headline and feed categories only: there they mark a college primary
+# subject. In a summary they are background (a player's NCAA career) and are
+# not read. A college subject is never accepted; with an NFL nickname in the
+# headline or NFL wording in the summary it is withheld as ambiguous.
+college_terms:
+  - sec
+  - acc
+  - pac 12
+  - big east
+  - mountain west
+  - sun belt
+  - conference usa
+  - american athletic conference
+  - ivy league
+  - signing day
+  - recruiting class
+  - bowl game
+  - spring game
+  - colorado state
+  - ohio state
+  - penn state
+  - michigan state
+  - florida state
+  - oklahoma state
+  - iowa state
+  - kansas state
+  - arizona state
+  - oregon state
+  - washington state
+  - mississippi state
+  - boise state
+  - fresno state
+  - san diego state
+  - san jose state
+  - utah state
+  - texas state
+  - notre dame
+  - crimson tide
+  - buckeyes
+  - wolverines
+  - longhorns
+  - sooners
+  - nittany lions
+  - seminoles
+  - fighting irish
+  - gators
+  - razorbacks
+  - jayhawks
+  - hawkeyes
+  - cornhuskers
+  - boilermakers
+  - hoosiers
+  - tar heels
+  - gamecocks
+  - aggies
+  - horned frogs
+  - red raiders
+  - bulldogs
+
+# Words that make an immediately following NFL mention (term, team name or
+# nickname) background: "Colorado State fires former NFL coach" is not NFL
+# news because of the NFL coach's past employer.
+incidental_prefixes:
+  - former
+  - ex
+  - onetime
+  - one time
+  - retired

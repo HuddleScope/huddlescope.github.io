@@ -378,7 +378,7 @@ func TestRunIngestWithMockFetchers(t *testing.T) {
 			Source:      "mock-feed",
 			PublishedAt: time.Now().UTC(),
 			Summary:     "Test summary 1",
-			URL:         "https://example.com/nfl/1",
+			URL:         "https://example.com/nfl/giants-1",
 			GUID:        "guid-1",
 		},
 		{
@@ -386,7 +386,7 @@ func TestRunIngestWithMockFetchers(t *testing.T) {
 			Source:      "mock-feed",
 			PublishedAt: time.Now().UTC(),
 			Summary:     "Test summary 2",
-			URL:         "https://example.com/nfl/2",
+			URL:         "https://example.com/nfl/giants-2",
 			GUID:        "guid-2",
 		},
 	}
@@ -913,7 +913,7 @@ func TestRunIngestWithLegacyFetchers(t *testing.T) {
 			Source:      "feed-1",
 			PublishedAt: time.Now().UTC().Add(-1 * time.Hour),
 			Summary:     "Summary 1",
-			URL:         "https://example.com/nfl/1",
+			URL:         "https://example.com/nfl/giants-1",
 			GUID:        "guid-1",
 		},
 		{
@@ -921,7 +921,7 @@ func TestRunIngestWithLegacyFetchers(t *testing.T) {
 			Source:      "feed-1",
 			PublishedAt: time.Now().UTC().Add(-2 * time.Hour),
 			Summary:     "Summary 2",
-			URL:         "https://example.com/nfl/2",
+			URL:         "https://example.com/nfl/giants-2",
 			GUID:        "guid-2",
 		},
 	}

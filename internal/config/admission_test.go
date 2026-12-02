@@ -91,25 +91,51 @@ func TestCommittedSourcesAdmissionAudit(t *testing.T) {
 	}
 }
 
-// TestPFTStaysDisabledUntilGate02 (#334): the strict policy alone does not
-// stop PFT's MLB and college stories, because ruleset 2 lets an /nfl/ URL
-// section decide. PFT may only be re-enabled with a ruleset that fixes the
-// precedence (GATE-02, #335).
-func TestPFTStaysDisabledUntilGate02(t *testing.T) {
+// TestPFTReportedLeaksWithheld (#334, #335): PFT publishes MLB and college
+// stories under /nfl/profootballtalk/ URLs. Ruleset 2 let that path accept
+// them, so pft-nbc was disabled. Whatever its enabled flag, the committed
+// ruleset must withhold both reported stories under pft-nbc's effective
+// admission policy, so a ruleset regression fails here before PFT can leak.
+func TestPFTReportedLeaksWithheld(t *testing.T) {
 	c := Config{
 		SourcesFile:   filepath.Join("..", "..", "conf", "sources.yaml"),
 		RelevanceFile: filepath.Join("..", "..", "conf", "nfl_relevance.yaml"),
+		TeamsFile:     filepath.Join("..", "..", "conf", "teams.yaml"),
 	}
 	sources, err := c.loadSourcesFromYAML()
 	if err != nil {
 		t.Fatal(err)
 	}
+	if err := c.parseTeams(); err != nil {
+		t.Fatal(err)
+	}
 	if err := c.parseRelevance(); err != nil || c.Relevance == nil {
 		t.Fatalf("committed ruleset: %v", err)
 	}
-	for _, s := range sources {
-		if s.ID == "pft-nbc" && s.Enabled && c.Relevance.Version == "2" {
-			t.Error("pft-nbc is enabled with ruleset 2, which admits PFT's MLB and college stories (/nfl/ URL precedence); keep it disabled until GATE-02 (#335)")
+	clf, err := c.RelevanceClassifier()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var pft *Source
+	for i := range sources {
+		if sources[i].ID == "pft-nbc" {
+			pft = &sources[i]
+		}
+	}
+	if pft == nil {
+		t.Fatal("pft-nbc missing from conf/sources.yaml")
+	}
+	policy := domain.FeedSource{Category: pft.Category, RequiresNFLFilter: pft.Verification == domain.VerificationRequiresNFLFilter,
+		Admission: pft.Admission}.EffectiveAdmission()
+	for _, in := range []domain.RelevanceInput{
+		{Title: "Long-expected MLB lockout is coming tonight",
+			URL: "https://www.nbcsports.com/nfl/profootballtalk/rumor-mill/news/long-expected-mlb-lockout-is-coming-tonight"},
+		{Title: "Colorado State fires Jim Mora for cause",
+			URL: "https://www.nbcsports.com/nfl/profootballtalk/rumor-mill/news/colorado-state-fires-jim-mora-for-cause"},
+	} {
+		res := clf.Classify(in)
+		if got := policy.Admit(res); got == domain.RelevanceAcceptNFL {
+			t.Errorf("pft-nbc admits %q with ruleset %s (%v)", in.Title, res.RulesetVersion, res.Reasons)
 		}
 	}
 }

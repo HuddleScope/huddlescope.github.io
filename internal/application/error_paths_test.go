@@ -99,7 +99,7 @@ func testEntry(sourceID string, publishedAt time.Time) domain.FeedEntry {
 		Source:      sourceID,
 		PublishedAt: publishedAt,
 		Summary:     "Summary " + sourceID,
-		URL:         "https://example.com/nfl/" + sourceID,
+		URL:         "https://example.com/nfl/giants-" + sourceID,
 		GUID:        "guid-" + sourceID,
 	}
 }

@@ -74,7 +74,8 @@ func (p AdmissionPolicy) Dedicated() bool {
 // no NFL wording at all, such as "Week 13 injury report"), because the
 // publisher scopes the feed to the NFL. The negative-content check still
 // applies: an entry with explicit evidence of another sport or competition
-// (URL section, tag or term) is withheld unless the classifier accepts it,
+// (URL section or slug, tag, term, other-sport team or college headline
+// subject) is withheld unless the classifier accepts it,
 // and an entry without any metadata is withheld as ambiguous.
 func (p AdmissionPolicy) Admit(res RelevanceResult) RelevanceDecision {
 	switch res.Decision {
@@ -91,7 +92,8 @@ func (p AdmissionPolicy) Admit(res RelevanceResult) RelevanceDecision {
 		switch r {
 		case ReasonEmptyInput:
 			return RelevanceAmbiguous
-		case ReasonURLNonNFLSection, ReasonTagNonNFL, ReasonTextNonNFLTerm:
+		case ReasonURLNonNFLSection, ReasonTagNonNFL, ReasonTextNonNFLTerm,
+			ReasonTextOtherSportTeam, ReasonCollegeContext, ReasonURLSlugNonNFL:
 			return res.Decision
 		}
 	}

@@ -42,6 +42,43 @@ Review with `--items`:
   conservative gate. Look for patterns worth a rule, but never accept on
   weak evidence.
 
+### Shadow report, 2026-12-02 (ruleset v3, GATE-02)
+
+Ruleset 3 (issue #335) stops an `/nfl/` URL section from deciding on its own
+and ranks the headline and feed categories above the summary, URL and slug.
+One fetch per feed, up to 200 entries, strict policy.
+
+| Publisher | Fetched | Accepted | Rejected | Ambiguous (withheld) |
+| --- | ---: | ---: | ---: | ---: |
+| Sports Illustrated | 86 | 13 | 72 | 1 |
+| Bleacher Report | 200 | 63 | 132 | 5 |
+| Front Office Sports | 50 | 9 | 34 | 7 |
+| Awful Announcing | 15 | 12 | 3 | 0 |
+| ProFootballTalk (`pft-nbc`, disabled) | 30 | 24 | 2 | 4 |
+| Pro Football Network | 50 | 35 | 15 | 0 |
+
+Review findings:
+
+- **False positives: none found.** Every accepted entry with a corroborated
+  URL, a college or other-sport signal, or an incidental mention was read.
+- **Reported leaks:** PFT's "Long-expected MLB lockout is coming tonight" and
+  "Colorado State fires Jim Mora for cause" are rejected
+  (`primary_non_nfl`). The four reported PFN NBA/WNBA URLs stay rejected by
+  their sections.
+- **Accepted that were withheld before:** an NFL headline with a former
+  college or NBA career in the background ("Former Heisman winner signs
+  with the Denver Broncos practice squad").
+- **Withheld by design:** an `/nfl/` story whose headline names no team or
+  NFL term ("Jauan Jennings clears waivers, free to sign with any team").
+  SI's `/nfl/<team>/` stories are still accepted, because the team segment
+  corroborates the section.
+- **Dedicated feeds** (`espn-nfl`, `cbs-nfl`, `yahoo-sports-nfl`, Guardian,
+  Sky, `pfrumors`, `nfltraderrumors`, `official-atl`, `bigblueview`): only
+  multi-sport betting promos, a `/college-football/` story and a cross-sport
+  newsletter are withheld. "Golden Nuggets: We're on the New York Giants"
+  showed that everyday words must stay off `other_sport_teams`. "Nuggets",
+  "Rockies" and "Islanders" were removed before release.
+
 ### Shadow report, 2026-12-01 (ruleset v2)
 
 Counts only. Up to 1,000 entries per feed, one fetch each.

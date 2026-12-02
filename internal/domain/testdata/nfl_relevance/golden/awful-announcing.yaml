@@ -7,8 +7,8 @@
 # /newspapers/), and categories mix leagues, networks, shows and people
 # ("NFL", "ESPN", "Pat McAfee", "Monday Night Football", "College Football").
 # Headlines below are invented; only the shapes are real.
-corpus_version: 1
-ruleset_version: "2"
+corpus_version: 2
+ruleset_version: "3"
 publisher: Awful Announcing
 source_id: awfulannouncing
 feed_url: https://awfulannouncing.com/feed
@@ -20,7 +20,7 @@ cases:
     url: https://awfulannouncing.com/nfl/broadcast-booth-loud-noises.html
     tags: [NFL, News]
     decision: accept_nfl
-    reasons: [tag_nfl, url_nfl_section, url_section_decides]
+    reasons: [explicit_nfl_evidence, tag_nfl, url_nfl_section]
 
   - id: aa-02
     scenario: clear_nfl
@@ -77,8 +77,9 @@ cases:
     title: Former NFL quarterback joins a college football broadcast crew
     url: https://awfulannouncing.com/espn/former-quarterback-college-broadcast.html
     tags: [College Football, ESPN]
-    decision: ambiguous
-    reasons: [conflicting_evidence, tag_non_nfl, text_nfl_term, text_non_nfl_term, weak_football_term]
+    decision: reject_non_nfl
+    reasons: [incidental_nfl_mention, primary_non_nfl, tag_non_nfl, text_non_nfl_term, weak_football_term]
+    note: Ruleset 3 reads "Former NFL" as background; the subject is college football.
 
   - id: aa-09
     scenario: soccer
@@ -86,7 +87,7 @@ cases:
     url: https://awfulannouncing.com/streaming/champions-league-studio-show.html
     tags: [News]
     decision: reject_non_nfl
-    reasons: [explicit_non_nfl_evidence, text_non_nfl_term]
+    reasons: [explicit_non_nfl_evidence, text_non_nfl_term, url_slug_non_nfl]
 
   - id: aa-10
     scenario: soccer
@@ -111,7 +112,7 @@ cases:
     url: https://awfulannouncing.com/netflix/streamer-nfl-honors.html
     tags: [NFL, Super Bowl, Netflix]
     decision: accept_nfl
-    reasons: [explicit_nfl_evidence, tag_nfl, text_nfl_term]
+    reasons: [explicit_nfl_evidence, tag_nfl, text_nfl_term, url_slug_nfl]
 
   - id: aa-13
     scenario: media_rights
@@ -119,7 +120,7 @@ cases:
     url: https://awfulannouncing.com/tnt/network-nhl-college-basketball-deal.html
     tags: [News]
     decision: reject_non_nfl
-    reasons: [explicit_non_nfl_evidence, text_non_nfl_term]
+    reasons: [explicit_non_nfl_evidence, text_non_nfl_term, url_slug_non_nfl]
 
   - id: aa-14
     scenario: ambiguous_team_name

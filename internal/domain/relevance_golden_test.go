@@ -23,7 +23,7 @@ const goldenCorpusDir = "testdata/nfl_relevance/golden"
 // goldenCorpusVersion is the corpus format/content version the test expects.
 // Bump it (and corpus_version in every file) when cases are added, removed or
 // relabelled, so a corpus change is always a reviewed, visible change.
-const goldenCorpusVersion = 1
+const goldenCorpusVersion = 2
 
 // goldenPublishers are the mixed-sport publishers that must have a reviewed
 // golden file before they are enabled (issue #175, FEEDS-08).
@@ -193,8 +193,9 @@ func TestRelevanceGolden_ExactDecisions(t *testing.T) {
 
 // TestRelevanceGolden_AmbiguityIsNeverAccepted is a structural invariant
 // over the whole corpus, independent of the labels: an accepted entry always
-// rests on explicit NFL evidence or an NFL URL section, never on weak,
-// conflicting or empty metadata.
+// rests on explicit NFL evidence or a URL hint corroborated by a team name,
+// never on weak, conflicting or empty metadata, nor on a URL alone (ruleset
+// 3, issue #335: an /nfl/ path is a routing hint, not proof).
 func TestRelevanceGolden_AmbiguityIsNeverAccepted(t *testing.T) {
 	c := loadRelevanceTestClassifier(t)
 	for _, gc := range allGoldenCases(loadGoldenCorpus(t)) {
@@ -203,7 +204,7 @@ func TestRelevanceGolden_AmbiguityIsNeverAccepted(t *testing.T) {
 			continue
 		}
 		switch got.OutcomeReason() {
-		case ReasonExplicitNFL, ReasonURLSectionDecides:
+		case ReasonExplicitNFL, ReasonCorroboratedNFL:
 		default:
 			t.Errorf("%s accepted with outcome %q (reasons %v)", gc.ID, got.OutcomeReason(), got.Reasons)
 		}
