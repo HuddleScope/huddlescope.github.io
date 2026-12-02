@@ -168,3 +168,11 @@ func WithNewManifestStore(fn NewManifestStoreFunc) Option {
 		d.NewManifestStore = fn
 	}
 }
+
+// WithNewAdmissionStore sets the reclassification store constructor (issue
+// #337).
+func WithNewAdmissionStore(fn types.NewAdmissionStoreFunc) Option {
+	return func(d *Deps) {
+		d.NewAdmissionStore = fn
+	}
+}

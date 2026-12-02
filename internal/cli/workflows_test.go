@@ -178,6 +178,8 @@ func TestPublishSiteWorkflow_Issue249(t *testing.T) {
 	assert.Contains(t, c, "Download snapshot artifact for restore", "restore download step must be present")
 	assert.Contains(t, c, "Restore snapshot workspace", "restore step must be present")
 	assert.Contains(t, c, "export restore", "restore step must call export restore")
+	assert.Contains(t, c, `export validate --artifact "$ARTIFACT_PATH" --admission`,
+		"a restored artifact must pass the current admission gate (#337)")
 	assert.Contains(t, c, "--force", "restore must require explicit operator intent (--force)")
 	assert.Contains(t, c, "inputs.restore_artifact == ''", "DB steps must be gated off when restoring")
 	assert.Contains(t, c, "steps.publish-gate.outputs.deploy == 'true' || inputs.restore_artifact != ''",

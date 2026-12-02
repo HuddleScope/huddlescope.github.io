@@ -398,9 +398,11 @@ func upsertStoryArticles(db *sql.DB, storyID string, articleIDs []string) error 
 	return nil
 }
 
-// List is a database/sql compatible List implementation.
+// List is a database/sql compatible List implementation. Quarantined stories
+// (issue #337) are never listed, so no projection built from it (clustering,
+// ranking, team/person/tag pages, story pages, export) can show them.
 func List(db *sql.DB) ([]domain.Story, error) {
-	rows, err := db.Query(`SELECT story_data, display_title FROM stories ORDER BY published_at DESC, story_id ASC`)
+	rows, err := db.Query(`SELECT story_data, display_title FROM stories WHERE ` + visibleStoriesWhere + ` ORDER BY published_at DESC, story_id ASC`)
 	if err != nil {
 		_ = rows.Close()
 		return nil, fmt.Errorf("list: %w", err)
@@ -431,7 +433,7 @@ func List(db *sql.DB) ([]domain.Story, error) {
 // ListWithCtx is like List but accepts a context for timeout control.
 func ListWithCtx(ctx context.Context, db *sql.DB) ([]domain.Story, error) {
 	// Step 1: Get all story IDs and basic data
-	rows, err := db.QueryContext(ctx, `SELECT story_id, story_data, display_title FROM stories ORDER BY published_at DESC, story_id ASC`)
+	rows, err := db.QueryContext(ctx, `SELECT story_id, story_data, display_title FROM stories WHERE `+visibleStoriesWhere+` ORDER BY published_at DESC, story_id ASC`)
 	if err != nil {
 		return nil, fmt.Errorf("list query: %w", err)
 	}
@@ -595,7 +597,7 @@ func ListWithCtx(ctx context.Context, db *sql.DB) ([]domain.Story, error) {
 // Count is a database/sql compatible Count implementation.
 func Count(db *sql.DB) (int, error) {
 	var count int
-	err := db.QueryRow("SELECT COUNT(*) FROM stories").Scan(&count)
+	err := db.QueryRow("SELECT COUNT(*) FROM stories WHERE " + visibleStoriesWhere).Scan(&count)
 	if err != nil {
 		return 0, fmt.Errorf("count: %w", err)
 	}
@@ -605,7 +607,7 @@ func Count(db *sql.DB) (int, error) {
 // CountWithCtx is like Count but accepts a context for timeout control.
 func CountWithCtx(ctx context.Context, db *sql.DB) (int, error) {
 	var count int
-	err := db.QueryRowContext(ctx, "SELECT COUNT(*) FROM stories").Scan(&count)
+	err := db.QueryRowContext(ctx, "SELECT COUNT(*) FROM stories WHERE "+visibleStoriesWhere).Scan(&count)
 	if err != nil {
 		return 0, fmt.Errorf("count: %w", err)
 	}

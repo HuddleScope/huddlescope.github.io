@@ -190,7 +190,11 @@ jobs:
             echo "::error::No .tar.gz found in downloaded artifact ${{ inputs.restore_artifact }}"
             exit 1
           fi
-          ./dist/huddlescope export validate --artifact "$ARTIFACT_PATH"
+          # Issue #337 (GATE-04): an older artifact may predate a
+          # reclassification. --admission re-runs the current NFL admission
+          # gate (config files only, works with Turso down) over every item
+          # and refuses to restore one it does not admit.
+          ./dist/huddlescope export validate --artifact "$ARTIFACT_PATH" --admission
           ./dist/huddlescope export restore --artifact "$ARTIFACT_PATH" --data-dir web/data --content-dir web/content/stories --force
           echo "artifact_path=$ARTIFACT_PATH" >> "$GITHUB_OUTPUT"
           echo "Snapshot workspace restored"

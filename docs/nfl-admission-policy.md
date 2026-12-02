@@ -116,3 +116,10 @@ GATE-04 (#337) cleans those up.
    Declare a dedicated policy only for a feed the publisher itself scopes to
    the NFL or to one team, and record why in `admission_reason`.
 3. Update the audit table above.
+
+## Records stored before a fix
+
+A gate fix only affects new ingests. To remove stories the old gate already
+stored, and to recompute their team associations, run
+`huddlescope relevance reclassify` (GATE-04, #337). See
+[reclassify.md](reclassify.md).

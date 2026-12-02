@@ -464,6 +464,10 @@ and counted per source in `web/data/feeds.json` (`nfl_gate`). See
 storing anything. Validate a source with it before enabling it, following
 [docs/nfl-relevance-rollout.md](docs/nfl-relevance-rollout.md), which also
 covers monitoring and the per-source rollback.
+`huddlescope relevance reclassify` re-runs the current gate and team
+attribution over stories already stored. It quarantines what is no longer
+admitted and rewrites stale team associations: dry run by default, bounded,
+backed up and reversible. See [docs/reclassify.md](docs/reclassify.md).
 
 #### Environment Variable Configuration (Legacy)
 

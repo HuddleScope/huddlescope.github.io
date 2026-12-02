@@ -56,6 +56,11 @@ type Story struct {
 	// "joinReasons" in the story JSON; old payloads without the key unmarshal
 	// to an empty slice (backward compatible).
 	JoinReasons []JoinDecision
+	// Admission is the versioned admission outcome recorded at ingest
+	// (issue #337): ruleset, policy, decision, reason codes and bounded feed
+	// categories, so a later reclassification sees the gate's evidence.
+	// Persisted as "admission"; nil for rows stored before it existed.
+	Admission *AdmissionRecord
 }
 
 // Display returns the display headline for the story: the original feed
@@ -72,24 +77,25 @@ func (s Story) Display() string {
 // Note: articleData is deprecated for persistence; populated by storage layer
 func (s Story) MarshalJSON() ([]byte, error) {
 	return json.Marshal(struct {
-		ID           string         `json:"id"`
-		Title        string         `json:"title"`
-		DisplayTitle string         `json:"displayTitle"`
-		Source       string         `json:"source"`
-		PublishedAt  string         `json:"publishedAt"`
-		Summary      string         `json:"summary"`
-		URL          string         `json:"url"`
-		ArticleIDs   []string       `json:"articleIDs"`
-		Headline     string         `json:"headline"`
-		GUID         string         `json:"guid"`
-		CanonicalURL string         `json:"canonicalURL"`
-		DedupeKey    string         `json:"dedupeKey"`
-		Teams        []string       `json:"teams"`
-		People       []EntityRef    `json:"people"`
-		Tags         []EntityRef    `json:"tags"`
-		FirstSeenAt  string         `json:"firstSeenAt"`
-		UpdatedAt    string         `json:"updatedAt"`
-		JoinReasons  []JoinDecision `json:"joinReasons"`
+		ID           string           `json:"id"`
+		Title        string           `json:"title"`
+		DisplayTitle string           `json:"displayTitle"`
+		Source       string           `json:"source"`
+		PublishedAt  string           `json:"publishedAt"`
+		Summary      string           `json:"summary"`
+		URL          string           `json:"url"`
+		ArticleIDs   []string         `json:"articleIDs"`
+		Headline     string           `json:"headline"`
+		GUID         string           `json:"guid"`
+		CanonicalURL string           `json:"canonicalURL"`
+		DedupeKey    string           `json:"dedupeKey"`
+		Teams        []string         `json:"teams"`
+		People       []EntityRef      `json:"people"`
+		Tags         []EntityRef      `json:"tags"`
+		FirstSeenAt  string           `json:"firstSeenAt"`
+		UpdatedAt    string           `json:"updatedAt"`
+		JoinReasons  []JoinDecision   `json:"joinReasons"`
+		Admission    *AdmissionRecord `json:"admission,omitempty"`
 	}{
 		ID:           s.ID,
 		Title:        s.Title,
@@ -109,6 +115,7 @@ func (s Story) MarshalJSON() ([]byte, error) {
 		FirstSeenAt:  s.FirstSeenAt.Format(time.RFC3339),
 		UpdatedAt:    s.UpdatedAt.Format(time.RFC3339),
 		JoinReasons:  s.JoinReasons,
+		Admission:    s.Admission,
 	})
 }
 
@@ -134,10 +141,11 @@ func (s *Story) UnmarshalJSON(data []byte) error {
 		Tags         []EntityRef `json:"tags"`
 		// Entities is the legacy (pre-#263) key. In production it only ever
 		// held team slugs, so it is read into Teams.
-		Entities    []string       `json:"entities"`
-		FirstSeenAt string         `json:"firstSeenAt"`
-		UpdatedAt   string         `json:"updatedAt"`
-		JoinReasons []JoinDecision `json:"joinReasons"`
+		Entities    []string         `json:"entities"`
+		FirstSeenAt string           `json:"firstSeenAt"`
+		UpdatedAt   string           `json:"updatedAt"`
+		JoinReasons []JoinDecision   `json:"joinReasons"`
+		Admission   *AdmissionRecord `json:"admission"`
 	}
 	if err := json.Unmarshal(data, &tmp); err != nil {
 		return err
@@ -177,5 +185,6 @@ func (s *Story) UnmarshalJSON(data []byte) error {
 	s.UpdatedAt = t3
 	// JoinReasons is optional; old payloads omit the key and unmarshal to nil.
 	s.JoinReasons = tmp.JoinReasons
+	s.Admission = tmp.Admission
 	return nil
 }

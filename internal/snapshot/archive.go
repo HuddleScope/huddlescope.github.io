@@ -676,3 +676,25 @@ func sha256Hex(data []byte) string {
 	sum := sha256.Sum256(data)
 	return hex.EncodeToString(sum[:])
 }
+
+// ReadSnapshot validates the archive and returns its homepage snapshot
+// (issue #337), so a restore can re-check the content with the current
+// admission gate before it reaches the site.
+func ReadSnapshot(archivePath string) (domain.Snapshot, error) {
+	if _, _, err := Validate(archivePath); err != nil {
+		return domain.Snapshot{}, err
+	}
+	members, _, err := readArchiveMembers(archivePath)
+	if err != nil {
+		return domain.Snapshot{}, err
+	}
+	data, err := memberData(members, homepageMember)
+	if err != nil {
+		return domain.Snapshot{}, err
+	}
+	var snap domain.Snapshot
+	if err := json.Unmarshal(data, &snap); err != nil {
+		return domain.Snapshot{}, fmt.Errorf("parse %s: %w", homepageMember, err)
+	}
+	return snap, nil
+}

@@ -123,6 +123,15 @@ func DefaultNewLeaseRepository(cfg config.StorageConfig) (domain.LeaseRepository
 	return storage.NewLeaseRepository(cfg)
 }
 
+// NewAdmissionStoreFunc is a function type for creating the reclassification
+// store (issue #337).
+type NewAdmissionStoreFunc func(cfg config.StorageConfig) (domain.AdmissionStore, error)
+
+// DefaultNewAdmissionStore is the default reclassification store constructor.
+func DefaultNewAdmissionStore(cfg config.StorageConfig) (domain.AdmissionStore, error) {
+	return storage.NewAdmissionStore(cfg)
+}
+
 // NewAppFunc is a function type for creating an application.
 type NewAppFunc func(opts []application.Option) *application.Application
 
@@ -188,6 +197,7 @@ type Deps struct {
 	NewIngestRunRepo    NewIngestRunRepoFunc
 	NewLeaseRepo        NewLeaseRepoFunc
 	NewManifestStore    NewManifestStoreFunc
+	NewAdmissionStore   NewAdmissionStoreFunc
 	NewApp              NewAppFunc
 	NewPublisher        NewPublisherFunc
 	NewFetcher          NewFetcherFunc
@@ -207,6 +217,7 @@ func NewDeps(opts ...Option) *Deps {
 		NewIngestRunRepo:    DefaultNewIngestRunRepository,
 		NewLeaseRepo:        DefaultNewLeaseRepository,
 		NewManifestStore:    DefaultNewManifestStore,
+		NewAdmissionStore:   DefaultNewAdmissionStore,
 		NewApp:              DefaultNewApp,
 		NewPublisher:        DefaultNewPublisher,
 		NewFetcher:          DefaultNewFetcher,
