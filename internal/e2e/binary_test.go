@@ -203,6 +203,8 @@ func binaryEnv(t *testing.T, ts *httptest.Server, excludeFailing bool) (map[stri
 		sourcesDoc += "    name: " + s["name"].(string) + "\n"
 		sourcesDoc += "    url: " + s["url"].(string) + "\n"
 		sourcesDoc += "    enabled: true\n"
+		sourcesDoc += "    admission: nfl_dedicated\n"
+		sourcesDoc += "    admission_reason: NFL fixture feed\n"
 	}
 	sourcesPath := filepath.Join(work, "sources.yaml")
 	if err := os.WriteFile(sourcesPath, []byte(sourcesDoc), 0o644); err != nil { //nolint:gosec // temp fixture path, operator-controlled
@@ -215,8 +217,15 @@ func binaryEnv(t *testing.T, ts *httptest.Server, excludeFailing bool) (map[stri
 	if err != nil {
 		t.Fatalf("find conf/teams.yaml: %v", err)
 	}
+	// Issue #334: every entry passes the admission gate, so the binary needs
+	// the committed ruleset (the default path is relative to the cwd).
+	rulesFile, err := findRepoFile("conf/nfl_relevance.yaml")
+	if err != nil {
+		t.Fatalf("find conf/nfl_relevance.yaml: %v", err)
+	}
 
 	env := map[string]string{
+		"HSC_RELEVANCE_FILE":   rulesFile,
 		"HSC_ENV":              "dev",
 		"HSC_STORAGE_BACKEND":  "sqlite-file",
 		"HSC_STORAGE_PATH":     dbPath,

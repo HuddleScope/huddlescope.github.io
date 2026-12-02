@@ -10,10 +10,33 @@
 #   category: Type of source (draft, national, aggregator, all-sports, team-official)
 #   enabled: true to poll this source, false to skip
 #   verification: How the feed was verified (directory_listed, confirmed_xml, etc.).
+#                It records access only: valid RSS is not proof of NFL-only
+#                content, and it never decides what is admitted.
 #                Disabled feeds record why: retired (URL gone, no official
 #                replacement) or restricted (the publisher refuses or forbids
 #                automated access; never worked around). See
 #                docs/feed-access-audit.md and docs/feed-recovery.md.
+#   admission: REQUIRED content admission policy (issue #334). Every entry of
+#                every source is classified by the NFL relevance gate
+#                (conf/nfl_relevance.yaml) before it is stored; the policy
+#                says what the classification means for this source:
+#                  strict          only entries classified accept_nfl are
+#                                  admitted. Use it for any mixed-content,
+#                                  general, all-sports or uncertain feed.
+#                  nfl_dedicated   the publisher scopes the feed to the NFL
+#                                  (an NFL section feed or NFL-only site):
+#                                  entries are admitted unless they carry
+#                                  explicit evidence of another sport or
+#                                  competition (negative-content check).
+#                  team_dedicated  same as nfl_dedicated for one team's feed
+#                                  (requires team).
+#                category all-sports and verification requires_nfl_filter
+#                allow only strict. A missing or invalid value fails
+#                configuration loading; sources from HSC_SOURCES and entries of
+#                unknown sources are classified strictly.
+#   admission_reason: why a dedicated feed is trusted (required for
+#                nfl_dedicated and team_dedicated). See
+#                docs/nfl-admission-policy.md.
 #   publication: Reader-facing publisher label shown on cards and story pages
 #                (optional, defaults to name). Use the brand readers know
 #                ("NFL.com", "Las Vegas Raiders"), never a slug or feed suffix.
@@ -39,10 +62,10 @@
 #            browser identity; other headers are rejected.
 #
 # Mixed-sport (all-sports) sources are NOT NFL-only feeds. They carry
-# `category: all-sports` and `verification: requires_nfl_filter`, so every
-# entry must pass the deterministic NFL relevance gate (conf/nfl_relevance.yaml)
-# before it is stored or exported; rejected and ambiguous entries are only
-# counted. Enable them one at a time as described in
+# `category: all-sports`, `verification: requires_nfl_filter` and
+# `admission: strict`, so only entries the deterministic NFL relevance gate
+# (conf/nfl_relevance.yaml) accepts are stored or exported; rejected and
+# ambiguous entries are only counted. Enable them one at a time as described in
 # docs/nfl-relevance-rollout.md, and roll back by setting enabled: false
 # (never delete an entry or change its id).
 #
@@ -71,6 +94,7 @@ sources:
     category: draft
     enabled: true
     verification: directory_listed
+    admission: strict
     priority: 10
     acceptable_use: allowed
 
@@ -83,6 +107,8 @@ sources:
     category: national
     enabled: true
     verification: confirmed_xml
+    admission: nfl_dedicated
+    admission_reason: ESPN NFL news section feed (/rss/nfl/); the publisher scopes it to the NFL
     priority: 1
     acceptable_use: allowed
     poll_interval: 1h
@@ -95,6 +121,7 @@ sources:
     category: all-sports
     enabled: false
     verification: retired
+    admission: strict
     priority: 2
     acceptable_use: allowed
 
@@ -105,6 +132,8 @@ sources:
     category: national
     enabled: true
     verification: confirmed_xml
+    admission: nfl_dedicated
+    admission_reason: CBS Sports NFL headlines section feed (/rss/headlines/nfl/)
     priority: 1
     acceptable_use: allowed
 
@@ -115,6 +144,8 @@ sources:
     category: national
     enabled: false
     verification: restricted
+    admission: nfl_dedicated
+    admission_reason: FOX Sports feed filtered by the publisher to the fs/nfl tag
     priority: 2
     acceptable_use: restricted
 
@@ -125,6 +156,8 @@ sources:
     category: national
     enabled: false
     verification: restricted
+    admission: nfl_dedicated
+    admission_reason: Official NFL league news feed
     priority: 1
     acceptable_use: restricted
 
@@ -135,6 +168,8 @@ sources:
     category: national
     enabled: false
     verification: restricted
+    admission: nfl_dedicated
+    admission_reason: Official NFL league scoreboard feed
     priority: 3
     acceptable_use: restricted
 
@@ -148,6 +183,7 @@ sources:
     category: all-sports
     enabled: false
     verification: requires_nfl_filter
+    admission: strict
     priority: 30
     poll_interval: 1h
     max_entries: 200
@@ -161,6 +197,7 @@ sources:
     category: all-sports
     enabled: false
     verification: requires_nfl_filter
+    admission: strict
     priority: 30
     poll_interval: 1h
     max_entries: 100
@@ -174,6 +211,7 @@ sources:
     category: all-sports
     enabled: false
     verification: requires_nfl_filter
+    admission: strict
     priority: 30
     poll_interval: 1h
     max_entries: 100
@@ -188,6 +226,7 @@ sources:
     category: all-sports
     enabled: true
     verification: requires_nfl_filter
+    admission: strict
     priority: 30
     poll_interval: 1h
     max_entries: 100
@@ -201,6 +240,8 @@ sources:
     category: national
     enabled: false
     verification: restricted
+    admission: nfl_dedicated
+    admission_reason: USA TODAY NFL section feed (/rss-sports/nfl)
     priority: 3
     acceptable_use: unknown
 
@@ -211,6 +252,8 @@ sources:
     category: national
     enabled: false
     verification: retired
+    admission: nfl_dedicated
+    admission_reason: theScore NFL section feed (/nfl/rss)
     priority: 4
     acceptable_use: unknown
 
@@ -221,6 +264,8 @@ sources:
     category: national
     enabled: false
     verification: requires_subscription
+    admission: nfl_dedicated
+    admission_reason: The Athletic NFL section feed (/nfl/rss)
     priority: 5
     acceptable_use: restricted
 
@@ -231,17 +276,26 @@ sources:
     category: aggregator
     enabled: false
     verification: restricted
+    admission: nfl_dedicated
+    admission_reason: r/nfl community feed, moderated to NFL topics
     priority: 6
     acceptable_use: restricted
 
   # === Aggregators ===
+  # Mixed content (GATE-01, #334): PFT also publishes MLB and college stories,
+  # all under /nfl/profootballtalk/ URLs. Disabled until the GATE-02 (#335)
+  # classifier fix stops an /nfl/ path from overriding the headline's sport:
+  # with ruleset 2 the strict policy still accepts "Long-expected MLB lockout
+  # is coming tonight". Re-enable with enabled: true once GATE-02 ships and a
+  # `huddlescope relevance shadow --source pft-nbc --items` run is clean.
   - id: pft-nbc
     name: ProFootballTalk / NBC Sports
     publication: ProFootballTalk
     url: https://www.nbcsports.com/profootballtalk.rss
     category: national
-    enabled: true
+    enabled: false
     verification: confirmed_xml
+    admission: strict
     priority: 1
     acceptable_use: allowed
 
@@ -252,9 +306,14 @@ sources:
     category: national
     enabled: true
     verification: confirmed_xml
+    admission: nfl_dedicated
+    admission_reason: Yahoo Sports NFL section feed (/nfl/rss/)
     priority: 1
     acceptable_use: allowed
 
+  # Mixed content (GATE-01, #334): PFN publishes NBA, WNBA and college
+  # football under /nba/, /wnba/ and /cfb/. The strict policy admits only
+  # entries the classifier accepts as NFL news.
   - id: pfn
     name: Pro Football Network
     publication: Pro Football Network
@@ -262,6 +321,7 @@ sources:
     category: national
     enabled: true
     verification: confirmed_xml
+    admission: strict
     priority: 1
     acceptable_use: allowed
 
@@ -272,6 +332,8 @@ sources:
     category: aggregator
     enabled: true
     verification: confirmed_xml
+    admission: nfl_dedicated
+    admission_reason: Pro Football Rumors covers NFL transactions only
     priority: 10
     acceptable_use: allowed
 
@@ -282,6 +344,8 @@ sources:
     category: aggregator
     enabled: true
     verification: confirmed_xml
+    admission: nfl_dedicated
+    admission_reason: NFL Trade Rumors covers NFL rosters and transactions only
     priority: 10
     acceptable_use: allowed
 
@@ -292,6 +356,7 @@ sources:
     category: aggregator
     enabled: true
     verification: confirmed_xml
+    admission: strict
     priority: 10
     acceptable_use: allowed
 
@@ -304,6 +369,8 @@ sources:
     team: ARI
     enabled: true
     verification: published_team_feed_directory
+    admission: team_dedicated
+    admission_reason: Official team site news feed
     priority: 100
     acceptable_use: allowed
 
@@ -315,6 +382,8 @@ sources:
     team: ATL
     enabled: true
     verification: published_team_feed_directory
+    admission: team_dedicated
+    admission_reason: Official team site news feed
     priority: 100
     acceptable_use: allowed
 
@@ -326,6 +395,8 @@ sources:
     team: BAL
     enabled: true
     verification: published_team_feed_directory
+    admission: team_dedicated
+    admission_reason: Official team site news feed
     priority: 100
     acceptable_use: allowed
 
@@ -337,6 +408,8 @@ sources:
     team: BUF
     enabled: true
     verification: published_team_feed_directory
+    admission: team_dedicated
+    admission_reason: Official team site news feed
     priority: 100
     acceptable_use: allowed
 
@@ -348,6 +421,8 @@ sources:
     team: CAR
     enabled: true
     verification: published_team_feed_directory
+    admission: team_dedicated
+    admission_reason: Official team site news feed
     priority: 100
     acceptable_use: allowed
 
@@ -359,6 +434,8 @@ sources:
     team: CHI
     enabled: true
     verification: published_team_feed_directory
+    admission: team_dedicated
+    admission_reason: Official team site news feed
     priority: 100
     acceptable_use: allowed
 
@@ -370,6 +447,8 @@ sources:
     team: CIN
     enabled: true
     verification: published_team_feed_directory
+    admission: team_dedicated
+    admission_reason: Official team site news feed
     priority: 100
     acceptable_use: allowed
 
@@ -381,6 +460,8 @@ sources:
     team: CLE
     enabled: true
     verification: published_team_feed_directory
+    admission: team_dedicated
+    admission_reason: Official team site news feed
     priority: 100
     acceptable_use: allowed
 
@@ -392,6 +473,8 @@ sources:
     team: DAL
     enabled: true
     verification: published_team_feed_directory
+    admission: team_dedicated
+    admission_reason: Official team site news feed
     priority: 100
     acceptable_use: allowed
 
@@ -403,6 +486,8 @@ sources:
     team: DEN
     enabled: true
     verification: published_team_feed_directory
+    admission: team_dedicated
+    admission_reason: Official team site news feed
     priority: 100
     acceptable_use: allowed
 
@@ -414,6 +499,8 @@ sources:
     team: DET
     enabled: true
     verification: published_team_feed_directory
+    admission: team_dedicated
+    admission_reason: Official team site news feed
     priority: 100
     acceptable_use: allowed
 
@@ -425,6 +512,8 @@ sources:
     team: GB
     enabled: true
     verification: published_team_feed_directory
+    admission: team_dedicated
+    admission_reason: Official team site news feed
     priority: 100
     acceptable_use: allowed
 
@@ -436,6 +525,8 @@ sources:
     team: HOU
     enabled: true
     verification: published_team_feed_directory
+    admission: team_dedicated
+    admission_reason: Official team site news feed
     priority: 100
     acceptable_use: allowed
 
@@ -447,6 +538,8 @@ sources:
     team: IND
     enabled: true
     verification: published_team_feed_directory
+    admission: team_dedicated
+    admission_reason: Official team site news feed
     priority: 100
     acceptable_use: allowed
 
@@ -458,6 +551,8 @@ sources:
     team: JAX
     enabled: true
     verification: published_team_feed_directory
+    admission: team_dedicated
+    admission_reason: Official team site news feed
     priority: 100
     acceptable_use: allowed
 
@@ -469,6 +564,8 @@ sources:
     team: KC
     enabled: true
     verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official team site news feed
     priority: 100
     acceptable_use: allowed
 
@@ -480,6 +577,8 @@ sources:
     team: LAC
     enabled: true
     verification: published_team_feed_directory
+    admission: team_dedicated
+    admission_reason: Official team site news feed
     priority: 100
     acceptable_use: allowed
 
@@ -491,6 +590,8 @@ sources:
     team: LAR
     enabled: true
     verification: published_team_feed_directory
+    admission: team_dedicated
+    admission_reason: Official team site news feed
     priority: 100
     acceptable_use: allowed
 
@@ -502,6 +603,8 @@ sources:
     team: LV
     enabled: true
     verification: published_team_feed_directory
+    admission: team_dedicated
+    admission_reason: Official team site news feed
     priority: 100
     acceptable_use: allowed
 
@@ -513,6 +616,8 @@ sources:
     team: MIA
     enabled: true
     verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official team site news feed
     priority: 100
     acceptable_use: allowed
 
@@ -524,6 +629,8 @@ sources:
     team: MIN
     enabled: true
     verification: published_team_feed_directory
+    admission: team_dedicated
+    admission_reason: Official team site news feed
     priority: 100
     acceptable_use: allowed
 
@@ -535,6 +642,8 @@ sources:
     team: NE
     enabled: true
     verification: published_team_feed_directory
+    admission: team_dedicated
+    admission_reason: Official team site news feed
     priority: 100
     acceptable_use: allowed
 
@@ -546,6 +655,8 @@ sources:
     team: NO
     enabled: true
     verification: published_team_feed_directory
+    admission: team_dedicated
+    admission_reason: Official team site news feed
     priority: 100
     acceptable_use: allowed
 
@@ -556,6 +667,7 @@ sources:
     category: national
     enabled: true
     verification: confirmed_xml
+    admission: strict
     priority: 20
     acceptable_use: allowed
 
@@ -566,6 +678,8 @@ sources:
     category: national
     enabled: true
     verification: confirmed_xml
+    admission: nfl_dedicated
+    admission_reason: The Guardian NFL section feed (/sport/nfl/rss)
     priority: 20
     acceptable_use: allowed
 
@@ -576,6 +690,8 @@ sources:
     category: national
     enabled: true
     verification: confirmed_xml
+    admission: nfl_dedicated
+    admission_reason: Sky Sports NFL section feed (rss/12118, channel "NFL")
     priority: 20
     acceptable_use: allowed
 
@@ -586,6 +702,7 @@ sources:
     category: national
     enabled: true
     verification: confirmed_xml
+    admission: strict
     priority: 20
     acceptable_use: allowed
 
@@ -597,6 +714,8 @@ sources:
     team: NYG
     enabled: true
     verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official team site news feed
     priority: 100
     acceptable_use: allowed
 
@@ -608,6 +727,8 @@ sources:
     team: NYJ
     enabled: true
     verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official team site news feed
     priority: 100
     acceptable_use: allowed
 
@@ -619,6 +740,8 @@ sources:
     team: PHI
     enabled: true
     verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official team site news feed
     priority: 100
     acceptable_use: allowed
 
@@ -630,6 +753,8 @@ sources:
     team: PIT
     enabled: true
     verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official team site news feed
     priority: 100
     acceptable_use: allowed
 
@@ -641,6 +766,8 @@ sources:
     team: SF
     enabled: true
     verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official team site news feed
     priority: 100
     acceptable_use: allowed
 
@@ -652,6 +779,8 @@ sources:
     team: SEA
     enabled: true
     verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official team site news feed
     priority: 100
     acceptable_use: allowed
 
@@ -663,6 +792,8 @@ sources:
     team: TB
     enabled: true
     verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official team site news feed
     priority: 100
     acceptable_use: allowed
 
@@ -674,6 +805,8 @@ sources:
     team: TEN
     enabled: true
     verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official team site news feed
     priority: 100
     acceptable_use: allowed
 
@@ -698,6 +831,8 @@ sources:
     team: MIA
     enabled: true
     verification: confirmed_atom
+    admission: team_dedicated
+    admission_reason: Team-focused SB Nation site covering one NFL team
     priority: 110
     acceptable_use: allowed
 
@@ -709,6 +844,8 @@ sources:
     team: KC
     enabled: true
     verification: confirmed_atom
+    admission: team_dedicated
+    admission_reason: Team-focused SB Nation site covering one NFL team
     priority: 110
     acceptable_use: allowed
 
@@ -720,6 +857,8 @@ sources:
     team: GB
     enabled: true
     verification: confirmed_atom
+    admission: team_dedicated
+    admission_reason: Team-focused SB Nation site covering one NFL team
     priority: 110
     acceptable_use: allowed
 
@@ -731,6 +870,8 @@ sources:
     team: DAL
     enabled: true
     verification: confirmed_atom
+    admission: team_dedicated
+    admission_reason: Team-focused SB Nation site covering one NFL team
     priority: 110
     acceptable_use: allowed
 
@@ -742,6 +883,8 @@ sources:
     team: DET
     enabled: true
     verification: confirmed_atom
+    admission: team_dedicated
+    admission_reason: Team-focused SB Nation site covering one NFL team
     priority: 110
     acceptable_use: allowed
 
@@ -753,6 +896,8 @@ sources:
     team: SF
     enabled: true
     verification: confirmed_atom
+    admission: team_dedicated
+    admission_reason: Team-focused SB Nation site covering one NFL team
     priority: 110
     acceptable_use: allowed
 
@@ -764,6 +909,8 @@ sources:
     team: NYG
     enabled: true
     verification: confirmed_atom
+    admission: team_dedicated
+    admission_reason: Team-focused SB Nation site covering one NFL team
     priority: 110
     acceptable_use: allowed
 
@@ -775,6 +922,8 @@ sources:
     team: BAL
     enabled: true
     verification: confirmed_atom
+    admission: team_dedicated
+    admission_reason: Team-focused SB Nation site covering one NFL team
     priority: 110
     acceptable_use: allowed
 
@@ -786,6 +935,8 @@ sources:
     team: NYJ
     enabled: true
     verification: confirmed_atom
+    admission: team_dedicated
+    admission_reason: Team-focused SB Nation site covering one NFL team
     priority: 110
     acceptable_use: allowed
 
@@ -797,6 +948,8 @@ sources:
     team: BUF
     enabled: true
     verification: confirmed_atom
+    admission: team_dedicated
+    admission_reason: Team-focused SB Nation site covering one NFL team
     priority: 110
     acceptable_use: allowed
 
@@ -808,6 +961,8 @@ sources:
     team: WAS
     enabled: true
     verification: confirmed_atom
+    admission: team_dedicated
+    admission_reason: Team-focused SB Nation site covering one NFL team
     priority: 110
     acceptable_use: allowed
 
@@ -836,6 +991,8 @@ sources:
     team: MIA
     enabled: false
     verification: partial
+    admission: team_dedicated
+    admission_reason: PFF per-team NFL feed
     priority: 150
     acceptable_use: allowed
 
@@ -847,6 +1004,8 @@ sources:
     team: KC
     enabled: false
     verification: partial
+    admission: team_dedicated
+    admission_reason: PFF per-team NFL feed
     priority: 150
     acceptable_use: allowed
 
@@ -858,6 +1017,8 @@ sources:
     team: GB
     enabled: false
     verification: partial
+    admission: team_dedicated
+    admission_reason: PFF per-team NFL feed
     priority: 150
     acceptable_use: allowed
 
@@ -869,6 +1030,8 @@ sources:
     team: DAL
     enabled: false
     verification: partial
+    admission: team_dedicated
+    admission_reason: PFF per-team NFL feed
     priority: 150
     acceptable_use: allowed
 
@@ -880,6 +1043,8 @@ sources:
     team: DET
     enabled: false
     verification: partial
+    admission: team_dedicated
+    admission_reason: PFF per-team NFL feed
     priority: 150
     acceptable_use: allowed
 
@@ -891,6 +1056,8 @@ sources:
     team: CHI
     enabled: false
     verification: partial
+    admission: team_dedicated
+    admission_reason: PFF per-team NFL feed
     priority: 150
     acceptable_use: allowed
 
@@ -902,6 +1069,8 @@ sources:
     team: CLE
     enabled: false
     verification: partial
+    admission: team_dedicated
+    admission_reason: PFF per-team NFL feed
     priority: 150
     acceptable_use: allowed
 
@@ -913,6 +1082,8 @@ sources:
     team: CIN
     enabled: false
     verification: partial
+    admission: team_dedicated
+    admission_reason: PFF per-team NFL feed
     priority: 150
     acceptable_use: allowed
 
@@ -924,6 +1095,8 @@ sources:
     team: LAC
     enabled: false
     verification: partial
+    admission: team_dedicated
+    admission_reason: PFF per-team NFL feed
     priority: 150
     acceptable_use: allowed
 
@@ -935,6 +1108,8 @@ sources:
     team: LAR
     enabled: false
     verification: partial
+    admission: team_dedicated
+    admission_reason: PFF per-team NFL feed
     priority: 150
     acceptable_use: allowed
 
@@ -946,6 +1121,8 @@ sources:
     team: NO
     enabled: false
     verification: partial
+    admission: team_dedicated
+    admission_reason: PFF per-team NFL feed
     priority: 150
     acceptable_use: allowed
 
@@ -957,6 +1134,8 @@ sources:
     team: NYG
     enabled: false
     verification: partial
+    admission: team_dedicated
+    admission_reason: PFF per-team NFL feed
     priority: 150
     acceptable_use: allowed
 
@@ -968,6 +1147,8 @@ sources:
     team: NYJ
     enabled: false
     verification: partial
+    admission: team_dedicated
+    admission_reason: PFF per-team NFL feed
     priority: 150
     acceptable_use: allowed
 
@@ -979,6 +1160,8 @@ sources:
     team: PIT
     enabled: false
     verification: partial
+    admission: team_dedicated
+    admission_reason: PFF per-team NFL feed
     priority: 150
     acceptable_use: allowed
 
@@ -990,5 +1173,7 @@ sources:
     team: SF
     enabled: false
     verification: partial
+    admission: team_dedicated
+    admission_reason: PFF per-team NFL feed
     priority: 150
     acceptable_use: allowed

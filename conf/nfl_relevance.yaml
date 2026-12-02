@@ -1,13 +1,17 @@
 # HuddleScope NFL relevance ruleset (issue #177, FEEDS-10)
 #
-# Deterministic gate for mixed-sport feeds (sources with
-# `category: all-sports` or `verification: requires_nfl_filter`). Every entry
-# of such a source is classified from its title, the first summary_max_runes
-# of its summary, its feed categories and its URL path, then:
+# Deterministic gate for every source (issue #334: no source is ungated).
+# Every entry is classified from its title, the first summary_max_runes of its
+# summary, its feed categories and its URL path. Under the strict admission
+# policy (mixed-content sources, see conf/sources.yaml `admission:`):
 #
 #   accept_nfl      stored and published like any other entry
 #   reject_non_nfl  dropped before storage
 #   ambiguous       dropped before storage (withheld) and counted
+#
+# nfl_dedicated and team_dedicated feeds also admit entries without explicit
+# non-NFL evidence; see docs/nfl-admission-policy.md. A missing ruleset
+# withholds every entry of every source.
 #
 # The 32 team names come from conf/teams.yaml: a full name ("Buffalo Bills")
 # is explicit NFL evidence; a short name, alias or abbreviation ("Bills",

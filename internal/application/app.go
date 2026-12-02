@@ -808,8 +808,9 @@ func (a *Application) runIngestPipeline(ctx context.Context, record domain.RunRe
 		}
 		entries = filtered
 
-		// Issue #177: the NFL relevance gate runs before canonicalization,
-		// team assignment and storage; withheld entries are only counted.
+		// Issues #177/#334: every entry passes the admission gate before
+		// canonicalization, team assignment and storage, under the source's
+		// admission policy; withheld entries are only counted.
 		considered := len(entries)
 		admitted, relevance, gateErr := a.admitEntries(src.ID, entries)
 		if gateErr != nil {
@@ -866,10 +867,11 @@ func (a *Application) runIngestPipeline(ctx context.Context, record domain.RunRe
 			Malformed:      diag.Malformed,
 			Relevance:      relevance,
 		}
-		if gateErr != nil {
-			status.AddError(gateErr)
-			status.SucceededAt = nil
-		}
+		// Issue #334: a withheld entry (including every entry when the
+		// ruleset is missing) is not a transport failure. The fetch
+		// succeeded, so the source's health is kept; the gate counters
+		// explain the withholding and the run-level error above makes the
+		// missing ruleset visible without backing the source off.
 		record.AddSourceStatus(status)
 		record.LastPublishedAt = &lastPublishedAt
 	}

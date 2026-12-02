@@ -32,7 +32,7 @@ func TestPipeline_RateLimitedSourceCoolsDownWithoutInterruptingOthers(t *testing
 		{ID: "limited", URL: "https://same.example/a", Enabled: true},
 		{ID: "sibling", URL: "https://same.example/b", Enabled: true},
 		{ID: "denied", URL: "https://denied.example/rss", Enabled: true},
-		{ID: "ok", URL: "https://ok.example/rss", Enabled: true},
+		{ID: "ok", URL: "https://ok.example/rss", Enabled: true, Admission: domain.AdmissionNFLDedicated},
 	}
 	app := qualityApp(t, map[string]*qualityFetcher{"limited": limited, "sibling": sibling, "denied": denied, "ok": ok},
 		sources, WithSourceHealth(nil, nil))

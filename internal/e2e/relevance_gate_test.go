@@ -18,8 +18,8 @@ import (
 // fetch -> normalize -> classify -> persist -> export:
 //   - rejected and ambiguous entries of a mixed-sport feed never reach the
 //     database, homepage.json, story pages or any other exported file;
-//   - an NFL-only (ungated) feed exports exactly what it exports without the
-//     gate and without the mixed-sport feed;
+//   - a team-dedicated feed (issue #334: gated too, with its trusted scope)
+//     exports exactly what it exports without the mixed-sport feed;
 //   - disabling the mixed-sport source (rollback) keeps its already
 //     published stories and their public URLs.
 
@@ -80,8 +80,8 @@ const mixedSportFeed = `<?xml version="1.0" encoding="UTF-8"?>
   </channel>
 </rss>`
 
-// The NFL-only feed contains a title the gate would withhold ("Giants rally
-// late"): it is not gated, so it must be published as before.
+// The team feed contains a title the strict policy would withhold ("Giants
+// rally late"): under its team_dedicated policy it is still published.
 const nflOnlyFeed = `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0">
   <channel>
@@ -128,6 +128,8 @@ func gateFeedServer(t *testing.T) *httptest.Server {
 			_, _ = w.Write([]byte(mixedSportFeed))
 		case "/team.xml":
 			_, _ = w.Write([]byte(nflOnlyFeed))
+		case "/pfn.xml":
+			_, _ = w.Write([]byte(pfnIncidentFeed))
 		default:
 			http.NotFound(w, r)
 		}
@@ -184,14 +186,15 @@ func newGateWorkspace(t *testing.T, ts *httptest.Server, withMixed, mixedEnabled
 func writeGateSources(t *testing.T, path string, ts *httptest.Server, withMixed, mixedEnabled bool) {
 	t.Helper()
 	doc := "sources:\n" +
-		"  - id: team-site\n    name: Team Site\n    url: " + ts.URL + "/team.xml\n    category: team-official\n    enabled: true\n"
+		"  - id: team-site\n    name: Team Site\n    url: " + ts.URL + "/team.xml\n    category: team-official\n    team: NYG\n    enabled: true\n" +
+		"    admission: team_dedicated\n    admission_reason: Official team site news feed\n"
 	if withMixed {
 		enabled := "true"
 		if !mixedEnabled {
 			enabled = "false"
 		}
 		doc += "  - id: mixed-sports\n    name: Mixed Sports Daily\n    url: " + ts.URL + "/mixed.xml\n" +
-			"    category: all-sports\n    verification: requires_nfl_filter\n    enabled: " + enabled + "\n"
+			"    category: all-sports\n    verification: requires_nfl_filter\n    admission: strict\n    enabled: " + enabled + "\n"
 	}
 	if err := os.WriteFile(path, []byte(doc), 0o600); err != nil {
 		t.Fatal(err)
@@ -314,8 +317,8 @@ func TestBinaryRelevanceGate_EndToEnd(t *testing.T) {
 		}
 	}
 
-	// feeds.json carries the gate counters for the mixed source only, and
-	// the mixed source is reachable, not failed.
+	// feeds.json carries the gate counters of every source, and the mixed
+	// source is reachable, not failed.
 	var fh struct {
 		Feeds []struct {
 			SourceID string `json:"source_id"`
@@ -352,18 +355,18 @@ func TestBinaryRelevanceGate_EndToEnd(t *testing.T) {
 				t.Errorf("filtered content reported as a feed failure: status %q error %q", f.Status, f.Error)
 			}
 		case "team-site":
-			if f.NFLGate != nil {
-				t.Errorf("ungated feed carries gate counters: %+v", f.NFLGate)
+			if f.NFLGate == nil || f.NFLGate.Classified != 2 || f.NFLGate.Accepted != 2 {
+				t.Errorf("team-site nfl_gate = %+v, want 2 classified and 2 admitted", f.NFLGate)
 			}
 		}
 	}
 
-	// The NFL-only feed exports exactly what it exports alone, without the
-	// gate: the gate changes nothing for ungated sources.
-	baseline := newGateWorkspace(t, ts, false, false, false)
+	// The team feed exports exactly what it exports alone: the mixed
+	// source changes nothing for it.
+	baseline := newGateWorkspace(t, ts, false, false, true)
 	baseline.ingestAndExport(t)
 	if got, want := filterURLs(urls, "team.example"), filterURLs(baseline.homepageURLs(t), "team.example"); strings.Join(got, "\n") != strings.Join(want, "\n") {
-		t.Errorf("NFL-only feed output changed by the gate:\n got %v\nwant %v", got, want)
+		t.Errorf("team feed output changed by the mixed source:\n got %v\nwant %v", got, want)
 	}
 
 	// Rollback: disabling the mixed source keeps its published stories and
@@ -417,5 +420,113 @@ func TestBinaryRelevanceShadow_StoresNothing(t *testing.T) {
 			paths = append(paths, p)
 		}
 		t.Fatalf("shadow run wrote files: %v", paths)
+	}
+}
+
+// pfnIncidentFeed reproduces the December 2, 2026 incident (GATE-01, #334):
+// Pro Football Network served NBA/WNBA stories that were published because
+// the source was "national" and "confirmed_xml", hence ungated. The four
+// article URLs are the reported ones; titles and descriptions are synthetic,
+// metadata-only reproductions. The last two items are synthetic positive
+// controls (genuine NFL news from the same publisher).
+const pfnIncidentFeed = `<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>Pro Football Network</title>
+    <link>https://www.profootballnetwork.com/</link>
+    <description>Synthetic reproduction</description>
+    <item>
+      <title>Luka Doncic sparks fan debate with stance on Lakers future pfnleaka</title>
+      <link>https://www.profootballnetwork.com/nba/luka-doncic-lakers-future-fans-react/</link>
+      <guid>pfnleaka</guid>
+      <pubDate>Wed, 31 Jul 2024 10:00:00 +0000</pubDate>
+      <description>Fans react.</description>
+    </item>
+    <item>
+      <title>Hoops fans unforgiving as LeBron James revisits 2011 Finals pfnleakb</title>
+      <link>https://www.profootballnetwork.com/nba/lebron-james-2011-finals-fans-react/</link>
+      <guid>pfnleakb</guid>
+      <pubDate>Wed, 31 Jul 2024 10:10:00 +0000</pubDate>
+      <description>Fans react.</description>
+    </item>
+    <item>
+      <title>Jason Whitlock claims the Liberty want Caitlin Clark as the bad guy pfnleakc</title>
+      <link>https://www.profootballnetwork.com/wnba/whitlock-stephanie-white-kelsey-mitchell-liberty/</link>
+      <guid>pfnleakc</guid>
+      <pubDate>Wed, 31 Jul 2024 10:20:00 +0000</pubDate>
+      <description>Podcast reaction.</description>
+    </item>
+    <item>
+      <title>Knicks superfan starstruck meeting LeBron James pfnleakd</title>
+      <link>https://www.profootballnetwork.com/nba/chalamet-starstruck-lebron-james-podcast/</link>
+      <guid>pfnleakd</guid>
+      <pubDate>Wed, 31 Jul 2024 10:30:00 +0000</pubDate>
+      <description>Podcast reaction.</description>
+    </item>
+    <item>
+      <title>NFL trade deadline: Kansas City Chiefs land a pass rusher pfnkeepa</title>
+      <link>https://www.profootballnetwork.com/chiefs-trade-deadline-pass-rusher-pfnkeepa/</link>
+      <guid>pfnkeepa</guid>
+      <pubDate>Wed, 31 Jul 2024 11:00:00 +0000</pubDate>
+      <description>The Chiefs add depth on the edge.</description>
+    </item>
+    <item>
+      <title>Atlanta Falcons sign quarterback to the practice squad pfnkeepb</title>
+      <link>https://www.profootballnetwork.com/falcons-practice-squad-quarterback-pfnkeepb/</link>
+      <guid>pfnkeepb</guid>
+      <pubDate>Wed, 31 Jul 2024 11:30:00 +0000</pubDate>
+      <description>Roster move ahead of Week 13.</description>
+    </item>
+  </channel>
+</rss>`
+
+func writePFNSources(t *testing.T, path string, ts *httptest.Server, admission string) {
+	t.Helper()
+	doc := "sources:\n  - id: pfn\n    name: Pro Football Network\n    url: " + ts.URL + "/pfn.xml\n" +
+		"    category: national\n    verification: confirmed_xml\n    enabled: true\n" + admission
+	if err := os.WriteFile(path, []byte(doc), 0o600); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// TestBinaryAdmission_PFNIncident (#334): a source labelled national and
+// confirmed_xml no longer bypasses the gate. Under its strict policy the
+// reported NBA/WNBA stories never reach the database or any exported file,
+// while PFN's NFL news is still published; a sources file without an
+// admission policy fails closed instead of ingesting ungated.
+func TestBinaryAdmission_PFNIncident(t *testing.T) {
+	ts := gateFeedServer(t)
+	leaks := []string{"pfnleaka", "pfnleakb", "pfnleakc", "pfnleakd"}
+
+	ws := newGateWorkspace(t, ts, false, false, true)
+	writePFNSources(t, ws.sourcesPath, ts, "    admission: strict\n")
+	ws.ingestAndExport(t)
+	files := ws.allBytes(t)
+	for _, m := range leaks {
+		if hits := containsMarker(files, m); len(hits) > 0 {
+			t.Errorf("reported PFN leak %q reached %v", m, hits)
+		}
+	}
+	homepage, err := os.ReadFile(filepath.Join(ws.dataDir, "homepage.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, m := range []string{"pfnkeepa", "pfnkeepb"} {
+		if !bytes.Contains(bytes.ToLower(homepage), []byte(m)) {
+			t.Errorf("legitimate PFN NFL story %q missing from homepage.json", m)
+		}
+	}
+
+	// Config omission: no admission policy -> ingest refuses to run.
+	missing := newGateWorkspace(t, ts, false, false, true)
+	writePFNSources(t, missing.sourcesPath, ts, "")
+	res := runBinary(t, missing.env, "ingest", "run", "--mode", "primary", "--force")
+	if res.exitCode == 0 || !strings.Contains(res.stdout+res.stderr, "admission policy is required") {
+		t.Errorf("ingest without an admission policy: exit %d, output %q; want a configuration failure", res.exitCode, res.stdout+res.stderr)
+	}
+	for _, m := range append(leaks, "pfnkeepa") {
+		if hits := containsMarker(missing.allBytes(t), m); len(hits) > 0 {
+			t.Errorf("ingest without a policy stored %q in %v", m, hits)
+		}
 	}
 }

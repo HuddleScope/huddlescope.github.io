@@ -31,7 +31,7 @@ func shadowEntries() []FeedEntry {
 
 func TestShadowClassify_CountsOutcomesAndItems(t *testing.T) {
 	rep := ShadowClassify(shadowTestClassifier(t), shadowEntries(), 0, true)
-	want := RelevanceCounts{RulesetVersion: "s1", Classified: 4, Accepted: 2, Rejected: 1, Ambiguous: 1}
+	want := RelevanceCounts{RulesetVersion: "s1", Policy: "strict", Classified: 4, Accepted: 2, Rejected: 1, Ambiguous: 1}
 	if rep.RelevanceCounts != want || rep.Fetched != 4 {
 		t.Fatalf("counts = %+v fetched %d, want %+v fetched 4", rep.RelevanceCounts, rep.Fetched, want)
 	}
@@ -226,5 +226,27 @@ func TestSourceHealthState_GateCounters(t *testing.T) {
 	obs := ObservationFromSourceStatus("r6", run, at)
 	if obs.Gate == nil || *obs.Gate != *gate || obs.Gate == gate {
 		t.Errorf("observation gate = %+v, want a copy of %+v", obs.Gate, gate)
+	}
+}
+
+// Issue #334: a shadow run reports what production admits under the
+// source's policy, while items keep the classifier's own decision.
+func TestShadowClassifyPolicy_MatchesProductionAdmission(t *testing.T) {
+	c := shadowTestClassifier(t)
+	rep := ShadowClassifyPolicy(c, AdmissionNFLDedicated, shadowEntries(), 0, true)
+	if rep.Policy != string(AdmissionNFLDedicated) || rep.Classified != 4 {
+		t.Fatalf("report = %+v", rep.RelevanceCounts)
+	}
+	for i, it := range rep.Items {
+		res := c.Classify(RelevanceInput{Title: shadowEntries()[i].Title, Summary: shadowEntries()[i].Summary, URL: shadowEntries()[i].URL, Tags: shadowEntries()[i].Categories})
+		if it.Decision != res.Decision || it.Admission != AdmissionNFLDedicated.Admit(res) {
+			t.Errorf("item %d: decision/admission = %s/%s, want %s/%s", i, it.Decision, it.Admission, res.Decision, AdmissionNFLDedicated.Admit(res))
+		}
+	}
+	// The weak-only entry is withheld strictly but admitted by a dedicated
+	// feed; the explicit other-sport entry is withheld by both.
+	strict := ShadowClassify(c, shadowEntries(), 0, false)
+	if rep.Accepted != strict.Accepted+1 || rep.Rejected != strict.Rejected || rep.Ambiguous != 0 {
+		t.Errorf("dedicated %+v vs strict %+v", rep.RelevanceCounts, strict.RelevanceCounts)
 	}
 }

@@ -207,6 +207,9 @@ func (b *AppBuilder) Build() *application.Application {
 	if b.registry != nil {
 		opts = append(opts, application.WithRegistry(b.registry))
 	}
+	// Issue #334: every ingest path runs the admission gate; a minimal
+	// ruleset keeps the NFL-scoped fixtures publishable.
+	opts = append(opts, application.WithRelevanceClassifier(e2eRelevanceClassifier()))
 	if len(b.fetchers) > 0 {
 		opts = append(opts, application.WithFetcherMap(b.fetchers))
 	}
@@ -476,6 +479,9 @@ func buildRegistry(ts *httptest.Server, loader *FixtureLoader, enabledOnly bool)
 			Publication: f.SourceID,
 			Priority:    10,
 			Enabled:     f.IsEnabled,
+			// Issue #334: fixture feeds are NFL-scoped; every entry
+			// still passes the admission gate.
+			Admission: domain.AdmissionNFLDedicated,
 		})
 	}
 	registry, err := domain.NewFeedRegistry(sources...)
@@ -588,6 +594,9 @@ func TestRegistryBuild(t *testing.T) {
 			Publication: f.SourceID,
 			Priority:    10,
 			Enabled:     f.IsEnabled,
+			// Issue #334: fixture feeds are NFL-scoped; every entry
+			// still passes the admission gate.
+			Admission: domain.AdmissionNFLDedicated,
 		})
 	}
 	registry, err := domain.NewFeedRegistry(sources...)
@@ -1173,4 +1182,19 @@ func TestDescriptionlessItemPipeline(t *testing.T) {
 	if !strings.Contains(snap.Stories[0].Summary, "young players") {
 		t.Errorf("summary should derive from the title, got %q", snap.Stories[0].Summary)
 	}
+}
+
+// e2eRelevanceClassifier is a minimal deterministic ruleset for the in-process
+// pipeline tests (issue #334): without one, every entry is withheld.
+func e2eRelevanceClassifier() *domain.RelevanceClassifier {
+	c, err := domain.NewRelevanceClassifier(domain.RelevanceRules{
+		Version:            "e2e",
+		NFLTerms:           []string{"nfl"},
+		NonNFLTerms:        []string{"nba", "mlb"},
+		NonNFLPathSegments: []string{"nba", "wnba", "mlb"},
+	}, nil)
+	if err != nil {
+		panic(err)
+	}
+	return c
 }

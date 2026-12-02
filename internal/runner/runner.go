@@ -272,8 +272,9 @@ func (r *Runner) RunIngest(ctx context.Context, mode string, staleAfter time.Dur
 	appOpts = append(appOpts, application.WithRegistry(registry))
 	appOpts = append(appOpts, application.WithFetcherMap(sourceFetchers))
 
-	// Issue #177: NFL relevance gate for mixed-sport sources. A missing
-	// ruleset leaves the gate closed: gated sources then store nothing.
+	// Issues #177/#334: every source's entries pass the NFL admission gate
+	// under its admission policy. A missing ruleset fails closed: no entry
+	// of any source is stored until conf/nfl_relevance.yaml is restored.
 	relevance, err := cfg.RelevanceClassifier()
 	if err != nil {
 		result.ExitCode = 1
@@ -282,14 +283,8 @@ func (r *Runner) RunIngest(ctx context.Context, mode string, staleAfter time.Dur
 	}
 	if relevance != nil {
 		appOpts = append(appOpts, application.WithRelevanceClassifier(relevance))
-	}
-	for _, src := range registry.Enabled() {
-		if !src.NFLGated() {
-			continue
-		}
-		if relevance == nil {
-			_, _ = fmt.Fprintf(r.err, "Warning: source %s requires the NFL relevance gate but no ruleset is loaded (%s); its entries are withheld\n", src.ID, cfg.RelevanceFile)
-		}
+	} else if len(registry.Enabled()) > 0 {
+		_, _ = fmt.Fprintf(r.err, "Warning: no NFL relevance ruleset is loaded (%s); every source's entries are withheld\n", cfg.RelevanceFile)
 	}
 
 	// Add clusterer and scorer (required for pipeline)
