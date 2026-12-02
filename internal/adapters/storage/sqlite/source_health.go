@@ -16,7 +16,7 @@ var _ domain.SourceHealthStore = (*IngestRunRepository)(nil)
 const sourceHealthColumns = `source_id, last_run_id, last_attempt_at, last_success_at, last_new_items_at,
 	consecutive_failures, consecutive_not_modified, recent_outcomes, malformed_last, malformed_total,
 	last_http_status, last_error, backoff_until,
-	gate_ruleset_version, gate_classified, gate_accepted, gate_rejected, gate_ambiguous`
+	gate_ruleset_version, gate_classified, gate_accepted, gate_rejected, gate_ambiguous, last_reason`
 
 // LoadSourceHealth implements domain.SourceHealthStore.
 func (r *IngestRunRepository) LoadSourceHealth(ctx context.Context) (map[string]domain.SourceHealthState, error) {
@@ -35,11 +35,12 @@ func (r *IngestRunRepository) LoadSourceHealth(ctx context.Context) (map[string]
 			st                               domain.SourceHealthState
 			attempt, success, newItems, back string
 			gate                             domain.RelevanceCounts
+			reason                           string
 		)
 		if err := rows.Scan(&st.SourceID, &st.LastRunID, &attempt, &success, &newItems,
 			&st.ConsecutiveFailures, &st.ConsecutiveNotModified, &st.Recent, &st.MalformedLast, &st.MalformedTotal,
 			&st.LastHTTPStatus, &st.LastError, &back,
-			&gate.RulesetVersion, &gate.Classified, &gate.Accepted, &gate.Rejected, &gate.Ambiguous); err != nil {
+			&gate.RulesetVersion, &gate.Classified, &gate.Accepted, &gate.Rejected, &gate.Ambiguous, &reason); err != nil {
 			return nil, fmt.Errorf("scan source health: %w", err)
 		}
 		// Zero counters without a ruleset version mean "no gate" (ungated
@@ -57,6 +58,7 @@ func (r *IngestRunRepository) LoadSourceHealth(ctx context.Context) (map[string]
 			}
 			*f.dst = t
 		}
+		st.LastReason = domain.FeedReason(reason)
 		out[st.SourceID] = st
 	}
 	if err := rows.Err(); err != nil {
@@ -86,11 +88,11 @@ func (r *IngestRunRepository) SaveSourceHealth(ctx context.Context, states []dom
 		}
 		_, err := tx.ExecContext(ctx, `
 			INSERT OR REPLACE INTO source_health (`+sourceHealthColumns+`, updated_at)
-			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 			st.SourceID, st.LastRunID, formatOptionalTime(st.LastAttemptAt), formatOptionalTime(st.LastSuccessAt),
 			formatOptionalTime(st.LastNewItemsAt), st.ConsecutiveFailures, st.ConsecutiveNotModified, st.Recent,
 			st.MalformedLast, st.MalformedTotal, st.LastHTTPStatus, st.LastError, formatOptionalTime(st.BackoffUntil),
-			gate.RulesetVersion, gate.Classified, gate.Accepted, gate.Rejected, gate.Ambiguous, now)
+			gate.RulesetVersion, gate.Classified, gate.Accepted, gate.Rejected, gate.Ambiguous, string(st.LastReason), now)
 		if err != nil {
 			_ = tx.Rollback()
 			return fmt.Errorf("save source health %s: %w", st.SourceID, err)

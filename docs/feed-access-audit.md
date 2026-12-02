@@ -310,10 +310,12 @@ falls under the same ESPN terms. It has not been probed and belongs to #315.
 
 ## Follow-ups
 
-- **RSS-ACCESS-04 (#329):** report HTTP 402 as an explicit denial instead of
-  a generic `http_error`; capture `Retry-After` in `SourceCheck`; add a
-  reproducible probe command so the Pi/VPS and Actions rows above can be
-  filled.
+- **RSS-ACCESS-04 (#329), done:** HTTP 402 is reported as the denial
+  `payment_required`, 5xx as `unavailable`; `SourceCheck` captures
+  `Retry-After`; `huddlescope ingest sources check --source <id>` is the
+  reproducible probe (one request, cooldown-aware, credentials redacted; see
+  "Reproducing one source" in [ops-runbook.md](ops-runbook.md)). Running it
+  from the Pi/VPS and Actions rows above is still a manual, opt-in step.
 - **RSS-ACCESS-05 (#330):** `espn-nfl` (after the environment and advertising
   checks), the four gated publishers (after the terms review) and the PFF team
   feeds (after the terms review and the team-attribution decision) are the

@@ -23,6 +23,7 @@ func TestSourceHealth_SaveLoadRoundTrip(t *testing.T) {
 		SourceID: "down", LastRunID: "run-1", LastAttemptAt: &at, LastSuccessAt: &at, LastNewItemsAt: &at,
 		ConsecutiveFailures: 3, ConsecutiveNotModified: 0, Recent: "offf", MalformedLast: 1, MalformedTotal: 7,
 		LastHTTPStatus: 503, LastError: "request failed with status 503", BackoffUntil: &until,
+		LastReason: domain.ReasonUnavailable,
 	}
 	sparse := domain.SourceHealthState{SourceID: "never", LastRunID: "run-1"}
 	if err := repo.SaveSourceHealth(ctx, []domain.SourceHealthState{full, sparse, {}}); err != nil {
@@ -39,11 +40,11 @@ func TestSourceHealth_SaveLoadRoundTrip(t *testing.T) {
 	d := got["down"]
 	if d.LastRunID != "run-1" || d.ConsecutiveFailures != 3 || d.Recent != "offf" || d.MalformedLast != 1 ||
 		d.MalformedTotal != 7 || d.LastHTTPStatus != 503 || d.LastError != full.LastError ||
-		!d.LastAttemptAt.Equal(at) || !d.LastSuccessAt.Equal(at) || !d.LastNewItemsAt.Equal(at) || !d.BackoffUntil.Equal(until) {
+		!d.LastAttemptAt.Equal(at) || !d.LastSuccessAt.Equal(at) || !d.LastNewItemsAt.Equal(at) || !d.BackoffUntil.Equal(until) || d.LastReason != domain.ReasonUnavailable {
 		t.Fatalf("round trip mismatch: %+v", d)
 	}
 	n := got["never"]
-	if n.LastAttemptAt != nil || n.LastSuccessAt != nil || n.LastNewItemsAt != nil || n.BackoffUntil != nil {
+	if n.LastAttemptAt != nil || n.LastSuccessAt != nil || n.LastNewItemsAt != nil || n.BackoffUntil != nil || n.LastReason != "" {
 		t.Fatalf("nil timestamps must stay nil: %+v", n)
 	}
 

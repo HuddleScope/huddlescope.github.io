@@ -760,6 +760,14 @@ func (a *Application) runIngestPipeline(ctx context.Context, record domain.RunRe
 		}
 
 		entries, err := fetcher.Fetch(ctx, src.ID)
+		// Issue #329: another source on the same host answered with a
+		// Retry-After in this run; no request was sent, so this is a skip
+		// (like a backoff), never a failure of this source.
+		if ae, ok := domain.AsFeedAccessError(err); ok && ae.Reason == domain.ReasonCooldown && !ae.RetryAt.IsZero() {
+			until := ae.RetryAt.UTC()
+			record.AddSourceStatus(domain.SourceRunStatus{SourceID: src.ID, BackoffUntil: &until})
+			continue
+		}
 		if err != nil {
 			// Capture HTTP status before fetching to include in error path
 			var httpStatus int

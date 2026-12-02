@@ -71,7 +71,11 @@ type FeedHealthFeed struct {
 	Duration      time.Duration `json:"duration_ms"`
 	HTTPStatus    int           `json:"http_status"`
 	Error         string        `json:"error,omitempty"`
-	Stale         bool          `json:"stale"`
+	// Reason is the reason code of the latest failure (issue #329), e.g.
+	// rate_limited, forbidden, bot_challenge, invalid_url; empty when the
+	// latest attempt succeeded.
+	Reason FeedReason `json:"reason,omitempty"`
+	Stale  bool       `json:"stale"`
 	// Issue #27: cross-run quality and self-diagnostics.
 	Diagnosis              SourceDiagnosis `json:"diagnosis,omitempty"`
 	FailureRate            float64         `json:"failure_rate"`

@@ -134,6 +134,12 @@ type SourceFetchObservation struct {
 	NewItems   int
 	Malformed  int
 	Error      string // already sanitized
+	// Reason is the classified failure (issue #329); empty on success or
+	// for an unclassified error.
+	Reason FeedReason
+	// RetryAt is the publisher's Retry-After instant, zero when absent. The
+	// source is not requested again before it, whatever the backoff policy.
+	RetryAt time.Time
 	// Gate holds the NFL relevance gate counters of a gated source in this
 	// run (issue #178); nil for ungated sources.
 	Gate *RelevanceCounts
@@ -155,7 +161,10 @@ type SourceHealthState struct {
 	MalformedTotal int
 	LastHTTPStatus int
 	LastError      string
-	BackoffUntil   *time.Time
+	// LastReason is the reason code of the latest failure (issue #329);
+	// cleared by a success.
+	LastReason   FeedReason
+	BackoffUntil *time.Time
 	// LastGate holds the NFL relevance gate counters of the latest
 	// successful fetch of a gated source (issue #178): how many entries the
 	// gate admitted or withheld. Nil for ungated sources. Withheld content is
@@ -186,10 +195,25 @@ func (s SourceHealthState) Apply(obs SourceFetchObservation, p SourceHealthPolic
 		next.ConsecutiveFailures++
 		next.ConsecutiveNotModified = 0
 		next.LastError = obs.Error
+		next.LastReason = obs.Reason
 		next.MalformedLast = 0
+		var until time.Time
 		if d := p.BackoffDelay(next.ConsecutiveFailures); d > 0 {
-			until := at.Add(d)
+			until = at.Add(d)
+		}
+		// A publisher's Retry-After is honoured from the first failure and
+		// wins over a shorter policy backoff (issue #329).
+		if retry := capRetryAt(obs.RetryAt, at); retry.After(until) {
+			until = retry
+		}
+		// Never shorten a cooldown that is still running.
+		if s.BackoffUntil != nil && s.BackoffUntil.After(until) {
+			until = *s.BackoffUntil
+		}
+		if until.After(at) {
 			next.BackoffUntil = &until
+		} else {
+			next.BackoffUntil = nil
 		}
 		return next
 	}
@@ -197,6 +221,7 @@ func (s SourceHealthState) Apply(obs SourceFetchObservation, p SourceHealthPolic
 	next.ConsecutiveFailures = 0
 	next.BackoffUntil = nil
 	next.LastError = ""
+	next.LastReason = ""
 	next.LastSuccessAt = &at
 	next.MalformedLast = obs.Malformed
 	next.MalformedTotal += obs.Malformed
@@ -217,6 +242,18 @@ func (s SourceHealthState) Apply(obs SourceFetchObservation, p SourceHealthPolic
 		}
 	}
 	return next
+}
+
+// capRetryAt bounds a Retry-After instant to MaxRetryAfter past at.
+func capRetryAt(retryAt, at time.Time) time.Time {
+	if retryAt.IsZero() {
+		return retryAt
+	}
+	retryAt = retryAt.UTC()
+	if limit := at.Add(MaxRetryAfter); retryAt.After(limit) {
+		return limit
+	}
+	return retryAt
 }
 
 func appendRecent(recent string, code byte, window int) string {
@@ -331,7 +368,12 @@ func ObservationFromSourceStatus(runID string, st SourceRunStatus, at time.Time)
 		obs.Outcome = FetchOutcomeSkipped
 	case len(st.Errors) > 0:
 		obs.Outcome = FetchOutcomeFailed
-		obs.Error = SanitizeFeedError(st.Errors[len(st.Errors)-1])
+		last := st.Errors[len(st.Errors)-1]
+		obs.Error = SanitizeFeedError(last)
+		if ae, ok := AsFeedAccessError(last); ok {
+			obs.Reason = ae.Reason
+			obs.RetryAt = ae.RetryAt
+		}
 	case st.NotModified:
 		obs.Outcome = FetchOutcomeNotModified
 	default:
@@ -424,6 +466,9 @@ func EnrichFeedHealth(fh FeedHealth, sources []FeedSource, states map[string]Sou
 			f.MalformedEntries = st.MalformedLast
 			f.LastNewItems = st.LastNewItemsAt
 			f.BackoffUntil = st.BackoffUntil
+			if f.Reason == "" && f.Status == FeedStatusFailed {
+				f.Reason = st.LastReason
+			}
 			// Rows re-projected from the database carry no run detail:
 			// the persisted gate counters stand in for them.
 			if f.NFLGate == nil && st.LastGate != nil {
@@ -501,6 +546,7 @@ func feedFromState(src FeedSource, states map[string]SourceHealthState) FeedHeal
 		f.LastChecked = st.LastAttemptAt
 		f.HTTPStatus = st.LastHTTPStatus
 		f.Error = st.LastError
+		f.Reason = st.LastReason
 	}
 	return f
 }

@@ -29,29 +29,34 @@ const (
 )
 
 // Outcome is the diagnosis behind a verdict (issue #326): it tells a blocked
-// feed from a broken, retired or merely quiet one.
-type Outcome string
+// feed from a broken, retired or merely quiet one. It is the shared feed
+// access reason code (issue #329), so the validator, the ingestion fetcher
+// and the persisted source health use the same vocabulary.
+type Outcome = domain.FeedReason
 
 const (
-	OutcomeValid          Outcome = "valid_feed"       // parseable feed with items
-	OutcomeEmpty          Outcome = "empty_feed"       // parseable feed, no items
-	OutcomeNotModified    Outcome = "not_modified"     // 304 to a conditional GET
-	OutcomeHTMLPage       Outcome = "html_page"        // HTML where a feed was expected
-	OutcomeChallenge      Outcome = "bot_challenge"    // HTML anti-bot interstitial
-	OutcomeRateLimited    Outcome = "rate_limited"     // 429
-	OutcomeForbidden      Outcome = "forbidden"        // 403 without challenge markers
-	OutcomeAuthRequired   Outcome = "auth_required"    // 401 / 407
-	OutcomeRetired        Outcome = "retired"          // 404 / 410
-	OutcomeHTTPError      Outcome = "http_error"       // any other unexpected status
-	OutcomeMalformed      Outcome = "malformed_feed"   // body is neither a feed nor HTML
-	OutcomeTooLarge       Outcome = "too_large"        // body over the size cap
-	OutcomeReadError      Outcome = "read_error"       // body read failed mid-stream
-	OutcomeDNSError       Outcome = "dns_error"        // host did not resolve
-	OutcomeTLSError       Outcome = "tls_error"        // handshake/certificate failure
-	OutcomeTimeout        Outcome = "timeout"          // request deadline exceeded
-	OutcomeRedirectError  Outcome = "redirect_error"   // redirect loop or bad target
-	OutcomeConnectionFail Outcome = "connection_error" // refused, reset, other transport
-	OutcomeInvalidURL     Outcome = "invalid_url"      // source URL breaks the policy
+	OutcomeValid          = domain.ReasonValid
+	OutcomeEmpty          = domain.ReasonEmpty
+	OutcomeNotModified    = domain.ReasonNotModified
+	OutcomeHTMLPage       = domain.ReasonHTMLPage
+	OutcomeChallenge      = domain.ReasonChallenge
+	OutcomeRateLimited    = domain.ReasonRateLimited
+	OutcomeForbidden      = domain.ReasonForbidden
+	OutcomeAuthRequired   = domain.ReasonAuthRequired
+	OutcomePaymentNeeded  = domain.ReasonPaymentNeeded
+	OutcomeRetired        = domain.ReasonRetired
+	OutcomeUnavailable    = domain.ReasonUnavailable
+	OutcomeHTTPError      = domain.ReasonHTTPError
+	OutcomeMalformed      = domain.ReasonMalformed
+	OutcomeTooLarge       = domain.ReasonTooLarge
+	OutcomeReadError      = domain.ReasonReadError
+	OutcomeDNSError       = domain.ReasonDNSError
+	OutcomeTLSError       = domain.ReasonTLSError
+	OutcomeTimeout        = domain.ReasonTimeout
+	OutcomeRedirectError  = domain.ReasonRedirectError
+	OutcomeConnectionFail = domain.ReasonConnectionFail
+	OutcomeInvalidURL     = domain.ReasonInvalidURL
+	OutcomeCooldown       = domain.ReasonCooldown
 )
 
 // Freshness describes how recent a valid feed's newest item is.
@@ -86,6 +91,14 @@ type SourceCheck struct {
 	// Profile is the request profile (User-Agent, Accept) that was sent,
 	// the same one ingestion sends for the source (issue #328).
 	Profile domain.HTTPProfile
+	// ProfileID names where the profile came from: "source" (the source's
+	// own http block), "global" (configured defaults) or "builtin".
+	ProfileID string
+	// RetryAt is the instant a Retry-After header (seconds or HTTP date)
+	// asks the client to wait for; zero when absent or unusable.
+	RetryAt time.Time
+	// Latency is the time from sending the request to the end of the body.
+	Latency time.Duration
 	Outcome Outcome
 	Error   string
 	Verdict Verdict
@@ -152,19 +165,28 @@ func NewValidator(client *http.Client, opts SourceCheckOptions) *Validator {
 // exactly like an ingestion request. Problems with the source are reported
 // in the result; the error is reserved for future use and is always nil.
 func (v *Validator) Check(ctx context.Context, src domain.FeedSource) (SourceCheck, error) {
+	start := time.Now()
+	result := v.check(ctx, src)
+	result.Latency = time.Since(start)
+	return result, nil
+}
+
+func (v *Validator) check(ctx context.Context, src domain.FeedSource) SourceCheck {
 	result := SourceCheck{ID: src.ID, Freshness: FreshnessUnknown}
 
 	if _, err := validateFeedURL(src.URL); err != nil {
-		return result.fail(OutcomeInvalidURL, err.Error()), nil
+		return result.fail(OutcomeInvalidURL, err.Error())
 	}
 
 	ctx, cancel := context.WithTimeout(ctx, resolveTimeout(src, v.opts.DefaultTimeout))
 	defer cancel()
 
-	result.Profile = RequestProfile(src, domain.HTTPProfile{UserAgent: v.opts.UserAgent, Accept: v.opts.Accept})
+	defaults := domain.HTTPProfile{UserAgent: v.opts.UserAgent, Accept: v.opts.Accept}
+	result.Profile = RequestProfile(src, defaults)
+	result.ProfileID = ProfileID(src, defaults)
 	req, err := newFeedRequest(ctx, src.URL, result.Profile, v.opts.ETagCache)
 	if err != nil {
-		return result.fail(OutcomeInvalidURL, err.Error()), nil
+		return result.fail(OutcomeInvalidURL, err.Error())
 	}
 	conditional := req.Header.Get("If-None-Match") != "" || req.Header.Get("If-Modified-Since") != ""
 
@@ -179,27 +201,30 @@ func (v *Validator) Check(ctx context.Context, src domain.FeedSource) (SourceChe
 	resp, err := client.Do(req)
 	if err != nil {
 		outcome := classifyTransportError(err)
-		return result.fail(outcome, err.Error()), nil
+		return result.fail(outcome, err.Error())
 	}
 	defer closeResponseBody(resp)
 
 	result.HTTPStatus = resp.StatusCode
 	result.FinalURL = resp.Request.URL.String()
 	result.ContentType = resp.Header.Get("Content-Type")
+	if at, ok := ParseRetryAfter(resp.Header.Get("Retry-After"), v.opts.Now()); ok {
+		result.RetryAt = at
+	}
 
 	switch {
 	case resp.StatusCode == http.StatusNotModified:
 		if conditional {
 			result.Outcome = OutcomeNotModified
 			result.Verdict = VerdictHealthy
-			return result, nil
+			return result
 		}
-		return result.fail(OutcomeHTTPError, "HTTP 304 to an unconditional request"), nil
+		return result.fail(OutcomeHTTPError, "HTTP 304 to an unconditional request")
 	case resp.StatusCode < 200 || resp.StatusCode >= 300:
 		// Read a bounded prefix to tell challenge pages from plain errors.
 		body, _ := readBounded(resp.Body, sniffLimit)
 		result.BodySize = int64(len(body))
-		return v.classifyStatus(result, resp.StatusCode, body), nil
+		return v.classifyStatus(result, resp.StatusCode, body)
 	}
 
 	// 2xx: read the whole decoded stream, capped regardless of Content-Length.
@@ -207,30 +232,30 @@ func (v *Validator) Check(ctx context.Context, src domain.FeedSource) (SourceChe
 	result.BodySize = int64(len(body))
 	if err != nil {
 		if errors.Is(err, errBodyTooLarge) {
-			return result.fail(OutcomeTooLarge, err.Error()), nil
+			return result.fail(OutcomeTooLarge, err.Error())
 		}
-		return result.fail(OutcomeReadError, fmt.Sprintf("read error: %v", err)), nil
+		return result.fail(OutcomeReadError, fmt.Sprintf("read error: %v", err))
 	}
 
 	feed, parseErr := parseFeedBody(v.parser, body, result.ContentType)
 	if parseErr != nil {
 		if looksLikeHTML(result.ContentType, body) {
 			if isChallengePage(body) {
-				return result.fail(OutcomeChallenge, "HTTP 200 anti-bot challenge page"), nil
+				return result.fail(OutcomeChallenge, "HTTP 200 anti-bot challenge page")
 			}
-			return result.fail(OutcomeHTMLPage, "HTTP 200 returned an HTML page, not a feed"), nil
+			return result.fail(OutcomeHTMLPage, "HTTP 200 returned an HTML page, not a feed")
 		}
-		return result.fail(OutcomeMalformed, fmt.Sprintf("parse error: %v", parseErr)), nil
+		return result.fail(OutcomeMalformed, fmt.Sprintf("parse error: %v", parseErr))
 	}
 	result.Parseable = true
 
 	result.ItemCount = len(feed.Items)
 	if result.ItemCount == 0 {
-		return result.fail(OutcomeEmpty, "empty feed"), nil
+		return result.fail(OutcomeEmpty, "empty feed")
 	}
 	result.Outcome = OutcomeValid
 	v.assessFreshness(&result, feed.Items)
-	return result, nil
+	return result
 }
 
 // assessFreshness grades a valid feed by its newest item timestamp. Quiet,
@@ -264,24 +289,56 @@ func (v *Validator) assessFreshness(result *SourceCheck, items []*gofeed.Item) {
 	}
 }
 
-// classifyStatus diagnoses a non-2xx, non-304 response. A 403 is only a bot
-// challenge when the body shows challenge markers.
+// classifyStatus diagnoses a non-2xx, non-304 response.
 func (v *Validator) classifyStatus(result SourceCheck, status int, body []byte) SourceCheck {
+	reason := classifyHTTPStatus(status, result.ContentType, body)
+	return result.fail(reason, statusMessage(status, reason))
+}
+
+// classifyHTTPStatus maps a non-2xx, non-304 response to a reason code. A
+// status is only a bot challenge when the body shows challenge markers. The
+// fetcher and the validator share it (issues #326, #329).
+func classifyHTTPStatus(status int, contentType string, body []byte) Outcome {
+	if looksLikeHTML(contentType, body) && isChallengePage(body) {
+		return OutcomeChallenge
+	}
+	switch {
+	case status == http.StatusTooManyRequests:
+		return OutcomeRateLimited
+	case status == http.StatusForbidden:
+		return OutcomeForbidden
+	case status == http.StatusUnauthorized, status == http.StatusProxyAuthRequired:
+		return OutcomeAuthRequired
+	case status == http.StatusPaymentRequired:
+		return OutcomePaymentNeeded
+	case status == http.StatusNotFound, status == http.StatusGone:
+		return OutcomeRetired
+	case status >= 500 && status <= 599:
+		return OutcomeUnavailable
+	}
+	return OutcomeHTTPError
+}
+
+// statusMessage is the human-readable error for a classified status.
+func statusMessage(status int, reason Outcome) string {
 	msg := fmt.Sprintf("HTTP %d", status)
-	if looksLikeHTML(result.ContentType, body) && isChallengePage(body) {
-		return result.fail(OutcomeChallenge, msg+": anti-bot challenge page")
+	switch reason {
+	case OutcomeChallenge:
+		return msg + ": anti-bot challenge page"
+	case OutcomeRateLimited:
+		return msg + ": rate limited"
+	case OutcomeForbidden:
+		return msg + ": forbidden"
+	case OutcomeAuthRequired:
+		return msg + ": authentication required"
+	case OutcomePaymentNeeded:
+		return msg + ": payment required"
+	case OutcomeRetired:
+		return msg + ": feed URL retired"
+	case OutcomeUnavailable:
+		return msg + ": server unavailable"
 	}
-	switch status {
-	case http.StatusTooManyRequests:
-		return result.fail(OutcomeRateLimited, msg+": rate limited")
-	case http.StatusForbidden:
-		return result.fail(OutcomeForbidden, msg+": forbidden")
-	case http.StatusUnauthorized, http.StatusProxyAuthRequired:
-		return result.fail(OutcomeAuthRequired, msg+": authentication required")
-	case http.StatusNotFound, http.StatusGone:
-		return result.fail(OutcomeRetired, msg+": feed URL retired")
-	}
-	return result.fail(OutcomeHTTPError, msg)
+	return msg
 }
 
 func (r SourceCheck) fail(o Outcome, msg string) SourceCheck {

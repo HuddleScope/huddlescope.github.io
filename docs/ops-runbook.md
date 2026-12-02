@@ -592,8 +592,8 @@ outage apart from a lack of news:
 | `filtered` | Gated (mixed-sport) feed: reachable and serving entries, but the NFL relevance gate withheld everything it served for longer than `health.quiet_after` (`nfl_gate` counters in `feeds.json` and `ingest sources --output json`) | none; a content decision, not an outage. Review with `huddlescope relevance shadow --source <id> --items` (see `docs/nfl-relevance-rollout.md`) |
 | `unchanged` | `health.repeated_not_modified` consecutive 304 answers | none; the server says nothing changed |
 | `degraded` | Reachable, but the last fetch had malformed items | check the feed's markup |
-| `outage` | The latest attempt failed | read `last_error` / `last_http_status` |
-| `backing_off` | Failed `backoff_after` times in a row; skipped until `backoff_until` | if permanent (404, 403 anti-bot), disable the feed (below) |
+| `outage` | The latest attempt failed | read `reason`, `last_error` / `last_http_status` |
+| `backing_off` | Failed `backoff_after` times in a row, or the publisher sent a `Retry-After`; skipped until `backoff_until` | if permanent (404, 403 anti-bot), disable the feed (below) |
 | `disabled` / `unknown` | Disabled in config / never attempted | — |
 
 Thresholds live in the `health:` block of `conf/sources.yaml`. A source can
@@ -604,6 +604,79 @@ read, the run continues without backoff and does not write the state, so a
 read error never wipes the history. To clear a source's history (for
 example after fixing its URL), delete its row:
 `DELETE FROM source_health WHERE source_id = '<id>';`.
+
+### Reason codes, Retry-After and retries (issue #329)
+
+Every failed fetch carries a reason code, stored as `last_reason`
+(migration 015) and shown as `reason` in `ingest sources` and `feeds.json`.
+The same codes come from `ingest sources check` and the feed validator:
+
+| Reason | Meaning |
+|---|---|
+| `rate_limited` | HTTP 429 |
+| `forbidden`, `auth_required`, `payment_required`, `bot_challenge` | explicit access denial: 403, 401/407, 402, or an anti-bot page under any status |
+| `invalid_url` | the configured URL breaks the source policy (absolute http/https) |
+| `retired` | 404 / 410 |
+| `unavailable` | 5xx |
+| `html_page`, `malformed_feed`, `too_large`, `read_error` | a body that is not a usable feed |
+| `timeout`, `dns_error`, `tls_error`, `connection_error`, `redirect_error` | transport failures |
+| `http_error` | any other unexpected status |
+
+A quiet feed has no reason (its latest fetch succeeded) and the diagnosis
+`quiet`, so it never looks like a rate limit or a denial.
+
+Retry rules of the ingestion fetcher:
+
+- Only transient failures are retried within a run: a 5xx without
+  `Retry-After` and connection errors, at most 3 attempts with exponential
+  backoff and jitter, each with its own timeout and its own wait on the
+  per-host rate limiter (1 request/second per host, shared by all sources).
+- A 429, or a 429/5xx with `Retry-After` (seconds or HTTP date), ends the
+  fetch at once. The `Retry-After` instant (capped at 7 days) becomes the
+  source's `backoff_until` from the first failure, and wins over a shorter
+  policy backoff, so it persists across runs. For the rest of the run the
+  host is blocked in the shared limiter: other sources on the same host are
+  skipped (recorded as backing off, not as failures) and get no request.
+- Denials (`forbidden`, `auth_required`, `payment_required`,
+  `bot_challenge`) are never retried, with this or any other identity,
+  user agent, proxy or location.
+- A failing source never interrupts the other feeds; the run is `partial`
+  and the stories already stored stay published.
+
+### Reproducing one source: `ingest sources check`
+
+`huddlescope ingest sources check --source <id> [--output json]` sends one
+GET to the selected source, built exactly like an ingestion request (its
+request profile, redirect policy, timeout and body cap), with no retries.
+It inserts, publishes and stores nothing. It reports the requested and final
+URL (user info and sensitive query values such as `api_key` or `token`
+redacted), HTTP status, content type, reason, verdict, item count,
+freshness, newest entry, latency, request profile (`profile_id`:
+`source`, `global` or `builtin`, plus the User-Agent and Accept sent) and
+any `Retry-After`. It never prints bodies, cookies or response headers.
+
+- A disabled source is checked only with `--include-disabled`.
+- No request is sent while a cooldown runs: the source's `backoff_until` in
+  `source_health` (DB backends; an unreadable database exits 4 without a
+  request), or an entry in the local cooldown file
+  (`<user cache dir>/huddlescope/feed-cooldowns.json`, or
+  `--cooldown-file`). A 429/503 `Retry-After` or a 429 without one adds a
+  host-wide entry; a denial adds a per-source entry for `health.backoff.base`.
+  The file is local state only; delete an entry once a publisher has
+  granted access.
+- `--record` folds the result into `source_health` like an ingest attempt
+  (turso or sqlite-file backend only). Without it, the database is only read.
+
+Exit codes: `0` reachable and parseable feed (fresh, quiet, stale or
+undated); `1` the source failed (see `reason`); `2` invalid invocation
+(unknown source, disabled source without `--include-disabled`, bad flag,
+`--record` on the memory backend); `3` no request sent because of a cooldown
+(`cooldown_until`, `cooldown_scope`: `health`, `source` or `host`); `4` the
+cooldown state could not be read or written, or `--record` failed.
+
+Live checks are manual and opt-in: run them for one permitted source at a
+time, never from CI or on every refresh. CI exercises the command only
+against local mock servers.
 
 Conditional GET validators (ETag/Last-Modified) are kept only for the
 lifetime of one process today, so `ingest run` invocations from a timer rarely

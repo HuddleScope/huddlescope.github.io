@@ -33,8 +33,16 @@ Diagnoses keep source outages apart from lack of news:
   disabled     disabled in conf/sources.yaml
   unknown      never attempted
 
+The reason column is the code of the latest failure (issue #329), e.g.
+rate_limited, forbidden, auth_required, payment_required, bot_challenge,
+invalid_url, retired, unavailable, timeout: it tells a rate limit, an
+invalid URL and an explicit access denial apart. It is empty after a
+success, so a quiet feed shows diagnosis "quiet" and no reason.
+
 Like 'ingest status', this reads the shared database: the memory backend is
-rejected and any database error exits non-zero without a verdict.`,
+rejected and any database error exits non-zero without a verdict.
+
+To reproduce one source's access problem, use 'ingest sources check'.`,
 		Annotations: map[string]string{
 			"commandType": "ingest_sources",
 		},
@@ -44,6 +52,7 @@ rejected and any database error exits non-zero without a verdict.`,
 		},
 	}
 	cmd.Flags().String("output", "text", "Output format (text/json)")
+	cmd.AddCommand(NewIngestSourcesCheckCommand(d))
 	return cmd
 }
 
@@ -64,6 +73,8 @@ type sourceDiagnosticsJSON struct {
 	LastNewItemsAt         *string `json:"last_new_items_at"`
 	BackoffUntil           *string `json:"backoff_until"`
 	LastError              string  `json:"last_error,omitempty"`
+	// Reason is the latest failure's reason code (issue #329).
+	Reason string `json:"reason,omitempty"`
 	// NFLGate holds the latest gate counters of a gated source (#178).
 	NFLGate *domain.RelevanceCounts `json:"nfl_gate,omitempty"`
 }
@@ -106,6 +117,7 @@ func runIngestSources(cmd *cobra.Command, d *Deps, output string) error {
 			row.LastNewItemsAt = rfc3339(st.LastNewItemsAt)
 			row.BackoffUntil = rfc3339(st.BackoffUntil)
 			row.LastError = st.LastError
+			row.Reason = string(st.LastReason)
 			row.NFLGate = st.LastGate
 		}
 		row.Diagnosis = string(domain.DiagnoseSource(src.Enabled, state, cfg.HealthPolicyFor(src.ID), now))
@@ -122,10 +134,10 @@ func runIngestSources(cmd *cobra.Command, d *Deps, output string) error {
 	}
 
 	tw := tabwriter.NewWriter(cmd.OutOrStdout(), 0, 4, 2, ' ', 0)
-	_, _ = fmt.Fprintln(tw, "SOURCE\tDIAGNOSIS\tFAIL RATE\tFAILS\t304s\tMALFORMED\tLAST SUCCESS\tLAST NEW ITEM\tBACKOFF UNTIL")
+	_, _ = fmt.Fprintln(tw, "SOURCE\tDIAGNOSIS\tREASON\tFAIL RATE\tFAILS\t304s\tMALFORMED\tLAST SUCCESS\tLAST NEW ITEM\tBACKOFF UNTIL")
 	for _, r := range rows {
-		_, _ = fmt.Fprintf(tw, "%s\t%s\t%.0f%% (%d)\t%d\t%d\t%d\t%s\t%s\t%s\n",
-			r.SourceID, r.Diagnosis, r.FailureRate*100, r.Attempts, r.ConsecutiveFailures,
+		_, _ = fmt.Fprintf(tw, "%s\t%s\t%s\t%.0f%% (%d)\t%d\t%d\t%d\t%s\t%s\t%s\n",
+			r.SourceID, r.Diagnosis, orDash(nonEmpty(r.Reason)), r.FailureRate*100, r.Attempts, r.ConsecutiveFailures,
 			r.ConsecutiveNotModified, r.MalformedLast, orDash(r.LastSuccessAt), orDash(r.LastNewItemsAt), orDash(r.BackoffUntil))
 	}
 	return tw.Flush()

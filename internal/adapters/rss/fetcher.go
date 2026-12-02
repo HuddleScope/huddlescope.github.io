@@ -105,11 +105,15 @@ func closeResponseBody(resp *http.Response) {
 	_ = resp.Body.Close()
 }
 
-// HostRateLimiter enforces a minimum interval between requests to the same host.
+// HostRateLimiter enforces a minimum interval between requests to the same
+// host and, once a host answered with a Retry-After, refuses every request
+// to it until that instant (issue #329). One limiter is shared by all the
+// fetchers of a run, so the host-level limits are coordinated across sources.
 type HostRateLimiter struct {
 	mu       sync.Mutex
 	interval time.Duration
-	next     map[string]time.Time
+	next     map[string]time.Time // earliest start of the next request
+	blocked  map[string]time.Time // host cooldowns from Retry-After
 	now      func() time.Time
 }
 
@@ -118,55 +122,75 @@ func NewHostRateLimiter(interval time.Duration) *HostRateLimiter {
 	return &HostRateLimiter{
 		interval: interval,
 		next:     make(map[string]time.Time),
+		blocked:  make(map[string]time.Time),
 		now:      time.Now,
 	}
 }
 
-// Wait blocks until the minimum interval has elapsed since the last request to this host.
+// Wait blocks until the minimum interval has elapsed since the previous
+// request to host was scheduled, then reserves the next slot. It returns a
+// *domain.FeedAccessError with reason cooldown, without waiting, while the
+// host is blocked by a Retry-After.
 func (l *HostRateLimiter) Wait(ctx context.Context, host string) error {
-	// Check if context is already cancelled
-	select {
-	case <-ctx.Done():
-		return ctx.Err()
-	default:
+	if err := ctx.Err(); err != nil {
+		return err
 	}
+	key := strings.ToLower(host)
 
 	l.mu.Lock()
 	now := l.now()
-	var waitFor time.Duration
-
-	if next, ok := l.next[host]; ok && now.Before(next) {
-		waitFor = next.Sub(now)
-		if waitFor > l.interval {
-			waitFor = l.interval
-		}
-
-		// Check if context is cancelled while holding the lock
-		select {
-		case <-ctx.Done():
+	if until, ok := l.blocked[key]; ok {
+		if now.Before(until) {
 			l.mu.Unlock()
-			return ctx.Err()
-		default:
-			// Continue with sleep below
+			return &domain.FeedAccessError{
+				Reason:  domain.ReasonCooldown,
+				RetryAt: until,
+				Err:     fmt.Errorf("host %s is cooling down after a Retry-After", host),
+			}
 		}
-
-		// Update next time before releasing lock
-		l.next[host] = now.Add(l.interval)
+		delete(l.blocked, key)
 	}
-
+	slot := now
+	if next, ok := l.next[key]; ok && next.After(now) {
+		slot = next
+	}
+	l.next[key] = slot.Add(l.interval)
 	l.mu.Unlock()
 
 	// Sleep while not holding the lock (allows other hosts to proceed)
-	if waitFor > 0 {
+	if waitFor := slot.Sub(now); waitFor > 0 {
+		timer := time.NewTimer(waitFor)
+		defer timer.Stop()
 		select {
 		case <-ctx.Done():
 			return ctx.Err()
-		case <-time.After(waitFor):
-			// Continue
+		case <-timer.C:
 		}
 	}
-
 	return nil
+}
+
+// Block refuses requests to host until the given instant. A later Block can
+// extend a cooldown but never shorten it.
+func (l *HostRateLimiter) Block(host string, until time.Time) {
+	key := strings.ToLower(host)
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if cur, ok := l.blocked[key]; !ok || until.After(cur) {
+		l.blocked[key] = until
+	}
+}
+
+// BlockedUntil returns the active cooldown of host, if any.
+func (l *HostRateLimiter) BlockedUntil(host string) (time.Time, bool) {
+	key := strings.ToLower(host)
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	until, ok := l.blocked[key]
+	if !ok || !l.now().Before(until) {
+		return time.Time{}, false
+	}
+	return until, true
 }
 
 // ETagCache stores ETag and Last-Modified headers per URL.
@@ -223,6 +247,7 @@ type HTTPFetcher struct {
 	limiter        *HostRateLimiter
 	etagCache      *ETagCache
 	maxBytes       int64
+	now            func() time.Time
 	lastStatus     int                     // HTTP status of the last fetch attempt
 	lastDiag       domain.FetchDiagnostics // diagnostics of the last fetch (issue #27)
 	mu             sync.Mutex              // protects lastStatus and lastDiag
@@ -282,6 +307,13 @@ func WithETagCache(c *ETagCache) Option {
 	}
 }
 
+// WithClock sets the clock used to resolve Retry-After values.
+func WithClock(now func() time.Time) Option {
+	return func(f *HTTPFetcher) {
+		f.now = now
+	}
+}
+
 // WithMaxBodyBytes sets the maximum response body size.
 func WithMaxBodyBytes(n int64) Option {
 	return func(f *HTTPFetcher) {
@@ -298,6 +330,7 @@ func NewHTTPFetcher(src domain.FeedSource, opts ...Option) *HTTPFetcher {
 		defaultTimeout: DefaultFeedTimeout,
 		retryPolicy:    DefaultRetryPolicy,
 		maxBytes:       DefaultMaxBodyBytes,
+		now:            time.Now,
 	}
 	for _, opt := range opts {
 		opt(f)
@@ -338,126 +371,115 @@ func (f *HTTPFetcher) LastFetchDiagnostics() domain.FetchDiagnostics {
 	return f.lastDiag
 }
 
+// fetchFeed performs the request with bounded retries (issue #329 audit):
+//
+//   - only transient failures are retried: 5xx without a Retry-After and
+//     connection errors, at most retryPolicy.Attempts times in total, with
+//     exponential backoff and jitter;
+//   - a 429, or any answer carrying a usable Retry-After, ends the fetch at
+//     once; the Retry-After instant is reported (and blocks the host in the
+//     shared limiter) so the source is not requested again before it;
+//   - explicit denials (401, 402, 403, 407, challenge pages) are never
+//     retried, with this or any other identity;
+//   - every attempt waits for the per-host limiter and has its own timeout.
+//
+// Failures are returned as *domain.FeedAccessError carrying a reason code.
 func (f *HTTPFetcher) fetchFeed(ctx context.Context) (*FeedResult, error) {
 	// Source policy (shared with the validator, issue #326)
 	u, err := validateFeedURL(f.source.URL)
 	if err != nil {
-		return nil, err
+		return nil, &domain.FeedAccessError{Reason: domain.ReasonInvalidURL, Err: err}
 	}
 	timeout := resolveTimeout(f.source, f.defaultTimeout)
 	client := withFeedRedirectPolicy(f.client, nil)
 	profile := RequestProfile(f.source, f.httpDefaults)
 	cacheKey := conditionalKey(f.source.URL, profile)
-
-	// Wait for rate limiter
-	if f.limiter != nil {
-		if err := f.limiter.Wait(ctx, u.Host); err != nil {
-			return nil, fmt.Errorf("rate limit wait failed: %w", err)
-		}
+	attempts := f.retryPolicy.Attempts
+	if attempts < 1 {
+		attempts = 1
 	}
 
-	// Perform request with per-attempt timeout
 	var resp *http.Response
-	var attempt int
-	var lastErr error
+	for attempt := 1; ; attempt++ {
+		if f.limiter != nil {
+			if err := f.limiter.Wait(ctx, u.Host); err != nil {
+				if _, ok := domain.AsFeedAccessError(err); ok {
+					return nil, err
+				}
+				return nil, &domain.FeedAccessError{Reason: domain.ReasonTimeout, Err: fmt.Errorf("rate limit wait failed: %w", err)}
+			}
+		}
 
-	for attempt = 1; attempt <= f.retryPolicy.Attempts; attempt++ {
-		// Create per-attempt timeout context
-		attemptCtx, attemptCancel := context.WithTimeout(ctx, timeout)
-		defer attemptCancel()
-
-		// Prepare request tied to this attempt's context
-		// Shared request construction: User-Agent, Accept, conditional GET
+		// Each attempt has its own deadline. The context of the successful
+		// attempt must outlive the loop (its body is read below), so all of
+		// them, at most `attempts`, are released when the fetch returns.
+		attemptCtx, cancel := context.WithTimeout(ctx, timeout)
+		defer cancel()
 		req, err := newFeedRequest(attemptCtx, f.source.URL, profile, f.etagCache)
 		if err != nil {
-			return nil, err
+			return nil, &domain.FeedAccessError{Reason: domain.ReasonInvalidURL, Err: err}
 		}
 
-		// Perform request
-		resp, lastErr = client.Do(req)
-
-		// Record HTTP status if we have a response
-		if resp != nil {
-			f.mu.Lock()
-			f.lastStatus = resp.StatusCode
-			f.mu.Unlock()
-		}
-
-		// Close response if we have one and need to retry
-		if lastErr != nil || (resp != nil && resp.StatusCode >= 300) {
-			if resp != nil {
-				closeResponseBody(resp)
+		resp, err = client.Do(req)
+		if err != nil {
+			reason := classifyTransportError(err)
+			if ctx.Err() != nil || errors.Is(err, context.DeadlineExceeded) || errors.Is(err, context.Canceled) {
+				return nil, &domain.FeedAccessError{Reason: domain.ReasonTimeout,
+					Err: fmt.Errorf("request cancelled or timed out after %d attempts: %w", attempt, err)}
 			}
+			if reason != domain.ReasonConnectionFail || attempt >= attempts {
+				return nil, &domain.FeedAccessError{Reason: reason,
+					Err: fmt.Errorf("request failed after %d attempts: %w", attempt, err)}
+			}
+			if err := f.sleepBackoff(ctx, attempt); err != nil {
+				return nil, err
+			}
+			continue
 		}
 
-		if lastErr == nil && resp != nil {
-			// Check response status
-			if resp.StatusCode == http.StatusNotModified {
-				// 304 Not Modified is a success case - content hasn't changed
-				break
-			}
-			if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-				// For 4xx errors, only retry on 429 (rate limited)
-				if resp.StatusCode == http.StatusTooManyRequests {
-					// Continue to retry for 429
-				} else if resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusForbidden {
-					// 401/403 are authentication failures - log specifically and don't retry
-					return nil, fmt.Errorf("authentication failed: request to %s returned %s", f.source.URL, resp.Status)
-				} else if resp.StatusCode >= 400 && resp.StatusCode < 500 {
-					// Other 4xx errors are not retryable (except 429)
-					return nil, fmt.Errorf("request failed with status %d", resp.StatusCode)
-				}
-				// For 5xx errors, continue to retry
-			} else {
-				// Success (2xx)
-				break
-			}
+		f.mu.Lock()
+		f.lastStatus = resp.StatusCode
+		f.mu.Unlock()
+
+		if resp.StatusCode == http.StatusNotModified {
+			// 304 Not Modified is a success case - content hasn't changed
+			closeResponseBody(resp)
+			return &FeedResult{SourceID: f.source.ID, Unchanged: true}, nil
+		}
+		if resp.StatusCode >= 200 && resp.StatusCode < 300 {
+			break
 		}
 
-		if lastErr != nil {
-			// Network error, check if it's a context error
-			if errors.Is(lastErr, context.Canceled) || errors.Is(lastErr, context.DeadlineExceeded) {
-				return nil, fmt.Errorf("request cancelled or timed out after %d attempts: %w", attempt, lastErr)
+		// Error status: sniff a bounded prefix to detect challenge pages.
+		sniff, _ := readBounded(resp.Body, sniffLimit)
+		closeResponseBody(resp)
+		ferr := f.statusError(u.Host, resp, sniff, attempt)
+		if ferr.Reason == domain.ReasonUnavailable && ferr.RetryAt.IsZero() && attempt < attempts {
+			if err := f.sleepBackoff(ctx, attempt); err != nil {
+				return nil, err
 			}
+			continue
 		}
-
-		if attempt < f.retryPolicy.Attempts {
-			delay := f.calculateBackoff(attempt)
-			select {
-			case <-attemptCtx.Done():
-				return nil, fmt.Errorf("request cancelled during backoff: %w", attemptCtx.Err())
-			case <-time.After(delay):
-				// Continue to next attempt
-			}
-		}
-		// Cancel the attempt context if we're continuing to next iteration
+		return nil, ferr
 	}
 
 	// Process response
 	result := &FeedResult{SourceID: f.source.ID}
-
-	// Handle 304 Not Modified (unchanged) - this is a success case
-	if resp != nil && resp.StatusCode == http.StatusNotModified {
-		result.Unchanged = true
-		return result, nil
-	}
-
-	// Check for error status codes
-	if resp != nil && (resp.StatusCode < 200 || resp.StatusCode >= 300) {
-		return nil, fmt.Errorf("request failed after %d attempts with status %d", attempt-1, resp.StatusCode)
-	}
 
 	// Read the decoded stream with a hard cap, then close (issue #326)
 	body, err := readBounded(resp.Body, f.maxBytes)
 	if err != nil {
 		closeResponseBody(resp)
 		if errors.Is(err, errBodyTooLarge) {
-			return nil, fmt.Errorf("response body exceeds maximum size of %d bytes", f.maxBytes)
+			return nil, &domain.FeedAccessError{Reason: domain.ReasonTooLarge, HTTPStatus: resp.StatusCode,
+				Err: fmt.Errorf("response body exceeds maximum size of %d bytes", f.maxBytes)}
 		}
-		return nil, fmt.Errorf("failed to read response: %w", err)
+		return nil, &domain.FeedAccessError{Reason: domain.ReasonReadError, HTTPStatus: resp.StatusCode,
+			Err: fmt.Errorf("failed to read response: %w", err)}
 	}
 	if err := resp.Body.Close(); err != nil {
-		return nil, fmt.Errorf("failed to close response body: %w", err)
+		return nil, &domain.FeedAccessError{Reason: domain.ReasonReadError, HTTPStatus: resp.StatusCode,
+			Err: fmt.Errorf("failed to close response body: %w", err)}
 	}
 
 	// Update cache with validators if present
@@ -473,12 +495,20 @@ func (f *HTTPFetcher) fetchFeed(ctx context.Context) (*FeedResult, error) {
 	}
 
 	// Parse feed (charset check + parser shared with the validator)
-	feed, err := parseFeedBody(f.parser, body, resp.Header.Get("Content-Type"))
+	contentType := resp.Header.Get("Content-Type")
+	feed, err := parseFeedBody(f.parser, body, contentType)
 	if err != nil {
-		if errors.Is(err, errCharsetDecode) {
-			return nil, err
+		reason := domain.ReasonMalformed
+		switch {
+		case errors.Is(err, errCharsetDecode):
+			return nil, &domain.FeedAccessError{Reason: reason, HTTPStatus: resp.StatusCode, Err: err}
+		case looksLikeHTML(contentType, body) && isChallengePage(body):
+			reason = domain.ReasonChallenge
+		case looksLikeHTML(contentType, body):
+			reason = domain.ReasonHTMLPage
 		}
-		return nil, fmt.Errorf("failed to parse feed: %w", err)
+		return nil, &domain.FeedAccessError{Reason: reason, HTTPStatus: resp.StatusCode,
+			Err: fmt.Errorf("failed to parse feed: %w", err)}
 	}
 
 	// Map items to domain.FeedEntry
@@ -545,6 +575,46 @@ func parseTime(published, updated *time.Time) time.Time {
 		return *updated
 	}
 	return time.Time{}
+}
+
+// statusError classifies a non-2xx, non-304 answer. A usable Retry-After
+// on a 429 or 5xx blocks the host in the shared limiter, so no other source
+// on it is requested before that instant in this run.
+func (f *HTTPFetcher) statusError(host string, resp *http.Response, sniff []byte, attempt int) *domain.FeedAccessError {
+	contentType := resp.Header.Get("Content-Type")
+	reason := classifyHTTPStatus(resp.StatusCode, contentType, sniff)
+	tries := ""
+	if attempt > 1 {
+		tries = fmt.Sprintf(" after %d attempts", attempt)
+	}
+	ferr := &domain.FeedAccessError{
+		Reason:     reason,
+		HTTPStatus: resp.StatusCode,
+		Err: fmt.Errorf("request to %s failed%s with status %d (%s)",
+			domain.RedactURL(f.source.URL), tries, resp.StatusCode, statusMessage(resp.StatusCode, reason)),
+	}
+	if reason == domain.ReasonRateLimited || reason == domain.ReasonUnavailable {
+		if at, ok := ParseRetryAfter(resp.Header.Get("Retry-After"), f.now()); ok {
+			ferr.RetryAt = at
+			if f.limiter != nil {
+				f.limiter.Block(host, at)
+			}
+		}
+	}
+	return ferr
+}
+
+// sleepBackoff waits before retry attempt+1, or fails when ctx ends first.
+func (f *HTTPFetcher) sleepBackoff(ctx context.Context, attempt int) error {
+	timer := time.NewTimer(f.calculateBackoff(attempt))
+	defer timer.Stop()
+	select {
+	case <-ctx.Done():
+		return &domain.FeedAccessError{Reason: domain.ReasonTimeout,
+			Err: fmt.Errorf("request cancelled during backoff: %w", ctx.Err())}
+	case <-timer.C:
+		return nil
+	}
 }
 
 // calculateBackoff computes the delay for the given attempt number.
