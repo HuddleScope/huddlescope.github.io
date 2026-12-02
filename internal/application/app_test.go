@@ -165,7 +165,7 @@ func TestAppWithScorer(t *testing.T) {
 
 	// Test with scorer
 	scorer := domain.NewScorer().WithTime(now)
-	app := New(WithRepository(repo), WithScorer(scorer), WithClusterer(domain.NewClusterer()))
+	app := New(withTestGate(t), WithRepository(repo), WithScorer(scorer), WithClusterer(domain.NewClusterer()))
 
 	result := app.RunScoring(context.Background(), now)
 
@@ -212,6 +212,7 @@ func TestRunScoringWithNilScorer(t *testing.T) {
 	}
 
 	app := New(
+		withTestGate(t),
 		WithRepository(repo),
 		WithClusterer(clusterer),
 		// No WithScorer - scorer is nil
@@ -249,7 +250,7 @@ func TestRunScoringIdempotency(t *testing.T) {
 
 	// Create a scorer with fixed time
 	scorer := domain.NewScorer().WithTime(fixedTime)
-	app := New(WithRepository(repo), WithScorer(scorer), WithClusterer(domain.NewClusterer()))
+	app := New(withTestGate(t), WithRepository(repo), WithScorer(scorer), WithClusterer(domain.NewClusterer()))
 
 	// First run - will run grouping
 	result1 := app.RunScoring(context.Background(), fixedTime)
@@ -298,7 +299,7 @@ func TestRunScoringIdempotency(t *testing.T) {
 
 func TestRunGroupingNoClusteringEngine(t *testing.T) {
 	repo := storage.NewMemoryRepository()
-	app := New(WithRepository(repo))
+	app := New(withTestGate(t), WithRepository(repo))
 
 	result := app.RunGrouping(context.Background())
 
@@ -354,7 +355,7 @@ func TestRunExportWithStories(t *testing.T) {
 		}
 	}
 
-	app := New(WithRepository(repo))
+	app := New(withTestGate(t), WithRepository(repo))
 	result := app.RunExport(context.Background())
 
 	if result.StoriesExported != 2 {
@@ -365,6 +366,8 @@ func TestRunExportWithStories(t *testing.T) {
 	}
 }
 
+// Legacy fetchers have no registry: their entries are classified strictly
+// (issue #334), so these fixtures carry an NFL URL section.
 func TestRunIngestWithMockFetchers(t *testing.T) {
 	repo := storage.NewMemoryRepository()
 
@@ -375,7 +378,7 @@ func TestRunIngestWithMockFetchers(t *testing.T) {
 			Source:      "mock-feed",
 			PublishedAt: time.Now().UTC(),
 			Summary:     "Test summary 1",
-			URL:         "https://example.com/1",
+			URL:         "https://example.com/nfl/1",
 			GUID:        "guid-1",
 		},
 		{
@@ -383,7 +386,7 @@ func TestRunIngestWithMockFetchers(t *testing.T) {
 			Source:      "mock-feed",
 			PublishedAt: time.Now().UTC(),
 			Summary:     "Test summary 2",
-			URL:         "https://example.com/2",
+			URL:         "https://example.com/nfl/2",
 			GUID:        "guid-2",
 		},
 	}
@@ -391,7 +394,7 @@ func TestRunIngestWithMockFetchers(t *testing.T) {
 	// Create fetcher that always returns the same entries
 	fetcher := &mockFetcher{entries: mockEntries}
 
-	app := New(WithRepository(repo), WithFeedFetchers(fetcher))
+	app := New(withTestGate(t), WithRepository(repo), WithFeedFetchers(fetcher))
 	result := app.RunIngest(context.Background())
 
 	if result.EntriesFetched != 2 {
@@ -410,14 +413,16 @@ func TestRunIngestWithRegistry(t *testing.T) {
 
 	// Create a feed registry with one enabled source
 	registry, err := domain.NewFeedRegistry(domain.FeedSource{
-		ID:            "test-feed",
-		URL:           "https://example.com/feed",
-		Publication:   "Test Feed",
-		Priority:      1,
-		Enabled:       true,
-		Language:      "en",
-		License:       "Test license",
-		AcceptableUse: domain.AcceptanceAllowed,
+		Admission:       domain.AdmissionNFLDedicated,
+		AdmissionReason: "test NFL feed",
+		ID:              "test-feed",
+		URL:             "https://example.com/feed",
+		Publication:     "Test Feed",
+		Priority:        1,
+		Enabled:         true,
+		Language:        "en",
+		License:         "Test license",
+		AcceptableUse:   domain.AcceptanceAllowed,
 	})
 	if err != nil {
 		t.Fatalf("Failed to create registry: %v", err)
@@ -436,6 +441,7 @@ func TestRunIngestWithRegistry(t *testing.T) {
 	}}
 
 	app := New(
+		withTestGate(t),
 		WithRepository(repo),
 		WithRegistry(registry),
 		WithFetcherMap(map[string]domain.FeedFetcher{"test-feed": fetcher}),
@@ -473,14 +479,16 @@ func TestRunIngestWithRegistryFetchError(t *testing.T) {
 	repo := storage.NewMemoryRepository()
 
 	registry, err := domain.NewFeedRegistry(domain.FeedSource{
-		ID:            "failing-feed",
-		URL:           "https://example.com/fail",
-		Publication:   "Failing Feed",
-		Priority:      1,
-		Enabled:       true,
-		Language:      "en",
-		License:       "Test license",
-		AcceptableUse: domain.AcceptanceAllowed,
+		Admission:       domain.AdmissionNFLDedicated,
+		AdmissionReason: "test NFL feed",
+		ID:              "failing-feed",
+		URL:             "https://example.com/fail",
+		Publication:     "Failing Feed",
+		Priority:        1,
+		Enabled:         true,
+		Language:        "en",
+		License:         "Test license",
+		AcceptableUse:   domain.AcceptanceAllowed,
 	})
 	if err != nil {
 		t.Fatalf("Failed to create registry: %v", err)
@@ -490,6 +498,7 @@ func TestRunIngestWithRegistryFetchError(t *testing.T) {
 	fetcher := &legacyMockFetcher{fail: true, failMsg: "network error"}
 
 	app := New(
+		withTestGate(t),
 		WithRepository(repo),
 		WithRegistry(registry),
 		WithFetcherMap(map[string]domain.FeedFetcher{"failing-feed": fetcher}),
@@ -513,14 +522,16 @@ func TestRunIngestWithMissingFetcherInMap(t *testing.T) {
 
 	// Create registry with source that is NOT in fetcherMap
 	registry, err := domain.NewFeedRegistry(domain.FeedSource{
-		ID:            "missing-feed",
-		URL:           "https://example.com/missing",
-		Publication:   "Missing Feed",
-		Priority:      1,
-		Enabled:       true,
-		Language:      "en",
-		License:       "Test license",
-		AcceptableUse: domain.AcceptanceAllowed,
+		Admission:       domain.AdmissionNFLDedicated,
+		AdmissionReason: "test NFL feed",
+		ID:              "missing-feed",
+		URL:             "https://example.com/missing",
+		Publication:     "Missing Feed",
+		Priority:        1,
+		Enabled:         true,
+		Language:        "en",
+		License:         "Test license",
+		AcceptableUse:   domain.AcceptanceAllowed,
 	})
 	if err != nil {
 		t.Fatalf("Failed to create registry: %v", err)
@@ -528,6 +539,7 @@ func TestRunIngestWithMissingFetcherInMap(t *testing.T) {
 
 	// Empty fetcher map - missing-feed has no fetcher
 	app := New(
+		withTestGate(t),
 		WithRepository(repo),
 		WithRegistry(registry),
 		WithFetcherMap(map[string]domain.FeedFetcher{}),
@@ -581,14 +593,16 @@ func TestRunIngestWithTeamRegistry(t *testing.T) {
 	)
 
 	registry, err := domain.NewFeedRegistry(domain.FeedSource{
-		ID:            "nfl-feed",
-		URL:           "https://example.com/nfl",
-		Publication:   "NFL News",
-		Priority:      1,
-		Enabled:       true,
-		Language:      "en",
-		License:       "Test license",
-		AcceptableUse: domain.AcceptanceAllowed,
+		Admission:       domain.AdmissionNFLDedicated,
+		AdmissionReason: "test NFL feed",
+		ID:              "nfl-feed",
+		URL:             "https://example.com/nfl",
+		Publication:     "NFL News",
+		Priority:        1,
+		Enabled:         true,
+		Language:        "en",
+		License:         "Test license",
+		AcceptableUse:   domain.AcceptanceAllowed,
 	})
 	if err != nil {
 		t.Fatalf("Failed to create registry: %v", err)
@@ -606,6 +620,7 @@ func TestRunIngestWithTeamRegistry(t *testing.T) {
 	}}
 
 	app := New(
+		withTestGate(t),
 		WithRepository(repo),
 		WithRegistry(registry),
 		WithFetcherMap(map[string]domain.FeedFetcher{"nfl-feed": fetcher}),
@@ -649,7 +664,7 @@ func TestRunIngestWithTeamRegistry(t *testing.T) {
 
 func TestRunExportEmptyRepository(t *testing.T) {
 	repo := storage.NewMemoryRepository()
-	app := New(WithRepository(repo))
+	app := New(withTestGate(t), WithRepository(repo))
 	result := app.RunExport(context.Background())
 
 	if result.StoriesExported != 0 {
@@ -690,7 +705,7 @@ func TestRunScoringWithListError(t *testing.T) {
 	mockRepo := &mockRepository{stories: []domain.Story{}, failList: true}
 	scorer := domain.NewScorer()
 	clusterer := domain.NewClusterer()
-	app := New(WithRepository(mockRepo), WithScorer(scorer), WithClusterer(clusterer))
+	app := New(withTestGate(t), WithRepository(mockRepo), WithScorer(scorer), WithClusterer(clusterer))
 
 	result := app.RunScoring(context.Background(), time.Now())
 
@@ -719,7 +734,7 @@ func TestRunScoringWithClustererError(t *testing.T) {
 	scorer := domain.NewScorer()
 
 	// WithClusterer(nil) triggers the error path
-	app := New(WithRepository(repo), WithScorer(scorer), WithClusterer(nil))
+	app := New(withTestGate(t), WithRepository(repo), WithScorer(scorer), WithClusterer(nil))
 	result := app.RunScoring(context.Background(), time.Now())
 
 	if len(result.Errors) != 1 {
@@ -736,14 +751,16 @@ func TestRunScoringWithClustererError(t *testing.T) {
 func TestRunPipelineSuccessWithOneSource(t *testing.T) {
 	repo := storage.NewMemoryRepository()
 	registry, err := domain.NewFeedRegistry(domain.FeedSource{
-		ID:            "test-feed",
-		URL:           "https://example.com/feed",
-		Publication:   "Test Feed",
-		Priority:      1,
-		Enabled:       true,
-		Language:      "en",
-		License:       "Test license",
-		AcceptableUse: domain.AcceptanceAllowed,
+		Admission:       domain.AdmissionNFLDedicated,
+		AdmissionReason: "test NFL feed",
+		ID:              "test-feed",
+		URL:             "https://example.com/feed",
+		Publication:     "Test Feed",
+		Priority:        1,
+		Enabled:         true,
+		Language:        "en",
+		License:         "Test license",
+		AcceptableUse:   domain.AcceptanceAllowed,
 	})
 	if err != nil {
 		t.Fatalf("NewFeedRegistry() error = %v", err)
@@ -753,6 +770,7 @@ func TestRunPipelineSuccessWithOneSource(t *testing.T) {
 	}}
 	publisher := &TestPublisher{}
 	app := New(
+		withTestGate(t),
 		WithRepository(repo),
 		WithRegistry(registry),
 		WithFetcherMap(map[string]domain.FeedFetcher{"test-feed": fetcher}),
@@ -790,6 +808,7 @@ func TestRebuildRankingSuccessWithStories(t *testing.T) {
 		Teams:       []string{"team-a"},
 	})
 	app := New(
+		withTestGate(t),
 		WithRepository(repo),
 		WithClusterer(domain.NewClusterer()),
 		WithScorer(domain.NewScorer()),
@@ -843,14 +862,16 @@ func (p *TestPublisher) Reset() {
 func TestRunPipelineAllPhases(t *testing.T) {
 	repo := storage.NewMemoryRepository()
 	registry, err := domain.NewFeedRegistry(domain.FeedSource{
-		ID:            "test-feed",
-		URL:           "https://example.com/feed",
-		Publication:   "Test Feed",
-		Priority:      1,
-		Enabled:       true,
-		Language:      "en",
-		License:       "Test license",
-		AcceptableUse: domain.AcceptanceAllowed,
+		Admission:       domain.AdmissionNFLDedicated,
+		AdmissionReason: "test NFL feed",
+		ID:              "test-feed",
+		URL:             "https://example.com/feed",
+		Publication:     "Test Feed",
+		Priority:        1,
+		Enabled:         true,
+		Language:        "en",
+		License:         "Test license",
+		AcceptableUse:   domain.AcceptanceAllowed,
 	})
 	if err != nil {
 		t.Fatalf("NewFeedRegistry() error = %v", err)
@@ -860,6 +881,7 @@ func TestRunPipelineAllPhases(t *testing.T) {
 	}}
 	publisher := &TestPublisher{}
 	app := New(
+		withTestGate(t),
 		WithRepository(repo),
 		WithRegistry(registry),
 		WithFetcherMap(map[string]domain.FeedFetcher{"test-feed": fetcher}),
@@ -891,7 +913,7 @@ func TestRunIngestWithLegacyFetchers(t *testing.T) {
 			Source:      "feed-1",
 			PublishedAt: time.Now().UTC().Add(-1 * time.Hour),
 			Summary:     "Summary 1",
-			URL:         "https://example.com/1",
+			URL:         "https://example.com/nfl/1",
 			GUID:        "guid-1",
 		},
 		{
@@ -899,7 +921,7 @@ func TestRunIngestWithLegacyFetchers(t *testing.T) {
 			Source:      "feed-1",
 			PublishedAt: time.Now().UTC().Add(-2 * time.Hour),
 			Summary:     "Summary 2",
-			URL:         "https://example.com/2",
+			URL:         "https://example.com/nfl/2",
 			GUID:        "guid-2",
 		},
 	}
@@ -907,7 +929,7 @@ func TestRunIngestWithLegacyFetchers(t *testing.T) {
 	// Create a static fetcher (legacy path - registry is nil)
 	fetcher := rss.NewStaticFetcher(mockEntries)
 
-	app := New(WithRepository(repo), WithFeedFetchers(fetcher))
+	app := New(withTestGate(t), WithRepository(repo), WithFeedFetchers(fetcher))
 	result := app.RunIngest(context.Background())
 
 	if result.EntriesFetched != 2 {
@@ -948,7 +970,7 @@ func TestRunIngestWithRegistryNoEnabledSources(t *testing.T) {
 		t.Fatalf("Failed to create registry: %v", err)
 	}
 
-	app := New(WithRepository(repo), WithRegistry(registry))
+	app := New(withTestGate(t), WithRepository(repo), WithRegistry(registry))
 	result := app.RunIngest(context.Background())
 
 	if result.StoriesSkipped != 0 {
@@ -979,7 +1001,7 @@ func TestRunIngestWithFetcherError(t *testing.T) {
 	// Create a static fetcher that returns an error
 	fetcher := &mockFetcher{entries: nil, err: fmt.Errorf("fetch error")}
 
-	app := New(WithRepository(repo), WithFeedFetchers(fetcher))
+	app := New(withTestGate(t), WithRepository(repo), WithFeedFetchers(fetcher))
 	result := app.RunIngest(context.Background())
 
 	if len(result.Errors) != 1 {

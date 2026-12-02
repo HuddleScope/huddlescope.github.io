@@ -25,12 +25,14 @@ func TestSourcesPollIntervalAndMaxEntries(t *testing.T) {
   - id: broad
     name: Broad
     url: https://broad.example/rss
+    admission: strict
     category: all-sports
     poll_interval: 90m
     max_entries: 150
   - id: plain
     name: Plain
     url: https://plain.example/rss
+    admission: strict
 `)}
 	sources, err := c.loadSourcesFromYAML()
 	if err != nil {
@@ -54,6 +56,7 @@ func TestSourcesPollIntervalAndMaxEntries_Invalid(t *testing.T) {
   - id: bad
     name: Bad
     url: https://bad.example/rss
+    admission: strict
     poll_interval: hourly
 `)}).loadSourcesFromYAML(); err == nil || !strings.Contains(err.Error(), "poll_interval") {
 		t.Errorf("an unparseable poll_interval must fail loading: %v", err)

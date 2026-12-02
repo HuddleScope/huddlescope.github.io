@@ -11,14 +11,15 @@ rules are described in [nfl-relevance.md](nfl-relevance.md).
 | --- | --- | --- |
 | Golden corpus | `internal/domain/testdata/nfl_relevance/golden/` ([README](../internal/domain/testdata/nfl_relevance/golden/README.md)), `relevance_golden_test.go` | 64 reviewed, metadata-only cases (16 per publisher on average) across 9 scenarios get their exact decision and reason codes. Ambiguous or malformed metadata is never accepted. Results are byte-identical across runs, input order, tag order, rebuilds and concurrent use. |
 | Ruleset fixtures | `internal/domain/testdata/nfl_relevance/ruleset-v<N>.yaml` | Rule-level cases for the current ruleset version. |
-| Integration | `internal/e2e/relevance_gate_test.go` | Through the real binary, `fetch -> normalize -> classify -> persist -> export` never writes a rejected or ambiguous entry to the database, `homepage.json`, story pages or any other file. An NFL-only feed exports exactly what it exports without the gate. Disabling the mixed source keeps its published stories and URLs. `relevance shadow` writes nothing. |
+| Integration | `internal/e2e/relevance_gate_test.go` | Through the real binary, `fetch -> normalize -> classify -> persist -> export` never writes a rejected or ambiguous entry to the database, `homepage.json`, story pages or any other file. A team-dedicated feed exports exactly what it exports without the mixed source. Disabling the mixed source keeps its published stories and URLs. `relevance shadow` writes nothing. A `national`/`confirmed_xml` source under the strict policy never publishes the reported PFN NBA/WNBA stories, and a sources file without `admission:` fails closed (issue #334). |
 
 All of them run offline in `make test` with no network access.
 
 ## 2. Shadow mode (before enabling a source)
 
 ```bash
-# Every gated source in conf/sources.yaml (enabled or not):
+# Every strict-policy source in conf/sources.yaml (enabled or not); --source
+# evaluates any source under its own admission policy (issue #334):
 huddlescope relevance shadow
 # A publisher not registered yet, with every decision listed for review:
 huddlescope relevance shadow --url https://frontofficesports.com/feed/ --items

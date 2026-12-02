@@ -314,6 +314,7 @@ func TestRelevanceGolden_PublishersAreGated(t *testing.T) {
 			URL          string `yaml:"url"`
 			Category     string `yaml:"category"`
 			Verification string `yaml:"verification"`
+			Admission    string `yaml:"admission"`
 		} `yaml:"sources"`
 	}
 	if err := yaml.Unmarshal(data, &doc); err != nil {
@@ -333,9 +334,9 @@ func TestRelevanceGolden_PublishersAreGated(t *testing.T) {
 		if s.URL != f.FeedURL {
 			t.Errorf("source %q url = %q; want the golden feed %q", s.ID, s.URL, f.FeedURL)
 		}
-		fs := FeedSource{Category: s.Category, RequiresNFLFilter: s.Verification == VerificationRequiresNFLFilter}
-		if !fs.NFLGated() {
-			t.Errorf("source %q has a golden corpus but is not gated in conf/sources.yaml", s.ID)
+		fs := FeedSource{Category: s.Category, RequiresNFLFilter: s.Verification == VerificationRequiresNFLFilter, Admission: AdmissionPolicy(s.Admission)}
+		if s.Admission != string(AdmissionStrict) || fs.EffectiveAdmission() != AdmissionStrict {
+			t.Errorf("source %q has a golden corpus but is not under the strict admission policy in conf/sources.yaml", s.ID)
 		}
 	}
 	for id := range golden {

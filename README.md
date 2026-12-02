@@ -356,7 +356,7 @@ detailed guide.
 | `HSC_SOURCES_FILE` | `conf/sources.yaml` | No | Path to the YAML sources file |
 | `HSC_TEAMS_FILE` | `conf/teams.yaml` | No | Path to the YAML teams file |
 | `HSC_CLUSTERING_FILE` | `conf/clustering.yaml` | No | Story clustering tuning, measured with `huddlescope cluster eval` ([docs/clustering.md](docs/clustering.md)) |
-| `HSC_RELEVANCE_FILE` | `conf/nfl_relevance.yaml` | No | NFL relevance ruleset gating mixed-sport feeds before storage ([docs/nfl-relevance.md](docs/nfl-relevance.md)); a missing file withholds every entry of a gated source |
+| `HSC_RELEVANCE_FILE` | `conf/nfl_relevance.yaml` | No | NFL relevance ruleset every entry passes before storage ([docs/nfl-relevance.md](docs/nfl-relevance.md)); a missing file withholds every entry |
 | `HSC_LOOKBACK` | `24h` | No | Lookback window for incremental ingestion (e.g., `6h`) |
 | `HSC_ENV` | `dev` | Yes | Environment: dev, production |
 | `TURSO_DATABASE_URL` | (none) | Yes | Turso database URL |
@@ -394,7 +394,8 @@ Available fields:
 - `url`: HTTP/HTTPS feed URL
 - `category`: Type of source (draft, national, aggregator, all-sports, team-official)
 - `enabled`: true to poll, false to skip
-- `verification`: How the feed was verified; `requires_nfl_filter` puts the source behind the NFL relevance gate
+- `verification`: How the feed was verified (access only, never content scope); `requires_nfl_filter` forces the strict admission policy
+- `admission`: **Required** content admission policy: `strict`, `nfl_dedicated` or `team_dedicated`, plus `admission_reason` for dedicated feeds ([docs/nfl-admission-policy.md](docs/nfl-admission-policy.md))
 - `publication`: Publisher name for display (optional)
 - `priority`: Lower number polled first; tiebreak by ID
 - `team`: NFL team abbreviation (for team feeds, optional)
@@ -451,11 +452,14 @@ characters, Accept values that are not media ranges, and browser User-Agents.
 HuddleScope never switches profiles automatically when a feed answers with a
 block or a challenge.
 
-Mixed-sport sources (`category: all-sports`, or any source with
-`verification: requires_nfl_filter`) pass a deterministic NFL relevance gate
-before storage: only entries classified `accept_nfl` are stored; rejected and
-ambiguous entries are dropped and counted per source in `web/data/feeds.json`
-(`nfl_gate`). See [docs/nfl-relevance.md](docs/nfl-relevance.md).
+Every entry of every source passes a deterministic NFL relevance gate before
+storage, under the source's explicit `admission:` policy (issue #334). Strict
+sources (mixed-sport and other mixed-content publishers) store only entries
+classified `accept_nfl`. Dedicated NFL and team feeds store everything except
+entries with explicit evidence of another sport. Withheld entries are dropped
+and counted per source in `web/data/feeds.json` (`nfl_gate`). See
+[docs/nfl-relevance.md](docs/nfl-relevance.md) and
+[docs/nfl-admission-policy.md](docs/nfl-admission-policy.md).
 `huddlescope relevance shadow` classifies a feed's live entries without
 storing anything. Validate a source with it before enabling it, following
 [docs/nfl-relevance-rollout.md](docs/nfl-relevance-rollout.md), which also

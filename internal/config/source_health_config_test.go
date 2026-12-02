@@ -32,6 +32,7 @@ sources:
   - id: a
     name: A
     url: https://a.example/rss
+    admission: strict
     category: national
     enabled: true
     backoff:
@@ -40,12 +41,14 @@ sources:
   - id: b
     name: B
     url: https://b.example/rss
+    admission: strict
     enabled: true
     backoff:
       after: 0
   - id: c
     name: C
     url: https://c.example/rss
+    admission: strict
     enabled: true
 `)
 	sources, err := cfg.loadSourcesFromYAML()
@@ -76,7 +79,7 @@ sources:
 }
 
 func TestSourcesYAML_HealthDefaults(t *testing.T) {
-	cfg := writeSourcesYAML(t, "sources:\n  - id: a\n    url: https://a.example/rss\n    enabled: true\n")
+	cfg := writeSourcesYAML(t, "sources:\n  - id: a\n    url: https://a.example/rss\n    admission: strict\n    enabled: true\n")
 	sources, err := cfg.loadSourcesFromYAML()
 	if err != nil {
 		t.Fatal(err)
@@ -85,7 +88,7 @@ func TestSourcesYAML_HealthDefaults(t *testing.T) {
 	if cfg.HealthPolicy != nil || cfg.HealthPolicyFor("a") != domain.DefaultSourceHealthPolicy() {
 		t.Fatal("no health block means built-in defaults")
 	}
-	partial := writeSourcesYAML(t, "health:\n  quiet_after: 24h\nsources:\n  - id: a\n    url: https://a.example/rss\n")
+	partial := writeSourcesYAML(t, "health:\n  quiet_after: 24h\nsources:\n  - id: a\n    url: https://a.example/rss\n    admission: strict\n")
 	if _, err := partial.loadSourcesFromYAML(); err != nil {
 		t.Fatal(err)
 	}
@@ -97,13 +100,13 @@ func TestSourcesYAML_HealthDefaults(t *testing.T) {
 
 func TestSourcesYAML_HealthErrors(t *testing.T) {
 	cases := map[string]string{
-		"invalid duration":        "health:\n  backoff_base: soon\nsources:\n  - id: a\n    url: https://a.example/rss\n",
-		"invalid max":             "health:\n  backoff_max: x\nsources:\n  - id: a\n    url: https://a.example/rss\n",
-		"invalid quiet":           "health:\n  quiet_after: x\nsources:\n  - id: a\n    url: https://a.example/rss\n",
-		"invalid policy":          "health:\n  window: 0\nsources:\n  - id: a\n    url: https://a.example/rss\n",
-		"source backoff duration": "sources:\n  - id: a\n    url: https://a.example/rss\n    backoff:\n      base: never\n",
-		"source backoff max":      "sources:\n  - id: a\n    url: https://a.example/rss\n    backoff:\n      max: never\n",
-		"source backoff invalid":  "sources:\n  - id: a\n    url: https://a.example/rss\n    backoff:\n      base: 2h\n      max: 1h\n",
+		"invalid duration":        "health:\n  backoff_base: soon\nsources:\n  - id: a\n    url: https://a.example/rss\n    admission: strict\n",
+		"invalid max":             "health:\n  backoff_max: x\nsources:\n  - id: a\n    url: https://a.example/rss\n    admission: strict\n",
+		"invalid quiet":           "health:\n  quiet_after: x\nsources:\n  - id: a\n    url: https://a.example/rss\n    admission: strict\n",
+		"invalid policy":          "health:\n  window: 0\nsources:\n  - id: a\n    url: https://a.example/rss\n    admission: strict\n",
+		"source backoff duration": "sources:\n  - id: a\n    url: https://a.example/rss\n    admission: strict\n    backoff:\n      base: never\n",
+		"source backoff max":      "sources:\n  - id: a\n    url: https://a.example/rss\n    admission: strict\n    backoff:\n      max: never\n",
+		"source backoff invalid":  "sources:\n  - id: a\n    url: https://a.example/rss\n    admission: strict\n    backoff:\n      base: 2h\n      max: 1h\n",
 	}
 	for name, body := range cases {
 		cfg := writeSourcesYAML(t, body)

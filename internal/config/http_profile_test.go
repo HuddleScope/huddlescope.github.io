@@ -16,12 +16,14 @@ func TestSourcesHTTPProfile(t *testing.T) {
   - id: custom
     name: Custom
     url: https://custom.example/rss
+    admission: strict
     http:
       user_agent: "HuddleScope/0.1 (+https://huddlescope.github.io; approved-crawler)"
       accept: application/rss+xml
   - id: plain
     name: Plain
     url: https://plain.example/rss
+    admission: strict
 `)}
 	sources, err := c.loadSourcesFromYAML()
 	if err != nil {
@@ -68,7 +70,8 @@ func TestSourcesHTTPProfile_Invalid(t *testing.T) {
 		_, err := (&Config{SourcesFile: writeSources(t, `sources:
   - id: bad
     name: Bad
-    url: https://bad.example/rss`+block+"\n")}).loadSourcesFromYAML()
+    url: https://bad.example/rss
+    admission: strict`+block+"\n")}).loadSourcesFromYAML()
 		if err == nil || !strings.Contains(err.Error(), "http") {
 			t.Errorf("%s: loading must fail with an http error; got %v", name, err)
 		}

@@ -972,8 +972,10 @@ func TestParseSourcesSurfacesYAMLValidationError(t *testing.T) {
 	yaml := `sources:
   - id: dup
     url: https://a.com/feed
+    admission: strict
   - id: dup
     url: https://b.com/feed
+    admission: strict
 `
 	if _, err := tmpfile.Write([]byte(yaml)); err != nil {
 		t.Fatalf("failed to write temp file: %v", err)
@@ -1014,18 +1016,22 @@ func TestLoadSourcesFromYAML(t *testing.T) {
 		{"single-source", `sources:
   - id: test
     name: Test
-    url: https://example.com/feed`, "", 1, Source{ID: "test", Name: "Test", URL: "https://example.com/feed", Enabled: false}},
+    url: https://example.com/feed
+    admission: strict`, "", 1, Source{ID: "test", Name: "Test", URL: "https://example.com/feed", Enabled: false}},
 		{"multiple-sources", `sources:
   - id: a
     name: A
     url: https://a.com
+    admission: strict
   - id: b
     name: B
-    url: https://b.com`, "", 2, Source{ID: "a"}},
+    url: https://b.com
+    admission: strict`, "", 2, Source{ID: "a"}},
 		{"all-fields", `sources:
   - id: test
     name: Test
     url: https://example.com
+    admission: strict
     category: national
     enabled: true
     verification: confirmed_xml
@@ -1038,25 +1044,30 @@ func TestLoadSourcesFromYAML(t *testing.T) {
     acceptable_use: allowed`, "", 1, Source{ID: "test", Name: "Test", URL: "https://example.com", Enabled: true, Publication: "Test Pub", Priority: 5, Language: "en", Timeout: 60, License: "RSS allowed", AcceptableUse: "allowed"}},
 		{"missing-id", `sources:
   - name: No ID
-    url: https://example.com`, "missing required field 'id'", 0, Source{}},
+    url: https://example.com
+    admission: strict`, "missing required field 'id'", 0, Source{}},
 		{"missing-url", `sources:
   - id: no-url
     name: No URL`, "missing required field 'url'", 0, Source{}},
 		{"invalid-url", `sources:
   - id: bad
     name: Bad
-    url: not-a-url`, "URL must use", 0, Source{}},
+    url: not-a-url
+    admission: strict`, "URL must use", 0, Source{}},
 		{"duplicate-id", `sources:
   - id: dup
     name: First
     url: https://a.com
+    admission: strict
   - id: dup
     name: Second
-    url: https://b.com`, "duplicate source ID", 0, Source{}},
+    url: https://b.com
+    admission: strict`, "duplicate source ID", 0, Source{}},
 		{"invalid-accept-use", `sources:
   - id: bad
     name: Bad
     url: https://a.com
+    admission: strict
     acceptable_use: invalid`, "acceptable_use must be", 0, Source{}},
 		{"file-not-found", "", "", 0, Source{}},
 	}

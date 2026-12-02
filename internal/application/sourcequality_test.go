@@ -44,6 +44,9 @@ func qualityApp(t *testing.T, fetchers map[string]*qualityFetcher, sources []dom
 		WithLookback(72 * time.Hour),
 		WithClusterer(domain.NewClusterer()),
 		WithScorer(domain.NewScorer()),
+		// Issue #334: every source is gated; pass
+		// WithRelevanceClassifier(nil) to test a missing ruleset.
+		withTestGate(t),
 	}
 	return New(append(base, opts...)...)
 }
@@ -61,7 +64,7 @@ func TestPipeline_SourceQualitySignals(t *testing.T) {
 	unchanged := &qualityFetcher{status: 304, diag: domain.FetchDiagnostics{NotModified: true}}
 	down := &qualityFetcher{status: 503, err: errors.New("request failed with status 503")}
 	sources := []domain.FeedSource{
-		{ID: "ok", URL: "https://ok.example/rss", Enabled: true},
+		{ID: "ok", URL: "https://ok.example/rss", Enabled: true, Admission: domain.AdmissionNFLDedicated},
 		{ID: "unchanged", URL: "https://u.example/rss", Enabled: true},
 		{ID: "down", URL: "https://d.example/rss", Enabled: true},
 		{ID: "off", URL: "https://off.example/rss", Enabled: false},

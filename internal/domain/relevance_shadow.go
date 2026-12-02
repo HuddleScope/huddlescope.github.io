@@ -18,8 +18,11 @@ type ShadowItem struct {
 	Title    string            `json:"title"`
 	URL      string            `json:"url"`
 	Decision RelevanceDecision `json:"decision"`
-	Reasons  []string          `json:"reasons"`
-	Evidence []string          `json:"evidence,omitempty"`
+	// Admission is the outcome under the source's admission policy
+	// (issue #334): accept_nfl when production would admit the entry.
+	Admission RelevanceDecision `json:"admission"`
+	Reasons   []string          `json:"reasons"`
+	Evidence  []string          `json:"evidence,omitempty"`
 }
 
 // ShadowSourceReport is the shadow evaluation of one feed. Fetch failures
@@ -69,11 +72,23 @@ func (r RelevanceResult) OutcomeReason() string {
 // when maxEntries <= 0) in feed order and returns the report counters and,
 // when withItems is set, one ShadowItem per classified entry. It is pure:
 // nothing is stored and the same entries yield the same report.
+//
+// The counters are strict admission outcomes; ShadowClassifyPolicy applies
+// another policy.
 func ShadowClassify(c *RelevanceClassifier, entries []FeedEntry, maxEntries int, withItems bool) ShadowSourceReport {
+	return ShadowClassifyPolicy(c, AdmissionStrict, entries, maxEntries, withItems)
+}
+
+// ShadowClassifyPolicy is ShadowClassify under an admission policy (issue
+// #334): the counters are what production would admit or withhold for a
+// source with that policy, so the report matches the ingest gate. Outcomes
+// and items keep the classifier's own decision and reason codes.
+func ShadowClassifyPolicy(c *RelevanceClassifier, policy AdmissionPolicy, entries []FeedEntry, maxEntries int, withItems bool) ShadowSourceReport {
 	if maxEntries <= 0 {
 		maxEntries = DefaultShadowMaxEntries
 	}
 	rep := ShadowSourceReport{Fetched: len(entries)}
+	rep.Policy = string(policy)
 	if c == nil {
 		return rep
 	}
@@ -83,7 +98,8 @@ func ShadowClassify(c *RelevanceClassifier, entries []FeedEntry, maxEntries int,
 	}
 	for _, e := range entries {
 		res := c.Classify(RelevanceInput{Title: e.Title, Summary: e.Summary, URL: e.URL, Tags: e.Categories})
-		rep.Add(res.Decision)
+		admission := policy.Admit(res)
+		rep.Add(admission)
 		if code := res.OutcomeReason(); code != "" {
 			if rep.Outcomes == nil {
 				rep.Outcomes = map[string]int{}
@@ -92,11 +108,12 @@ func ShadowClassify(c *RelevanceClassifier, entries []FeedEntry, maxEntries int,
 		}
 		if withItems {
 			rep.Items = append(rep.Items, ShadowItem{
-				Title:    SanitizeHTML(e.Title, 300),
-				URL:      e.URL,
-				Decision: res.Decision,
-				Reasons:  res.Reasons,
-				Evidence: res.Evidence,
+				Title:     SanitizeHTML(e.Title, 300),
+				URL:       e.URL,
+				Decision:  res.Decision,
+				Admission: admission,
+				Reasons:   res.Reasons,
+				Evidence:  res.Evidence,
 			})
 		}
 	}

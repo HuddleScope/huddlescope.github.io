@@ -1,4 +1,4 @@
-# NFL relevance gate for mixed-sport feeds (issue #177, FEEDS-10)
+# NFL relevance gate (issues #177 FEEDS-10, #334 GATE-01)
 
 HuddleScope publishes NFL news only. Mixed-sport publishers (Sports
 Illustrated, Bleacher Report, Front Office Sports, Awful Announcing, ...)
@@ -8,27 +8,31 @@ classifier before it is stored.
 
 ## Which sources are gated
 
-A source is gated when either holds in `conf/sources.yaml`:
-
-- `category: all-sports`
-- `verification: requires_nfl_filter`
-
-Dedicated NFL feeds (team sites, NFL sections) are not gated and behave
-exactly as before.
+Every source (issue #334, GATE-01). Each source declares an explicit
+`admission:` policy in `conf/sources.yaml` (`strict`, `nfl_dedicated` or
+`team_dedicated`). The policy decides what a classification means for that
+source: `strict` admits only `accept_nfl`, and a dedicated feed also admits
+entries the classifier cannot confirm unless they carry explicit evidence of
+another sport. `category: all-sports` and `verification: requires_nfl_filter`
+force `strict`. Unknown sources and legacy fetchers are classified strictly.
+See [nfl-admission-policy.md](nfl-admission-policy.md) for the policies, the
+fail-closed rules and the audit of every declaration.
 
 ## Where the gate runs
 
 `Application.admitEntries` (`internal/application/relevancegate.go`) is the
 single choke point. Every ingest path (`RunPipeline`, which `huddlescope ingest`
-runs, and `RunIngest`) calls it right after fetching and the lookback filter,
-**before** canonicalization, team assignment and persistence. Only
-`accept_nfl` entries are stored, so grouping, ranking, the homepage, story
-pages and exports never see rejected or ambiguous entries.
+runs, and `RunIngest` with a registry or with legacy fetchers) calls it right
+after fetching and the lookback filter, **before** canonicalization, team
+assignment and persistence. Only admitted entries are stored, so grouping,
+ranking, the homepage, story pages and exports never see withheld entries.
 
-The gate fails closed: when the ruleset file is missing, a gated source
-stores nothing, its feed is reported as failed with
-`nfl relevance gate unavailable`, and `ingest` prints a warning. A malformed or
-invalid ruleset fails configuration loading (`huddlescope config --check`).
+The gate fails closed: when the ruleset file is missing, no source stores
+anything, the run is `partial` with `nfl relevance gate unavailable`, and
+`ingest` prints a warning. The sources keep their health (no failure and no
+backoff): withholding is not a transport error. A malformed or invalid
+ruleset, or a missing or invalid `admission:` policy, fails configuration
+loading (`huddlescope config check`).
 
 ## The classifier
 

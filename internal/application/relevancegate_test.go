@@ -57,13 +57,15 @@ func TestPipeline_RelevanceGateWithholdsBeforeStorage(t *testing.T) {
 	repo := storage.NewMemoryRepository()
 	mixed := &qualityFetcher{status: 200, entries: mixedEntries("mixed", now)}
 	nflOnly := &qualityFetcher{status: 200, entries: []domain.FeedEntry{
-		// Not gated: a dedicated NFL feed keeps its pre-#177 behavior even
-		// for a title the gate would withhold.
+		// Issue #334: a team-dedicated feed is gated too, but trusts its
+		// scope: a weak-only title the strict policy withholds is admitted,
+		// while explicit other-sport content is not.
 		{Title: "Giants rally late", Source: "team", PublishedAt: now.Add(-time.Hour), URL: "https://team.example/1", GUID: "t1"},
+		{Title: "Team owner courtside as Lakers win in NBA overtime", Source: "team", PublishedAt: now.Add(-time.Hour), URL: "https://team.example/2", GUID: "t2"},
 	}}
 	sources := []domain.FeedSource{
 		{ID: "mixed", URL: "https://mixed.example/rss", Enabled: true, Category: domain.CategoryAllSports},
-		{ID: "team", URL: "https://team.example/rss", Enabled: true, Category: "team-official"},
+		{ID: "team", URL: "https://team.example/rss", Enabled: true, Category: "team-official", Admission: domain.AdmissionTeamDedicated},
 	}
 	app := qualityApp(t, map[string]*qualityFetcher{"mixed": mixed, "team": nflOnly}, sources,
 		WithRepository(repo), WithRelevanceClassifier(gateTestClassifier(t)))
@@ -82,19 +84,20 @@ func TestPipeline_RelevanceGateWithholdsBeforeStorage(t *testing.T) {
 			teamStatus = s
 		}
 	}
-	want := domain.RelevanceCounts{RulesetVersion: "test-1", Classified: 5, Accepted: 3, Rejected: 1, Ambiguous: 1}
+	want := domain.RelevanceCounts{RulesetVersion: "test-1", Policy: "strict", Classified: 5, Accepted: 3, Rejected: 1, Ambiguous: 1}
 	if mixedStatus.Relevance == nil || *mixedStatus.Relevance != want {
 		t.Fatalf("gate counts = %+v, want %+v", mixedStatus.Relevance, want)
 	}
 	if mixedStatus.EntriesFetched != 5 || mixedStatus.StoriesCreated != 3 {
 		t.Errorf("mixed fetched/created = %d/%d, want 5/3", mixedStatus.EntriesFetched, mixedStatus.StoriesCreated)
 	}
-	if teamStatus.Relevance != nil {
-		t.Errorf("ungated source must carry no gate counts: %+v", teamStatus.Relevance)
+	wantTeam := domain.RelevanceCounts{RulesetVersion: "test-1", Policy: "team_dedicated", Classified: 2, Accepted: 1, Rejected: 1}
+	if teamStatus.Relevance == nil || *teamStatus.Relevance != wantTeam {
+		t.Errorf("team gate counts = %+v, want %+v", teamStatus.Relevance, wantTeam)
 	}
 
 	// Rejected and ambiguous entries never reach storage, groups or the
-	// homepage; the ungated team feed is unaffected.
+	// homepage.
 	for _, title := range storedTitles(t, repo) {
 		if strings.Contains(title, "lakers") {
 			t.Errorf("rejected entry was stored: %q", title)
@@ -115,10 +118,10 @@ func TestPipeline_RelevanceGateWithholdsBeforeStorage(t *testing.T) {
 		created += s.StoriesCreated
 	}
 	if created != 4 {
-		t.Errorf("stories created = %d, want 4 (3 accepted + 1 ungated)", created)
+		t.Errorf("stories created = %d, want 4 (3 strict + 1 team-dedicated)", created)
 	}
 
-	// Feed health exposes the counters for the gated source only.
+	// Feed health exposes the counters of every source.
 	fh := app.BuildFeedHealth(rec, now)
 	for _, f := range fh.Sources {
 		switch f.SourceID {
@@ -127,8 +130,8 @@ func TestPipeline_RelevanceGateWithholdsBeforeStorage(t *testing.T) {
 				t.Errorf("feed health gate = %+v, want %+v", f.NFLGate, want)
 			}
 		case "team":
-			if f.NFLGate != nil {
-				t.Errorf("ungated feed exposes gate counts: %+v", f.NFLGate)
+			if f.NFLGate == nil || *f.NFLGate != wantTeam {
+				t.Errorf("team feed health gate = %+v, want %+v", f.NFLGate, wantTeam)
 			}
 		}
 	}
@@ -141,7 +144,7 @@ func TestPipeline_RelevanceGateFailsClosedWithoutRuleset(t *testing.T) {
 	sources := []domain.FeedSource{
 		{ID: "mixed", URL: "https://mixed.example/rss", Enabled: true, Category: "national", RequiresNFLFilter: true},
 	}
-	app := qualityApp(t, map[string]*qualityFetcher{"mixed": mixed}, sources, WithRepository(repo))
+	app := qualityApp(t, map[string]*qualityFetcher{"mixed": mixed}, sources, WithRepository(repo), WithRelevanceClassifier(nil))
 
 	rec := app.RunPipeline(context.Background(), now)
 
@@ -155,8 +158,14 @@ func TestPipeline_RelevanceGateFailsClosedWithoutRuleset(t *testing.T) {
 	if s.Relevance == nil || s.Relevance.Ambiguous != 5 || s.Relevance.Accepted != 0 {
 		t.Errorf("gate counts = %+v, want 5 ambiguous", s.Relevance)
 	}
-	if len(s.Errors) == 0 || !errors.Is(s.Errors[0], ErrRelevanceGateUnavailable) || s.SucceededAt != nil {
-		t.Errorf("source must report the unavailable gate as a failure: %+v", s)
+	// Issue #334: withheld entries are not a transport failure. The fetch
+	// succeeded, so the source keeps its health; the run reports the
+	// missing ruleset.
+	if len(s.Errors) != 0 || s.SucceededAt == nil {
+		t.Errorf("an unavailable gate must not count as a source failure: %+v", s)
+	}
+	if rec.Status != domain.RunStatusPartial || len(rec.Errors) == 0 || !errors.Is(rec.Errors[0], ErrRelevanceGateUnavailable) {
+		t.Errorf("run must report the unavailable gate: status %s, errors %v", rec.Status, rec.Errors)
 	}
 }
 
@@ -185,7 +194,7 @@ func TestRunIngest_RegistryPathFailsClosed(t *testing.T) {
 	sources := []domain.FeedSource{
 		{ID: "mixed", URL: "https://mixed.example/rss", Enabled: true, Category: domain.CategoryAllSports},
 	}
-	app := qualityApp(t, map[string]*qualityFetcher{"mixed": mixed}, sources, WithRepository(repo))
+	app := qualityApp(t, map[string]*qualityFetcher{"mixed": mixed}, sources, WithRepository(repo), WithRelevanceClassifier(nil))
 
 	res := app.RunIngest(context.Background())
 	if n, _ := repo.Count(); n != 0 || len(res.Errors) == 0 {
@@ -193,17 +202,104 @@ func TestRunIngest_RegistryPathFailsClosed(t *testing.T) {
 	}
 }
 
-func TestAdmitEntries_UngatedAndUnknownSourcesPassThrough(t *testing.T) {
-	registry, err := domain.NewFeedRegistry(domain.FeedSource{ID: "team", URL: "https://team.example/rss", Enabled: true})
+// Issue #334: no source bypasses the gate. Unknown sources, sources without
+// a declared policy and legacy fetchers (no registry) are classified
+// strictly; dedicated feeds still get the negative-content check; a missing
+// ruleset withholds every entry, whatever the policy.
+func TestAdmitEntries_NoSourceBypassesTheGate(t *testing.T) {
+	registry, err := domain.NewFeedRegistry(
+		domain.FeedSource{ID: "undeclared", URL: "https://u.example/rss", Enabled: true},
+		domain.FeedSource{ID: "invalid", URL: "https://i.example/rss", Enabled: true, Admission: "trusted"},
+		domain.FeedSource{ID: "nfl", URL: "https://n.example/rss", Enabled: true, Admission: domain.AdmissionNFLDedicated},
+		domain.FeedSource{ID: "team", URL: "https://t.example/rss", Enabled: true, Admission: domain.AdmissionTeamDedicated},
+		// A dedicated declaration on a mixed-sport source is overridden.
+		domain.FeedSource{ID: "allsports", URL: "https://a.example/rss", Enabled: true, Category: domain.CategoryAllSports, Admission: domain.AdmissionNFLDedicated},
+		domain.FeedSource{ID: "flagged", URL: "https://f.example/rss", Enabled: true, RequiresNFLFilter: true, Admission: domain.AdmissionNFLDedicated},
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
-	app := New(WithRegistry(registry))
-	entries := mixedEntries("team", time.Now())
-	for _, id := range []string{"team", "unknown"} {
-		got, counts, err := app.admitEntries(id, entries)
-		if err != nil || counts != nil || len(got) != len(entries) {
-			t.Errorf("%s: got %d entries, counts %+v, err %v; want passthrough", id, len(got), counts, err)
+	entries := mixedEntries("x", time.Now())
+	titles := func(es []domain.FeedEntry) []string {
+		out := make([]string, 0, len(es))
+		for _, e := range es {
+			out = append(out, e.Title)
+		}
+		return out
+	}
+	strict := []string{"New York Giants sign a kicker", "Week 9 notes", "Weekend notes"}
+	dedicated := []string{"New York Giants sign a kicker", "Giants rally late", "Week 9 notes", "Weekend notes"}
+
+	gated := New(WithRegistry(registry), withTestGate(t))
+	legacy := New(withTestGate(t))
+	for _, tc := range []struct {
+		app    *Application
+		id     string
+		policy domain.AdmissionPolicy
+		want   []string
+	}{
+		{gated, "unknown", domain.AdmissionStrict, strict},
+		{gated, "undeclared", domain.AdmissionStrict, strict},
+		{gated, "invalid", domain.AdmissionStrict, strict},
+		{gated, "allsports", domain.AdmissionStrict, strict},
+		{gated, "flagged", domain.AdmissionStrict, strict},
+		{legacy, "nfl", domain.AdmissionStrict, strict},
+		{gated, "nfl", domain.AdmissionNFLDedicated, dedicated},
+		{gated, "team", domain.AdmissionTeamDedicated, dedicated},
+	} {
+		got, counts, err := tc.app.admitEntries(tc.id, entries)
+		if err != nil || counts == nil {
+			t.Fatalf("%s: counts %+v, err %v", tc.id, counts, err)
+		}
+		if counts.Policy != string(tc.policy) || counts.Classified != len(entries) || counts.Accepted != len(tc.want) {
+			t.Errorf("%s: counts %+v, want policy %s and %d accepted", tc.id, counts, tc.policy, len(tc.want))
+		}
+		if g := titles(got); strings.Join(g, "|") != strings.Join(tc.want, "|") {
+			t.Errorf("%s: admitted %q, want %q", tc.id, g, tc.want)
+		}
+		// The NBA entry is withheld under every policy.
+		for _, title := range titles(got) {
+			if strings.Contains(title, "NBA") {
+				t.Errorf("%s: admitted %q", tc.id, title)
+			}
 		}
 	}
+
+	noRuleset := New(WithRegistry(registry))
+	for _, id := range []string{"nfl", "team", "undeclared", "unknown"} {
+		got, counts, err := noRuleset.admitEntries(id, entries)
+		if !errors.Is(err, ErrRelevanceGateUnavailable) || len(got) != 0 || counts == nil || counts.Ambiguous != len(entries) {
+			t.Errorf("%s without ruleset: got %d entries, counts %+v, err %v; want all withheld", id, len(got), counts, err)
+		}
+	}
+}
+
+// Issue #334: the legacy fetcher path is gated like the registry path.
+func TestRunIngest_LegacyPathIsGated(t *testing.T) {
+	repo := storage.NewMemoryRepository()
+	app := New(withTestGate(t), WithRepository(repo), WithFeedFetchers(&mockFetcher{entries: mixedEntries("legacy", time.Now().UTC())}))
+
+	res := app.RunIngest(context.Background())
+	if res.StoriesCreated != 3 {
+		t.Fatalf("created = %d, want 3 strict admissions", res.StoriesCreated)
+	}
+	for _, title := range storedTitles(t, repo) {
+		if strings.Contains(title, "NBA") || title == "Giants rally late" {
+			t.Errorf("legacy path stored withheld entry %q", title)
+		}
+	}
+
+	repo = storage.NewMemoryRepository()
+	app = New(WithRepository(repo), WithFeedFetchers(&mockFetcher{entries: mixedEntries("legacy", time.Now().UTC())}))
+	res = app.RunIngest(context.Background())
+	if n, _ := repo.Count(); n != 0 || len(res.Errors) == 0 {
+		t.Fatalf("legacy path without ruleset stored %d, errors %v; want fail closed", n, res.Errors)
+	}
+}
+
+// withTestGate wires the test ruleset. Every ingest path classifies every
+// entry (issue #334), so tests that are not about the gate still need one.
+func withTestGate(t *testing.T) Option {
+	t.Helper()
+	return WithRelevanceClassifier(gateTestClassifier(t))
 }

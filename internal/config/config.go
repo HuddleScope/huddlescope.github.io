@@ -34,8 +34,14 @@ type Source struct {
 	AcceptableUse string
 	Category      string // Content category (e.g., "national", "all-sports", "team-official")
 	// Verification is the sources.yaml verification note; the value
-	// requires_nfl_filter puts the source behind the NFL gate (issue #177).
+	// requires_nfl_filter forces the strict admission policy (issue #177).
 	Verification string
+	// Admission is the explicit content admission policy (issue #334):
+	// strict, nfl_dedicated or team_dedicated. Required in sources.yaml.
+	Admission domain.AdmissionPolicy
+	// AdmissionReason documents why a dedicated policy is trusted
+	// (required for nfl_dedicated and team_dedicated).
+	AdmissionReason string
 	// Backoff overrides the global health backoff for this source (issue #27).
 	Backoff *SourceBackoff
 	// PollInterval is the minimum time between two fetches of this source
@@ -941,6 +947,8 @@ func (c *Config) loadSourcesFromYAML() ([]Source, error) {
 		Category      string       `yaml:"category,omitempty"`
 		Enabled       bool         `yaml:"enabled,omitempty"`
 		Verification  string       `yaml:"verification,omitempty"`
+		Admission     string       `yaml:"admission,omitempty"`
+		AdmissionWhy  string       `yaml:"admission_reason,omitempty"`
 		Publication   string       `yaml:"publication,omitempty"`
 		Priority      int          `yaml:"priority,omitempty"`
 		Team          string       `yaml:"team,omitempty"`
@@ -1007,6 +1015,11 @@ func (c *Config) loadSourcesFromYAML() ([]Source, error) {
 			return nil, fmt.Errorf("source %d (%s): acceptable_use must be allowed/restricted/unknown, got %s", i+1, ys.ID, ys.AcceptableUse)
 		}
 
+		admission, err := validateAdmission(ys.Admission, ys.AdmissionWhy, ys.Category, ys.Verification, ys.Team)
+		if err != nil {
+			return nil, fmt.Errorf("source %d (%s): %w", i+1, ys.ID, err)
+		}
+
 		backoff, err := ys.Backoff.toConfig(ys.ID)
 		if err != nil {
 			return nil, fmt.Errorf("source %d (%s): %w", i+1, ys.ID, err)
@@ -1030,23 +1043,25 @@ func (c *Config) loadSourcesFromYAML() ([]Source, error) {
 		}
 
 		sources = append(sources, Source{
-			ID:            ys.ID,
-			Name:          ys.Name,
-			Category:      ys.Category,
-			Backoff:       backoff,
-			URL:           ys.URL,
-			FetchSeconds:  15 * 60, // default 15 minutes
-			Publication:   ys.Publication,
-			Priority:      ys.Priority,
-			Enabled:       ys.Enabled,
-			Language:      ys.Language,
-			Timeout:       ys.Timeout,
-			License:       ys.License,
-			AcceptableUse: ys.AcceptableUse,
-			Verification:  ys.Verification,
-			PollInterval:  poll,
-			MaxEntries:    ys.MaxEntries,
-			HTTP:          httpProfile,
+			ID:              ys.ID,
+			Name:            ys.Name,
+			Category:        ys.Category,
+			Backoff:         backoff,
+			URL:             ys.URL,
+			FetchSeconds:    15 * 60, // default 15 minutes
+			Publication:     ys.Publication,
+			Priority:        ys.Priority,
+			Enabled:         ys.Enabled,
+			Language:        ys.Language,
+			Timeout:         ys.Timeout,
+			License:         ys.License,
+			AcceptableUse:   ys.AcceptableUse,
+			Verification:    ys.Verification,
+			Admission:       admission,
+			AdmissionReason: strings.TrimSpace(ys.AdmissionWhy),
+			PollInterval:    poll,
+			MaxEntries:      ys.MaxEntries,
+			HTTP:            httpProfile,
 		})
 	}
 
@@ -1062,6 +1077,31 @@ func (c *Config) loadSourcesFromYAML() ([]Source, error) {
 	}
 
 	return sources, nil
+}
+
+// validateAdmission checks a source's `admission:` declaration (issue #334).
+// The policy is required and must be valid; a dedicated policy needs a
+// recorded reason, a team feed needs its team, and a mixed-sport source
+// (category all-sports or verification requires_nfl_filter) can only be
+// strict. Content scope is never derived from category or verification.
+func validateAdmission(raw, reason, category, verification, team string) (domain.AdmissionPolicy, error) {
+	policy, err := domain.ParseAdmissionPolicy(raw)
+	if err != nil {
+		return "", err
+	}
+	if !policy.Dedicated() {
+		return policy, nil
+	}
+	if strings.TrimSpace(reason) == "" {
+		return "", fmt.Errorf("admission %s requires admission_reason explaining why the feed is trusted to be NFL-scoped", policy)
+	}
+	if category == domain.CategoryAllSports || verification == domain.VerificationRequiresNFLFilter {
+		return "", fmt.Errorf("admission %s is not allowed for a mixed-sport source (category %q, verification %q): use strict", policy, category, verification)
+	}
+	if policy == domain.AdmissionTeamDedicated && strings.TrimSpace(team) == "" {
+		return "", fmt.Errorf("admission team_dedicated requires the team field")
+	}
+	return policy, nil
 }
 
 // loadTeamsFromYAML loads teams from a YAML file.
@@ -1648,11 +1688,14 @@ func (c Config) ToDomain() []domain.FeedSource {
 			License:     s.License,
 			Name:        s.Name,
 			Category:    s.Category,
-			// Issue #177: explicit opt-in to the NFL relevance gate.
+			// Issue #177: mixed-sport marker; forces the strict policy.
 			RequiresNFLFilter: s.Verification == domain.VerificationRequiresNFLFilter,
-			PollInterval:      s.PollInterval,
-			MaxEntries:        s.MaxEntries,
-			HTTP:              s.HTTP,
+			// Issue #334: explicit admission policy (empty = strict).
+			Admission:       s.Admission,
+			AdmissionReason: s.AdmissionReason,
+			PollInterval:    s.PollInterval,
+			MaxEntries:      s.MaxEntries,
+			HTTP:            s.HTTP,
 		}
 		switch s.AcceptableUse {
 		case "allowed":

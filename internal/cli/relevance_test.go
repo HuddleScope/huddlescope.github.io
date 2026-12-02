@@ -41,7 +41,8 @@ func shadowDeps(t *testing.T, relevance *domain.RelevanceRules, fetchers map[str
 				Sources: []config.Source{
 					{ID: "mixed", URL: "https://mixed.example/rss", Category: domain.CategoryAllSports},
 					{ID: "flagged", URL: "https://flagged.example/rss", Category: "national", Verification: domain.VerificationRequiresNFLFilter, Enabled: true},
-					{ID: "team", URL: "https://team.example/rss", Category: "team-official", Enabled: true},
+					{ID: "team", URL: "https://team.example/rss", Category: "team-official", Enabled: true,
+						Admission: domain.AdmissionTeamDedicated, AdmissionReason: "team site"},
 				},
 			}, nil
 		}),
@@ -88,7 +89,8 @@ func TestRelevanceShadow_GatedSourcesOnlyNothingStored(t *testing.T) {
 	cmd.SetArgs([]string{"shadow", "--output", "json", "--items"})
 	require.NoError(t, cmd.Execute())
 
-	// Disabled gated sources are evaluated too; ungated sources never are.
+	// Disabled strict sources are evaluated too; dedicated sources only on
+	// request (issue #334: "flagged" declares no policy, so it is strict).
 	assert.ElementsMatch(t, []string{"mixed", "flagged"}, fetched)
 	var doc shadowReportJSON
 	require.NoError(t, json.Unmarshal([]byte(out.String()), &doc))
@@ -96,7 +98,7 @@ func TestRelevanceShadow_GatedSourcesOnlyNothingStored(t *testing.T) {
 	require.Len(t, doc.Sources, 2)
 	m := shadowByID(doc)["mixed"]
 	assert.False(t, m.Enabled)
-	assert.Equal(t, domain.RelevanceCounts{RulesetVersion: "t1", Classified: 3, Accepted: 1, Rejected: 1, Ambiguous: 1}, m.RelevanceCounts)
+	assert.Equal(t, domain.RelevanceCounts{RulesetVersion: "t1", Policy: "strict", Classified: 3, Accepted: 1, Rejected: 1, Ambiguous: 1}, m.RelevanceCounts)
 	assert.Equal(t, 200, m.HTTPStatus)
 	require.Len(t, m.Items, 3)
 	assert.Equal(t, domain.RelevanceAmbiguous, m.Items[2].Decision)
@@ -118,7 +120,8 @@ func TestRelevanceShadow_TextReportAndAdHocURL(t *testing.T) {
 	require.NoError(t, cmd.Execute())
 	assert.Equal(t, []string{"team", "url:extra.example/feed"}, fetched)
 	text := out.String()
-	for _, want := range []string{"Nothing is stored or published", "url:extra.example/feed", "weak_evidence_only", "ambiguous", "Football notes"} {
+	for _, want := range []string{"Nothing is stored or published", "url:extra.example/feed", "weak_evidence_only", "ambiguous", "Football notes",
+		"POLICY", "team_dedicated", "ambiguous -> accept_nfl"} {
 		assert.Contains(t, text, want)
 	}
 }
@@ -184,7 +187,8 @@ func TestRelevanceShadow_Errors(t *testing.T) {
 
 func TestRelevanceShadow_NoGatedSource(t *testing.T) {
 	d := NewDeps(WithLoadConfig(func(string, config.Overrides) (config.Config, error) {
-		return config.Config{Relevance: shadowRules(), Sources: []config.Source{{ID: "team", URL: "https://team.example/rss"}}}, nil
+		return config.Config{Relevance: shadowRules(), Sources: []config.Source{{ID: "team", URL: "https://team.example/rss",
+			Admission: domain.AdmissionTeamDedicated, AdmissionReason: "team site"}}}, nil
 	}))
 	cmd := NewRelevanceCommand(d)
 	cmd.SetOut(&strings.Builder{})
@@ -193,4 +197,31 @@ func TestRelevanceShadow_NoGatedSource(t *testing.T) {
 	var exitErr *ExitError
 	require.ErrorAs(t, cmd.Execute(), &exitErr)
 	assert.Equal(t, 2, exitErr.Code)
+}
+
+// Issue #334: a named source is evaluated under its own effective policy, so
+// the shadow report matches production admission.
+func TestRelevanceShadow_UsesEffectivePolicy(t *testing.T) {
+	calls := 0
+	var fetched []string
+	entries := []domain.FeedEntry{
+		{Title: "Giants rally late", URL: "https://team.example/1"},
+		{Title: "Owner courtside for NBA opener", URL: "https://team.example/2"},
+	}
+	d := shadowDeps(t, shadowRules(), map[string]shadowFetcher{
+		"team": {entries: entries, status: 200, calls: &calls},
+	}, &fetched)
+	var out strings.Builder
+	cmd := NewRelevanceCommand(d)
+	cmd.SetOut(&out)
+	cmd.SetArgs([]string{"shadow", "--source", "team", "-o", "json", "--items"})
+	require.NoError(t, cmd.Execute())
+	var doc shadowReportJSON
+	require.NoError(t, json.Unmarshal([]byte(out.String()), &doc))
+	r := shadowByID(doc)["team"]
+	assert.Equal(t, domain.RelevanceCounts{RulesetVersion: "t1", Policy: "team_dedicated", Classified: 2, Accepted: 1, Rejected: 1}, r.RelevanceCounts)
+	require.Len(t, r.Items, 2)
+	assert.Equal(t, domain.RelevanceAmbiguous, r.Items[0].Decision)
+	assert.Equal(t, domain.RelevanceAcceptNFL, r.Items[0].Admission)
+	assert.Equal(t, domain.RelevanceRejectNonNFL, r.Items[1].Admission)
 }

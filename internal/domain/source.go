@@ -100,8 +100,13 @@ type FeedSource struct {
 	Name          string // Human-readable feed name
 	Category      string // Content category (e.g., "national", "all-sports", "team-official")
 	// RequiresNFLFilter is set by `verification: requires_nfl_filter`
-	// (issue #177); see NFLGated.
+	// (issue #177); it forces the strict admission policy.
 	RequiresNFLFilter bool
+	// Admission is the explicit content admission policy (issue #334,
+	// `admission:`); see EffectiveAdmission. The zero value is strict.
+	Admission AdmissionPolicy
+	// AdmissionReason records why a dedicated policy is trusted.
+	AdmissionReason string
 	// PollInterval is the minimum time between two fetches (issue #175);
 	// 0 fetches the source on every ingest run. See DueForPoll.
 	PollInterval time.Duration

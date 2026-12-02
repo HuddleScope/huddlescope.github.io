@@ -162,7 +162,11 @@ func leaseTestConfig(t *testing.T) config.Config {
 		RunnerOrigin:        "github-backup",
 		StorageBackend:      "memory",
 		Teams:               []config.Team{{Slug: "nfc", Name: "Test Team", ShortName: "TST", Abbreviation: "TST"}},
-		Sources:             []config.Source{{ID: "src-1", Name: "Test Feed", URL: "https://example.invalid/feed.xml", Enabled: true}},
+		Sources: []config.Source{{ID: "src-1", Name: "Test Feed", URL: "https://example.invalid/feed.xml", Enabled: true,
+			Admission: domain.AdmissionNFLDedicated, AdmissionReason: "test NFL feed"}},
+		// Issue #334: every entry passes the admission gate; without a
+		// ruleset the run withholds everything and is partial.
+		Relevance: &domain.RelevanceRules{Version: "test", NFLTerms: []string{"nfl"}},
 	}
 }
 

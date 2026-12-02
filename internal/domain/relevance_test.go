@@ -203,15 +203,23 @@ func TestNewRelevanceClassifier_RejectsInvalidRulesets(t *testing.T) {
 	}
 }
 
-func TestFeedSource_NFLGated(t *testing.T) {
-	if !(FeedSource{Category: CategoryAllSports}).NFLGated() {
-		t.Error("all-sports source must be gated")
+func TestFeedSource_EffectiveAdmission(t *testing.T) {
+	cases := []struct {
+		src  FeedSource
+		want AdmissionPolicy
+	}{
+		{FeedSource{Category: CategoryAllSports, Admission: AdmissionNFLDedicated}, AdmissionStrict},
+		{FeedSource{Category: "national", RequiresNFLFilter: true, Admission: AdmissionTeamDedicated}, AdmissionStrict},
+		// Category and verification no longer decide content scope.
+		{FeedSource{Category: "national"}, AdmissionStrict},
+		{FeedSource{Category: "national", Admission: "trusted"}, AdmissionStrict},
+		{FeedSource{Category: "national", Admission: AdmissionNFLDedicated}, AdmissionNFLDedicated},
+		{FeedSource{Category: "team-official", Admission: AdmissionTeamDedicated}, AdmissionTeamDedicated},
 	}
-	if !(FeedSource{Category: "national", RequiresNFLFilter: true}).NFLGated() {
-		t.Error("requires_nfl_filter source must be gated")
-	}
-	if (FeedSource{Category: "national"}).NFLGated() {
-		t.Error("national source must not be gated")
+	for _, tc := range cases {
+		if got := tc.src.EffectiveAdmission(); got != tc.want {
+			t.Errorf("%+v: EffectiveAdmission() = %q, want %q", tc.src, got, tc.want)
+		}
 	}
 }
 

@@ -98,12 +98,19 @@ type RelevanceResult struct {
 }
 
 // RelevanceCounts aggregates the gate decisions of one source in one run.
+//
+// The counters are admission outcomes (issue #334): Accepted entries were
+// admitted, Rejected and Ambiguous ones withheld. Under the strict policy
+// they equal the classifier decisions; a dedicated feed also admits entries
+// the classifier alone would not accept (see AdmissionPolicy.Admit).
 type RelevanceCounts struct {
 	RulesetVersion string `json:"ruleset_version"`
-	Classified     int    `json:"classified"`
-	Accepted       int    `json:"accepted"`
-	Rejected       int    `json:"rejected"`
-	Ambiguous      int    `json:"ambiguous"`
+	// Policy is the admission policy applied (empty in old records).
+	Policy     string `json:"policy,omitempty"`
+	Classified int    `json:"classified"`
+	Accepted   int    `json:"accepted"`
+	Rejected   int    `json:"rejected"`
+	Ambiguous  int    `json:"ambiguous"`
 }
 
 // Add records one decision.
@@ -138,6 +145,15 @@ func (c *RelevanceCounts) Merge(o RelevanceCounts) *RelevanceCounts {
 		out.Accepted += c.Accepted
 		out.Rejected += c.Rejected
 		out.Ambiguous += c.Ambiguous
+		if c.Policy != o.Policy {
+			switch {
+			case c.Policy == "":
+			case o.Policy == "":
+				out.Policy = c.Policy
+			default:
+				out.Policy = "mixed"
+			}
+		}
 		if c.RulesetVersion != o.RulesetVersion {
 			switch {
 			case c.RulesetVersion == "":
@@ -507,10 +523,3 @@ const CategoryAllSports = "all-sports"
 // VerificationRequiresNFLFilter is the sources.yaml verification value that
 // puts a source behind the NFL relevance gate.
 const VerificationRequiresNFLFilter = "requires_nfl_filter"
-
-// NFLGated reports whether entries from this source must pass the NFL
-// relevance gate before storage: mixed-sport sources always do, as does any
-// source explicitly marked requires_nfl_filter.
-func (fs FeedSource) NFLGated() bool {
-	return fs.RequiresNFLFilter || fs.Category == CategoryAllSports
-}

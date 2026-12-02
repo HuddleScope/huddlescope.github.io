@@ -4,6 +4,8 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+
+	"github.com/HuddleScope/huddlescope.github.io/internal/domain"
 )
 
 func writeRelevance(t *testing.T, body string) string {
@@ -57,6 +59,8 @@ func TestParseRelevance(t *testing.T) {
 
 // TestSourcesVerificationRequiresNFLFilter (#177): the sources.yaml
 // verification value requires_nfl_filter reaches the domain source.
+// Issue #334: verification no longer decides content scope by itself; it
+// only forces the strict policy for mixed-sport sources.
 func TestSourcesVerificationRequiresNFLFilter(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "sources.yaml")
 	body := `sources:
@@ -65,11 +69,14 @@ func TestSourcesVerificationRequiresNFLFilter(t *testing.T) {
     url: https://mixed.example/rss
     category: national
     verification: requires_nfl_filter
+    admission: strict
   - id: plain
     name: Plain
     url: https://plain.example/rss
     category: national
     verification: confirmed_xml
+    admission: nfl_dedicated
+    admission_reason: NFL section feed
 `
 	if err := os.WriteFile(path, []byte(body), 0o600); err != nil {
 		t.Fatal(err)
@@ -80,12 +87,12 @@ func TestSourcesVerificationRequiresNFLFilter(t *testing.T) {
 		t.Fatal(err)
 	}
 	c.Sources = sources
-	got := map[string]bool{}
+	got := map[string]domain.AdmissionPolicy{}
 	for _, s := range c.ToDomain() {
-		got[s.ID] = s.NFLGated()
+		got[s.ID] = s.EffectiveAdmission()
 	}
-	if !got["mixed"] || got["plain"] {
-		t.Errorf("NFLGated = %v; want mixed gated, plain not", got)
+	if got["mixed"] != domain.AdmissionStrict || got["plain"] != domain.AdmissionNFLDedicated {
+		t.Errorf("EffectiveAdmission = %v; want mixed strict, plain nfl_dedicated", got)
 	}
 }
 
@@ -102,8 +109,8 @@ func TestCommittedAllSportsSourcesAreGated(t *testing.T) {
 	for _, s := range c.ToDomain() {
 		if s.Category == "all-sports" {
 			n++
-			if !s.NFLGated() {
-				t.Errorf("all-sports source %s is not behind the NFL gate", s.ID)
+			if s.EffectiveAdmission() != domain.AdmissionStrict || s.Admission != domain.AdmissionStrict {
+				t.Errorf("all-sports source %s is not under the strict admission policy", s.ID)
 			}
 		}
 	}
