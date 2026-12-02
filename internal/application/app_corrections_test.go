@@ -34,7 +34,7 @@ func TestRunGrouping_WithCorrectionRules(t *testing.T) {
 	// Pass 1: discover the stable group ID for the two same-event seeds.
 	repo1 := storage.NewMemoryRepository()
 	seedTwoSameEventStories(t, repo1, now)
-	app1 := New(WithRepository(repo1), WithClusterer(domain.NewClusterer()))
+	app1 := New(withRecordedRepo(repo1), WithClusterer(domain.NewClusterer()))
 	if result := app1.RunGrouping(context.Background()); len(result.Errors) > 0 {
 		t.Fatalf("pass1 RunGrouping errors: %v", result.Errors)
 	}
@@ -67,7 +67,7 @@ func TestRunGrouping_WithCorrectionRules(t *testing.T) {
 		t.Fatalf("SaveRule: %v", err)
 	}
 	app2 := New(
-		WithRepository(repo2),
+		withRecordedRepo(repo2),
 		WithClusterer(domain.NewClusterer()),
 		WithRuleRepository(ruleRepo),
 	)
@@ -121,7 +121,7 @@ func TestRunGrouping_WithRuleRepository_MissingReferences(t *testing.T) {
 		t.Fatalf("SaveRule: %v", err)
 	}
 
-	app := New(WithRepository(repo), WithClusterer(domain.NewClusterer()), WithRuleRepository(ruleRepo))
+	app := New(withRecordedRepo(repo), WithClusterer(domain.NewClusterer()), WithRuleRepository(ruleRepo))
 	result := app.RunGrouping(context.Background())
 	if len(result.Errors) == 0 {
 		t.Errorf("expected an error for orphan rule reference")

@@ -34,6 +34,11 @@ outcome code. It writes **nothing**: no database row, site data, feed-health
 state or story page. Fetch failures (HTTP, parse) are reported per feed,
 apart from the gate counters, and make it exit 1 after the report.
 
+Every report is marked `"mode": "shadow"`. It also carries per-source
+withheld counts, admission bases, anomalies and bounded samples (issue #339).
+To explain a single article offline, use `huddlescope relevance explain`. See
+[admission-diagnostics.md](admission-diagnostics.md).
+
 Review with `--items`:
 
 - **False positives** (accepted, but not NFL news) are the blocker. Fix the

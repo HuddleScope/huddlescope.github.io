@@ -1123,6 +1123,12 @@ func (r *Runner) RunExport(ctx context.Context, dryRun bool, dataDir, dataFile, 
 		if q := snapshotResult.Quarantined; len(q) > 0 {
 			_, _ = fmt.Fprintf(r.err, "Warning: %d snapshot stories quarantined: %v\n", len(q), q)
 		}
+		// Issue #339: stories without a valid admission decision that the
+		// current gate does not admit never reach the snapshot.
+		if el := snapshotResult.Eligibility; el.Withheld > 0 {
+			_, _ = fmt.Fprintf(r.err, "Warning: %d of %d stored stories withheld from export without a valid admission decision (history %v)\n",
+				el.Withheld, el.Considered, el.ByHistory)
+		}
 
 		// #270: a snapshot build/publish error means homepage.json was not
 		// written; fail loudly instead of reporting a successful export.

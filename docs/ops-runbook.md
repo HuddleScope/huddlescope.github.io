@@ -333,6 +333,10 @@ huddlescope heartbeat check --file web/data/heartbeat.json --stale-after 90m
 # by default, see docs/reclassify.md):
 huddlescope relevance reclassify --dry-run -o json
 
+# Explain why one article would be admitted or withheld (issue #339; offline,
+# metadata only, see docs/admission-diagnostics.md):
+huddlescope relevance explain --source pfn --url <url> --title "<title>"
+
 # Validate config (no network):
 huddlescope config check
 ```

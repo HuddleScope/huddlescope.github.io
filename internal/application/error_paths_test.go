@@ -127,7 +127,7 @@ func TestWithSnapshotPublisherOption(t *testing.T) {
 	snapPub := &errSnapshotPublisher{fail: true}
 	app := New(
 		withTestGate(t),
-		WithRepository(repo),
+		withRecordedRepo(repo),
 		WithTeamRegistry(domain.NewTeamRegistry()),
 		WithClusterer(domain.NewClusterer()),
 		WithScorer(domain.NewScorer()),
@@ -157,7 +157,7 @@ func TestRunSnapshotErrorPaths(t *testing.T) {
 	t.Run("list stories fails during build", func(t *testing.T) {
 		app := New(
 			withTestGate(t),
-			WithRepository(&errRepository{failList: true}),
+			withRecordedRepo(&errRepository{failList: true}),
 			WithClusterer(domain.NewClusterer()),
 			WithScorer(domain.NewScorer()),
 		)
@@ -173,7 +173,7 @@ func TestRunSnapshotErrorPaths(t *testing.T) {
 
 func TestRunIngestBranches(t *testing.T) {
 	t.Run("no fetchers configured", func(t *testing.T) {
-		app := New(withTestGate(t), WithRepository(storage.NewMemoryRepository()))
+		app := New(withTestGate(t), withRecordedRepo(storage.NewMemoryRepository()))
 		result := app.RunIngest(context.Background())
 		if result.EntriesFetched != 0 || len(result.Errors) != 0 {
 			t.Errorf("result = %+v, want empty", result)
@@ -183,7 +183,7 @@ func TestRunIngestBranches(t *testing.T) {
 	t.Run("upsert error", func(t *testing.T) {
 		app := New(
 			withTestGate(t),
-			WithRepository(&errRepository{failUpsert: true}),
+			withRecordedRepo(&errRepository{failUpsert: true}),
 			WithFeedFetchers(&mockFetcher{entries: []domain.FeedEntry{testEntry("f1", time.Now().UTC())}}),
 		)
 		result := app.RunIngest(context.Background())
@@ -196,7 +196,7 @@ func TestRunIngestBranches(t *testing.T) {
 		repo := storage.NewMemoryRepository()
 		entry := testEntry("f1", time.Now().UTC().Add(-time.Hour))
 		fetcher := &mockFetcher{entries: []domain.FeedEntry{entry}}
-		app := New(withTestGate(t), WithRepository(repo), WithFeedFetchers(fetcher))
+		app := New(withTestGate(t), withRecordedRepo(repo), WithFeedFetchers(fetcher))
 
 		first := app.RunIngest(context.Background())
 		if first.StoriesCreated != 1 {
@@ -223,7 +223,7 @@ func TestRunIngestBranches(t *testing.T) {
 	t.Run("registry upsert error", func(t *testing.T) {
 		app := New(
 			withTestGate(t),
-			WithRepository(&errRepository{failUpsert: true}),
+			withRecordedRepo(&errRepository{failUpsert: true}),
 			WithRegistry(newTestRegistry(t, "f1", true)),
 			WithFetcherMap(map[string]domain.FeedFetcher{
 				"f1": &mockFetcher{entries: []domain.FeedEntry{testEntry("f1", time.Now().UTC())}},
@@ -241,7 +241,7 @@ func TestRunIngestBranches(t *testing.T) {
 		fetcher := &mockFetcher{entries: []domain.FeedEntry{testEntry("f1", time.Now().UTC().Add(-time.Hour))}}
 		app := New(
 			withTestGate(t),
-			WithRepository(repo),
+			withRecordedRepo(repo),
 			WithRegistry(registry),
 			WithFetcherMap(map[string]domain.FeedFetcher{"f1": fetcher}),
 		)
@@ -278,7 +278,7 @@ func TestRunGroupingBranches(t *testing.T) {
 	t.Run("list stories fails", func(t *testing.T) {
 		app := New(
 			WithClusterer(domain.NewClusterer()),
-			WithRepository(&errRepository{failList: true}),
+			withRecordedRepo(&errRepository{failList: true}),
 		)
 		result := app.RunGrouping(context.Background())
 		if !hasErrorContaining(result.Errors, "list stories") {
@@ -293,7 +293,7 @@ func TestRunGroupingBranches(t *testing.T) {
 				{ID: "s1", Title: "Story", Source: "f1", PublishedAt: time.Now().UTC(), URL: "https://example.com/s1"},
 			},
 		}
-		app := New(WithClusterer(domain.NewClusterer()), WithRepository(repo))
+		app := New(WithClusterer(domain.NewClusterer()), withRecordedRepo(repo))
 		result := app.RunGrouping(context.Background())
 		if !hasErrorContaining(result.Errors, "upsert boom") {
 			t.Errorf("Errors = %v, want upsert error", result.Errors)
@@ -316,7 +316,7 @@ func TestRunGroupingBranches(t *testing.T) {
 				t.Fatalf("Upsert() error = %v", err)
 			}
 		}
-		app := New(WithClusterer(domain.NewClusterer()), WithRepository(repo))
+		app := New(WithClusterer(domain.NewClusterer()), withRecordedRepo(repo))
 		result := app.RunGrouping(context.Background())
 		if result.GroupsCreated == 0 {
 			t.Error("GroupsCreated should be > 0")
@@ -337,7 +337,7 @@ func TestRunExportBranches(t *testing.T) {
 	})
 
 	t.Run("list stories fails", func(t *testing.T) {
-		app := New(withTestGate(t), WithRepository(&errRepository{failList: true}))
+		app := New(withTestGate(t), withRecordedRepo(&errRepository{failList: true}))
 		result := app.RunExport(context.Background())
 		if !hasErrorContaining(result.Errors, "list boom") {
 			t.Errorf("Errors = %v, want list error", result.Errors)
@@ -360,7 +360,7 @@ func TestRunPipelinePublishBranches(t *testing.T) {
 	buildApp := func(publisher Publisher) *Application {
 		return New(
 			withTestGate(t),
-			WithRepository(storage.NewMemoryRepository()),
+			withRecordedRepo(storage.NewMemoryRepository()),
 			WithRegistry(newTestRegistry(t, "f1", true)),
 			WithFetcherMap(map[string]domain.FeedFetcher{
 				"f1": &mockFetcher{entries: []domain.FeedEntry{testEntry("f1", time.Now().UTC().Add(-time.Hour))}},
@@ -391,7 +391,7 @@ func TestRunPipelinePublishBranches(t *testing.T) {
 	t.Run("no publisher commits offline", func(t *testing.T) {
 		app := New(
 			withTestGate(t),
-			WithRepository(storage.NewMemoryRepository()),
+			withRecordedRepo(storage.NewMemoryRepository()),
 			WithRegistry(newTestRegistry(t, "f1", true)),
 			WithFetcherMap(map[string]domain.FeedFetcher{
 				"f1": &mockFetcher{entries: []domain.FeedEntry{testEntry("f1", time.Now().UTC().Add(-time.Hour))}},
@@ -423,7 +423,7 @@ func TestRunIngestPipelineBranches(t *testing.T) {
 	})
 
 	t.Run("no registry or fetchers", func(t *testing.T) {
-		app := New(withTestGate(t), WithRepository(storage.NewMemoryRepository()))
+		app := New(withTestGate(t), withRecordedRepo(storage.NewMemoryRepository()))
 		result := app.RunPipeline(context.Background(), time.Now())
 		if result.Status != domain.RunStatusFailed {
 			t.Errorf("Status = %s, want Failed", result.Status)
@@ -436,7 +436,7 @@ func TestRunIngestPipelineBranches(t *testing.T) {
 	t.Run("legacy fetcher success", func(t *testing.T) {
 		app := New(
 			withTestGate(t),
-			WithRepository(storage.NewMemoryRepository()),
+			withRecordedRepo(storage.NewMemoryRepository()),
 			WithFeedFetchers(&mockFetcher{entries: []domain.FeedEntry{testEntry("f1", time.Now().UTC().Add(-time.Hour))}}),
 		)
 		result := app.RunPipeline(context.Background(), time.Now())
@@ -451,7 +451,7 @@ func TestRunIngestPipelineBranches(t *testing.T) {
 	t.Run("legacy fetcher failure", func(t *testing.T) {
 		app := New(
 			withTestGate(t),
-			WithRepository(storage.NewMemoryRepository()),
+			withRecordedRepo(storage.NewMemoryRepository()),
 			WithFeedFetchers(&mockFetcher{err: fmt.Errorf("fetch boom")}),
 		)
 		result := app.RunPipeline(context.Background(), time.Now())
@@ -466,7 +466,7 @@ func TestRunIngestPipelineBranches(t *testing.T) {
 	t.Run("registry without enabled sources", func(t *testing.T) {
 		app := New(
 			withTestGate(t),
-			WithRepository(storage.NewMemoryRepository()),
+			withRecordedRepo(storage.NewMemoryRepository()),
 			WithRegistry(newTestRegistry(t, "f1", false)),
 		)
 		result := app.RunPipeline(context.Background(), time.Now())
@@ -481,7 +481,7 @@ func TestRunIngestPipelineBranches(t *testing.T) {
 	t.Run("fetch failure marks partial", func(t *testing.T) {
 		app := New(
 			withTestGate(t),
-			WithRepository(storage.NewMemoryRepository()),
+			withRecordedRepo(storage.NewMemoryRepository()),
 			WithRegistry(newTestRegistry(t, "f1", true)),
 			WithFetcherMap(map[string]domain.FeedFetcher{"f1": &mockFetcher{err: fmt.Errorf("fetch boom")}}),
 			WithClusterer(domain.NewClusterer()),
@@ -500,7 +500,7 @@ func TestRunIngestPipelineBranches(t *testing.T) {
 		repo := storage.NewMemoryRepository()
 		app := New(
 			withTestGate(t),
-			WithRepository(repo),
+			withRecordedRepo(repo),
 			WithRegistry(newTestRegistry(t, "f1", true)),
 			WithFetcherMap(map[string]domain.FeedFetcher{
 				"f1": &mockFetcher{entries: []domain.FeedEntry{
@@ -527,7 +527,7 @@ func TestRunIngestPipelineBranches(t *testing.T) {
 	t.Run("upsert error recorded per entry", func(t *testing.T) {
 		app := New(
 			withTestGate(t),
-			WithRepository(&errRepository{failUpsert: true}),
+			withRecordedRepo(&errRepository{failUpsert: true}),
 			WithRegistry(newTestRegistry(t, "f1", true)),
 			WithFetcherMap(map[string]domain.FeedFetcher{
 				"f1": &mockFetcher{entries: []domain.FeedEntry{testEntry("f1", time.Now().UTC().Add(-time.Hour))}},
@@ -546,7 +546,7 @@ func TestRunIngestPipelineBranches(t *testing.T) {
 		repo := storage.NewMemoryRepository()
 		app := New(
 			withTestGate(t),
-			WithRepository(repo),
+			withRecordedRepo(repo),
 			WithRegistry(newTestRegistry(t, "f1", true)),
 			WithFetcherMap(map[string]domain.FeedFetcher{
 				"f1": &mockFetcher{entries: []domain.FeedEntry{
@@ -574,7 +574,7 @@ func TestRunIngestPipelineBranches(t *testing.T) {
 func TestRunGroupAndScorePipelineBranches(t *testing.T) {
 	ingestApp := func(opts ...Option) *Application {
 		base := []Option{
-			WithRepository(storage.NewMemoryRepository()),
+			withRecordedRepo(storage.NewMemoryRepository()),
 			WithRegistry(newTestRegistry(t, "f1", true)),
 			WithFetcherMap(map[string]domain.FeedFetcher{
 				"f1": &mockFetcher{entries: []domain.FeedEntry{testEntry("f1", time.Now().UTC().Add(-time.Hour))}},
@@ -610,7 +610,7 @@ func TestRunGroupAndScorePipelineBranches(t *testing.T) {
 	t.Run("list stories fails", func(t *testing.T) {
 		app := New(
 			withTestGate(t),
-			WithRepository(&errRepository{failList: true}),
+			withRecordedRepo(&errRepository{failList: true}),
 			WithClusterer(domain.NewClusterer()),
 			WithScorer(domain.NewScorer()),
 		)
@@ -639,7 +639,7 @@ func TestRebuildRankingBranches(t *testing.T) {
 	t.Run("no clustering engine", func(t *testing.T) {
 		app := New(
 			withTestGate(t),
-			WithRepository(storage.NewMemoryRepository()),
+			withRecordedRepo(storage.NewMemoryRepository()),
 			WithScorer(domain.NewScorer()),
 		)
 		result := app.RebuildRanking(context.Background(), time.Now())
@@ -654,7 +654,7 @@ func TestRebuildRankingBranches(t *testing.T) {
 	t.Run("no scorer", func(t *testing.T) {
 		app := New(
 			withTestGate(t),
-			WithRepository(storage.NewMemoryRepository()),
+			withRecordedRepo(storage.NewMemoryRepository()),
 			WithClusterer(domain.NewClusterer()),
 		)
 		result := app.RebuildRanking(context.Background(), time.Now())
@@ -682,7 +682,7 @@ func TestRebuildRankingBranches(t *testing.T) {
 		pub.SetFailOnce()
 		app := New(
 			withTestGate(t),
-			WithRepository(repo),
+			withRecordedRepo(repo),
 			WithClusterer(domain.NewClusterer()),
 			WithScorer(domain.NewScorer()),
 			WithPublisher(pub),
@@ -710,7 +710,7 @@ func TestRebuildRankingBranches(t *testing.T) {
 		}
 		app := New(
 			withTestGate(t),
-			WithRepository(repo),
+			withRecordedRepo(repo),
 			WithClusterer(domain.NewClusterer()),
 			WithScorer(domain.NewScorer()),
 			WithPublisher(&TestPublisher{}),
@@ -729,7 +729,7 @@ func TestRunStoryPagesBranches(t *testing.T) {
 	t.Run("list stories fails", func(t *testing.T) {
 		app := New(
 			WithClusterer(domain.NewClusterer()),
-			WithRepository(&errRepository{failList: true}),
+			withRecordedRepo(&errRepository{failList: true}),
 		)
 		result := app.RunStoryPages(context.Background(), time.Now(), nil)
 		if result.FailedStories != 1 {
@@ -752,7 +752,7 @@ func TestRunStoryPagesBranches(t *testing.T) {
 		}); err != nil {
 			t.Fatalf("Upsert() error = %v", err)
 		}
-		app := New(WithClusterer(domain.NewClusterer()), WithRepository(repo))
+		app := New(WithClusterer(domain.NewClusterer()), withRecordedRepo(repo))
 		result := app.RunStoryPages(context.Background(), time.Now(), &errStoryPagePublisher{fail: true})
 		if result.FailedStories != 1 {
 			t.Errorf("FailedStories = %d, want 1", result.FailedStories)
@@ -803,7 +803,7 @@ func TestSourceNameResolverWithRegistry(t *testing.T) {
 
 	app := New(
 		withTestGate(t),
-		WithRepository(repo),
+		withRecordedRepo(repo),
 		WithRegistry(registry),
 		WithTeamRegistry(domain.NewTeamRegistry()),
 		WithClusterer(domain.NewClusterer()),

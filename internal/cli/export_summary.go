@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 
 	"github.com/HuddleScope/huddlescope.github.io/internal/application"
+	"github.com/HuddleScope/huddlescope.github.io/internal/domain"
 	"github.com/HuddleScope/huddlescope.github.io/internal/runner"
 )
 
@@ -28,6 +29,11 @@ type exportSummary struct {
 	StoryPagesPublished        int                            `json:"story_pages_published"`
 	StoryPagesFailed           int                            `json:"story_pages_failed"`
 	StoryPageFailures          []application.QuarantinedStory `json:"story_page_failures,omitempty"`
+	// AdmissionEligibility is the export eligibility pass (issue #339):
+	// how many stored stories were published on a recorded admission, on
+	// a current-gate re-evaluation (legacy rows), or withheld, with
+	// bounded samples of the withheld ones.
+	AdmissionEligibility domain.EligibilityReport `json:"admission_eligibility"`
 }
 
 // buildExportSummary derives the export summary from a runner result.
@@ -41,6 +47,7 @@ func buildExportSummary(res *runner.RunExportResult) exportSummary {
 		StoryPagesPublished:        res.StoryPagesResult.PagesPublished,
 		StoryPagesFailed:           res.StoryPagesResult.FailedStories,
 		StoryPageFailures:          capEntries(res.StoryPagesResult.Failures),
+		AdmissionEligibility:       res.SnapshotResult.Eligibility,
 	}
 }
 

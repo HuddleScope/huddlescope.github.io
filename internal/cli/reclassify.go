@@ -392,7 +392,7 @@ func writeReclassifyText(w io.Writer, rep application.ReclassifyReport) error {
 	if len(rep.Items) > 0 {
 		_, _ = fmt.Fprintln(w)
 		tw := tabwriter.NewWriter(w, 0, 4, 2, ' ', 0)
-		_, _ = fmt.Fprintln(tw, "ACTION\tSOURCE\tDECISION\tPOLICY\tSTORY\tURL\tREASONS\tTEAMS")
+		_, _ = fmt.Fprintln(tw, "ACTION\tSOURCE\tDECISION\tPOLICY\tHISTORY\tSTORY\tURL\tREASONS\tTEAMS")
 		for _, it := range rep.Items {
 			reasons := strings.Join(it.Reasons, " ")
 			if len(it.Notes) > 0 {
@@ -402,8 +402,8 @@ func writeReclassifyText(w io.Writer, rep application.ReclassifyReport) error {
 			if it.Action == domain.ReclassifyRetag {
 				teams += " -> " + strings.Join(it.TeamsAfter, ",")
 			}
-			_, _ = fmt.Fprintf(tw, "%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n",
-				it.Action, it.SourceID, it.Decision, it.Policy, it.StoryKey, it.URL, reasons, teams)
+			_, _ = fmt.Fprintf(tw, "%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n",
+				it.Action, it.SourceID, it.Decision, it.Policy, it.History, it.StoryKey, it.URL, reasons, teams)
 		}
 		if err := tw.Flush(); err != nil {
 			return err

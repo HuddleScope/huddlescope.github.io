@@ -167,7 +167,7 @@ func TestAppWithScorer(t *testing.T) {
 
 	// Test with scorer
 	scorer := domain.NewScorer().WithTime(now)
-	app := New(withTestGate(t), WithRepository(repo), WithScorer(scorer), WithClusterer(domain.NewClusterer()))
+	app := New(withTestGate(t), withRecordedRepo(repo), WithScorer(scorer), WithClusterer(domain.NewClusterer()))
 
 	result := app.RunScoring(context.Background(), now)
 
@@ -215,7 +215,7 @@ func TestRunScoringWithNilScorer(t *testing.T) {
 
 	app := New(
 		withTestGate(t),
-		WithRepository(repo),
+		withRecordedRepo(repo),
 		WithClusterer(clusterer),
 		// No WithScorer - scorer is nil
 	)
@@ -252,7 +252,7 @@ func TestRunScoringIdempotency(t *testing.T) {
 
 	// Create a scorer with fixed time
 	scorer := domain.NewScorer().WithTime(fixedTime)
-	app := New(withTestGate(t), WithRepository(repo), WithScorer(scorer), WithClusterer(domain.NewClusterer()))
+	app := New(withTestGate(t), withRecordedRepo(repo), WithScorer(scorer), WithClusterer(domain.NewClusterer()))
 
 	// First run - will run grouping
 	result1 := app.RunScoring(context.Background(), fixedTime)
@@ -301,7 +301,7 @@ func TestRunScoringIdempotency(t *testing.T) {
 
 func TestRunGroupingNoClusteringEngine(t *testing.T) {
 	repo := storage.NewMemoryRepository()
-	app := New(withTestGate(t), WithRepository(repo))
+	app := New(withTestGate(t), withRecordedRepo(repo))
 
 	result := app.RunGrouping(context.Background())
 
@@ -357,7 +357,7 @@ func TestRunExportWithStories(t *testing.T) {
 		}
 	}
 
-	app := New(withTestGate(t), WithRepository(repo))
+	app := New(withTestGate(t), withRecordedRepo(repo))
 	result := app.RunExport(context.Background())
 
 	if result.StoriesExported != 2 {
@@ -396,7 +396,7 @@ func TestRunIngestWithMockFetchers(t *testing.T) {
 	// Create fetcher that always returns the same entries
 	fetcher := &mockFetcher{entries: mockEntries}
 
-	app := New(withTestGate(t), WithRepository(repo), WithFeedFetchers(fetcher))
+	app := New(withTestGate(t), withRecordedRepo(repo), WithFeedFetchers(fetcher))
 	result := app.RunIngest(context.Background())
 
 	if result.EntriesFetched != 2 {
@@ -444,7 +444,7 @@ func TestRunIngestWithRegistry(t *testing.T) {
 
 	app := New(
 		withTestGate(t),
-		WithRepository(repo),
+		withRecordedRepo(repo),
 		WithRegistry(registry),
 		WithFetcherMap(map[string]domain.FeedFetcher{"test-feed": fetcher}),
 	)
@@ -501,7 +501,7 @@ func TestRunIngestWithRegistryFetchError(t *testing.T) {
 
 	app := New(
 		withTestGate(t),
-		WithRepository(repo),
+		withRecordedRepo(repo),
 		WithRegistry(registry),
 		WithFetcherMap(map[string]domain.FeedFetcher{"failing-feed": fetcher}),
 	)
@@ -542,7 +542,7 @@ func TestRunIngestWithMissingFetcherInMap(t *testing.T) {
 	// Empty fetcher map - missing-feed has no fetcher
 	app := New(
 		withTestGate(t),
-		WithRepository(repo),
+		withRecordedRepo(repo),
 		WithRegistry(registry),
 		WithFetcherMap(map[string]domain.FeedFetcher{}),
 	)
@@ -623,7 +623,7 @@ func TestRunIngestWithTeamRegistry(t *testing.T) {
 
 	app := New(
 		withTestGate(t),
-		WithRepository(repo),
+		withRecordedRepo(repo),
 		WithRegistry(registry),
 		WithFetcherMap(map[string]domain.FeedFetcher{"nfl-feed": fetcher}),
 		WithTeamRegistry(teamRegistry),
@@ -666,7 +666,7 @@ func TestRunIngestWithTeamRegistry(t *testing.T) {
 
 func TestRunExportEmptyRepository(t *testing.T) {
 	repo := storage.NewMemoryRepository()
-	app := New(withTestGate(t), WithRepository(repo))
+	app := New(withTestGate(t), withRecordedRepo(repo))
 	result := app.RunExport(context.Background())
 
 	if result.StoriesExported != 0 {
@@ -707,7 +707,7 @@ func TestRunScoringWithListError(t *testing.T) {
 	mockRepo := &mockRepository{stories: []domain.Story{}, failList: true}
 	scorer := domain.NewScorer()
 	clusterer := domain.NewClusterer()
-	app := New(withTestGate(t), WithRepository(mockRepo), WithScorer(scorer), WithClusterer(clusterer))
+	app := New(withTestGate(t), withRecordedRepo(mockRepo), WithScorer(scorer), WithClusterer(clusterer))
 
 	result := app.RunScoring(context.Background(), time.Now())
 
@@ -736,7 +736,7 @@ func TestRunScoringWithClustererError(t *testing.T) {
 	scorer := domain.NewScorer()
 
 	// WithClusterer(nil) triggers the error path
-	app := New(withTestGate(t), WithRepository(repo), WithScorer(scorer), WithClusterer(nil))
+	app := New(withTestGate(t), withRecordedRepo(repo), WithScorer(scorer), WithClusterer(nil))
 	result := app.RunScoring(context.Background(), time.Now())
 
 	if len(result.Errors) != 1 {
@@ -773,7 +773,7 @@ func TestRunPipelineSuccessWithOneSource(t *testing.T) {
 	publisher := &TestPublisher{}
 	app := New(
 		withTestGate(t),
-		WithRepository(repo),
+		withRecordedRepo(repo),
 		WithRegistry(registry),
 		WithFetcherMap(map[string]domain.FeedFetcher{"test-feed": fetcher}),
 		WithClusterer(domain.NewClusterer()),
@@ -811,7 +811,7 @@ func TestRebuildRankingSuccessWithStories(t *testing.T) {
 	})
 	app := New(
 		withTestGate(t),
-		WithRepository(repo),
+		withRecordedRepo(repo),
 		WithClusterer(domain.NewClusterer()),
 		WithScorer(domain.NewScorer()),
 		WithLookback(24*time.Hour),
@@ -884,7 +884,7 @@ func TestRunPipelineAllPhases(t *testing.T) {
 	publisher := &TestPublisher{}
 	app := New(
 		withTestGate(t),
-		WithRepository(repo),
+		withRecordedRepo(repo),
 		WithRegistry(registry),
 		WithFetcherMap(map[string]domain.FeedFetcher{"test-feed": fetcher}),
 		WithClusterer(domain.NewClusterer()),
@@ -931,7 +931,7 @@ func TestRunIngestWithLegacyFetchers(t *testing.T) {
 	// Create a static fetcher (legacy path - registry is nil)
 	fetcher := rss.NewStaticFetcher(mockEntries)
 
-	app := New(withTestGate(t), WithRepository(repo), WithFeedFetchers(fetcher))
+	app := New(withTestGate(t), withRecordedRepo(repo), WithFeedFetchers(fetcher))
 	result := app.RunIngest(context.Background())
 
 	if result.EntriesFetched != 2 {
@@ -972,7 +972,7 @@ func TestRunIngestWithRegistryNoEnabledSources(t *testing.T) {
 		t.Fatalf("Failed to create registry: %v", err)
 	}
 
-	app := New(withTestGate(t), WithRepository(repo), WithRegistry(registry))
+	app := New(withTestGate(t), withRecordedRepo(repo), WithRegistry(registry))
 	result := app.RunIngest(context.Background())
 
 	if result.StoriesSkipped != 0 {
@@ -1003,7 +1003,7 @@ func TestRunIngestWithFetcherError(t *testing.T) {
 	// Create a static fetcher that returns an error
 	fetcher := &mockFetcher{entries: nil, err: fmt.Errorf("fetch error")}
 
-	app := New(withTestGate(t), WithRepository(repo), WithFeedFetchers(fetcher))
+	app := New(withTestGate(t), withRecordedRepo(repo), WithFeedFetchers(fetcher))
 	result := app.RunIngest(context.Background())
 
 	if len(result.Errors) != 1 {

@@ -458,7 +458,7 @@ func (a *Application) RunGrouping(ctx context.Context) domain.GroupingResult {
 		return result
 	}
 
-	stories, err := a.repo.List()
+	stories, _, err := a.publishableStories()
 	if err != nil {
 		result.Errors = append(result.Errors, fmt.Errorf("failed to list stories: %w", err))
 		return result
@@ -583,7 +583,7 @@ func (a *Application) RunExport(ctx context.Context) ExportResult {
 		}
 	}
 
-	stories, err := a.repo.List()
+	stories, _, err := a.publishableStories()
 	if err != nil {
 		result.Errors = append(result.Errors, err)
 		return result
@@ -619,7 +619,7 @@ func (a *Application) RunScoring(ctx context.Context, now time.Time) ScoringResu
 		result.Errors = append(result.Errors, groupingResult.Errors...)
 	}
 
-	stories, err := a.repo.List()
+	stories, _, err := a.publishableStories()
 	if err != nil {
 		result.Errors = append(result.Errors, fmt.Errorf("failed to list stories: %w", err))
 		return result
@@ -904,7 +904,7 @@ func (a *Application) runGroupAndScorePipeline(ctx context.Context, record domai
 	}
 
 	// List stories from DB
-	stories, err := a.repo.List()
+	stories, _, err := a.publishableStories()
 	if err != nil {
 		record.AddError(fmt.Errorf("failed to list stories: %w", err))
 		record.Status = domain.RunStatusFailed
@@ -995,7 +995,7 @@ func (a *Application) RebuildRanking(ctx context.Context, now time.Time) domain.
 	}
 
 	// List stories
-	stories, err := a.repo.List()
+	stories, _, err := a.publishableStories()
 	if err != nil {
 		result.AddError(fmt.Errorf("failed to list stories: %w", err))
 		result.Status = domain.RunStatusFailed

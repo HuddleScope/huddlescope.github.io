@@ -161,11 +161,21 @@ func TestReclassify_EndToEnd(t *testing.T) {
 	seedPreFixStore(t, repo, now.Add(-3*time.Hour))
 	app := newReclassifyApp(t, cfg, repo)
 
-	// Pre-fix reproducer: every leak is publicly projected, and the Mora
-	// story sits on the Falcons page.
+	// Pre-fix store: every leak is stored and visible to the repository,
+	// but none was recorded as admitted, so the export eligibility
+	// invariant (issue #339) already withholds each one from projection,
+	// before any reclassification, while the valid legacy stories stay.
 	before := app.RunSnapshotPreview(ctx, now)
 	require.Empty(t, before.Errors)
-	assert.Subset(t, snapshotURLs(before.Snapshot), leakURLs())
+	projected := snapshotURLs(before.Snapshot)
+	for _, u := range leakURLs() {
+		assert.NotContains(t, projected, u)
+	}
+	assert.NotEmpty(t, projected, "legitimate legacy stories are not suppressed")
+	assert.Equal(t, stored, before.Eligibility.Considered)
+	assert.Equal(t, leaks, before.Eligibility.Withheld)
+	assert.Equal(t, stored-leaks, before.Eligibility.Reevaluated)
+	assert.Equal(t, stored, before.Eligibility.ByHistory[domain.HistoryUnrecorded])
 
 	// Dry run: plans, performs no writes.
 	opts := application.ReclassifyOptions{RunID: "run-1", Now: now, CheckURLs: leakURLs()}

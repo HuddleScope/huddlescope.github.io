@@ -71,3 +71,36 @@ func (a *Application) sourceAdmission(sourceID string) domain.AdmissionPolicy {
 	}
 	return src.EffectiveAdmission()
 }
+
+// eligibilityGate is the export eligibility invariant (issue #339) under the
+// application's classifier and source registry.
+func (a *Application) eligibilityGate() domain.EligibilityGate {
+	return domain.EligibilityGate{
+		Classifier: a.relevance,
+		PolicyFor: func(sourceID string) (domain.AdmissionPolicy, bool) {
+			if a.registry == nil {
+				return domain.AdmissionStrict, false
+			}
+			src, ok := a.registry.Get(sourceID)
+			if !ok {
+				return domain.AdmissionStrict, false
+			}
+			return src.EffectiveAdmission(), true
+		},
+	}
+}
+
+// publishableStories lists the stored stories that may be grouped, ranked
+// and exported (issue #339): quarantined rows are already excluded by the
+// repository, and stories without a valid admission decision that the
+// current gate does not admit are withheld here, before clustering and
+// scoring, so no score can promote them. Every publication path reads the
+// catalogue through it.
+func (a *Application) publishableStories() ([]domain.Story, domain.EligibilityReport, error) {
+	stories, err := a.repo.List()
+	if err != nil {
+		return nil, domain.EligibilityReport{}, err
+	}
+	eligible, rep := a.eligibilityGate().Filter(stories)
+	return eligible, rep, nil
+}
