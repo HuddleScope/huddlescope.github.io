@@ -34,7 +34,9 @@ func mixedEntries(source string, now time.Time) []domain.FeedEntry {
 		{Title: "New York Giants sign a kicker", Source: source, PublishedAt: at, URL: "https://mixed.example/a", GUID: "a"},
 		{Title: "Lakers win in NBA overtime", Source: source, PublishedAt: at, URL: "https://mixed.example/b", GUID: "b"},
 		{Title: "Giants rally late", Source: source, PublishedAt: at, URL: "https://mixed.example/c", GUID: "c"},
-		{Title: "Week 9 notes", Source: source, PublishedAt: at, URL: "https://mixed.example/nfl/d", GUID: "d", Categories: []string{"Analysis"}},
+		// Ruleset 3 (issue #335): an /nfl/ section accepts only when a team
+		// name corroborates it (here the "giants" slug).
+		{Title: "Week 9 notes", Source: source, PublishedAt: at, URL: "https://mixed.example/nfl/giants-d", GUID: "d", Categories: []string{"Analysis"}},
 		{Title: "Weekend notes", Source: source, PublishedAt: at, URL: "https://mixed.example/e", GUID: "e", Categories: []string{"NFL"}},
 	}
 }

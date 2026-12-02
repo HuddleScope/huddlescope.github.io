@@ -33,6 +33,9 @@ func (c *Config) parseRelevance() error {
 		NFLTerms           []string `yaml:"nfl_terms"`
 		NonNFLTerms        []string `yaml:"non_nfl_terms"`
 		FootballTerms      []string `yaml:"football_terms"`
+		OtherSportTeams    []string `yaml:"other_sport_teams"`
+		CollegeTerms       []string `yaml:"college_terms"`
+		IncidentalPrefixes []string `yaml:"incidental_prefixes"`
 	}
 	dec := yaml.NewDecoder(bytes.NewReader(data))
 	dec.KnownFields(true)
@@ -47,6 +50,9 @@ func (c *Config) parseRelevance() error {
 		NFLTerms:           raw.NFLTerms,
 		NonNFLTerms:        raw.NonNFLTerms,
 		FootballTerms:      raw.FootballTerms,
+		OtherSportTeams:    raw.OtherSportTeams,
+		CollegeTerms:       raw.CollegeTerms,
+		IncidentalPrefixes: raw.IncidentalPrefixes,
 	}
 	// Validate against the configured teams now, so ingest never starts
 	// with a ruleset it cannot build.

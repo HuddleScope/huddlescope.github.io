@@ -7,8 +7,8 @@
 # naming the league ("NFL", "NBA", "MLB", "College Football", "WWE") plus the
 # author's name. Soccer items are tagged "Football". Headlines below are
 # invented; only the shapes are real.
-corpus_version: 1
-ruleset_version: "2"
+corpus_version: 2
+ruleset_version: "3"
 publisher: Bleacher Report
 source_id: bleacherreport
 feed_url: https://feeds.bleacherreport.com/articles
@@ -52,7 +52,7 @@ cases:
     url: https://bleacherreport.com/articles/10000005-big-board-guards-nba-draft
     tags: [NBA]
     decision: reject_non_nfl
-    reasons: [explicit_non_nfl_evidence, tag_non_nfl, text_non_nfl_term, weak_football_term]
+    reasons: [explicit_non_nfl_evidence, tag_non_nfl, text_non_nfl_term, url_slug_non_nfl, weak_football_term]
 
   - id: br-06
     scenario: nfl_vs_nba_draft
@@ -60,7 +60,7 @@ cases:
     url: https://bleacherreport.com/articles/10000006-nfl-draft-order-week-12
     tags: [NFL]
     decision: accept_nfl
-    reasons: [explicit_nfl_evidence, tag_nfl, text_nfl_term, weak_football_term]
+    reasons: [explicit_nfl_evidence, tag_nfl, text_nfl_term, url_slug_nfl, weak_football_term]
 
   - id: br-07
     scenario: nfl_vs_nba_draft
@@ -69,7 +69,7 @@ cases:
     url: https://bleacherreport.com/articles/10000007-scouting-report-senior-quarterback
     tags: [College Football, Football]
     decision: ambiguous
-    reasons: [conflicting_evidence, tag_non_nfl, text_nfl_term, text_non_nfl_term, weak_football_term]
+    reasons: [conflicting_primary_topic, tag_non_nfl, text_nfl_term, text_non_nfl_term, weak_football_term]
     note: NFL draft prospect story tagged college football; withheld, not accepted.
 
   - id: br-08
@@ -85,8 +85,9 @@ cases:
     title: Former NFL head coach agrees to lead a Pac-12 program
     url: https://bleacherreport.com/articles/10000009-former-nfl-coach-pac-12
     tags: [College Football, Football]
-    decision: ambiguous
-    reasons: [conflicting_evidence, tag_non_nfl, text_nfl_term, weak_football_term]
+    decision: reject_non_nfl
+    reasons: [college_context, incidental_nfl_mention, primary_non_nfl, tag_non_nfl, url_slug_nfl, weak_football_term]
+    note: A former NFL coach taking a college job is college news (the Jim Mora pattern, issue #335).
 
   - id: br-10
     scenario: soccer
@@ -103,7 +104,7 @@ cases:
     url: https://bleacherreport.com/articles/10000011-premier-league-winter-window
     tags: [Football]
     decision: reject_non_nfl
-    reasons: [explicit_non_nfl_evidence, text_non_nfl_term, weak_football_term]
+    reasons: [explicit_non_nfl_evidence, text_non_nfl_term, url_slug_non_nfl, weak_football_term]
 
   - id: br-12
     scenario: cross_sport_business
@@ -111,8 +112,9 @@ cases:
     summary: The former NBA center joins a rapper as co-host.
     url: https://bleacherreport.com/articles/10000012-celebrity-flag-football-super-bowl
     tags: [NFL]
-    decision: ambiguous
-    reasons: [conflicting_evidence, tag_nfl, text_nfl_term, text_non_nfl_term, weak_football_term]
+    decision: accept_nfl
+    reasons: [explicit_nfl_evidence, incidental_non_nfl_mention, tag_nfl, text_nfl_term, url_slug_nfl, weak_football_term]
+    note: A Super Bowl week event tagged NFL; the host's former NBA career in the summary is background (ruleset 3).
 
   - id: br-13
     scenario: media_rights

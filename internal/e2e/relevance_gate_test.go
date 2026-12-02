@@ -41,7 +41,7 @@ const mixedSportFeed = `<?xml version="1.0" encoding="UTF-8"?>
     </item>
     <item>
       <title>Week one depth chart surprises acceptb</title>
-      <link>https://mixed.example/nfl/acceptb-depth-chart-surprises</link>
+      <link>https://mixed.example/nfl/bills/acceptb-depth-chart-surprises</link>
       <guid>acceptb</guid>
       <pubDate>Wed, 31 Jul 2024 10:30:00 +0000</pubDate>
       <description>Three rookies climb the board.</description>

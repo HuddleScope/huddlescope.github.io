@@ -283,11 +283,11 @@ sources:
 
   # === Aggregators ===
   # Mixed content (GATE-01, #334): PFT also publishes MLB and college stories,
-  # all under /nfl/profootballtalk/ URLs. Disabled until the GATE-02 (#335)
-  # classifier fix stops an /nfl/ path from overriding the headline's sport:
-  # with ruleset 2 the strict policy still accepts "Long-expected MLB lockout
-  # is coming tonight". Re-enable with enabled: true once GATE-02 ships and a
-  # `huddlescope relevance shadow --source pft-nbc --items` run is clean.
+  # all under /nfl/profootballtalk/ URLs. Ruleset 2 let that path accept them,
+  # so PFT was disabled. Ruleset 3 (GATE-02, #335) no longer lets an /nfl/ path
+  # override the headline: both reported stories are rejected (see
+  # docs/nfl-admission-policy.md). Re-enable with enabled: true after a clean
+  # `huddlescope relevance shadow --source pft-nbc --items` review.
   - id: pft-nbc
     name: ProFootballTalk / NBC Sports
     publication: ProFootballTalk

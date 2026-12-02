@@ -51,7 +51,24 @@ const (
 	ReasonWeakOnly          = "weak_evidence_only"
 	ReasonNoNFLEvidence     = "no_nfl_evidence"
 	ReasonEmptyInput        = "empty_input"
+
+	// Issue #335 (GATE-02, ruleset 3): primary subject versus incidental
+	// context.
+	ReasonTextOtherSportTeam   = "text_other_sport_team"
+	ReasonCollegeContext       = "college_context"
+	ReasonURLSlugNFL           = "url_slug_nfl"
+	ReasonURLSlugNonNFL        = "url_slug_non_nfl"
+	ReasonIncidentalNFLMention = "incidental_nfl_mention"
+	ReasonIncidentalNonNFL     = "incidental_non_nfl_mention"
+	ReasonPrimaryNonNFL        = "primary_non_nfl"
+	ReasonConflictingPrimary   = "conflicting_primary_topic"
+	ReasonIncidentalNFL        = "incidental_nfl_context"
+	ReasonCorroboratedNFL      = "corroborated_nfl_evidence"
 )
+
+// maxRelevanceSlugTokens bounds how many URL slug tokens are read per entry:
+// the slug is a secondary hint, never a substitute for the headline.
+const maxRelevanceSlugTokens = 32
 
 // DefaultRelevanceSummaryRunes bounds the summary text the classifier reads
 // when the ruleset does not set summary_max_runes.
@@ -79,6 +96,17 @@ type RelevanceRules struct {
 	// FootballTerms are generic gridiron words that are NFL hints but also
 	// occur in college football (weak evidence on their own).
 	FootballTerms []string
+	// OtherSportTeams are distinctive NBA/WNBA/MLB/NHL team names ("Lakers",
+	// "Dodgers"): explicit evidence of another sport.
+	OtherSportTeams []string
+	// CollegeTerms are college programs and conferences ("Colorado State",
+	// "Mountain West"). Read in the headline and feed categories only: they
+	// mark a college primary subject, while a college mentioned in a summary
+	// is background (a player's NCAA career).
+	CollegeTerms []string
+	// IncidentalPrefixes are words that turn an immediately following NFL
+	// mention into background ("former", "ex": "former NFL coach").
+	IncidentalPrefixes []string
 }
 
 // RelevanceInput is the feed metadata the classifier reads.
@@ -180,9 +208,19 @@ type RelevanceClassifier struct {
 	summaryRunes  int
 	nflPaths      map[string]bool
 	nonNFLPaths   map[string]bool
-	textTerms     []relevanceTerm // explicit NFL/non-NFL terms and full team names
+	textTerms     []relevanceTerm // explicit NFL/non-NFL terms, full team names, other-sport teams
+	collegeTerms  []relevanceTerm // college programs and conferences (headline and tags only)
 	weakTerms     []relevanceTerm // team nicknames, aliases and football words
 	abbreviations []string        // team abbreviations, matched case-sensitively
+	incidental    [][]string      // normalized incidental prefixes, as tokens
+	maskPhrases   []maskPhrase    // phrases an incidental prefix can introduce, longest first
+}
+
+// maskPhrase is a sport-identifying phrase an incidental prefix can turn into
+// background ("former NFL coach", "former Heisman winner").
+type maskPhrase struct {
+	tokens []string
+	nfl    bool
 }
 
 // NewRelevanceClassifier validates the ruleset and builds a classifier. Team
@@ -254,6 +292,16 @@ func NewRelevanceClassifier(rules RelevanceRules, teams []Team) (*RelevanceClass
 			return nil, err
 		}
 	}
+	for _, t := range rules.OtherSportTeams {
+		if err := add(&c.textTerms, t, ReasonTextOtherSportTeam, "other_sport_teams"); err != nil {
+			return nil, err
+		}
+	}
+	for _, t := range rules.CollegeTerms {
+		if err := add(&c.collegeTerms, t, ReasonCollegeContext, "college_terms"); err != nil {
+			return nil, err
+		}
+	}
 	// Full team names first so an alias equal to a full name stays explicit.
 	for _, tm := range teams {
 		if strings.TrimSpace(tm.Name) == "" {
@@ -284,7 +332,42 @@ func NewRelevanceClassifier(rules RelevanceRules, teams []Team) (*RelevanceClass
 			return nil, err
 		}
 	}
+	seenPrefix := map[string]bool{}
+	for _, raw := range rules.IncidentalPrefixes {
+		p := NormalizeRelevanceText(raw)
+		if p == "" {
+			return nil, fmt.Errorf("nfl relevance ruleset: empty incidental_prefixes entry %q", raw)
+		}
+		if owner[p] != "" {
+			return nil, fmt.Errorf("nfl relevance ruleset: incidental prefix %q is also a %s term", p, owner[p])
+		}
+		if !seenPrefix[p] {
+			seenPrefix[p] = true
+			c.incidental = append(c.incidental, strings.Fields(p))
+		}
+	}
+	sort.Slice(c.incidental, func(i, j int) bool {
+		return strings.Join(c.incidental[i], " ") < strings.Join(c.incidental[j], " ")
+	})
+	for _, list := range [][]relevanceTerm{c.textTerms, c.collegeTerms, c.weakTerms} {
+		for _, t := range list {
+			switch t.reason {
+			case ReasonTextNFLTerm, ReasonTextNFLTeam, ReasonWeakTeamName:
+				c.maskPhrases = append(c.maskPhrases, maskPhrase{tokens: strings.Fields(t.phrase), nfl: true})
+			case ReasonTextNonNFLTerm, ReasonTextOtherSportTeam, ReasonCollegeContext:
+				c.maskPhrases = append(c.maskPhrases, maskPhrase{tokens: strings.Fields(t.phrase)})
+			}
+		}
+	}
+	sort.Slice(c.maskPhrases, func(i, j int) bool {
+		a, b := c.maskPhrases[i].tokens, c.maskPhrases[j].tokens
+		if len(a) != len(b) {
+			return len(a) > len(b)
+		}
+		return strings.Join(a, " ") < strings.Join(b, " ")
+	})
 	sortTerms(c.textTerms)
+	sortTerms(c.collegeTerms)
 	sortTerms(c.weakTerms)
 	sort.Strings(c.abbreviations)
 	return c, nil
@@ -346,16 +429,28 @@ func hasRelevancePhrase(text, phrase string) bool {
 	return strings.Contains(" "+text+" ", " "+phrase+" ")
 }
 
-// urlPathSegments returns the lower-cased, non-empty path segments of a URL.
+// urlPathSegments returns the decoded, lower-cased, non-empty path segments
+// of an absolute http(s) URL. The query and fragment are never read. Each
+// segment is percent-decoded on its own, so an encoded slash ("%2F") never
+// creates a segment boundary. An unparsable URL, a non-http(s) scheme, a URL
+// without a host or a segment with invalid percent-encoding yields no
+// segments at all: an untrusted URL contributes no evidence (fail closed).
 func urlPathSegments(raw string) []string {
 	u, err := url.Parse(strings.TrimSpace(raw))
-	if err != nil {
+	if err != nil || u.Host == "" {
+		return nil
+	}
+	if scheme := strings.ToLower(u.Scheme); scheme != "http" && scheme != "https" {
 		return nil
 	}
 	var segs []string
 	for _, s := range strings.Split(u.EscapedPath(), "/") {
-		if s = strings.ToLower(strings.TrimSpace(s)); s != "" {
-			segs = append(segs, s)
+		dec, err := url.PathUnescape(s)
+		if err != nil {
+			return nil
+		}
+		if dec = strings.ToLower(strings.TrimSpace(dec)); dec != "" {
+			segs = append(segs, dec)
 		}
 	}
 	return segs
@@ -387,18 +482,113 @@ func truncateRunes(s string, n int) string {
 	return s
 }
 
-// Classify decides whether an entry is NFL news. Rules, in order:
+func truncateTokens(s string, n int) string {
+	f := strings.Fields(s)
+	if len(f) > n {
+		f = f[:n]
+	}
+	return strings.Join(f, " ")
+}
+
+// incidentalToken replaces an incidental mention in the masked text. It is
+// not alphanumeric, so normalized text never contains it and no term
+// matches it.
+const incidentalToken = "_"
+
+// splitIncidental masks every sport-identifying mention introduced by an
+// incidental prefix ("former NFL coach", "ex-Atlanta Falcons assistant",
+// "former Heisman winner") and returns the masked text with the masked NFL
+// and non-NFL phrases. The longest phrase after the prefix is masked, so the
+// "falcons" alias inside "former atlanta falcons" is background too. A masked
+// mention is context: it no longer names the subject of the article.
+func (c *RelevanceClassifier) splitIncidental(text string) (masked string, nfl, nonNFL []string) {
+	if len(c.incidental) == 0 || text == "" {
+		return text, nil, nil
+	}
+	toks := strings.Fields(text)
+	for i := 1; i < len(toks); i++ {
+		if !c.prefixedIncidental(toks[:i]) {
+			continue
+		}
+		for _, p := range c.maskPhrases {
+			n := len(p.tokens)
+			if i+n > len(toks) || !tokensEqual(toks[i:i+n], p.tokens) {
+				continue
+			}
+			if p.nfl {
+				nfl = append(nfl, strings.Join(p.tokens, " "))
+			} else {
+				nonNFL = append(nonNFL, strings.Join(p.tokens, " "))
+			}
+			for j := i; j < i+n; j++ {
+				toks[j] = incidentalToken
+			}
+			i += n - 1
+			break
+		}
+	}
+	if len(nfl) == 0 && len(nonNFL) == 0 {
+		return text, nil, nil
+	}
+	return strings.Join(toks, " "), nfl, nonNFL
+}
+
+// prefixedIncidental reports whether the tokens end with an incidental
+// prefix.
+func (c *RelevanceClassifier) prefixedIncidental(before []string) bool {
+	for _, p := range c.incidental {
+		if len(p) <= len(before) && tokensEqual(before[len(before)-len(p):], p) {
+			return true
+		}
+	}
+	return false
+}
+
+func tokensEqual(a, b []string) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	for i := range a {
+		if a[i] != b[i] {
+			return false
+		}
+	}
+	return true
+}
+
+// Classify decides whether an entry is NFL news (ruleset 3, issue #335).
+//
+// Evidence has three strengths. Primary evidence names the subject of the
+// article: the headline and the feed categories. Secondary evidence is
+// context: the summary, the URL section, the URL slug, and any NFL mention
+// introduced by an incidental prefix ("former NFL coach"). Weak hints are
+// team nicknames, abbreviations and generic football words. Rules, first
+// match wins:
 //
 //  1. No metadata at all: ambiguous (empty_input).
-//  2. A URL path section is decisive when only one side has one: an NFL
-//     section accepts, another sport's section rejects; both is ambiguous.
-//  3. Explicit NFL evidence (NFL tag, NFL term, full team name) together with
-//     explicit non-NFL evidence is ambiguous (conflicting_evidence).
-//  4. Explicit NFL evidence alone accepts.
-//  5. Explicit non-NFL evidence rejects, even with weak NFL hints.
-//  6. Only weak hints (nicknames, abbreviations, generic football words) are
-//     ambiguous: a single shared word never accepts an entry.
-//  7. Nothing NFL at all rejects (no_nfl_evidence).
+//  2. NFL and non-NFL URL sections: ambiguous (conflicting_evidence).
+//  3. A non-NFL URL section excludes the entry: reject (url_section_decides).
+//  4. Primary NFL and primary non-NFL evidence: ambiguous
+//     (conflicting_primary_topic).
+//  5. Primary non-NFL evidence: reject. The outcome is primary_non_nfl when
+//     secondary NFL context was overruled, explicit_non_nfl_evidence
+//     otherwise. An NFL URL section never overrides the headline.
+//  6. Primary NFL evidence: accept (explicit_nfl_evidence).
+//  7. A college headline subject: ambiguous (conflicting_primary_topic) with
+//     an NFL nickname in the headline or explicit NFL wording in the
+//     summary; otherwise reject (primary_non_nfl with NFL context,
+//     explicit_non_nfl_evidence without).
+//  8. Secondary NFL and secondary non-NFL evidence: ambiguous
+//     (conflicting_evidence).
+//  9. Secondary non-NFL evidence: reject (explicit_non_nfl_evidence).
+//  10. The headline mentions the NFL only incidentally: ambiguous
+//     (incidental_nfl_context).
+//  11. Explicit NFL wording in the summary: accept (explicit_nfl_evidence).
+//  12. An NFL URL section or explicit NFL slug corroborated by a team name:
+//     accept (corroborated_nfl_evidence). A URL alone never accepts.
+//  13. Incidental NFL mentions only: ambiguous (incidental_nfl_context).
+//  14. Weak hints or a lone URL hint: ambiguous (weak_evidence_only).
+//  15. Nothing NFL at all: reject (no_nfl_evidence).
 func (c *RelevanceClassifier) Classify(in RelevanceInput) RelevanceResult {
 	title := NormalizeRelevanceText(in.Title)
 	summary := NormalizeRelevanceText(truncateRunes(in.Summary, c.summaryRunes))
@@ -421,57 +611,149 @@ func (c *RelevanceClassifier) Classify(in RelevanceInput) RelevanceResult {
 		evidence[field+":"+term] = true
 	}
 
+	// URL: section segments are routing hints; the remaining segments form
+	// the slug, a bounded secondary hint.
+	var urlNFL, urlNon bool
+	var slugParts []string
 	for _, s := range segs {
-		if c.nflPaths[s] {
+		switch {
+		case c.nflPaths[s]:
+			urlNFL = true
 			note(ReasonURLNFLSection, "url", s)
-		}
-		if c.nonNFLPaths[s] {
+		case c.nonNFLPaths[s]:
+			urlNon = true
 			note(ReasonURLNonNFLSection, "url", s)
+		default:
+			slugParts = append(slugParts, s)
 		}
 	}
+	slug := truncateTokens(NormalizeRelevanceText(strings.Join(slugParts, " ")), maxRelevanceSlugTokens)
+
+	var (
+		titleNFL, tagNFL, summaryNFL, slugNFL     bool // explicit NFL
+		titleNon, tagNon, summaryNon, slugNon     bool // explicit other sport
+		college, headlineTeam, teamName, football bool
+		titleIncidental, incidental               bool
+	)
+	// NFL mentions introduced by an incidental prefix are background: they
+	// are masked out of the text the NFL terms are matched on.
+	title, titleNFLMasked, titleNonMasked := c.splitIncidental(title)
+	summary, summaryNFLMasked, summaryNonMasked := c.splitIncidental(summary)
+	for _, p := range titleNFLMasked {
+		note(ReasonIncidentalNFLMention, "title-incidental", p)
+		titleIncidental, incidental = true, true
+	}
+	for _, p := range summaryNFLMasked {
+		note(ReasonIncidentalNFLMention, "summary-incidental", p)
+		incidental = true
+	}
+	for _, p := range titleNonMasked {
+		note(ReasonIncidentalNonNFL, "title-incidental", p)
+	}
+	for _, p := range summaryNonMasked {
+		note(ReasonIncidentalNonNFL, "summary-incidental", p)
+	}
+
 	for _, t := range c.textTerms {
+		nfl := t.reason == ReasonTextNFLTerm || t.reason == ReasonTextNFLTeam
 		for _, tag := range tags {
 			if hasRelevancePhrase(tag, t.phrase) {
-				if t.reason == ReasonTextNonNFLTerm {
-					note(ReasonTagNonNFL, "tag", t.phrase)
-				} else {
+				if nfl {
+					tagNFL = true
 					note(ReasonTagNFL, "tag", t.phrase)
+				} else {
+					tagNon = true
+					note(ReasonTagNonNFL, "tag", t.phrase)
 				}
 			}
 		}
+		for _, f := range []struct {
+			name, text   string
+			isNFL, isNon *bool
+		}{
+			{"title", title, &titleNFL, &titleNon},
+			{"summary", summary, &summaryNFL, &summaryNon},
+		} {
+			if hasRelevancePhrase(f.text, t.phrase) {
+				if nfl {
+					*f.isNFL = true
+				} else {
+					*f.isNon = true
+				}
+				note(t.reason, f.name, t.phrase)
+			}
+		}
+		if hasRelevancePhrase(slug, t.phrase) {
+			if nfl {
+				slugNFL = true
+				note(ReasonURLSlugNFL, "slug", t.phrase)
+			} else {
+				slugNon = true
+				note(ReasonURLSlugNonNFL, "slug", t.phrase)
+			}
+		}
+	}
+	for _, t := range c.collegeTerms {
 		if hasRelevancePhrase(title, t.phrase) {
+			college = true
 			note(t.reason, "title", t.phrase)
 		}
-		if hasRelevancePhrase(summary, t.phrase) {
-			note(t.reason, "summary", t.phrase)
+		for _, tag := range tags {
+			if hasRelevancePhrase(tag, t.phrase) {
+				college = true
+				note(t.reason, "tag", t.phrase)
+			}
 		}
 	}
 	for _, t := range c.weakTerms {
-		if hasRelevancePhrase(title, t.phrase) {
-			note(t.reason, "title", t.phrase)
-		}
-		if hasRelevancePhrase(summary, t.phrase) {
-			note(t.reason, "summary", t.phrase)
+		isTeam := t.reason == ReasonWeakTeamName
+		for _, f := range []struct{ name, text string }{{"title", title}, {"summary", summary}} {
+			if !hasRelevancePhrase(f.text, t.phrase) {
+				continue
+			}
+			note(t.reason, f.name, t.phrase)
+			if isTeam {
+				teamName = true
+				headlineTeam = headlineTeam || f.name == "title"
+			} else {
+				football = true
+			}
 		}
 		for _, tag := range tags {
 			if hasRelevancePhrase(tag, t.phrase) {
 				note(t.reason, "tag", t.phrase)
+				if isTeam {
+					teamName, headlineTeam = true, true
+				} else {
+					football = true
+				}
 			}
+		}
+		if isTeam && hasRelevancePhrase(slug, t.phrase) {
+			teamName = true
+			note(t.reason, "slug", t.phrase)
 		}
 	}
 	if len(c.abbreviations) > 0 {
 		upper := upperTokens(in.Title)
 		for _, ab := range c.abbreviations {
 			if upper[ab] {
+				teamName, headlineTeam = true, true
 				note(ReasonWeakTeamName, "title", strings.ToLower(ab))
 			}
 		}
 	}
 
-	explicitNFL := reasons[ReasonTagNFL] || reasons[ReasonTextNFLTerm] || reasons[ReasonTextNFLTeam]
-	explicitNon := reasons[ReasonTagNonNFL] || reasons[ReasonTextNonNFLTerm]
-	weak := reasons[ReasonWeakTeamName] || reasons[ReasonWeakFootballTerm]
-	urlNFL, urlNon := reasons[ReasonURLNFLSection], reasons[ReasonURLNonNFLSection]
+	primaryNFL := titleNFL || tagNFL
+	primaryNon := titleNon || tagNon
+	// NFL context that a stronger non-NFL subject overrules.
+	nflContext := summaryNFL || urlNFL || slugNFL || incidental || teamName
+	// A URL hint confirmed by a team name: a section by any team mention
+	// (headline, summary, tag or slug), an explicit slug by a team mention
+	// outside the URL.
+	corroborated := (urlNFL && teamName) || (slugNFL && (urlNFL || headlineTeam || summaryNFL))
+	secondaryNFL := summaryNFL || corroborated
+	secondaryNon := summaryNon || slugNon
 
 	var decision RelevanceDecision
 	var outcome string
@@ -480,17 +762,37 @@ func (c *RelevanceClassifier) Classify(in RelevanceInput) RelevanceResult {
 		decision, outcome = RelevanceAmbiguous, ReasonEmptyInput
 	case urlNFL && urlNon:
 		decision, outcome = RelevanceAmbiguous, ReasonConflicting
-	case urlNFL:
-		decision, outcome = RelevanceAcceptNFL, ReasonURLSectionDecides
 	case urlNon:
 		decision, outcome = RelevanceRejectNonNFL, ReasonURLSectionDecides
-	case explicitNFL && explicitNon:
-		decision, outcome = RelevanceAmbiguous, ReasonConflicting
-	case explicitNFL:
-		decision, outcome = RelevanceAcceptNFL, ReasonExplicitNFL
-	case explicitNon:
+	case primaryNFL && primaryNon:
+		decision, outcome = RelevanceAmbiguous, ReasonConflictingPrimary
+	case primaryNon:
 		decision, outcome = RelevanceRejectNonNFL, ReasonExplicitNonNFL
-	case weak:
+		if summaryNFL || urlNFL || slugNFL || incidental {
+			outcome = ReasonPrimaryNonNFL
+		}
+	case primaryNFL:
+		decision, outcome = RelevanceAcceptNFL, ReasonExplicitNFL
+	case college && (headlineTeam || summaryNFL):
+		decision, outcome = RelevanceAmbiguous, ReasonConflictingPrimary
+	case college:
+		decision, outcome = RelevanceRejectNonNFL, ReasonExplicitNonNFL
+		if nflContext {
+			outcome = ReasonPrimaryNonNFL
+		}
+	case secondaryNFL && secondaryNon:
+		decision, outcome = RelevanceAmbiguous, ReasonConflicting
+	case secondaryNon:
+		decision, outcome = RelevanceRejectNonNFL, ReasonExplicitNonNFL
+	case titleIncidental:
+		decision, outcome = RelevanceAmbiguous, ReasonIncidentalNFL
+	case summaryNFL:
+		decision, outcome = RelevanceAcceptNFL, ReasonExplicitNFL
+	case corroborated:
+		decision, outcome = RelevanceAcceptNFL, ReasonCorroboratedNFL
+	case incidental:
+		decision, outcome = RelevanceAmbiguous, ReasonIncidentalNFL
+	case teamName || football || urlNFL || slugNFL:
 		decision, outcome = RelevanceAmbiguous, ReasonWeakOnly
 	default:
 		decision, outcome = RelevanceRejectNonNFL, ReasonNoNFLEvidence

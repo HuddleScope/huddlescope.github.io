@@ -25,8 +25,8 @@ text was copied, and no article body is ever fetched.
 ## Format
 
 ```yaml
-corpus_version: 1          # bump with every case change (goldenCorpusVersion)
-ruleset_version: "2"       # must equal version in conf/nfl_relevance.yaml
+corpus_version: 2          # bump with every case change (goldenCorpusVersion)
+ruleset_version: "3"       # must equal version in conf/nfl_relevance.yaml
 publisher: Front Office Sports
 source_id: frontofficesports
 feed_url: https://frontofficesports.com/feed/
@@ -61,7 +61,8 @@ Every file must cover every scenario:
 - Every case gets exactly its labelled decision and reason codes.
 - An `ambiguous_team_name` or `malformed` case is never labelled
   `accept_nfl`. Across the whole corpus, an accepted entry always rests on
-  explicit NFL evidence or an NFL URL section. Weak, conflicting or empty
+  explicit NFL evidence or a URL hint corroborated by a team name (never
+  a URL alone, ruleset 3). Weak, conflicting or empty
   metadata is never accepted silently.
 - Results are byte-identical across repeated runs, corpus order (forward,
   reversed, interleaved), tag order, a rebuilt classifier and concurrent use.

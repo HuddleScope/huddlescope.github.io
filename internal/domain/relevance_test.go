@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"sort"
 	"strings"
 	"testing"
 
@@ -33,6 +34,9 @@ func loadRelevanceTestClassifier(t *testing.T) *RelevanceClassifier {
 		NFLTerms           []string `yaml:"nfl_terms"`
 		NonNFLTerms        []string `yaml:"non_nfl_terms"`
 		FootballTerms      []string `yaml:"football_terms"`
+		OtherSportTeams    []string `yaml:"other_sport_teams"`
+		CollegeTerms       []string `yaml:"college_terms"`
+		IncidentalPrefixes []string `yaml:"incidental_prefixes"`
 	}
 	read("nfl_relevance.yaml", &rf)
 	var tf struct {
@@ -56,6 +60,9 @@ func loadRelevanceTestClassifier(t *testing.T) *RelevanceClassifier {
 		NFLTerms:           rf.NFLTerms,
 		NonNFLTerms:        rf.NonNFLTerms,
 		FootballTerms:      rf.FootballTerms,
+		OtherSportTeams:    rf.OtherSportTeams,
+		CollegeTerms:       rf.CollegeTerms,
+		IncidentalPrefixes: rf.IncidentalPrefixes,
 	}, teams)
 	if err != nil {
 		t.Fatalf("build classifier from conf: %v", err)
@@ -187,19 +194,84 @@ func TestNormalizeRelevanceText(t *testing.T) {
 
 func TestNewRelevanceClassifier_RejectsInvalidRulesets(t *testing.T) {
 	cases := map[string]RelevanceRules{
-		"missing version":      {NFLTerms: []string{"nfl"}},
-		"no nfl terms":         {Version: "1"},
-		"negative summary":     {Version: "1", NFLTerms: []string{"nfl"}, SummaryMaxRunes: -1},
-		"empty term":           {Version: "1", NFLTerms: []string{"nfl", " ! "}},
-		"term on both sides":   {Version: "1", NFLTerms: []string{"NFL"}, NonNFLTerms: []string{"nfl"}},
-		"path on both sides":   {Version: "1", NFLTerms: []string{"nfl"}, NFLPathSegments: []string{"nfl"}, NonNFLPathSegments: []string{"NFL"}},
-		"empty path":           {Version: "1", NFLTerms: []string{"nfl"}, NFLPathSegments: []string{" "}},
-		"football term is nfl": {Version: "1", NFLTerms: []string{"nfl"}, FootballTerms: []string{"nfl"}},
+		"missing version":              {NFLTerms: []string{"nfl"}},
+		"no nfl terms":                 {Version: "1"},
+		"negative summary":             {Version: "1", NFLTerms: []string{"nfl"}, SummaryMaxRunes: -1},
+		"empty term":                   {Version: "1", NFLTerms: []string{"nfl", " ! "}},
+		"term on both sides":           {Version: "1", NFLTerms: []string{"NFL"}, NonNFLTerms: []string{"nfl"}},
+		"path on both sides":           {Version: "1", NFLTerms: []string{"nfl"}, NFLPathSegments: []string{"nfl"}, NonNFLPathSegments: []string{"NFL"}},
+		"empty path":                   {Version: "1", NFLTerms: []string{"nfl"}, NFLPathSegments: []string{" "}},
+		"football term is nfl":         {Version: "1", NFLTerms: []string{"nfl"}, FootballTerms: []string{"nfl"}},
+		"other-sport team is nfl term": {Version: "1", NFLTerms: []string{"nfl"}, OtherSportTeams: []string{"NFL"}},
+		"college term is non-nfl term": {Version: "1", NFLTerms: []string{"nfl"}, NonNFLTerms: []string{"ncaa"}, CollegeTerms: []string{"NCAA"}},
+		"empty other-sport team":       {Version: "1", NFLTerms: []string{"nfl"}, OtherSportTeams: []string{" "}},
+		"empty college term":           {Version: "1", NFLTerms: []string{"nfl"}, CollegeTerms: []string{"-"}},
+		"empty incidental prefix":      {Version: "1", NFLTerms: []string{"nfl"}, IncidentalPrefixes: []string{" "}},
+		"incidental prefix is a term":  {Version: "1", NFLTerms: []string{"nfl", "former"}, IncidentalPrefixes: []string{"former"}},
 	}
 	for name, rules := range cases {
 		if _, err := NewRelevanceClassifier(rules, nil); err == nil {
 			t.Errorf("%s: expected an error", name)
 		}
+	}
+	// An other-sport team may not shadow an NFL team alias ("Giants").
+	teams := []Team{{Name: "New York Giants", ShortName: "Giants"}}
+	if _, err := NewRelevanceClassifier(RelevanceRules{Version: "1", NFLTerms: []string{"nfl"}, OtherSportTeams: []string{"giants"}}, teams); err == nil {
+		t.Error("other-sport team equal to an NFL alias: expected an error")
+	}
+}
+
+// Issue #335: every ruleset 3 outcome code is registered as an outcome, so
+// each result carries exactly one.
+func TestRelevance_ExactlyOneOutcome(t *testing.T) {
+	c := loadRelevanceTestClassifier(t)
+	inputs := []RelevanceInput{
+		{},
+		{Title: "Long-expected MLB lockout is coming tonight", URL: "https://www.nbcsports.com/nfl/x/mlb-lockout"},
+		{Title: "Colorado State fires Jim Mora", Summary: "He coached the Atlanta Falcons."},
+		{Title: "Former NFL players open a youth camp"},
+		{Title: "Cowboys rally late", URL: "https://www.nbcsports.com/nfl/x/cowboys-rally"},
+		{Title: "Lakers star sits out", Tags: []string{"NFL"}},
+	}
+	for _, in := range inputs {
+		res := c.Classify(in)
+		n := 0
+		for _, r := range res.Reasons {
+			if outcomeReasons[r] {
+				n++
+			}
+		}
+		if n != 1 {
+			t.Errorf("%q: %d outcome codes in %v", in.Title, n, res.Reasons)
+		}
+	}
+}
+
+// Issue #335: the same mention without and with an incidental prefix, and a
+// percent-encoded, upper-case URL against its plain form, decide the same
+// way on every call and on a rebuilt classifier.
+func TestRelevance_V3Deterministic(t *testing.T) {
+	c := loadRelevanceTestClassifier(t)
+	in := RelevanceInput{
+		Title:   "Former Atlanta Falcons coach hired by Colorado State",
+		Summary: "Ex-NFL assistant joins the Mountain West program.",
+		URL:     "HTTPS://Example.com/NFL/%63olorado-state-hires?x=nba#mlb",
+		Tags:    []string{"College Football", "NFL"},
+	}
+	first := c.Classify(in)
+	for i := 0; i < 20; i++ {
+		if got := c.Classify(in); !reflect.DeepEqual(got, first) {
+			t.Fatalf("run %d differs: %+v vs %+v", i, got, first)
+		}
+	}
+	if got := loadRelevanceTestClassifier(t).Classify(in); !reflect.DeepEqual(got, first) {
+		t.Fatalf("rebuilt classifier differs: %+v vs %+v", got, first)
+	}
+	if !sort.StringsAreSorted(first.Reasons) || !sort.StringsAreSorted(first.Evidence) {
+		t.Fatalf("unsorted output: %+v", first)
+	}
+	if first.Decision == RelevanceAcceptNFL {
+		t.Fatalf("college hire with incidental NFL past accepted: %+v", first)
 	}
 }
 
