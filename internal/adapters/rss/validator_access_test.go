@@ -100,7 +100,9 @@ func TestValidator_Outcomes(t *testing.T) {
 		{"401", write("", 401, ""), OutcomeAuthRequired, VerdictFailed, 401, FreshnessUnknown},
 		{"404", write("", 404, ""), OutcomeRetired, VerdictFailed, 404, FreshnessUnknown},
 		{"410", write("", 410, ""), OutcomeRetired, VerdictFailed, 410, FreshnessUnknown},
-		{"503", write("", 503, ""), OutcomeHTTPError, VerdictFailed, 503, FreshnessUnknown},
+		{"503", write("", 503, ""), OutcomeUnavailable, VerdictFailed, 503, FreshnessUnknown},
+		{"402", write("", 402, ""), OutcomePaymentNeeded, VerdictFailed, 402, FreshnessUnknown},
+		{"418", write("", 418, ""), OutcomeHTTPError, VerdictFailed, 418, FreshnessUnknown},
 		{"unconditional 304", write("", 304, ""), OutcomeHTTPError, VerdictFailed, 304, FreshnessUnknown},
 	}
 	for _, tt := range tests {

@@ -437,6 +437,13 @@ validator verdict describes the request ingestion sends. ETag/Last-Modified
 validators are cached per URL and profile, and they are dropped when a
 redirect goes to another host.
 
+To reproduce how ingestion reaches one source, run
+`huddlescope ingest sources check --source <id> [--output json]`: one
+request with the source's profile, no retries, nothing stored, credentials
+redacted, and no request at all while the source or its host is cooling
+down after a `Retry-After` or a denial. See "Reproducing one source" in
+[docs/ops-runbook.md](docs/ops-runbook.md) for the report fields and exit codes.
+
 Use overrides only for requirements the publisher documents, and keep one
 identity per source. Configuration validation rejects other keys (cookies,
 authorization, arbitrary headers), control characters, values longer than 512

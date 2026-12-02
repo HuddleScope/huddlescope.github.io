@@ -417,32 +417,28 @@ func TestHTTPFetcher_NoDateEntry(t *testing.T) {
 	}
 }
 
+// TestHTTPFetcher_429_RateLimited: a 429 is never retried within the fetch
+// (issue #329); the Retry-After is reported for the persisted cooldown.
 func TestHTTPFetcher_429_RateLimited(t *testing.T) {
 	attempt := 0
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		attempt++
-		if attempt < 3 {
-			w.Header().Set("Retry-After", "1")
-			w.WriteHeader(http.StatusTooManyRequests)
-		} else {
-			data, _ := os.ReadFile("testdata/rss.xml")
-			w.Header().Set("Content-Type", "application/rss+xml")
-			w.Write(data) //nolint:errcheck
-		}
+		w.Header().Set("Retry-After", "1")
+		w.WriteHeader(http.StatusTooManyRequests)
 	}))
 	defer server.Close()
 
 	fetcher := NewHTTPFetcher(domain.FeedSource{ID: "test", URL: server.URL})
 
-	entries, err := fetcher.Fetch(context.Background(), "test")
-	if err != nil {
-		t.Fatalf("Fetch() after retries returned error: %v", err)
+	_, err := fetcher.Fetch(context.Background(), "test")
+	if err == nil {
+		t.Fatal("Fetch() on 429 returned no error")
 	}
-	if len(entries) != 2 {
-		t.Fatalf("Expected 2 entries after retries, got %d", len(entries))
+	if got := domain.ReasonOf(err); got != domain.ReasonRateLimited {
+		t.Errorf("reason = %q, want rate_limited", got)
 	}
-	if attempt != 3 {
-		t.Errorf("Expected 3 attempts, got %d", attempt)
+	if attempt != 1 {
+		t.Errorf("Expected 1 attempt, got %d", attempt)
 	}
 }
 

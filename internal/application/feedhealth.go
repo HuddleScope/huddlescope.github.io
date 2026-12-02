@@ -64,7 +64,9 @@ func (a *Application) BuildFeedHealth(record domain.RunRecord, now time.Time) do
 		}
 		feed.Duration = srcStatus.Duration
 		if len(srcStatus.Errors) > 0 {
-			feed.Error = domain.SanitizeFeedError(srcStatus.Errors[len(srcStatus.Errors)-1])
+			last := srcStatus.Errors[len(srcStatus.Errors)-1]
+			feed.Error = domain.SanitizeFeedError(last)
+			feed.Reason = domain.ReasonOf(last)
 		}
 		feeds = append(feeds, feed)
 

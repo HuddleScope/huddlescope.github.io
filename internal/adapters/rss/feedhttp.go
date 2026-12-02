@@ -8,6 +8,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"strconv"
 	"strings"
 	"time"
 
@@ -70,6 +71,59 @@ func resolveTimeout(src domain.FeedSource, def time.Duration) time.Duration {
 // resolve the profile here, so they always send the same request.
 func RequestProfile(src domain.FeedSource, defaults domain.HTTPProfile) domain.HTTPProfile {
 	return domain.ResolveHTTPProfile(src.HTTP, defaults)
+}
+
+// Request profile origins reported by ProfileID (issue #329).
+const (
+	ProfileSource  = "source"  // the source's own http block
+	ProfileGlobal  = "global"  // configured global defaults
+	ProfileBuiltin = "builtin" // built-in HuddleScope profile
+)
+
+// ProfileID names the most specific level that shapes src's request
+// profile, so a diagnostic says which configuration it reproduced.
+func ProfileID(src domain.FeedSource, defaults domain.HTTPProfile) string {
+	switch {
+	case !src.HTTP.IsZero():
+		return ProfileSource
+	case !defaults.IsZero():
+		return ProfileGlobal
+	}
+	return ProfileBuiltin
+}
+
+// ParseRetryAfter parses a Retry-After header value: delay-seconds or an
+// HTTP date (RFC 9110 section 10.2.3). It returns the instant to wait for,
+// capped at domain.MaxRetryAfter past now. ok is false for an absent,
+// malformed or already elapsed value.
+func ParseRetryAfter(v string, now time.Time) (time.Time, bool) {
+	v = strings.TrimSpace(v)
+	if v == "" {
+		return time.Time{}, false
+	}
+	var at time.Time
+	if secs, err := strconv.ParseInt(v, 10, 64); err == nil {
+		if secs <= 0 {
+			return time.Time{}, false
+		}
+		if secs > int64(domain.MaxRetryAfter/time.Second) {
+			secs = int64(domain.MaxRetryAfter / time.Second)
+		}
+		at = now.Add(time.Duration(secs) * time.Second)
+	} else {
+		t, err := http.ParseTime(v)
+		if err != nil {
+			return time.Time{}, false
+		}
+		at = t
+	}
+	if !at.After(now) {
+		return time.Time{}, false
+	}
+	if limit := now.Add(domain.MaxRetryAfter); at.After(limit) {
+		at = limit
+	}
+	return at.UTC(), true
 }
 
 // conditionalKey scopes cached ETag/Last-Modified validators to the URL and
