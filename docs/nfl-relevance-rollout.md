@@ -50,12 +50,12 @@ One fetch per feed, up to 200 entries, strict policy.
 
 | Publisher | Fetched | Accepted | Rejected | Ambiguous (withheld) |
 | --- | ---: | ---: | ---: | ---: |
-| Sports Illustrated | 86 | 13 | 72 | 1 |
+| Sports Illustrated | 82 | 15 | 67 | 0 |
 | Bleacher Report | 200 | 63 | 132 | 5 |
-| Front Office Sports | 50 | 9 | 34 | 7 |
+| Front Office Sports | 50 | 10 | 32 | 8 |
 | Awful Announcing | 15 | 12 | 3 | 0 |
-| ProFootballTalk (`pft-nbc`, disabled) | 30 | 24 | 2 | 4 |
-| Pro Football Network | 50 | 35 | 15 | 0 |
+| ProFootballTalk (`pft-nbc`, disabled) | 30 | 23 | 2 | 5 |
+| Pro Football Network | 50 | 36 | 14 | 0 |
 
 Review findings:
 
@@ -65,6 +65,12 @@ Review findings:
   "Colorado State fires Jim Mora for cause" are rejected
   (`primary_non_nfl`). The four reported PFN NBA/WNBA URLs stay rejected by
   their sections.
+- **Possessives:** a later PFT item, "Jim Mora strongly denies Colorado
+  State's allegations", was accepted at first. Normalization turned "State's"
+  into `states`, so the college term never matched, and the summary's NFL
+  wording accepted it. Normalization now drops a possessive `'s` (contractions
+  such as "don't" are unchanged). The item is withheld as ambiguous: the
+  headline subject is a college, and the summary names his NFL past.
 - **Accepted that were withheld before:** an NFL headline with a former
   college or NBA career in the background ("Former Heisman winner signs
   with the Denver Broncos practice squad").

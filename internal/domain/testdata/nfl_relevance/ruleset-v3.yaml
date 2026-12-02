@@ -406,3 +406,14 @@ cases:
     url: https://sports.yahoo.com/nfl/articles/golden-nuggets-york-giants-100000558.html
     decision: accept_nfl
     reasons: [explicit_nfl_evidence, text_nfl_team, url_nfl_section, weak_team_name]
+
+  # --- possessives (live PFT shadow, 2026-12-02) -----------------------------
+  # Synthetic summary. "State's" must still match the college term
+  # "colorado state"; the NFL past in the summary makes it ambiguous, never
+  # accepted.
+  - name: reported pft jim mora denies colorado states allegations
+    title: Jim Mora strongly denies Colorado State's allegations
+    summary: Mora, who coached the Falcons and the Seahawks in the NFL, called the claims false.
+    url: https://www.nbcsports.com/nfl/profootballtalk/rumor-mill/news/jim-mora-strongly-denies-colorado-states-allegations
+    decision: ambiguous
+    reasons: [college_context, conflicting_primary_topic, text_nfl_term, url_nfl_section, weak_team_name]
