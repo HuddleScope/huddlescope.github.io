@@ -387,9 +387,9 @@ func (c *RelevanceClassifier) Version() string { return c.version }
 
 // NormalizeRelevanceText turns free text into the canonical token string the
 // classifier matches on: HTML tags and entities removed, Unicode compatibility
-// decomposition with diacritics dropped, lower case, apostrophes removed
-// ("Bills'" -> "bills") and every other non-alphanumeric rune as a single
-// space. The result is independent of host and locale.
+// decomposition with diacritics dropped, lower case, a possessive "'s" dropped
+// ("State's" -> "state"), other apostrophes removed ("Bills'" -> "bills") and
+// every other non-alphanumeric rune as a single space. The result is independent of host and locale.
 func NormalizeRelevanceText(s string) string {
 	if s == "" {
 		return ""
@@ -401,11 +401,20 @@ func NormalizeRelevanceText(s string) string {
 	var b strings.Builder
 	b.Grow(len(s))
 	space := true
-	for _, r := range s {
+	runes := []rune(s)
+	for i := 0; i < len(runes); i++ {
+		r := runes[i]
 		switch {
 		case unicode.Is(unicode.Mn, r):
 			continue
-		case r == '\'' || r == '’' || r == '‘' || r == '`':
+		case isApostrophe(r):
+			// A possessive "'s" is dropped with its apostrophe, so
+			// "Colorado State's" still matches "colorado state"
+			// (ruleset 3, issue #335). Contractions keep their letters.
+			if i+1 < len(runes) && (runes[i+1] == 's' || runes[i+1] == 'S') && !space &&
+				(i+2 == len(runes) || !isWordRune(runes[i+2])) {
+				i++
+			}
 			continue
 		case unicode.IsLetter(r) || unicode.IsDigit(r):
 			b.WriteRune(unicode.ToLower(r))
@@ -418,6 +427,14 @@ func NormalizeRelevanceText(s string) string {
 		}
 	}
 	return strings.TrimSpace(b.String())
+}
+
+func isApostrophe(r rune) bool { return r == '\'' || r == '’' || r == '‘' || r == '`' }
+
+// isWordRune reports whether r continues a word (a letter, a digit or a
+// combining mark left by the NFKD decomposition).
+func isWordRune(r rune) bool {
+	return unicode.IsLetter(r) || unicode.IsDigit(r) || unicode.Is(unicode.Mn, r)
 }
 
 // hasRelevancePhrase reports whether the normalized phrase occurs in the

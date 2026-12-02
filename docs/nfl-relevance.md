@@ -44,8 +44,9 @@ byte-identical decisions, reason codes and evidence (sorted), whatever the
 host, locale, time or order of the input.
 
 Text is normalized before matching: HTML tags and entities removed, Unicode
-compatibility decomposition with diacritics dropped, lower case, apostrophes
-removed and any other punctuation turned into a space. Terms match on whole
+compatibility decomposition with diacritics dropped, lower case, a possessive
+`'s` dropped ("Colorado State's" -> `colorado state`), other apostrophes
+removed ("don't" -> `dont`) and any other punctuation turned into a space. Terms match on whole
 words only (`nfl` never matches `NFLX`).
 
 URLs are read only when they are absolute `http`/`https` URLs with a host.
