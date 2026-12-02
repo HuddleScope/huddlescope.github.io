@@ -3,9 +3,12 @@ package cli
 import (
 	"encoding/json"
 	"fmt"
+	"strings"
 
 	"github.com/spf13/cobra"
 
+	"github.com/HuddleScope/huddlescope.github.io/internal/config"
+	"github.com/HuddleScope/huddlescope.github.io/internal/domain"
 	"github.com/HuddleScope/huddlescope.github.io/internal/runner"
 	"github.com/HuddleScope/huddlescope.github.io/internal/snapshot"
 )
@@ -303,14 +306,22 @@ checksums, snapshot schema, count consistency, secret and demo-marker
 scans, link safety) and prints a summary. Exit 0 on a valid archive,
 1 on any validation failure.
 
+--admission also re-runs the current NFL admission gate (conf/nfl_relevance.yaml
+and each source's policy, offline) over every latest article and story
+publisher link in the snapshot and fails on any item the gate does not admit
+(issue #337). Use it before restoring an older artifact, so a snapshot taken
+before a remediation cannot republish quarantined content.
+
 Example:
-  huddlescope export validate --artifact dist/site-snapshot.tar.gz`,
+  huddlescope export validate --artifact dist/site-snapshot.tar.gz
+  huddlescope export validate --artifact old.tar.gz --admission`,
 		Annotations: map[string]string{
 			"commandType": "export_validate",
 		},
 	}
 
 	cmd.Flags().String("artifact", "", "Path to the site-snapshot .tar.gz artifact (required)")
+	cmd.Flags().Bool("admission", false, "Also fail on any item the current NFL admission gate does not admit (issue #337)")
 	cmd.Flags().StringP("output", "o", "json", "Output format: text|json")
 
 	cmd.RunE = func(cmd *cobra.Command, args []string) error {
@@ -334,6 +345,11 @@ func runExportValidate(cmd *cobra.Command, d *Deps) error {
 	manifest, warnings, err := snapshot.Validate(artifact)
 	if err != nil {
 		return NewExitError(1, fmt.Errorf("validate snapshot: %w", err))
+	}
+	if admission, _ := cmd.Flags().GetBool("admission"); admission {
+		if err := revalidateArtifactAdmission(cmd, d, artifact); err != nil {
+			return err
+		}
 	}
 	for _, w := range warnings {
 		_, _ = fmt.Fprintf(cmd.ErrOrStderr(), "warning: %s\n", w)
@@ -382,4 +398,45 @@ func runExportValidate(cmd *cobra.Command, d *Deps) error {
 		return err
 	}
 	return nil
+}
+
+// revalidateArtifactAdmission fails when the archive holds an item the
+// current admission gate does not admit (issue #337). It is offline: only
+// the config files are read.
+func revalidateArtifactAdmission(cmd *cobra.Command, d *Deps, artifact string) error {
+	if d == nil {
+		d = NewDeps()
+	}
+	cfg, err := loadConfigFromFlags(cmd, d)("", config.Overrides{})
+	if err != nil {
+		return NewExitError(1, fmt.Errorf("load config: %w", err))
+	}
+	classifier, err := cfg.RelevanceClassifier()
+	if err != nil {
+		return NewExitError(1, fmt.Errorf("build relevance classifier: %w", err))
+	}
+	if classifier == nil {
+		return NewExitError(1, fmt.Errorf("--admission: no NFL relevance ruleset loaded (%s)", cfg.RelevanceFile))
+	}
+	snap, err := snapshot.ReadSnapshot(artifact)
+	if err != nil {
+		return NewExitError(1, fmt.Errorf("read snapshot: %w", err))
+	}
+	registry := cfg.SourceRegistry()
+	violations := domain.RevalidateSnapshotAdmission(snap, classifier, func(id string) (domain.AdmissionPolicy, bool) {
+		src, ok := registry.Get(id)
+		if !ok {
+			return domain.AdmissionStrict, false
+		}
+		return src.EffectiveAdmission(), true
+	})
+	if len(violations) == 0 {
+		return nil
+	}
+	w := cmd.ErrOrStderr()
+	for _, v := range violations {
+		_, _ = fmt.Fprintf(w, "not admitted (%s, ruleset %s): %s %s %s [%s]\n",
+			v.Decision, classifier.Version(), v.Kind, v.SourceID, v.URL, strings.Join(v.Reasons, " "))
+	}
+	return NewExitError(1, fmt.Errorf("snapshot holds %d item(s) the current admission gate does not admit; do not restore it", len(violations)))
 }

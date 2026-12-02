@@ -48,6 +48,9 @@ func (a *Application) admitEntries(sourceID string, entries []domain.FeedEntry) 
 		d := policy.Admit(res)
 		counts.Add(d)
 		if d == domain.RelevanceAcceptNFL {
+			// Issue #337: the decision and its bounded evidence are stored
+			// with the story for future reclassification.
+			e.Admission = domain.NewAdmissionRecord(policy, res, d, e.Categories)
 			admitted = append(admitted, e)
 		}
 	}

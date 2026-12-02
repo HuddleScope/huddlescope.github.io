@@ -119,3 +119,38 @@ func NewRuleRepository(cfg config.StorageConfig) (domain.CorrectionRuleRepositor
 		return nil, fmt.Errorf("unknown backend %q; use memory, sqlite-file, or turso", cfg.Backend)
 	}
 }
+
+// ErrAdmissionStoreUnavailable is returned by NewAdmissionStore for the
+// memory backend: reclassification (issue #337) mutates durable storage only.
+var ErrAdmissionStoreUnavailable = errors.New("admission store unavailable: reclassification requires the sqlite-file or turso backend")
+
+// NewAdmissionStore returns the reclassification store (issue #337) for the
+// given backend. It opens the database (applying migrations) and owns the
+// handle; memory returns ErrAdmissionStoreUnavailable.
+func NewAdmissionStore(cfg config.StorageConfig) (domain.AdmissionStore, error) {
+	switch cfg.Backend {
+	case "memory":
+		return nil, ErrAdmissionStoreUnavailable
+	case "sqlite-file":
+		if cfg.Path == "" {
+			cfg.Path = "data/huddlescope.db"
+		}
+		repo, err := sqlite.NewRepository(cfg.Path)
+		if err != nil {
+			return nil, err
+		}
+		return sqlite.NewOwnedAdmissionStore(repo.DB()), nil
+	case "turso":
+		repo, err := turso.NewRepository(cfg.TursoURL, cfg.TursoToken)
+		if err != nil {
+			return nil, err
+		}
+		r, ok := repo.(*turso.Repository)
+		if !ok {
+			return nil, fmt.Errorf("turso.NewRepository returned unexpected type")
+		}
+		return sqlite.NewOwnedAdmissionStore(r.DB()), nil
+	default:
+		return nil, fmt.Errorf("unknown backend %q; use memory, sqlite-file, or turso", cfg.Backend)
+	}
+}

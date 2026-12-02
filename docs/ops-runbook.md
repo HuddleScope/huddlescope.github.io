@@ -329,6 +329,10 @@ huddlescope publish gate --candidate web/data/homepage.json --manifest web/data/
 # Heartbeat staleness:
 huddlescope heartbeat check --file web/data/heartbeat.json --stale-after 90m
 
+# Reclassify stored stories with the current NFL gate (issue #337; dry run
+# by default, see docs/reclassify.md):
+huddlescope relevance reclassify --dry-run -o json
+
 # Validate config (no network):
 huddlescope config check
 ```

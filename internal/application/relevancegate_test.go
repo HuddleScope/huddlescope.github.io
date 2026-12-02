@@ -259,6 +259,13 @@ func TestAdmitEntries_NoSourceBypassesTheGate(t *testing.T) {
 		if g := titles(got); strings.Join(g, "|") != strings.Join(tc.want, "|") {
 			t.Errorf("%s: admitted %q, want %q", tc.id, g, tc.want)
 		}
+		// Issue #337: every admitted entry carries its versioned decision.
+		for _, e := range got {
+			if e.Admission == nil || e.Admission.Decision != domain.RelevanceAcceptNFL ||
+				e.Admission.Policy != tc.policy || e.Admission.RulesetVersion != "test-1" {
+				t.Errorf("%s: %q admission record %+v", tc.id, e.Title, e.Admission)
+			}
+		}
 		// The NBA entry is withheld under every policy.
 		for _, title := range titles(got) {
 			if strings.Contains(title, "NBA") {

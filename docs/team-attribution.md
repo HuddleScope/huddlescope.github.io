@@ -75,7 +75,10 @@ when it names a configured team.
 
 Ingest stores the attributed teams of new and updated entries. Existing
 stored associations are merged on upsert, so teams written before #336 stay
-until they are recomputed as part of GATE-04.
+until they are recomputed: `huddlescope relevance reclassify` (GATE-04, #337)
+plans a `retag` for every admitted story whose stored teams differ from the
+current attribution and rewrites them with `--apply`. See
+[reclassify.md](reclassify.md).
 
 ## Tests
 

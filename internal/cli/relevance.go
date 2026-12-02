@@ -23,6 +23,7 @@ func NewRelevanceCommand(d *Deps) *cobra.Command {
 	}
 	cmd.AddCommand(newRelevanceShadowCommand(d))
 	cmd.AddCommand(newRelevanceTraceCommand(d))
+	cmd.AddCommand(newRelevanceReclassifyCommand(d))
 	return cmd
 }
 
