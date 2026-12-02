@@ -184,6 +184,12 @@ func TestNormalizeRelevanceText(t *testing.T) {
 		"<p>A &amp; B</p>":               "a b",
 		"Patriots&#8217; AFC-East clash": "patriots afc east clash",
 		"Ｎｆｌ":                            "nfl",
+		"Colorado State's allegations":   "colorado state allegations",
+		"Colorado State’s":               "colorado state",
+		"CHIEFS'S":                       "chiefs",
+		"Don't stop, it's Mahomes'":      "dont stop it mahomes",
+		"'s alone":                       "s alone",
+		"State'second":                   "statesecond",
 	}
 	for in, want := range cases {
 		if got := NormalizeRelevanceText(in); got != want {

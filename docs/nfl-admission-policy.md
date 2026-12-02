@@ -62,7 +62,7 @@ classified under the policy shown.
 | Source(s) | Policy | Reason | Shadow |
 | --- | --- | --- | --- |
 | `pfn` | strict | PFN publishes NBA, WNBA and college football (`/nba/`, `/wnba/`, `/cfb/`) | 34/50 admitted; all 16 NBA/WNBA/CFB items withheld, including the 4 reported URLs |
-| `pft-nbc` | strict, **disabled** | MLB and college stories under `/nfl/profootballtalk/` URLs | ruleset 2: 30/30 admitted, **including** "Long-expected MLB lockout is coming tonight" and "Colorado State fires Jim Mora for cause". Ruleset 3 (GATE-02, #335): 24/30, both reported stories rejected, 4 NFL stories without a team name withheld |
+| `pft-nbc` | strict, **disabled** | MLB and college stories under `/nfl/profootballtalk/` URLs | ruleset 2: 30/30 admitted, **including** "Long-expected MLB lockout is coming tonight" and "Colorado State fires Jim Mora for cause". Ruleset 3 (GATE-02, #335): 23/30, both reported stories rejected, the "Colorado State's allegations" follow-up withheld, 4 NFL stories without a team name withheld |
 | `pff` | strict | PFF also covers college football | 21/25; withholds "College Football Playoff Rankings", "NFL & NCAA" trackers |
 | `walterfootball` | strict | NFL draft site with college prospect coverage | 9/10 |
 | `bbc-american-football` | strict | the section is American football, not only the NFL | 47/48 |
@@ -92,7 +92,8 @@ The strict policy alone was not enough for PFT. Its non-NFL stories live under
 Ruleset 3 (issue #335) makes an NFL URL section a routing hint: it accepts
 only when a team name corroborates it, and it never overrides a headline about
 another sport or a college. A shadow run on December 2, 2026 rejected both
-reported stories and admitted 24 of 30 entries, all NFL news.
+reported stories, withheld the follow-up "Jim Mora strongly denies Colorado
+State's allegations", and admitted 23 of 30 entries, all NFL news.
 `TestPFTReportedLeaksWithheld` (`internal/config/admission_test.go`) fails if
 the committed ruleset would admit either reported story under PFT's policy.
 
