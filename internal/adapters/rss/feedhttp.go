@@ -1,0 +1,178 @@
+package rss
+
+import (
+	"bytes"
+	"context"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"net/url"
+	"time"
+
+	"github.com/mmcdole/gofeed"
+
+	"github.com/HuddleScope/huddlescope.github.io/internal/domain"
+)
+
+// Request settings shared by the ingestion fetcher and the validator (issue
+// #326), so a validator verdict describes what ingestion would see.
+const (
+	// DefaultUserAgent is sent when no User-Agent is configured.
+	DefaultUserAgent = "huddlescope/0.1"
+	// FeedAccept is the Accept header sent with every feed request.
+	FeedAccept = "application/rss+xml, application/atom+xml, application/xml;q=0.9, text/xml;q=0.8, */*;q=0.5"
+	// DefaultFeedTimeout applies when a source sets no timeout.
+	DefaultFeedTimeout = 30 * time.Second
+	// DefaultMaxBodyBytes caps the decoded response body.
+	DefaultMaxBodyBytes int64 = 10 * 1024 * 1024
+	// maxRedirects matches net/http's default redirect limit.
+	maxRedirects = 10
+)
+
+// errBodyTooLarge reports a response body over the configured cap.
+var errBodyTooLarge = errors.New("response body too large")
+
+// errCharsetDecode reports a body that does not decode with the charset its
+// Content-Type declares.
+var errCharsetDecode = errors.New("failed to decode response body")
+
+// validateFeedURL enforces the source policy: an absolute http(s) URL.
+func validateFeedURL(raw string) (*url.URL, error) {
+	u, err := url.Parse(raw)
+	if err != nil {
+		return nil, fmt.Errorf("invalid URL %q: %w", raw, err)
+	}
+	if u.Scheme != "http" && u.Scheme != "https" {
+		return nil, fmt.Errorf("URL must use http or https, got %s", u.Scheme)
+	}
+	if u.Host == "" {
+		return nil, fmt.Errorf("invalid URL %q: missing host", raw)
+	}
+	return u, nil
+}
+
+// resolveTimeout returns the source timeout, or def when it is unset.
+func resolveTimeout(src domain.FeedSource, def time.Duration) time.Duration {
+	if src.Timeout > 0 {
+		return src.Timeout
+	}
+	if def > 0 {
+		return def
+	}
+	return DefaultFeedTimeout
+}
+
+// newFeedRequest builds the GET request for a feed: User-Agent, Accept and,
+// when cache holds validators for the URL, conditional GET headers.
+func newFeedRequest(ctx context.Context, feedURL, userAgent string, cache *ETagCache) (*http.Request, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, feedURL, nil)
+	if err != nil {
+		return nil, fmt.Errorf("failed to create request: %w", err)
+	}
+	if userAgent == "" {
+		userAgent = DefaultUserAgent
+	}
+	req.Header.Set("User-Agent", userAgent)
+	req.Header.Set("Accept", FeedAccept)
+	if cache != nil {
+		if etag, lastModified, ok := cache.Get(feedURL); ok {
+			if etag != "" {
+				req.Header.Set("If-None-Match", etag)
+			}
+			if lastModified != "" {
+				req.Header.Set("If-Modified-Since", lastModified)
+			}
+		}
+	}
+	return req, nil
+}
+
+// withFeedRedirectPolicy returns a shallow copy of c whose redirects follow
+// the source policy: at most maxRedirects hops, http(s) targets only. Any
+// CheckRedirect already set on c still runs afterwards. onRedirect, when
+// non-nil, observes every hop that is followed.
+func withFeedRedirectPolicy(c *http.Client, onRedirect func(req *http.Request, via []*http.Request)) *http.Client {
+	if c == nil {
+		c = &http.Client{}
+	}
+	cp := *c
+	inner := c.CheckRedirect
+	cp.CheckRedirect = func(req *http.Request, via []*http.Request) error {
+		if len(via) >= maxRedirects {
+			return fmt.Errorf("stopped after %d redirects", maxRedirects)
+		}
+		if req.URL.Scheme != "http" && req.URL.Scheme != "https" {
+			return fmt.Errorf("redirect to unsupported scheme %q", req.URL.Scheme)
+		}
+		if inner != nil {
+			if err := inner(req, via); err != nil {
+				return err
+			}
+		}
+		if onRedirect != nil {
+			onRedirect(req, via)
+		}
+		return nil
+	}
+	return &cp
+}
+
+// readBounded reads at most max bytes of r. The cap applies to the stream
+// actually read (after transport decompression), whatever Content-Length
+// says, so chunked or mislabelled responses cannot exceed it. It returns
+// errBodyTooLarge, with the bytes read so far, when the stream is longer.
+func readBounded(r io.Reader, max int64) ([]byte, error) {
+	if max <= 0 {
+		max = DefaultMaxBodyBytes
+	}
+	var buf bytes.Buffer
+	n, err := io.Copy(&buf, io.LimitReader(r, max+1))
+	if err != nil {
+		return buf.Bytes(), err
+	}
+	if n > max {
+		return buf.Bytes()[:max], fmt.Errorf("%w: exceeds maximum size of %d bytes", errBodyTooLarge, max)
+	}
+	return buf.Bytes(), nil
+}
+
+// parseFeedBody parses an RSS/Atom/JSON feed body the way ingestion does. A
+// charset declared in Content-Type must be decodable; the parser itself
+// reads the raw bytes because it honours the document's own encoding
+// declaration (decoding first would double-decode ISO-8859-1 feeds).
+func parseFeedBody(p *gofeed.Parser, body []byte, contentType string) (*gofeed.Feed, error) {
+	if charset := getCharsetFromHeader(contentType); charset != "" {
+		if _, err := decodeWithCharset(body, charset); err != nil {
+			return nil, fmt.Errorf("%w with charset %s: %w", errCharsetDecode, charset, err)
+		}
+	}
+	if p == nil {
+		p = gofeed.NewParser()
+	}
+	return p.Parse(bytes.NewReader(body))
+}
+
+// newestItemTime returns the latest published/updated timestamp among items
+// (the parser understands RSS and Atom date formats). Timestamps more than
+// futureSkew ahead of now are ignored as invalid. ok is false when no item
+// carries a usable date.
+func newestItemTime(items []*gofeed.Item, now time.Time, futureSkew time.Duration) (newest time.Time, ok bool) {
+	limit := now.Add(futureSkew)
+	consider := func(t *time.Time) {
+		if t == nil || t.IsZero() || t.After(limit) {
+			return
+		}
+		if !ok || t.After(newest) {
+			newest, ok = *t, true
+		}
+	}
+	for _, item := range items {
+		if item == nil {
+			continue
+		}
+		consider(item.PublishedParsed)
+		consider(item.UpdatedParsed)
+	}
+	return newest, ok
+}
