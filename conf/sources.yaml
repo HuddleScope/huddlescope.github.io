@@ -808,8 +808,10 @@ sources:
   # 3. Change enabled: true when validated
   # 4. Update verification to confirmed_xml
   #
-  # Team ID mapping (PFF uses internal IDs, not team abbreviations)
-  # Source: https://www.pff.com/pff-rss
+  # Team ID mapping (PFF uses internal IDs, not team abbreviations): IDs follow
+  # https://www.pff.com/pff-rss, alphabetical by franchise name (1 = Arizona,
+  # 32 = Washington). Corrected and verified by channel title on 2026-12-02;
+  # see docs/feed-access-audit.md (issue #327).
 
   - id: pff-mia-team
     name: PFF Miami Dolphins Team Feed
@@ -825,7 +827,7 @@ sources:
   - id: pff-kc-team
     name: PFF Kansas City Chiefs Team Feed
     publication: PFF
-    url: https://www.pff.com/feed/teams/11
+    url: https://www.pff.com/feed/teams/16
     category: national
     team: KC
     enabled: false
@@ -836,7 +838,7 @@ sources:
   - id: pff-gb-team
     name: PFF Green Bay Packers Team Feed
     publication: PFF
-    url: https://www.pff.com/feed/teams/21
+    url: https://www.pff.com/feed/teams/12
     category: national
     team: GB
     enabled: false
@@ -847,7 +849,7 @@ sources:
   - id: pff-dal-team
     name: PFF Dallas Cowboys Team Feed
     publication: PFF
-    url: https://www.pff.com/feed/teams/25
+    url: https://www.pff.com/feed/teams/9
     category: national
     team: DAL
     enabled: false
@@ -858,7 +860,7 @@ sources:
   - id: pff-det-team
     name: PFF Detroit Lions Team Feed
     publication: PFF
-    url: https://www.pff.com/feed/teams/9
+    url: https://www.pff.com/feed/teams/11
     category: national
     team: DET
     enabled: false
@@ -869,7 +871,7 @@ sources:
   - id: pff-chi-team
     name: PFF Chicago Bears Team Feed
     publication: PFF
-    url: https://www.pff.com/feed/teams/5
+    url: https://www.pff.com/feed/teams/6
     category: national
     team: CHI
     enabled: false
@@ -880,7 +882,7 @@ sources:
   - id: pff-cle-team
     name: PFF Cleveland Browns Team Feed
     publication: PFF
-    url: https://www.pff.com/feed/teams/6
+    url: https://www.pff.com/feed/teams/8
     category: national
     team: CLE
     enabled: false
@@ -891,7 +893,7 @@ sources:
   - id: pff-cin-team
     name: PFF Cincinnati Bengals Team Feed
     publication: PFF
-    url: https://www.pff.com/feed/teams/24
+    url: https://www.pff.com/feed/teams/7
     category: national
     team: CIN
     enabled: false
@@ -902,7 +904,7 @@ sources:
   - id: pff-lac-team
     name: PFF Los Angeles Chargers Team Feed
     publication: PFF
-    url: https://www.pff.com/feed/teams/4
+    url: https://www.pff.com/feed/teams/27
     category: national
     team: LAC
     enabled: false
@@ -913,7 +915,7 @@ sources:
   - id: pff-lar-team
     name: PFF Los Angeles Rams Team Feed
     publication: PFF
-    url: https://www.pff.com/feed/teams/3
+    url: https://www.pff.com/feed/teams/26
     category: national
     team: LAR
     enabled: false
@@ -924,7 +926,7 @@ sources:
   - id: pff-no-team
     name: PFF New Orleans Saints Team Feed
     publication: PFF
-    url: https://www.pff.com/feed/teams/18
+    url: https://www.pff.com/feed/teams/20
     category: national
     team: NO
     enabled: false
@@ -935,7 +937,7 @@ sources:
   - id: pff-nyg-team
     name: PFF New York Giants Team Feed
     publication: PFF
-    url: https://www.pff.com/feed/teams/22
+    url: https://www.pff.com/feed/teams/21
     category: national
     team: NYG
     enabled: false
@@ -946,7 +948,7 @@ sources:
   - id: pff-nyj-team
     name: PFF New York Jets Team Feed
     publication: PFF
-    url: https://www.pff.com/feed/teams/23
+    url: https://www.pff.com/feed/teams/22
     category: national
     team: NYJ
     enabled: false
@@ -957,7 +959,7 @@ sources:
   - id: pff-pit-team
     name: PFF Pittsburgh Steelers Team Feed
     publication: PFF
-    url: https://www.pff.com/feed/teams/30
+    url: https://www.pff.com/feed/teams/25
     category: national
     team: PIT
     enabled: false
@@ -968,7 +970,7 @@ sources:
   - id: pff-sf-team
     name: PFF San Francisco 49ers Team Feed
     publication: PFF
-    url: https://www.pff.com/feed/teams/26
+    url: https://www.pff.com/feed/teams/28
     category: national
     team: SF
     enabled: false
