@@ -83,16 +83,23 @@ type SourceCheck struct {
 	FinalURL          string
 	Redirects         int
 	PermanentRedirect bool
-	Outcome           Outcome
-	Error             string
-	Verdict           Verdict
+	// Profile is the request profile (User-Agent, Accept) that was sent,
+	// the same one ingestion sends for the source (issue #328).
+	Profile domain.HTTPProfile
+	Outcome Outcome
+	Error   string
+	Verdict Verdict
 }
 
 // SourceCheckOptions contains optional configuration for validation. Zero
 // values take the same defaults as ingestion.
 type SourceCheckOptions struct {
-	BodySizeLimit  int64
+	BodySizeLimit int64
+	// UserAgent and Accept are the configured global request defaults; a
+	// source's own http settings take precedence (issue #328). Empty values
+	// use the built-in profile, exactly like the fetcher.
 	UserAgent      string
+	Accept         string
 	DefaultTimeout time.Duration
 	// ETagCache, when set, makes checks send conditional GET headers like
 	// ingestion does; a 304 is then a healthy "not modified" answer.
@@ -122,9 +129,6 @@ const futureSkew = 24 * time.Hour
 func NewValidator(client *http.Client, opts SourceCheckOptions) *Validator {
 	if opts.BodySizeLimit <= 0 {
 		opts.BodySizeLimit = DefaultMaxBodyBytes
-	}
-	if opts.UserAgent == "" {
-		opts.UserAgent = DefaultUserAgent
 	}
 	if opts.DefaultTimeout <= 0 {
 		opts.DefaultTimeout = DefaultFeedTimeout
@@ -157,7 +161,8 @@ func (v *Validator) Check(ctx context.Context, src domain.FeedSource) (SourceChe
 	ctx, cancel := context.WithTimeout(ctx, resolveTimeout(src, v.opts.DefaultTimeout))
 	defer cancel()
 
-	req, err := newFeedRequest(ctx, src.URL, v.opts.UserAgent, v.opts.ETagCache)
+	result.Profile = RequestProfile(src, domain.HTTPProfile{UserAgent: v.opts.UserAgent, Accept: v.opts.Accept})
+	req, err := newFeedRequest(ctx, src.URL, result.Profile, v.opts.ETagCache)
 	if err != nil {
 		return result.fail(OutcomeInvalidURL, err.Error()), nil
 	}

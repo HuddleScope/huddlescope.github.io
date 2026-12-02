@@ -108,6 +108,9 @@ type FeedSource struct {
 	// MaxEntries caps the items kept from one fetch, newest first (issue
 	// #175); 0 keeps every item.
 	MaxEntries int
+	// HTTP holds the source's request header overrides (issue #328); empty
+	// fields inherit the global defaults. See ResolveHTTPProfile.
+	HTTP HTTPProfile
 }
 
 // DueForPoll reports whether the source should be fetched at now, given the
@@ -150,6 +153,9 @@ func (fs *FeedSource) Validate() error {
 	}
 	if fs.MaxEntries < 0 {
 		return fmt.Errorf("feed source %s max entries must be >= 0", fs.ID)
+	}
+	if err := fs.HTTP.Validate(); err != nil {
+		return fmt.Errorf("feed source %s http: %w", fs.ID, err)
 	}
 	return nil
 }

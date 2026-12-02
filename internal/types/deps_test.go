@@ -2,7 +2,10 @@ package types
 
 import (
 	"bytes"
+	"context"
 	"errors"
+	"net/http"
+	"net/http/httptest"
 	"testing"
 	"time"
 
@@ -81,6 +84,25 @@ func TestDefaultNewPublisher(t *testing.T) {
 func TestDefaultNewFetcher(t *testing.T) {
 	fetcher := DefaultNewFetcher(domain.FeedSource{})
 	assert.NotNil(t, fetcher)
+}
+
+// TestDefaultNewFetcher_AppliesOptions (#328): the runner's configured
+// request profile must reach production fetches, not be dropped.
+func TestDefaultNewFetcher_AppliesOptions(t *testing.T) {
+	var gotUA, gotAccept string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		gotUA, gotAccept = r.Header.Get("User-Agent"), r.Header.Get("Accept")
+		_, _ = w.Write([]byte(`<?xml version="1.0"?><rss version="2.0"><channel><title>t</title></channel></rss>`))
+	}))
+	defer srv.Close()
+
+	profile := domain.HTTPProfile{UserAgent: "HuddleScope-ops/1.0 (+https://example.org)", Accept: "application/rss+xml"}
+	fetcher := DefaultNewFetcher(domain.FeedSource{ID: "s", URL: srv.URL},
+		rss.WithClient(srv.Client()), rss.WithHTTPDefaults(profile))
+	_, err := fetcher.Fetch(context.Background(), "s")
+	assert.NoError(t, err)
+	assert.Equal(t, profile.UserAgent, gotUA)
+	assert.Equal(t, profile.Accept, gotAccept)
 }
 
 func TestDefaultNow(t *testing.T) {

@@ -262,7 +262,7 @@ func (r *Runner) RunIngest(ctx context.Context, mode string, staleAfter time.Dur
 	sourceFetchers := make(map[string]domain.FeedFetcher)
 	for _, src := range registry.Enabled() {
 		fetcher := r.newFetcher(src,
-			rss.WithUserAgent(cfg.UserAgent),
+			rss.WithHTTPDefaults(cfg.HTTPDefaults()),
 			rss.WithDefaultTimeout(cfg.RequestTimeout),
 			rss.WithRateLimiter(rateLimiter),
 			rss.WithETagCache(etagCache),

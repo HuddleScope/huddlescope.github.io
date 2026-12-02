@@ -63,6 +63,13 @@ timeout and the 10 MiB body cap.
 No browser User-Agent, cookies, challenge solving, proxies, alternate hosts or
 IP rotation were used.
 
+Since RSS-ACCESS-03 (#328), ingestion and the validator send a descriptive
+identity by default, `HuddleScope/0.1 (+https://huddlescope.github.io)`. A
+source can override User-Agent and Accept with an `http:` block in
+`conf/sources.yaml`, and only where the publisher documents the requirement.
+No audited source needs one ("Needs documented headers: none" above). See
+[Feed request profiles](../README.md#feed-request-profiles).
+
 ### Probe rules
 
 1. Read the publisher's RSS directory, terms and `robots.txt` first.

@@ -347,7 +347,8 @@ detailed guide.
 | Variable | Default | Production | Description |
 |----------|---------|------------|-------------|
 | `HSC_LOG_LEVEL` | `info` | No | Log level: debug, info, warn, error |
-| `HSC_USER_AGENT` | `huddlescope/0.1` | No | User agent string for HTTP requests |
+| `HSC_USER_AGENT` | `HuddleScope/0.1 (+https://huddlescope.github.io)` | No | Global default User-Agent of feed requests; a source's `http.user_agent` wins. Must identify HuddleScope honestly: browser identities (`Mozilla/...`) are rejected |
+| `HSC_FEED_ACCEPT` | built-in RSS/Atom/XML list | No | Global default `Accept` of feed requests; a source's `http.accept` wins |
 | `HSC_REQUEST_TIMEOUT` | `30s` | No | Request timeout (e.g., `60s`) |
 | `HSC_HUGO_BASE_URL` | `https://huddlescope.github.io/` | No | Base URL for Hugo exports |
 | `HSC_STORAGE_BACKEND` | `memory` | Yes | Storage backend: memory, turso, sqlite-file; turso is implemented via libsql-client-go and requires `TURSO_DATABASE_URL` + `TURSO_AUTH_TOKEN` in production |
@@ -406,8 +407,42 @@ Available fields:
   listed under "Not due" in the `ingest run` summary, never counted as failing
 - `max_entries`: keep at most this many items per fetch, newest first
   (optional; default: every item)
+- `http`: optional request profile for this source, with only two keys:
+  `user_agent` and `accept`. See [Feed request profiles](#feed-request-profiles)
 
 See `conf/sources.yaml` for the complete list of NFL sources.
+
+#### Feed request profiles
+
+Every feed request sends a User-Agent and an Accept header and nothing else
+apart from conditional GET validators. Each header comes from the first level
+that sets it:
+
+1. the source's `http:` block in `conf/sources.yaml`
+2. the configured global defaults, `HSC_USER_AGENT` and `HSC_FEED_ACCEPT`
+3. the built-in profile: `HuddleScope/0.1 (+https://huddlescope.github.io)` and
+   `application/rss+xml, application/atom+xml, application/xml;q=0.9, text/xml;q=0.8, */*;q=0.5`
+
+```yaml
+  - id: example-publisher
+    url: https://publisher.example/feed.xml
+    http:
+      # Only when the publisher documents this requirement (record the
+      # evidence in docs/feed-access-audit.md)
+      accept: application/rss+xml
+```
+
+Ingestion and the feed validator resolve the profile with the same code, so a
+validator verdict describes the request ingestion sends. ETag/Last-Modified
+validators are cached per URL and profile, and they are dropped when a
+redirect goes to another host.
+
+Use overrides only for requirements the publisher documents, and keep one
+identity per source. Configuration validation rejects other keys (cookies,
+authorization, arbitrary headers), control characters, values longer than 512
+characters, Accept values that are not media ranges, and browser User-Agents.
+HuddleScope never switches profiles automatically when a feed answers with a
+block or a challenge.
 
 Mixed-sport sources (`category: all-sports`, or any source with
 `verification: requires_nfl_filter`) pass a deterministic NFL relevance gate

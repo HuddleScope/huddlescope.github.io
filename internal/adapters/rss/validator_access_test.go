@@ -203,7 +203,7 @@ func TestValidator_ConditionalGET(t *testing.T) {
 		_, _ = w.Write([]byte(rssFeed(checkNow)))
 	})
 	cache := NewETagCache()
-	cache.Set(s.URL, `"v1"`, "")
+	cache.Set(conditionalKey(s.URL, domain.ResolveHTTPProfile()), `"v1"`, "")
 	res := check(t, s.Client(), domain.FeedSource{URL: s.URL}, SourceCheckOptions{ETagCache: cache})
 	assert.Equal(t, OutcomeNotModified, res.Outcome)
 	assert.Equal(t, VerdictHealthy, res.Verdict)
@@ -342,7 +342,7 @@ func TestValidatorFetcherAgreement(t *testing.T) {
 			newCache := func() *ETagCache {
 				c := NewETagCache()
 				if fx.name == "conditional 304" {
-					c.Set(s.URL, `"v1"`, "")
+					c.Set(conditionalKey(s.URL, domain.HTTPProfile{UserAgent: ua, Accept: FeedAccept}), `"v1"`, "")
 				}
 				return c
 			}

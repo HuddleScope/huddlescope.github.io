@@ -44,6 +44,10 @@ type Source struct {
 	// MaxEntries caps how many feed items one fetch keeps, newest first
 	// (issue #175, `max_entries`); 0 keeps every item.
 	MaxEntries int
+	// HTTP holds the source's `http:` request overrides (issue #328): only
+	// user_agent and accept. Empty fields inherit HSC_USER_AGENT /
+	// HSC_FEED_ACCEPT, then the built-in profile.
+	HTTP domain.HTTPProfile
 }
 
 // MaxPollInterval bounds `poll_interval`: a longer interval would let a
@@ -68,6 +72,34 @@ type yamlHealth struct {
 	BackoffMax          string `yaml:"backoff_max"`
 	RepeatedNotModified *int   `yaml:"repeated_not_modified"`
 	QuietAfter          string `yaml:"quiet_after"`
+}
+
+// yamlHTTP is a source's `http:` request profile override (issue #328).
+// Only the documented keys are accepted: any other key (a cookie, an
+// authorization header, ...) fails config validation instead of being
+// silently ignored.
+type yamlHTTP struct {
+	UserAgent string
+	Accept    string
+}
+
+// UnmarshalYAML decodes the block strictly.
+func (h *yamlHTTP) UnmarshalYAML(node *yaml.Node) error {
+	var raw map[string]string
+	if err := node.Decode(&raw); err != nil {
+		return fmt.Errorf("http: must map user_agent/accept to strings: %w", err)
+	}
+	for k, v := range raw {
+		switch k {
+		case "user_agent":
+			h.UserAgent = v
+		case "accept":
+			h.Accept = v
+		default:
+			return fmt.Errorf("http: unsupported key %q (allowed: user_agent, accept)", k)
+		}
+	}
+	return nil
 }
 
 // yamlBackoff is a source's `backoff:` override (issue #27).
@@ -222,9 +254,12 @@ type Config struct {
 	// New for issue #265: dynamic topic tags and tag cloud tuning.
 	Topics domain.TopicConfig
 	// Issue #148: export-time headline cleaning (acronyms, small words).
-	Headlines        domain.HeadlineConfig
-	LogLevel         string
-	UserAgent        string
+	Headlines domain.HeadlineConfig
+	LogLevel  string
+	UserAgent string
+	// FeedAccept is the global default Accept header of feed requests
+	// (HSC_FEED_ACCEPT, issue #328); empty uses the built-in value.
+	FeedAccept       string
 	RequestTimeout   time.Duration
 	HugoBaseURL      string
 	StorageBackend   string
@@ -296,7 +331,7 @@ func (c Config) Storage() StorageConfig {
 
 const (
 	defaultLogLevel       = "info"
-	defaultUserAgent      = "huddlescope/0.1"
+	defaultUserAgent      = domain.DefaultFeedUserAgent
 	defaultRequestTimeout = 30 * time.Second
 	defaultHugoBaseURL    = "https://huddlescope.github.io/"
 	defaultStorageBackend = "memory"
@@ -432,6 +467,9 @@ func (c *Config) loadFromEnv() {
 	}
 	if v := os.Getenv("HSC_USER_AGENT"); v != "" {
 		c.UserAgent = v
+	}
+	if v := os.Getenv("HSC_FEED_ACCEPT"); v != "" {
+		c.FeedAccept = v
 	}
 	if v := os.Getenv("HSC_REQUEST_TIMEOUT"); v != "" {
 		if d, err := time.ParseDuration(v); err == nil {
@@ -913,6 +951,7 @@ func (c *Config) loadSourcesFromYAML() ([]Source, error) {
 		Backoff       *yamlBackoff `yaml:"backoff,omitempty"`
 		PollInterval  string       `yaml:"poll_interval,omitempty"`
 		MaxEntries    int          `yaml:"max_entries,omitempty"`
+		HTTP          *yamlHTTP    `yaml:"http,omitempty"`
 	}
 
 	type YAMLConfig struct {
@@ -982,6 +1021,14 @@ func (c *Config) loadSourcesFromYAML() ([]Source, error) {
 			poll = *pollInterval
 		}
 
+		var httpProfile domain.HTTPProfile
+		if ys.HTTP != nil {
+			httpProfile = domain.HTTPProfile{UserAgent: ys.HTTP.UserAgent, Accept: ys.HTTP.Accept}
+			if err := httpProfile.Validate(); err != nil {
+				return nil, fmt.Errorf("source %d (%s) http: %w", i+1, ys.ID, err)
+			}
+		}
+
 		sources = append(sources, Source{
 			ID:            ys.ID,
 			Name:          ys.Name,
@@ -999,6 +1046,7 @@ func (c *Config) loadSourcesFromYAML() ([]Source, error) {
 			Verification:  ys.Verification,
 			PollInterval:  poll,
 			MaxEntries:    ys.MaxEntries,
+			HTTP:          httpProfile,
 		})
 	}
 
@@ -1103,6 +1151,8 @@ func loadEnvFile(path string, cfg *Config) error {
 			cfg.LogLevel = value
 		case "HSC_USER_AGENT":
 			cfg.UserAgent = value
+		case "HSC_FEED_ACCEPT":
+			cfg.FeedAccept = value
 		case "HSC_REQUEST_TIMEOUT":
 			if d, err := time.ParseDuration(value); err == nil {
 				cfg.RequestTimeout = d
@@ -1350,11 +1400,18 @@ func (c Config) Validate() error {
 		}
 	}
 
-	// Validate UserAgent
+	// Validate UserAgent (the global default feed request identity, #328)
 	if c.UserAgent == "" {
 		errs = append(errs, errors.New("UserAgent must not be empty"))
-	} else if len(c.UserAgent) > 512 {
-		errs = append(errs, fmt.Errorf("UserAgent too long (%d chars); max 512", len(c.UserAgent)))
+	} else if len(c.UserAgent) > domain.MaxHTTPHeaderValueLen {
+		errs = append(errs, fmt.Errorf("UserAgent too long (%d chars); max %d", len(c.UserAgent), domain.MaxHTTPHeaderValueLen))
+	} else if err := domain.ValidateUserAgent(c.UserAgent); err != nil {
+		errs = append(errs, fmt.Errorf("UserAgent (HSC_USER_AGENT) invalid: %w", err))
+	}
+	if c.FeedAccept != "" {
+		if err := domain.ValidateAccept(c.FeedAccept); err != nil {
+			errs = append(errs, fmt.Errorf("FeedAccept (HSC_FEED_ACCEPT) invalid: %w", err))
+		}
 	}
 
 	// Validate RequestTimeout
@@ -1410,6 +1467,10 @@ func (c Config) Validate() error {
 
 		if src.MaxEntries < 0 {
 			errs = append(errs, fmt.Errorf("source %d (%s) max_entries must be >= 0", i+1, src.ID))
+		}
+
+		if err := src.HTTP.Validate(); err != nil {
+			errs = append(errs, fmt.Errorf("source %d (%s) http: %w", i+1, src.ID, err))
 		}
 
 		if src.Timeout < 0 {
@@ -1519,6 +1580,7 @@ func (c Config) MarshalJSON() ([]byte, error) {
 		ConfigFile           string   `json:"ConfigFile"`
 		LogLevel             string   `json:"LogLevel"`
 		UserAgent            string   `json:"UserAgent"`
+		FeedAccept           string   `json:"FeedAccept,omitempty"`
 		RequestTimeout       int64    `json:"RequestTimeout"`
 		HugoBaseURL          string   `json:"HugoBaseURL"`
 		StorageBackend       string   `json:"StorageBackend"`
@@ -1541,6 +1603,7 @@ func (c Config) MarshalJSON() ([]byte, error) {
 		ConfigFile:           c.ConfigFile,
 		LogLevel:             c.LogLevel,
 		UserAgent:            c.UserAgent,
+		FeedAccept:           c.FeedAccept,
 		RequestTimeout:       c.RequestTimeout.Nanoseconds(),
 		HugoBaseURL:          c.HugoBaseURL,
 		StorageBackend:       c.StorageBackend,
@@ -1560,6 +1623,13 @@ func (c Config) MarshalJSON() ([]byte, error) {
 		FakeNow:              c.FakeNow,
 	}
 	return json.Marshal(safe)
+}
+
+// HTTPDefaults returns the configured global feed request defaults (issue
+// #328): HSC_USER_AGENT and HSC_FEED_ACCEPT. A source's own `http:` block
+// takes precedence; unset values fall back to the built-in profile.
+func (c Config) HTTPDefaults() domain.HTTPProfile {
+	return domain.HTTPProfile{UserAgent: c.UserAgent, Accept: c.FeedAccept}
 }
 
 // ToDomain converts config Sources to domain FeedSources.
@@ -1582,6 +1652,7 @@ func (c Config) ToDomain() []domain.FeedSource {
 			RequiresNFLFilter: s.Verification == domain.VerificationRequiresNFLFilter,
 			PollInterval:      s.PollInterval,
 			MaxEntries:        s.MaxEntries,
+			HTTP:              s.HTTP,
 		}
 		switch s.AcceptableUse {
 		case "allowed":
