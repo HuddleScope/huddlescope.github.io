@@ -391,6 +391,13 @@ func (c *RelevanceClassifier) Version() string { return c.version }
 // ("State's" -> "state"), other apostrophes removed ("Bills'" -> "bills") and
 // every other non-alphanumeric rune as a single space. The result is independent of host and locale.
 func NormalizeRelevanceText(s string) string {
+	return normalizeRelevance(s, true)
+}
+
+// normalizeRelevance is NormalizeRelevanceText with optional lower-casing.
+// With lower=false the token boundaries are identical, so the two forms can
+// be compared token by token (case-sensitive abbreviations, issue #336).
+func normalizeRelevance(s string, lower bool) string {
 	if s == "" {
 		return ""
 	}
@@ -417,7 +424,10 @@ func NormalizeRelevanceText(s string) string {
 			}
 			continue
 		case unicode.IsLetter(r) || unicode.IsDigit(r):
-			b.WriteRune(unicode.ToLower(r))
+			if lower {
+				r = unicode.ToLower(r)
+			}
+			b.WriteRune(r)
 			space = false
 		default:
 			if !space {

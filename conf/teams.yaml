@@ -12,7 +12,54 @@
 #   aliases: Common alternative names and nicknames (optional)
 #   division: NFL division (AFC East/North/West, NFC East/North/West) (optional)
 #
+#   other_sport_names: other leagues' or colleges' teams that share the
+#     nickname ("Florida Panthers"); they never attribute this team (optional)
+#
 # Note: This file is read at startup. Changes require application restart.
+#
+# Team attribution (issue #336, GATE-03)
+#
+# A story is attached to a team page only when the team is part of the news,
+# never because one of its aliases appears somewhere in the text. Attribution
+# runs after the NFL admission gate (conf/nfl_relevance.yaml): a withheld entry
+# never gets a team. Each alias has a kind:
+#
+#   full_name     "Atlanta Falcons", "NY Giants": attributed on its own
+#   nickname      "Falcons", "Giants", "atl falcons": needs NFL context
+#   city          "Green Bay", "Washington": needs NFL context, headline only
+#   abbreviation  "ATL": upper case in the original text only, never in an
+#                 all-caps headline, and needs NFL context. "atl", "no" or
+#                 "ne" in ordinary text never map to a team.
+#
+# A mention introduced by a background prefix or clause below ("a former
+# Atlanta Falcons and Seattle Seahawks head coach", "who coached the Falcons")
+# is a historical affiliation: it is traced but never attributed. A list joined
+# by "and"/"or" after such a cue is background as a whole. Inspect a story with
+#   huddlescope relevance trace --title ... --summary ... --url ...
+attribution:
+  # Words immediately before a team that make it a past affiliation.
+  background_prefixes:
+    - former
+    - formerly
+    - ex
+    - onetime
+    - one time
+    - retired
+    - previously
+  # Clauses followed (within max_clause_gap tokens) by a past affiliation.
+  background_clauses:
+    - who coached
+    - who also coached
+    - who played for
+    - who played with
+    - who spent
+    - spent
+    - previously coached
+    - previously played for
+    - formerly with
+    - was drafted by
+    - began his career with
+  max_clause_gap: 4
 
 teams:
   # === AFC East ===
@@ -44,6 +91,8 @@ teams:
       - n epatriots
       - new england
       - patriots
+    other_sport_names:
+      - new england revolution
     division: afc east
 
   - slug: new-york-jets
@@ -55,6 +104,8 @@ teams:
       - n y jets
       - new york jets
       - jets
+    other_sport_names:
+      - winnipeg jets
     division: afc east
 
   # === AFC North ===
@@ -76,6 +127,10 @@ teams:
       - cincy bengals
       - cincinnati
       - bengals
+    other_sport_names:
+      - idaho state bengals
+      - cincinnati reds
+      - cincinnati bearcats
     division: afc north
 
   - slug: cleveland-browns
@@ -86,6 +141,10 @@ teams:
       - cle browns
       - cleveland
       - browns
+    other_sport_names:
+      - cleveland guardians
+      - cleveland cavaliers
+      - cleveland state
     division: afc north
 
   - slug: pittsburgh-steelers
@@ -126,6 +185,8 @@ teams:
       - jax jaguars
       - jacksonville jaguars
       - jaguars
+    other_sport_names:
+      - south alabama jaguars
     division: afc south
 
   - slug: tennessee-titans
@@ -147,6 +208,9 @@ teams:
       - den broncos
       - denver broncos
       - broncos
+    other_sport_names:
+      - boise state broncos
+      - western michigan broncos
     division: afc west
 
   - slug: kansas-city-chiefs
@@ -158,6 +222,9 @@ teams:
       - kansascity chiefs
       - kansas city
       - chiefs
+    other_sport_names:
+      - kansas city royals
+      - kansas city current
     division: afc west
 
   - slug: las-vegas-raiders
@@ -170,6 +237,8 @@ teams:
       - vegas raiders
       - oakland raiders
       - raiders
+    other_sport_names:
+      - red raiders
     division: afc west
 
   - slug: los-angeles-chargers
@@ -191,6 +260,9 @@ teams:
     aliases:
       - dallas cowboys
       - cowboys
+    other_sport_names:
+      - oklahoma state cowboys
+      - wyoming cowboys
     division: nfc east
 
   - slug: new-york-giants
@@ -202,6 +274,9 @@ teams:
       - n y giants
       - new york giants
       - giants
+    other_sport_names:
+      - san francisco giants
+      - sf giants
     division: nfc east
 
   - slug: philadelphia-eagles
@@ -212,6 +287,11 @@ teams:
       - philly eagles
       - philadelphia eagles
       - eagles
+    other_sport_names:
+      - boston college eagles
+      - eastern michigan eagles
+      - eastern washington eagles
+      - georgia southern eagles
     division: nfc east
 
   - slug: washington-commanders
@@ -223,6 +303,14 @@ teams:
       - wsh commanders
       - washington commanders
       - redskins
+    other_sport_names:
+      - washington state
+      - washington huskies
+      - washington nationals
+      - washington wizards
+      - washington capitals
+      - washington mystics
+      - george washington
     division: nfc east
 
   # === NFC North ===
@@ -234,6 +322,10 @@ teams:
       - chi bears
       - chicago bears
       - bears
+    other_sport_names:
+      - baylor bears
+      - golden bears
+      - missouri state bears
     division: nfc north
 
   - slug: detroit-lions
@@ -243,6 +335,9 @@ teams:
     aliases:
       - detroit lions
       - lions
+    other_sport_names:
+      - nittany lions
+      - columbia lions
     division: nfc north
 
   - slug: green-bay-packers
@@ -254,6 +349,8 @@ teams:
       - greenbay packers
       - green bay
       - packers
+    other_sport_names:
+      - green bay phoenix
     division: nfc north
 
   - slug: minnesota-vikings
@@ -275,6 +372,9 @@ teams:
       - atl falcons
       - atlanta falcons
       - falcons
+    other_sport_names:
+      - air force falcons
+      - bowling green falcons
     division: nfc south
 
   - slug: carolina-panthers
@@ -285,6 +385,10 @@ teams:
       - car panthers
       - carolina panthers
       - panthers
+    other_sport_names:
+      - florida panthers
+      - pitt panthers
+      - georgia state panthers
     division: nfc south
 
   - slug: new-orleans-saints
@@ -320,6 +424,10 @@ teams:
       - ari cardinals
       - arizona cardinals
       - cardinals
+    other_sport_names:
+      - st louis cardinals
+      - louisville cardinals
+      - ball state cardinals
     division: nfc west
 
   - slug: los-angeles-rams
@@ -331,6 +439,11 @@ teams:
       - losangeles rams
       - st louis rams
       - rams
+    other_sport_names:
+      - colorado state rams
+      - rhode island rams
+      - fordham rams
+      - vcu rams
     division: nfc west
 
   - slug: san-francisco-49ers
@@ -343,6 +456,9 @@ teams:
       - san francisco 49ers
       - niners
       - 49ers
+    other_sport_names:
+      - charlotte 49ers
+      - long beach state 49ers
     division: nfc west
 
   - slug: seattle-seahawks

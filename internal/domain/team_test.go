@@ -704,6 +704,8 @@ func TestTeamRegistry_Extract_Abbreviations(t *testing.T) {
 	}
 }
 
+// Abbreviations are matched case-sensitively (issue #336): a lower-case
+// "ne", "no" or "atl" in ordinary text is a word, not a team.
 func TestTeamRegistry_Extract_LowercaseAbbreviations(t *testing.T) {
 	registry := NewTeamRegistry(testTeams...)
 
@@ -712,8 +714,8 @@ func TestTeamRegistry_Extract_LowercaseAbbreviations(t *testing.T) {
 		text     string
 		expected []string
 	}{
-		{"nyg lowercase", "nyg", []string{"new-york-giants"}},
-		{"ne lowercase", "ne", []string{"new-england-patriots"}},
+		{"nyg lowercase", "nyg", nil},
+		{"ne lowercase", "ne", nil},
 	}
 
 	for _, tt := range tests {

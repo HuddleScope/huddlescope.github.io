@@ -275,14 +275,24 @@ func WithLookback(window time.Duration) Option {
 	}
 }
 
-// extractTeams extracts teams from story text and merges with existing entities.
+// extractTeams attributes teams to an admitted story (issue #336). It runs
+// only after the NFL admission gate, so the story has NFL context: nicknames
+// and supported abbreviations count, background mentions ("a former Falcons
+// coach") never do, and a team never overrides a rejected or ambiguous
+// admission decision because withheld entries never reach this point. Feed
+// team hints are kept only when they name a configured team.
 func extractTeams(story domain.Story, registry *domain.TeamRegistry) domain.Story {
 	if registry == nil {
 		return story
 	}
 
 	// Teams come only from the registry loaded from conf/teams.yaml (#263).
-	story.Teams = domain.MergeTeamSlugs(story.Teams, registry.Extract(story.Title+" "+story.Summary))
+	attributed := registry.Attribute(domain.TeamAttributionInput{
+		Title:      story.Display(),
+		Summary:    story.Summary,
+		NFLContext: true,
+	})
+	story.Teams = domain.MergeTeamSlugs(registry.Known(story.Teams), attributed.Teams)
 	return story
 }
 

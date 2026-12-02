@@ -95,8 +95,8 @@ func (c Corpus) Validate() error {
 }
 
 // Enricher attaches the structured entities production attaches before
-// clustering: teams from the configured registry (title + summary, as at
-// ingest) and dynamically extracted people (NEWS-03), assigned over the whole
+// clustering: teams attributed by the configured registry (title + summary,
+// as at ingest after admission, issue #336) and dynamically extracted people (NEWS-03), assigned over the whole
 // corpus as the snapshot assigns them over the whole window. Either field may
 // be nil to skip that entity type.
 type Enricher struct {
@@ -118,10 +118,15 @@ func (e Enricher) Articles(c Corpus) [][]domain.Article {
 				Summary:     a.Summary,
 				URL:         a.URL,
 			}
+			var background []string
 			if e.Teams != nil {
-				entry.Teams = e.Teams.Extract(a.Title + " " + a.Summary)
+				attr := e.Teams.Attribute(domain.TeamAttributionInput{
+					Title: a.Title, Summary: a.Summary, NFLContext: true,
+				})
+				entry.Teams, background = attr.Teams, attr.Background
 			}
 			art := domain.NewArticle(entry, a.ID, a.PublishedAt)
+			art.BackgroundTeams = background
 			out[ci] = append(out[ci], art)
 			stories = append(stories, domain.Story{
 				ID:           a.ID,

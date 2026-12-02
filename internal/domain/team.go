@@ -2,8 +2,6 @@
 package domain
 
 import (
-	"regexp"
-	"sort"
 	"strings"
 	"sync"
 )
@@ -16,55 +14,33 @@ type Team struct {
 	Abbreviation string   // Official abbreviation (e.g., "NYG")
 	Aliases      []string // Common alternative names and nicknames
 	Division     string   // NFL division from conf/teams.yaml (e.g., "afc east"); optional
-}
-
-// aliasPattern holds a pre-compiled regex for an alias and its slug.
-type aliasPattern struct {
-	alias string
-	re    *regexp.Regexp
-	slug  string
+	// OtherSportNames are other leagues' teams that share this team's
+	// nickname ("Florida Panthers"): masked before attribution (#336).
+	OtherSportNames []string
 }
 
 // TeamRegistry holds a lookup map for all known team names/aliases to slugs.
 type TeamRegistry struct {
-	mu       sync.RWMutex
-	bySlug   map[string]*Team
-	byAlias  map[string]string // normalized alias → slug
-	patterns []aliasPattern    // pre-compiled patterns for Extract
+	mu      sync.RWMutex
+	bySlug  map[string]*Team
+	byAlias map[string]string // normalized alias → slug
+	attr    *teamAttributor   // typed attribution (issue #336)
 }
 
-// compileAliasPattern compiles a word-boundary regex for an alias.
-// Returns empty pattern if alias is empty after normalization.
-func compileAliasPattern(alias string) aliasPattern {
-	normalized := normalizeAlias(alias)
-	if normalized == "" {
-		return aliasPattern{}
-	}
-	re := regexp.MustCompile(`\b` + regexp.QuoteMeta(normalized) + `\b`)
-	return aliasPattern{alias: normalized, re: re, slug: ""}
-}
-
-// buildPatterns builds the pre-compiled patterns slice from byAlias.
-// It sorts aliases for deterministic construction order.
-func (r *TeamRegistry) buildPatterns() {
-	aliases := make([]string, 0, len(r.byAlias))
-	for alias := range r.byAlias {
-		aliases = append(aliases, alias)
-	}
-	sort.Strings(aliases)
-
-	r.patterns = make([]aliasPattern, 0, len(aliases))
-	for _, alias := range aliases {
-		p := compileAliasPattern(alias)
-		if p.re != nil {
-			p.slug = r.byAlias[alias]
-			r.patterns = append(r.patterns, p)
-		}
-	}
-}
-
-// NewTeamRegistry creates a new registry from a slice of Team.
+// NewTeamRegistry creates a new registry from a slice of Team, with no
+// background attribution rules. It panics on an invalid team table; use
+// NewTeamRegistryWithRules to get the error instead.
 func NewTeamRegistry(teams ...Team) *TeamRegistry {
+	r, err := NewTeamRegistryWithRules(TeamAttributionRules{}, teams...)
+	if err != nil {
+		panic(err)
+	}
+	return r
+}
+
+// NewTeamRegistryWithRules creates a registry whose attribution recognizes
+// background mentions with rules (conf/teams.yaml `attribution:`, #336).
+func NewTeamRegistryWithRules(rules TeamAttributionRules, teams ...Team) (*TeamRegistry, error) {
 	r := &TeamRegistry{
 		bySlug:  make(map[string]*Team),
 		byAlias: make(map[string]string),
@@ -72,8 +48,25 @@ func NewTeamRegistry(teams ...Team) *TeamRegistry {
 	for i := range teams {
 		r.addTeam(&teams[i])
 	}
-	r.buildPatterns()
-	return r
+	attr, err := newTeamAttributor(r.bySlug, rules)
+	if err != nil {
+		return nil, err
+	}
+	r.attr = attr
+	return r, nil
+}
+
+// Attribute returns the teams a story is about, with a typed trace of every
+// mention (issue #336). Full team names are always attributed; nicknames,
+// city names and abbreviations only with NFL context; background mentions
+// ("former Falcons coach") never.
+func (r *TeamRegistry) Attribute(in TeamAttributionInput) TeamAttribution {
+	if r == nil || r.attr == nil {
+		return TeamAttribution{Teams: []string{}}
+	}
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	return r.attr.attribute(in)
 }
 
 // addTeam inserts a team into the registry.
@@ -126,33 +119,14 @@ func (r *TeamRegistry) Get(slug string) (*Team, bool) {
 	return t, found
 }
 
-// Extract finds all team mentions in the given text and returns their slugs.
-// It matches team names using word boundaries.
-// The output is deterministic (sorted) and the regexes are compiled once at registry construction.
+// Extract returns the teams attributed to text read as an NFL headline
+// (see Attribute): background mentions are skipped, abbreviations are
+// matched case-sensitively and the output is sorted.
 func (r *TeamRegistry) Extract(text string) []string {
 	if text == "" {
 		return nil
 	}
-
-	r.mu.RLock()
-	defer r.mu.RUnlock()
-
-	normalizedText := strings.ToLower(text)
-	matchedSlugs := make(map[string]bool) // dedupe
-
-	for _, p := range r.patterns {
-		if p.re.MatchString(normalizedText) {
-			matchedSlugs[p.slug] = true
-		}
-	}
-
-	// Build sorted result
-	result := make([]string, 0, len(matchedSlugs))
-	for slug := range matchedSlugs {
-		result = append(result, slug)
-	}
-	sort.Strings(result)
-	return result
+	return r.Attribute(TeamAttributionInput{Title: text, NFLContext: true}).Teams
 }
 
 // All returns all teams in the registry (copy).

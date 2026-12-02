@@ -63,7 +63,9 @@ func TestExtractTeams(t *testing.T) {
 			expectedEntities: []string{"packers"},
 		},
 		{
-			name: "merges existing entities with extracted",
+			// Issue #336: a feed hint is kept only when it names a configured
+			// team; an unknown slug never reaches a team page.
+			name: "drops unknown feed team hints",
 			story: domain.Story{
 				ID:      "test",
 				Title:   "Packers game",
@@ -71,7 +73,7 @@ func TestExtractTeams(t *testing.T) {
 				Teams:   []string{"existing-entity"},
 			},
 			registry:         teamRegistry,
-			expectedEntities: []string{"existing-entity", "packers"},
+			expectedEntities: []string{"packers"},
 		},
 		{
 			name: "no duplicates when entity exists",
