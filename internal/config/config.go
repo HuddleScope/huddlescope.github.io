@@ -208,6 +208,17 @@ type YAMLTeam struct {
 	Abbreviation string   `yaml:"abbreviation"`
 	Aliases      []string `yaml:"aliases,omitempty"`
 	Division     string   `yaml:"division,omitempty"`
+	// OtherSportNames are other leagues' teams sharing this nickname
+	// (issue #336); they never attribute this team.
+	OtherSportNames []string `yaml:"other_sport_names,omitempty"`
+}
+
+// YAMLTeamAttribution is the `attribution:` block of the teams file (issue
+// #336): how background team mentions are recognized.
+type YAMLTeamAttribution struct {
+	BackgroundPrefixes []string `yaml:"background_prefixes"`
+	BackgroundClauses  []string `yaml:"background_clauses"`
+	MaxClauseGap       int      `yaml:"max_clause_gap"`
 }
 
 // toConfigTeam converts YAMLTeam to config Team.
@@ -221,6 +232,8 @@ func (yt YAMLTeam) toConfigTeam() Team {
 		Abbreviation: yt.Abbreviation,
 		Aliases:      yt.Aliases,
 		Division:     yt.Division,
+
+		OtherSportNames: yt.OtherSportNames,
 	}
 }
 
@@ -232,6 +245,8 @@ type Team struct {
 	Abbreviation string   // Official abbreviation (e.g., "NYG")
 	Aliases      []string // Common alternative names and nicknames
 	Division     string   // NFL division (optional)
+	// OtherSportNames are other leagues' teams sharing the nickname (#336).
+	OtherSportNames []string
 }
 
 // Config holds the application configuration.
@@ -277,7 +292,10 @@ type Config struct {
 	// `health:` block (issue #27); nil means built-in defaults.
 	HealthPolicy *domain.SourceHealthPolicy
 	Teams        []Team
-	Env          string
+	// TeamAttribution recognizes background team mentions (teams file
+	// `attribution:`, issue #336).
+	TeamAttribution domain.TeamAttributionRules
+	Env             string
 	// New for HS-013: lookback window
 	LookbackWindow time.Duration
 	// New for HS-021: heartbeat file path
@@ -783,11 +801,19 @@ func (c *Config) parseTeams() error {
 	}
 
 	// Try loading from YAML file
-	if teams, err := c.loadTeamsFromYAML(); err != nil {
+	teams, rules, err := c.loadTeamsFromYAML()
+	if err != nil {
 		// malformed file → propagate error
 		return err
-	} else if len(teams) > 0 {
+	}
+	if len(teams) > 0 {
 		c.Teams = teams
+		c.TeamAttribution = rules
+		// Validate the attribution tables now, so ingest never starts with
+		// a registry it cannot build.
+		if _, err := domain.NewTeamRegistryWithRules(rules, c.ToDomainTeams()...); err != nil {
+			return fmt.Errorf("teams file %q: %w", c.TeamsFile, err)
+		}
 		return nil
 	}
 	// missing or empty file → no error, callers must handle empty teams
@@ -1106,27 +1132,29 @@ func validateAdmission(raw, reason, category, verification, team string) (domain
 
 // loadTeamsFromYAML loads teams from a YAML file.
 // Returns empty slice if file doesn't exist or is empty.
-func (c *Config) loadTeamsFromYAML() ([]Team, error) {
+func (c *Config) loadTeamsFromYAML() ([]Team, domain.TeamAttributionRules, error) {
+	var rules domain.TeamAttributionRules
 	data, err := os.ReadFile(c.TeamsFile)
 	if err != nil {
 		if os.IsNotExist(err) {
 			// File not found - return empty slice to allow fallback
-			return nil, nil
+			return nil, rules, nil
 		}
-		return nil, fmt.Errorf("failed to read teams file %q: %w", c.TeamsFile, err)
+		return nil, rules, fmt.Errorf("failed to read teams file %q: %w", c.TeamsFile, err)
 	}
 
 	type YAMLConfig struct {
-		Teams []YAMLTeam `yaml:"teams"`
+		Teams       []YAMLTeam          `yaml:"teams"`
+		Attribution YAMLTeamAttribution `yaml:"attribution"`
 	}
 
 	var cfg YAMLConfig
 	if err := yaml.Unmarshal(data, &cfg); err != nil {
-		return nil, fmt.Errorf("failed to parse teams file %q: %w", c.TeamsFile, err)
+		return nil, rules, fmt.Errorf("failed to parse teams file %q: %w", c.TeamsFile, err)
 	}
 
 	if len(cfg.Teams) == 0 {
-		return nil, nil
+		return nil, rules, nil
 	}
 
 	// Validate and convert to Team
@@ -1135,27 +1163,32 @@ func (c *Config) loadTeamsFromYAML() ([]Team, error) {
 
 	for i, yt := range cfg.Teams {
 		if yt.Slug == "" {
-			return nil, fmt.Errorf("team %d: missing required field 'slug'", i+1)
+			return nil, rules, fmt.Errorf("team %d: missing required field 'slug'", i+1)
 		}
 		if yt.Name == "" {
-			return nil, fmt.Errorf("team %d (%s): missing required field 'name'", i+1, yt.Slug)
+			return nil, rules, fmt.Errorf("team %d (%s): missing required field 'name'", i+1, yt.Slug)
 		}
 		if yt.ShortName == "" {
-			return nil, fmt.Errorf("team %d (%s): missing required field 'short_name'", i+1, yt.Slug)
+			return nil, rules, fmt.Errorf("team %d (%s): missing required field 'short_name'", i+1, yt.Slug)
 		}
 		if yt.Abbreviation == "" {
-			return nil, fmt.Errorf("team %d (%s): missing required field 'abbreviation'", i+1, yt.Slug)
+			return nil, rules, fmt.Errorf("team %d (%s): missing required field 'abbreviation'", i+1, yt.Slug)
 		}
 
 		if seenSlugs[yt.Slug] {
-			return nil, fmt.Errorf("duplicate team slug %q", yt.Slug)
+			return nil, rules, fmt.Errorf("duplicate team slug %q", yt.Slug)
 		}
 		seenSlugs[yt.Slug] = true
 
 		teams = append(teams, yt.toConfigTeam())
 	}
 
-	return teams, nil
+	rules = domain.TeamAttributionRules{
+		BackgroundPrefixes: cfg.Attribution.BackgroundPrefixes,
+		BackgroundClauses:  cfg.Attribution.BackgroundClauses,
+		MaxClauseGap:       cfg.Attribution.MaxClauseGap,
+	}
+	return teams, rules, nil
 }
 
 // loadEnvFile loads key=value pairs from a file.
@@ -1722,6 +1755,8 @@ func (c Config) ToDomainTeams() []domain.Team {
 			Abbreviation: t.Abbreviation,
 			Aliases:      t.Aliases,
 			Division:     t.Division,
+
+			OtherSportNames: t.OtherSportNames,
 		}
 		teams = append(teams, dt)
 	}
@@ -1734,7 +1769,7 @@ func (c Config) TeamRegistry() (*domain.TeamRegistry, error) {
 	if len(c.Teams) == 0 {
 		return nil, fmt.Errorf("teams are required but no teams were loaded (teams file: %q)", c.TeamsFile)
 	}
-	return domain.NewTeamRegistryFromSlice(c.ToDomainTeams()), nil
+	return domain.NewTeamRegistryWithRules(c.TeamAttribution, c.ToDomainTeams()...)
 }
 
 // SourceRegistry returns the FeedRegistry built from the configured sources.

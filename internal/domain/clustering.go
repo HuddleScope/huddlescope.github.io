@@ -116,10 +116,16 @@ type Article struct {
 	PublishedAt  string
 	FirstSeenAt  string
 	Author       string // optional author name
-	// Structured entities (issue #263). Clustering uses EntityKeys().
-	Teams  []string
-	People []EntityRef
-	Tags   []EntityRef
+	// Structured entities (issue #263). Clustering uses ClusterKeys(),
+	// importance scoring EntityKeys().
+	Teams []string
+	// BackgroundTeams are teams the article mentions only as a past or
+	// background affiliation ("former 49ers WR", issue #336). They are a
+	// clustering similarity hint only: never attributed, never on a team
+	// page, never in team-based scoring.
+	BackgroundTeams []string
+	People          []EntityRef
+	Tags            []EntityRef
 }
 
 // EntityKeys returns the entity keys used by clustering affinity and
@@ -128,6 +134,17 @@ type Article struct {
 // measured in NEWS-07 (#268), see docs/clustering.md. Tags do not.
 func (a Article) EntityKeys() []string {
 	return a.Teams
+}
+
+// ClusterKeys returns the entity keys clustering compares: the attributed
+// teams plus the background team mentions (issue #336). Two reports of the
+// same story share the background ("former 49ers WR Brandon Aiyuk") even
+// though that team is not their subject.
+func (a Article) ClusterKeys() []string {
+	if len(a.BackgroundTeams) == 0 {
+		return a.Teams
+	}
+	return MergeTeamSlugs(a.Teams, a.BackgroundTeams)
 }
 
 // Display returns the display title for the article: the original feed
@@ -172,7 +189,7 @@ func (a Article) ParsePublishedAtOrZero() time.Time {
 
 // HasEntities returns true if the article has at least one entity.
 func (a Article) HasEntities() bool {
-	return len(a.EntityKeys()) > 0
+	return len(a.ClusterKeys()) > 0
 }
 
 // HasOverlappingEntity checks if the article shares any entity with another.
@@ -180,8 +197,8 @@ func (a Article) HasOverlappingEntity(other *Article) bool {
 	if !a.HasEntities() || !other.HasEntities() {
 		return false
 	}
-	for _, e1 := range a.EntityKeys() {
-		for _, e2 := range other.EntityKeys() {
+	for _, e1 := range a.ClusterKeys() {
+		for _, e2 := range other.ClusterKeys() {
 			if NormalizeSourceID(e1) == NormalizeSourceID(e2) {
 				return true
 			}
@@ -193,7 +210,7 @@ func (a Article) HasOverlappingEntity(other *Article) bool {
 // NormalizedEntitySet returns the set of NFC-normalized, non-empty entity
 // slugs for an article. Whitespace-only entities are ignored.
 func (a Article) NormalizedEntitySet() map[string]bool {
-	keys := a.EntityKeys()
+	keys := a.ClusterKeys()
 	set := make(map[string]bool, len(keys))
 	for _, e := range keys {
 		key := NormalizeSourceID(e)

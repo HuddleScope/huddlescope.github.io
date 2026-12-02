@@ -152,7 +152,7 @@ func TestLoadTeamsFromYAML(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			tmpfile := writeTeamsYAML(t, tt.yaml)
 			cfg := Config{TeamsFile: tmpfile}
-			got, err := cfg.loadTeamsFromYAML()
+			got, _, err := cfg.loadTeamsFromYAML()
 
 			if tt.errMatch != "" {
 				if err == nil {
@@ -181,7 +181,7 @@ func TestLoadTeamsFromYAML(t *testing.T) {
     aliases: [49ers, SF 49ers, Niners]
     division: NFC West`)
 	cfg := Config{TeamsFile: tmpfile}
-	got, err := cfg.loadTeamsFromYAML()
+	got, _, err := cfg.loadTeamsFromYAML()
 	if err != nil {
 		t.Fatalf("loadTeamsFromYAML() error = %v; want nil", err)
 	}
@@ -200,7 +200,7 @@ func TestLoadTeamsFromYAML(t *testing.T) {
 
 func TestLoadTeamsFromYAMLMissingFile(t *testing.T) {
 	cfg := Config{TeamsFile: "/nonexistent/teams.yaml"}
-	got, err := cfg.loadTeamsFromYAML()
+	got, _, err := cfg.loadTeamsFromYAML()
 	if err != nil {
 		t.Fatalf("loadTeamsFromYAML() error = %v; want nil for missing file", err)
 	}
@@ -212,7 +212,7 @@ func TestLoadTeamsFromYAMLMissingFile(t *testing.T) {
 func TestLoadTeamsFromYAMLInvalidYAML(t *testing.T) {
 	tmpfile := writeTeamsYAML(t, `teams: [unclosed`)
 	cfg := Config{TeamsFile: tmpfile}
-	_, err := cfg.loadTeamsFromYAML()
+	_, _, err := cfg.loadTeamsFromYAML()
 	if err == nil {
 		t.Fatal("loadTeamsFromYAML() error = nil; want parse error")
 	}

@@ -189,3 +189,7 @@ are in [nfl-relevance-rollout.md](nfl-relevance-rollout.md).
 A term may appear in one list only; a term that is both NFL and non-NFL (or
 also a team alias), or an incidental prefix that is also a term, fails
 configuration loading.
+
+Teams are attributed only after admission; see
+[team-attribution.md](team-attribution.md) (issue #336). `huddlescope
+relevance trace` shows one entry's decision and team attribution together.

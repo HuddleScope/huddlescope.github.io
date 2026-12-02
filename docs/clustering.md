@@ -20,6 +20,10 @@ order:
    conditions of issue #25).
 4. **Entity affinity floor**: when both carry teams, team-set Jaccard must be
    at least `EntityAffinityMin` (0.5, `HSC_CLUSTER_ENTITY_AFFINITY`).
+   The team sets compared here are the attributed teams plus the background
+   team mentions ("former 49ers WR", issue #336, see
+   [team-attribution.md](team-attribution.md)): a clustering hint only, never
+   a team page or importance-score input.
 5. **Score**:
    - title score = `(1 - bigram_weight) * unigram Jaccard + bigram_weight *
      bigram Jaccard`, over tokens from the configured tokenizer, plus

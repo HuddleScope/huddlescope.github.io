@@ -1,0 +1,141 @@
+# Team attribution fixtures (issue #336, GATE-03).
+#
+# Each case runs through the production chain with the committed
+# conf/nfl_relevance.yaml and conf/teams.yaml: classify, admit under `policy`
+# (default strict), then attribute teams. `teams` is the exact attributed set;
+# `background` lists matched aliases that must be traced as background
+# mentions and never attributed.
+
+cases:
+  # --- the reported incident ----------------------------------------------
+  - name: reported pft colorado state jim mora
+    title: Colorado State fires Jim Mora for cause
+    summary: Mora, a former Atlanta Falcons and Seattle Seahawks head coach, was in his second season.
+    url: https://www.nbcsports.com/nfl/profootballtalk/rumor-mill/news/colorado-state-fires-jim-mora-for-cause
+    admitted: false
+    teams: []
+    background: [atlanta falcons, seattle seahawks]
+
+  - name: reported jim mora even on an nfl-dedicated feed
+    title: Colorado State fires Jim Mora for cause
+    summary: Mora, a former Atlanta Falcons and Seattle Seahawks head coach, was in his second season.
+    policy: nfl_dedicated
+    admitted: false
+    teams: []
+
+  - name: jim mora on a falcons team feed
+    title: Colorado State fires Jim Mora for cause
+    summary: Mora coached the Falcons from 2004 to 2006.
+    policy: team_dedicated
+    admitted: false
+    teams: []
+
+  - name: all-caps college headline on a team feed
+    title: COLORADO STATE FIRES JIM MORA
+    policy: team_dedicated
+    admitted: false
+    teams: []
+
+  # --- ambiguous aliases outside the NFL ----------------------------------
+  - name: mlb giants
+    title: Giants beat Dodgers in extra innings
+    admitted: false
+    teams: []
+
+  - name: nhl jets
+    title: Jets edge Maple Leafs in overtime
+    admitted: false
+    teams: []
+
+  - name: nhl panthers
+    title: Florida Panthers lift the Stanley Cup again
+    admitted: false
+    teams: []
+
+  - name: mlb cardinals
+    title: Cardinals sweep Cubs at Wrigley
+    admitted: false
+    teams: []
+
+  - name: college falcons
+    title: Air Force Falcons win the Commander-in-Chief's Trophy
+    admitted: false
+    teams: []
+
+  - name: city name in another sport
+    title: Cleveland Guardians clinch the division
+    admitted: false
+    teams: []
+
+  - name: lower-case abbreviation in ordinary text
+    title: NFL owners say no to a new kickoff rule
+    summary: There is no deal for now, sources said at the meeting near the ATL airport hotel.
+    admitted: true
+    teams: [atlanta-falcons]
+
+  - name: no saints is not new orleans in ordinary prose
+    title: NFL notebook
+    summary: There are no heroes and no villains, only the NFL calendar.
+    admitted: true
+    teams: []
+
+  - name: other-sport name inside an nfl story
+    title: NFL stadium will host the Florida Panthers outdoor game
+    admitted: true
+    teams: []
+
+  # --- genuine falcons news still resolves --------------------------------
+  - name: falcons coaching news on the team feed
+    title: Falcons fire Raheem Morris after 4-13 season
+    summary: Atlanta moves on from its head coach.
+    policy: team_dedicated
+    admitted: true
+    teams: [atlanta-falcons]
+
+  - name: falcons roster move by full name
+    title: Atlanta Falcons sign veteran receiver to practice squad
+    admitted: true
+    teams: [atlanta-falcons]
+
+  - name: falcons game news
+    title: Falcons beat Saints in NFC South showdown
+    admitted: true
+    teams: [atlanta-falcons, new-orleans-saints]
+
+  - name: falcons abbreviation with nfl context
+    title: ATL activates RB from IR before NFL Week 14
+    admitted: true
+    teams: [atlanta-falcons]
+
+  - name: falcons abbreviation on the team feed
+    title: ATL signs K to the active roster
+    policy: team_dedicated
+    admitted: true
+    teams: [atlanta-falcons]
+
+  # --- old affiliations in nfl stories ------------------------------------
+  - name: former coordinator hired elsewhere
+    title: Commanders hire former Falcons coordinator as NFL defensive coach
+    admitted: true
+    teams: [washington-commanders]
+    background: [falcons]
+
+  - name: relative clause names a past team
+    title: Falcons name Kirk Cousins NFL starter for Week 1
+    summary: Cousins, who played for the Vikings and the Washington Commanders, signed in March.
+    admitted: true
+    teams: [atlanta-falcons]
+    background: [vikings, washington commanders]
+
+  - name: spent seasons with a past team
+    title: Bears sign NFL veteran linebacker
+    summary: He spent four seasons with the Atlanta Falcons before his release.
+    admitted: true
+    teams: [chicago-bears]
+    background: [atlanta falcons]
+
+  - name: trade partner in the summary is attributed
+    title: Falcons trade NFL pass rusher
+    summary: The Atlanta Falcons sent the edge rusher to the Detroit Lions for a pick.
+    admitted: true
+    teams: [atlanta-falcons, detroit-lions]

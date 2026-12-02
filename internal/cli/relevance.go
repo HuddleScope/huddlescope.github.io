@@ -22,7 +22,114 @@ func NewRelevanceCommand(d *Deps) *cobra.Command {
 		Short: "Inspect the NFL relevance gate for mixed-sport feeds",
 	}
 	cmd.AddCommand(newRelevanceShadowCommand(d))
+	cmd.AddCommand(newRelevanceTraceCommand(d))
 	return cmd
+}
+
+func newRelevanceTraceCommand(d *Deps) *cobra.Command {
+	cmd := &cobra.Command{
+		Use:   "trace",
+		Short: "Trace one entry through NFL admission and team attribution",
+		Long: `Reproducible trace of a single entry (issue #336): the relevance decision
+with its reason codes, the admission decision under the source's policy
+(--source, default strict) and the team attribution, listing every team
+mention found with the matched text, alias kind, field, role, context and
+whether it was attributed.
+
+Offline: nothing is fetched, stored or published. Paste the stored title,
+summary, URL and feed categories of a story to see why it reached (or did
+not reach) a team page.`,
+		Annotations: map[string]string{"commandType": "relevance_trace"},
+	}
+	cmd.Flags().String("title", "", "Entry title")
+	cmd.Flags().String("summary", "", "Entry summary")
+	cmd.Flags().String("url", "", "Entry URL")
+	cmd.Flags().StringSlice("tag", nil, "Feed category (repeatable)")
+	cmd.Flags().String("source", "", "Source ID whose admission policy applies (default: strict)")
+	cmd.Flags().StringP("output", "o", "text", "Output format: text|json")
+
+	cmd.RunE = func(cmd *cobra.Command, _ []string) error {
+		title, _ := cmd.Flags().GetString("title")
+		summary, _ := cmd.Flags().GetString("summary")
+		rawURL, _ := cmd.Flags().GetString("url")
+		tags, _ := cmd.Flags().GetStringSlice("tag")
+		sourceID, _ := cmd.Flags().GetString("source")
+		output, _ := cmd.Flags().GetString("output")
+		if output != "text" && output != "json" {
+			return NewExitError(2, fmt.Errorf("--output must be text or json"))
+		}
+		if strings.TrimSpace(title+summary+rawURL) == "" && len(tags) == 0 {
+			return NewExitError(2, fmt.Errorf("pass at least one of --title, --summary, --url or --tag"))
+		}
+		cmd.SilenceUsage = true
+
+		cfg, err := loadConfigFromFlags(cmd, d)("", config.Overrides{})
+		if err != nil {
+			return NewExitError(1, fmt.Errorf("load config: %w", err))
+		}
+		classifier, err := cfg.RelevanceClassifier()
+		if err != nil {
+			return NewExitError(1, fmt.Errorf("build relevance classifier: %w", err))
+		}
+		if classifier == nil {
+			return NewExitError(1, fmt.Errorf("no NFL relevance ruleset loaded (%s): nothing to trace", cfg.RelevanceFile))
+		}
+		teams, err := cfg.TeamRegistry()
+		if err != nil {
+			return NewExitError(1, fmt.Errorf("build team registry: %w", err))
+		}
+		policy := domain.AdmissionStrict
+		if sourceID != "" {
+			src, ok := cfg.SourceRegistry().Get(strings.TrimSpace(sourceID))
+			if !ok {
+				return NewExitError(2, fmt.Errorf("unknown source %q", sourceID))
+			}
+			policy = src.EffectiveAdmission()
+		}
+
+		tr := domain.TraceAttribution(classifier, policy, teams, domain.RelevanceInput{
+			Title: title, Summary: summary, URL: rawURL, Tags: tags,
+		})
+		out := cmd.OutOrStdout()
+		if output == "json" {
+			enc := json.NewEncoder(out)
+			enc.SetIndent("", "  ")
+			if err := enc.Encode(tr); err != nil {
+				return fmt.Errorf("encode trace: %w", err)
+			}
+			return nil
+		}
+		return writeTraceText(out, tr)
+	}
+	return cmd
+}
+
+func writeTraceText(w io.Writer, tr domain.AttributionTrace) error {
+	_, _ = fmt.Fprintf(w, "relevance  %s (ruleset %s)\n", tr.Relevance.Decision, tr.Relevance.RulesetVersion)
+	_, _ = fmt.Fprintf(w, "reasons    %s\n", strings.Join(tr.Relevance.Reasons, " "))
+	_, _ = fmt.Fprintf(w, "evidence   %s\n", strings.Join(tr.Relevance.Evidence, " "))
+	_, _ = fmt.Fprintf(w, "admission  %s (policy %s)\n", tr.Admission, tr.Policy)
+	teams := "(none)"
+	if len(tr.Teams) > 0 {
+		teams = strings.Join(tr.Teams, " ")
+	}
+	_, _ = fmt.Fprintf(w, "teams      %s\n", teams)
+	if len(tr.Mentions) == 0 {
+		_, _ = fmt.Fprintln(w, "\nno team mentions")
+		return nil
+	}
+	_, _ = fmt.Fprintln(w)
+	tw := tabwriter.NewWriter(w, 0, 4, 2, ' ', 0)
+	_, _ = fmt.Fprintln(tw, "TEAM\tFIELD\tMATCHED\tKIND\tROLE\tCUE\tATTRIBUTED\tREASON\tCONTEXT")
+	for _, m := range tr.Mentions {
+		cue := m.Cue
+		if cue == "" {
+			cue = "-"
+		}
+		_, _ = fmt.Fprintf(tw, "%s\t%s\t%s\t%s\t%s\t%s\t%t\t%s\t%s\n",
+			m.Slug, m.Field, m.Matched, m.Kind, m.Role, cue, m.Attributed, m.Reason, m.Context)
+	}
+	return tw.Flush()
 }
 
 // shadowReportJSON is the stable JSON document of `relevance shadow`.

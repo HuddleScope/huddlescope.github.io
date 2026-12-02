@@ -287,7 +287,8 @@ func (a *Application) sourceNameResolver() domain.SourceNameResolver {
 	return resolver
 }
 
-// storiesToArticles converts domain.Story to domain.Article.
+// storiesToArticles converts domain.Story to domain.Article. Stored stories
+// were admitted as NFL, so attribution runs with NFL context.
 func (a *Application) storiesToArticles(stories []domain.Story) []domain.Article {
 	var articles []domain.Article
 	for _, s := range stories {
@@ -303,6 +304,12 @@ func (a *Application) storiesToArticles(stories []domain.Story) []domain.Article
 			Teams:        s.Teams,
 			People:       s.People,
 			Tags:         s.Tags,
+			// Issue #336: background affiliations are recomputed from the
+			// stored text as a clustering hint; they are never stored as
+			// teams, so they never reach a team page or scoring.
+			BackgroundTeams: a.teamRegistry.Attribute(domain.TeamAttributionInput{
+				Title: s.Display(), Summary: s.Summary, NFLContext: true,
+			}).Background,
 		})
 	}
 	return articles
