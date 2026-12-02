@@ -2,16 +2,13 @@
 package rss
 
 import (
-	"bytes"
 	"context"
 	cryptoRand "crypto/rand"
 	"encoding/binary"
 	"errors"
 	"fmt"
-	"io"
 	"log"
 	"net/http"
-	"net/url"
 	"sort"
 	"strings"
 	"sync"
@@ -289,10 +286,10 @@ func NewHTTPFetcher(src domain.FeedSource, opts ...Option) *HTTPFetcher {
 		source:         src,
 		client:         &http.Client{},
 		parser:         gofeed.NewParser(),
-		userAgent:      "huddlescope/0.1",
-		defaultTimeout: 30 * time.Second,
+		userAgent:      DefaultUserAgent,
+		defaultTimeout: DefaultFeedTimeout,
 		retryPolicy:    DefaultRetryPolicy,
-		maxBytes:       10 * 1024 * 1024, // 10 MiB
+		maxBytes:       DefaultMaxBodyBytes,
 	}
 	for _, opt := range opts {
 		opt(f)
@@ -334,20 +331,13 @@ func (f *HTTPFetcher) LastFetchDiagnostics() domain.FetchDiagnostics {
 }
 
 func (f *HTTPFetcher) fetchFeed(ctx context.Context) (*FeedResult, error) {
-	// Validate URL scheme
-	u, err := url.Parse(f.source.URL)
+	// Source policy (shared with the validator, issue #326)
+	u, err := validateFeedURL(f.source.URL)
 	if err != nil {
-		return nil, fmt.Errorf("invalid URL %q: %w", f.source.URL, err)
+		return nil, err
 	}
-	if u.Scheme != "http" && u.Scheme != "https" {
-		return nil, fmt.Errorf("URL must use http or https, got %s", u.Scheme)
-	}
-
-	// Resolve timeout
-	timeout := f.source.Timeout
-	if timeout <= 0 {
-		timeout = f.defaultTimeout
-	}
+	timeout := resolveTimeout(f.source, f.defaultTimeout)
+	client := withFeedRedirectPolicy(f.client, nil)
 
 	// Wait for rate limiter
 	if f.limiter != nil {
@@ -367,27 +357,14 @@ func (f *HTTPFetcher) fetchFeed(ctx context.Context) (*FeedResult, error) {
 		defer attemptCancel()
 
 		// Prepare request tied to this attempt's context
-		req, err := http.NewRequestWithContext(attemptCtx, "GET", f.source.URL, nil)
+		// Shared request construction: User-Agent, Accept, conditional GET
+		req, err := newFeedRequest(attemptCtx, f.source.URL, f.userAgent, f.etagCache)
 		if err != nil {
-			return nil, fmt.Errorf("failed to create request: %w", err)
-		}
-
-		req.Header.Set("User-Agent", f.userAgent)
-
-		// Add conditional GET headers if we have cached validators
-		if f.etagCache != nil {
-			if etag, lastModified, ok := f.etagCache.Get(f.source.URL); ok {
-				if etag != "" {
-					req.Header.Set("If-None-Match", etag)
-				}
-				if lastModified != "" {
-					req.Header.Set("If-Modified-Since", lastModified)
-				}
-			}
+			return nil, err
 		}
 
 		// Perform request
-		resp, lastErr = f.client.Do(req)
+		resp, lastErr = client.Do(req)
 
 		// Record HTTP status if we have a response
 		if resp != nil {
@@ -460,31 +437,17 @@ func (f *HTTPFetcher) fetchFeed(ctx context.Context) (*FeedResult, error) {
 		return nil, fmt.Errorf("request failed after %d attempts with status %d", attempt-1, resp.StatusCode)
 	}
 
-	// Read body with limit (ignore context cancellation)
-	var bodyBuf bytes.Buffer
-	lr := io.LimitReader(resp.Body, f.maxBytes+1)
-	n, err := io.Copy(&bodyBuf, lr)
+	// Read the decoded stream with a hard cap, then close (issue #326)
+	body, err := readBounded(resp.Body, f.maxBytes)
 	if err != nil {
 		closeResponseBody(resp)
+		if errors.Is(err, errBodyTooLarge) {
+			return nil, fmt.Errorf("response body exceeds maximum size of %d bytes", f.maxBytes)
+		}
 		return nil, fmt.Errorf("failed to read response: %w", err)
 	}
 	if err := resp.Body.Close(); err != nil {
 		return nil, fmt.Errorf("failed to close response body: %w", err)
-	}
-
-	// Check for body size limit
-	if n > f.maxBytes {
-		return nil, fmt.Errorf("response body exceeds maximum size of %d bytes", f.maxBytes)
-	}
-
-	// Decode body based on charset if needed
-	bodyBytes := bodyBuf.Bytes()
-	if charset := getCharsetFromHeader(resp.Header.Get("Content-Type")); charset != "" {
-		var err error
-		bodyBytes, err = decodeWithCharset(bodyBytes, charset) //nolint:ineffassign,staticcheck
-		if err != nil {
-			return nil, fmt.Errorf("failed to decode response body with charset %s: %w", charset, err)
-		}
 	}
 
 	// Update cache with validators if present
@@ -493,15 +456,18 @@ func (f *HTTPFetcher) fetchFeed(ctx context.Context) (*FeedResult, error) {
 		lastModified := resp.Header.Get("Last-Modified")
 		if etag != "" || lastModified != "" {
 			f.etagCache.Set(f.source.URL, etag, lastModified)
-		} else if etag == "" && lastModified == "" && len(bodyBuf.Bytes()) > 0 {
+		} else if len(body) > 0 {
 			// 200 without validators → clear cached validators
 			f.etagCache.Clear(f.source.URL)
 		}
 	}
 
-	// Parse feed
-	feed, err := f.parser.Parse(bytes.NewReader(bodyBuf.Bytes()))
+	// Parse feed (charset check + parser shared with the validator)
+	feed, err := parseFeedBody(f.parser, body, resp.Header.Get("Content-Type"))
 	if err != nil {
+		if errors.Is(err, errCharsetDecode) {
+			return nil, err
+		}
 		return nil, fmt.Errorf("failed to parse feed: %w", err)
 	}
 
