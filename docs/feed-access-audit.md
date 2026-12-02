@@ -1,0 +1,317 @@
+# Disabled RSS feed access audit (issue #327, RSS-ACCESS-02)
+
+This audit records, with dated evidence, why each disabled source in
+[`conf/sources.yaml`](../conf/sources.yaml) is disabled: whether the
+publisher really refuses access, or whether the failure came from a wrong
+endpoint, a validator bug (fixed in #326, RSS-ACCESS-01) or ordinary HTTP
+content negotiation. It also defines the procedure to repeat the audit and to
+vet new sources, including CFL and NCAA onboarding.
+
+**Nothing in this audit changes an `enabled` flag.** A successful probe is
+not permission to aggregate. Verified results are handed to RSS-ACCESS-05
+(#330), which re-enables sources one at a time. The only config change made
+with this audit corrects 14 wrong PFF team-feed URLs. Those feeds stay
+disabled (see [PFF team feeds](#pff-team-feeds)).
+
+## Summary
+
+| Disposition | Sources |
+| --- | --- |
+| Usable (feed parses, publisher permits feed use; still needs a deployment-environment check) | `espn-nfl` |
+| Usable at feed level, disabled by design for the NFL-gate rollout | `bleacherreport`, `sportsillustrated`, `frontofficesports`, `awfulannouncing` |
+| Migrated endpoint (configured URL was wrong; corrected, still disabled) | 14 PFF team feeds |
+| Usable at feed level, permission not yet documented | `pff-mia-team` |
+| Genuinely restricted | `fox-nfl`, `reddit-r-nfl`, `usa-today-nfl`, `nfl-com`, `nfl-com-boxscore`, `the-athletic-nfl` |
+| Invalid (URL retired, no official replacement found) | `espn-fantasy`, `the-score` |
+| Not an access problem (feed stale) | `official-was` (commented out) |
+| Needs documented headers | none: no source behaved differently because of the request profile alone |
+| Temporarily rate-limited | none: Reddit's 429 is part of a policy refusal, see below |
+| Unresolved | none of the four initial candidates; see "Not tested" for the environments not covered |
+
+The four initial candidates:
+
+| Source | Disabled as | Finding (2026-12-02) | Disposition |
+| --- | --- | --- | --- |
+| `espn-nfl` | `bot_protection` | Valid RSS, 24 items, newest 7.2 h old. Not reproduced from the tested environment. ESPN's RSS terms permit feed display with links. | Usable, pending confirmation from the deployment environments |
+| `espn-fantasy` | `bot_protection` | HTTP 404 with both profiles. ESPN's official RSS directory lists no fantasy feed. | Invalid |
+| `usa-today-nfl` | `rate_limited` | HTTP 402 Payment Required to the ingestion request. | Genuinely restricted (from the tested environment) |
+| `reddit-r-nfl` | `rate_limited` | robots.txt disallows `/` for every agent and points to Reddit's Public Content Policy. HTTP 404, then 429. | Genuinely restricted |
+
+## Method
+
+### Environment
+
+| Environment | Tested | Notes |
+| --- | --- | --- |
+| Developer workstation (macOS, residential EU network) | Yes, 2026-12-02 08:52–09:05 UTC | USA Today geo-redirects this network to `eu.usatoday.com`, so its results may differ from US hosts. |
+| Primary ingest host (Raspberry Pi / VPS) | **No** | Not reachable from this change. RSS-ACCESS-05 must repeat the `espn-nfl` and gated-source probes there before enabling. |
+| GitHub Actions runners | **No** | No workflow runs feed probes today. Adding one belongs to RSS-ACCESS-04 (#329). Data-centre IPs are a likely cause of earlier `bot_protection` results. |
+
+### Request profiles
+
+Both profiles send the request that ingestion sends. They use the shared
+`newFeedRequest` and redirect policy from
+[`internal/adapters/rss/feedhttp.go`](../internal/adapters/rss/feedhttp.go)
+through `rss.Validator.Check`, with one request each, no retries, a 20 s
+timeout and the 10 MiB body cap.
+
+| Profile | User-Agent | Accept |
+| --- | --- | --- |
+| A: ingest default | `huddlescope/0.1` (`rss.DefaultUserAgent`) | `rss.FeedAccept`: `application/rss+xml, application/atom+xml, application/xml;q=0.9, text/xml;q=0.8, */*;q=0.5` |
+| B: descriptive | `HuddleScope/0.1 (+https://huddlescope.github.io; NFL headline aggregator; feed-access audit)` | same |
+
+No browser User-Agent, cookies, challenge solving, proxies, alternate hosts or
+IP rotation were used.
+
+### Probe rules
+
+1. Read the publisher's RSS directory, terms and `robots.txt` first.
+2. Send profile A once. A parseable feed with items ends probing for that
+   source.
+3. On an explicit denial (`bot_challenge`, `forbidden`, `rate_limited`,
+   `auth_required`, and from now on HTTP 402), stop: no second profile and no
+   retry. Respect `Retry-After`.
+4. On any other failure, send profile B once. If B also fails without a
+   denial, fetch the site root once to look for `<link rel="alternate">`
+   feed discovery links.
+5. Keep at least 4 s between requests to the same host.
+6. A feed is "recovered" only when the body parses as RSS/Atom and has
+   entries. Status 200 alone counts for nothing: an HTTP 200 HTML or
+   challenge page is classified `html_page` / `bot_challenge` by the
+   validator, as with the USA Today redirect below.
+7. Record no credentials, cookies, full bodies or private URL parameters.
+   Query keys named `*key*`/`*token*`/`*secret*` are written as `REDACTED`.
+
+One deviation: USA Today's first answer was HTTP 402, which the validator
+reports as a generic `http_error`, so the probe sent profile B once. Rule 3
+now names 402 explicitly. Classifying 402 as a denial in the validator is a
+follow-up for RSS-ACCESS-04.
+
+## Evidence
+
+All probes ran on 2026-12-02 (UTC) from the developer workstation. "Age" is
+the age of the newest published/updated item. "Parsed" is the number of feed
+entries.
+
+### National and aggregator feeds
+
+| Source | Tested URL | Time (UTC) | Profile | Status | Content type | Outcome | Parsed | Age | Redirect destination |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `espn-nfl` | `https://www.espn.com/espn/rss/nfl/news` | 08:52:34 | A | 200 | `text/xml;charset=UTF-8` | `valid_feed` | 24 | 7.2 h | none |
+| `espn-fantasy` | `https://www.espn.com/fantasy/football/rss` | 08:52:38 | A | 404 | `text/html` | `retired` | 0 | – | none |
+| | | 08:52:42 | B | 404 | `text/html` | `retired` | 0 | – | none |
+| `fox-nfl` | `https://api.foxsports.com/v2/content/optimized-rss?partnerKey=REDACTED&size=30&tags=fs/nfl` | 08:52:48 | A | 200 | `text/xml;charset=UTF-8` | `valid_feed` | 18 | 5.0 h | none |
+| `nfl-com` | `https://www.nfl.com/news/rss` | 08:52:49 | A | 404 | `text/html; charset=utf-8` | `retired` | 0 | – | none |
+| | | 08:52:52 | B | 404 | `text/html; charset=utf-8` | `retired` | 0 | – | none |
+| `nfl-com-boxscore` | `https://www.nfl.com/scoreboard/rss` | 08:53:00 | A | 404 | `text/html` | `retired` | 0 | – | none |
+| | | 08:53:04 | B | 404 | `text/html` | `retired` | 0 | – | none |
+| `usa-today-nfl` | `https://www.usatoday.com/rss-sports/nfl` | 08:53:12 | A | 402 | `text/html; charset=utf-8` | `http_error` (`Retry-After: 0`) | 0 | – | none |
+| | | 08:53:17 | B | 200 | `text/html; charset=utf-8` | `html_page` | 0 | – | `https://eu.usatoday.com/` (4 hops) |
+| `the-score` | `https://www.thescore.com/nfl/rss` | 08:53:20 | A | 404 | `text/html; charset=utf-8` | `retired` | 0 | – | none |
+| | | 08:53:24 | B | 404 | `text/html; charset=utf-8` | `retired` | 0 | – | none |
+| `the-athletic-nfl` | `https://theathletic.com/nfl/rss` | 08:53:29 | A | 404 | `text/html; charset=utf-8` | `retired` | 0 | – | `https://www.nytimes.com/athletic/nfl/rss/` (2 hops) |
+| | | 08:53:33 | B | 404 | `text/html; charset=utf-8` | `retired` | 0 | – | same |
+| `reddit-r-nfl` | `https://www.reddit.com/r/nfl/.rss` | 08:53:37 | A | 404 | `application/atom+xml; charset=UTF-8` | `retired` | 0 | – | none |
+| | | 08:53:41 | B | 429 | – | `rate_limited` (no `Retry-After`) | 0 | – | none |
+
+Feed discovery on the site root (one request each, profile B) found no RSS/Atom
+alternate links on `www.espn.com`, `www.nfl.com`, `www.usatoday.com` or
+`www.thescore.com`. `theathletic.com/` answered 403.
+
+### Mixed-sport publishers (behind the NFL gate)
+
+| Source | Tested URL | Time (UTC) | Profile | Status | Content type | Outcome | Parsed | Age |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `bleacherreport` | `https://feeds.bleacherreport.com/articles` | 08:53:09 | A | 200 | `text/xml; charset=utf-8` | `valid_feed` | 682 | 3.8 h |
+| `sportsillustrated` | `https://www.si.com/feed` | 08:53:10 | A | 200 | `application/xml` | `valid_feed` | 90 | 0.4 h |
+| `frontofficesports` | `https://frontofficesports.com/feed/` | 08:53:10 | A | 200 | `application/rss+xml; charset=UTF-8` | `valid_feed` | 50 | 7.9 h |
+| `awfulannouncing` | `https://awfulannouncing.com/feed` | 08:53:12 | A | 200 | `application/rss+xml; charset=UTF-8` | `valid_feed` | 15 | 4.8 h |
+
+None redirected.
+
+### PFF team feeds
+
+Every configured URL parsed with profile A (HTTP 200, `text/xml;
+charset=utf-8`, 25 entries, newest 15 h old, no redirect, 08:53:41–08:54:37
+UTC). However, the channel titles showed that the URLs pointed at the wrong
+teams. PFF's official directory, <https://www.pff.com/pff-rss>, maps
+`feed/teams/N` alphabetically by franchise name (1 = Arizona … 32 =
+Washington, with the Raiders at 23). The previous config comment claimed that
+page as the source of a mapping that did not match it.
+
+| Source | Configured URL | Team at that ID (PFF directory) | Corrected URL | Corrected URL verified by channel title |
+| --- | --- | --- | --- | --- |
+| `pff-mia-team` | `/feed/teams/17` | Miami Dolphins | unchanged | yes |
+| `pff-kc-team` | `/feed/teams/11` | Detroit Lions | `/feed/teams/16` | yes |
+| `pff-gb-team` | `/feed/teams/21` | New York Giants | `/feed/teams/12` | yes |
+| `pff-dal-team` | `/feed/teams/25` | Pittsburgh Steelers | `/feed/teams/9` | yes |
+| `pff-det-team` | `/feed/teams/9` | Dallas Cowboys | `/feed/teams/11` | yes |
+| `pff-chi-team` | `/feed/teams/5` | Carolina Panthers | `/feed/teams/6` | yes |
+| `pff-cle-team` | `/feed/teams/6` | Chicago Bears | `/feed/teams/8` | yes |
+| `pff-cin-team` | `/feed/teams/24` | Philadelphia Eagles | `/feed/teams/7` | yes |
+| `pff-lac-team` | `/feed/teams/4` | Buffalo Bills | `/feed/teams/27` | yes |
+| `pff-lar-team` | `/feed/teams/3` | Baltimore Ravens | `/feed/teams/26` | yes |
+| `pff-no-team` | `/feed/teams/18` | Minnesota Vikings | `/feed/teams/20` | yes |
+| `pff-nyg-team` | `/feed/teams/22` | New York Jets | `/feed/teams/21` | yes |
+| `pff-nyj-team` | `/feed/teams/23` | Las Vegas Raiders | `/feed/teams/22` | yes |
+| `pff-pit-team` | `/feed/teams/30` | Tampa Bay Buccaneers ("Tampa Buccaneers" in the directory) | `/feed/teams/25` | yes |
+| `pff-sf-team` | `/feed/teams/26` | Los Angeles Rams | `/feed/teams/28` | yes |
+
+The middle column comes from PFF's directory. For IDs 17, 11 and 16 it was
+also confirmed by the channel title: `teams/11` is titled "PFF Detroit Lions
+Team Feed". Each corrected URL was fetched once with profile B later the same
+morning (2026-12-02) to read its channel title.
+
+Relevance caveat for RSS-ACCESS-05: the first items of the Miami, Detroit and
+Kansas City feeds were the same league-wide articles (for example "Fantasy
+Football IDP Report: NFL Week 13"). A team feed therefore isn't team-only. If
+these feeds are tagged with `team:`, league-wide articles will be attributed to
+that team unless clustering or tagging accounts for it.
+
+### Commented-out source
+
+| Source | Tested URL | Time (UTC) | Status | Outcome | Parsed | Age |
+| --- | --- | --- | --- | --- | --- | --- |
+| `official-was` | `https://www.commanders.com/rss/news` | 08:54:37 | 200 | `valid_feed` (stale) | 20 | 258.8 h (10.8 days) |
+
+### Permission evidence
+
+Policy pages and `robots.txt` were read on 2026-12-02. The `robots.txt` column
+covers the `User-agent: *` group, since no group names HuddleScope.
+
+| Publisher | robots.txt for the feed path | Terms / RSS policy |
+| --- | --- | --- |
+| ESPN | Allowed (the `*` group blocks only `/espn/now` and an EA podcast path) | [ESPN RSS FAQ](https://www.espn.com/espn/news/story?page=rssinfo), dated 2020-01-28, lists `espn/rss/nfl/news` and states: "you are only permitted to display the content that is provided in the feed", "you must link to the full article on espn.com using the URLs provided in the feed", "You may not incorporate advertising into any ESPN RSS content", "You may not modify any content provided in the feed, including … story headlines, story summaries, or URLs." No fantasy feed is listed. |
+| FOX Sports (`api.foxsports.com`) | **`Disallow: /`** for every agent | No public feed documentation found. The configured URL embeds a `partnerKey`, and nothing in the repo shows that the key was issued to HuddleScope. |
+| NFL.com | Allowed (feed paths not disallowed) | [NFL.com terms](https://www.nfl.com/legal/terms), updated 2024-05-16. §1.3: "You may use the Services solely for your own individual non-commercial and informational purposes only" and "Systematic retrieval of data or other content from the Services … is prohibited absent our express prior written consent." §6 covers RSS "Modular Content" and forbids excerpting or editing it, or placing it next to advertising. |
+| USA Today | `robots.txt` answered 302 (geo redirect), not read | <https://www.usatoday.com/rss/> could not be read by the audit tooling. Undocumented. |
+| theScore | Allowed | The homepage has no RSS link. Terms (hosted on `thescoresupport.zendesk.com`) not reviewed. |
+| The Athletic | `/rss-feed/` disallowed, and many named crawlers fully disallowed | Subscription product (`acceptable_use: restricted` in config). |
+| Reddit | **`Disallow: /`** for every agent. The file points to Reddit's [Public Content Policy](https://support.reddithelp.com/hc/en-us/articles/26410290525844-Public-Content-Policy). | The Data API wiki and Data API terms could not be read by the audit tooling (403 / fetch refused). |
+| PFF | Allowed (only partner, API, account and login paths are disallowed) | <https://www.pff.com/pff-rss> publishes `/feed` and all 32 team feeds. The page states no usage terms. <https://www.pff.com/terms> not reviewed. |
+| Sports Illustrated | Allowed (`*` groups block only tracking query parameters) | Terms not reviewed in this audit. The config `license` note records headline + summary + link use. |
+| Bleacher Report | `feeds.bleacherreport.com/robots.txt` answered 401 | Terms not reviewed in this audit. |
+| Front Office Sports | Allowed (`Disallow:` empty) | Terms not reviewed in this audit. |
+| Awful Announcing | Allowed (only 2006–2012 archive indexes disallowed) | Terms not reviewed in this audit. |
+| Washington Commanders | Allowed | Team site. Not reviewed (the source is disabled for staleness). |
+
+## Dispositions
+
+### espn-nfl: usable, pending a deployment-environment check
+
+The ingestion request got a valid, fresh feed with no challenge. The earlier
+`bot_protection` verdict was not reproduced. It most likely came from the
+validator bugs fixed in #326 or from a data-centre IP. ESPN publishes this
+exact URL and permits display with links to espn.com. That condition fits
+HuddleScope's headline + summary + link cards, provided headlines, summaries
+and URLs are not modified.
+
+ESPN also forbids "advertising into any ESPN RSS content". RSS-ACCESS-05 must
+confirm that no ads are shown next to ESPN items, and must probe from the Pi
+/ VPS and from Actions before enabling.
+
+### espn-fantasy: invalid
+
+HTTP 404, and ESPN's official directory lists no fantasy RSS feed. No
+replacement exists. Keep disabled, and consider deleting the entry in a later
+config cleanup.
+
+### fox-nfl: genuinely restricted
+
+The feed parses (18 entries, 5 h old), so `broken_feed` is out of date.
+However, `api.foxsports.com/robots.txt` disallows every path for every agent.
+The URL also depends on a partner key with no evidence that FOX issued it to
+HuddleScope. Do not enable it without written permission or a public FOX feed.
+Treat the key as a third-party credential: it is redacted in this document.
+
+### nfl-com, nfl-com-boxscore: genuinely restricted (and retired)
+
+Both URLs return 404, and no feed is advertised on nfl.com. More importantly,
+NFL.com's terms forbid systematic retrieval without written consent and
+commercial use of the services. Even a restored feed would need that consent.
+
+### usa-today-nfl: genuinely restricted from the tested environment
+
+The ingestion request was refused with HTTP 402 Payment Required. That is an
+explicit refusal, not rate limiting. The policy page could not be read, and
+the test network is geo-redirected to the EU edition. A single profile A
+probe from a US deployment host could show whether the 402 is regional, but
+only if RSS-ACCESS-05 has a documented basis to try. Keep disabled.
+
+### the-score: invalid
+
+HTTP 404, and theScore's homepage advertises no feed. Keep disabled.
+
+### the-athletic-nfl: genuinely restricted (and retired)
+
+The URL now redirects to `nytimes.com/athletic/nfl/rss/`, which returns 404.
+The product is subscription-only, and robots.txt disallows `/rss-feed/`. Keep
+disabled.
+
+### reddit-r-nfl: genuinely restricted
+
+Reddit's robots.txt disallows everything for unnamed agents and points to its
+Public Content Policy. The generic User-Agent got 404, and the descriptive one
+got 429 without `Retry-After`. Probing stopped there. Access would need
+Reddit's authenticated Data API and terms that allow this use, not different
+headers. Keep disabled. Do not retry it as rate-limited.
+
+### Mixed-sport publishers: usable at feed level, disabled by design
+
+All four parse with the ingestion request and are fresh. They are disabled
+because #175/#178 roll them out one at a time behind the NFL gate
+([nfl-relevance-rollout.md](nfl-relevance-rollout.md)), not because access
+fails. Before enabling each one, RSS-ACCESS-05 should add the publisher's
+terms to the permission evidence above.
+
+### PFF team feeds: migrated endpoint (14) / usable at feed level (MIA)
+
+14 of 15 URLs served another team's feed. They are corrected in
+`conf/sources.yaml` with this audit and stay disabled. PFF publishes the feeds
+and robots.txt allows them, but PFF's terms page has not been reviewed. Also
+note the league-wide-items caveat above.
+
+### official-was: not an access problem
+
+The feed is reachable and parseable, but its newest item is 10.8 days old.
+It stays commented out until the feed resumes.
+
+## Procedure for repeat audits and new sources (CFL, NCAA)
+
+New-league onboarding (#314 CFL, #315 NCAA FBS, #316 NCAA FCS) uses the same
+procedure for every candidate feed before it is registered:
+
+1. **Permission first.** Find the publisher's official RSS directory, the
+   feed's discovery link, the terms of use and `robots.txt`. Record URLs,
+   dates and short quotes in a table like [Permission evidence](#permission-evidence).
+   A publicly reachable URL is not permission.
+2. **Probe sparsely** from each deployment environment you are authorized to
+   use (Pi/VPS, Actions), following the [probe rules](#probe-rules). Use the
+   ingestion request (`rss.Validator.Check`) and nothing more aggressive.
+3. **Record** source ID, URL with secrets redacted, UTC time, environment,
+   profile, status, content type, validator outcome, parsed count, newest-item
+   age, redirect destination and `Retry-After`.
+4. **Classify** as usable, needs documented headers, migrated endpoint,
+   temporarily rate-limited, genuinely restricted, invalid or unresolved.
+   Anything uncertain stays disabled.
+5. **Hand over** usable sources to the re-enable process (RSS-ACCESS-05)
+   rather than flipping `enabled` on the strength of a probe.
+
+An official NCAA candidate was seen in ESPN's RSS directory while auditing
+ESPN: College Football Headlines, `https://www.espn.com/espn/rss/ncf/news`. It
+falls under the same ESPN terms. It has not been probed and belongs to #315.
+
+## Follow-ups
+
+- **RSS-ACCESS-04 (#329):** report HTTP 402 as an explicit denial instead of
+  a generic `http_error`; capture `Retry-After` in `SourceCheck`; add a
+  reproducible probe command so the Pi/VPS and Actions rows above can be
+  filled.
+- **RSS-ACCESS-05 (#330):** `espn-nfl` (after the environment and advertising
+  checks), the four gated publishers (after the terms review) and the PFF team
+  feeds (after the terms review and the team-attribution decision) are the
+  only candidates for re-enabling.
+- **Config hygiene (not changed here):** the `verification` labels of
+  `espn-fantasy` (`bot_protection` → retired), `fox-nfl` (`broken_feed` →
+  restricted), `usa-today-nfl` and `reddit-r-nfl` (`rate_limited` →
+  restricted) no longer describe the failure.
