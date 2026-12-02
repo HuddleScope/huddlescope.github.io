@@ -6,8 +6,8 @@
 # /nba/, /mlb/, /college/<school>/football/, /soccer/), while fantasy and
 # collectibles stories live outside any sport section (/onsi/fantasy/,
 # /collectibles/). Headlines below are invented; only the shapes are real.
-corpus_version: 2
-ruleset_version: "3"
+corpus_version: 3
+ruleset_version: "4"
 publisher: Sports Illustrated
 source_id: sportsillustrated
 feed_url: https://www.si.com/feed

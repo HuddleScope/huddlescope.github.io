@@ -7,8 +7,8 @@
 # naming the league ("NFL", "NBA", "MLB", "College Football", "WWE") plus the
 # author's name. Soccer items are tagged "Football". Headlines below are
 # invented; only the shapes are real.
-corpus_version: 2
-ruleset_version: "3"
+corpus_version: 3
+ruleset_version: "4"
 publisher: Bleacher Report
 source_id: bleacherreport
 feed_url: https://feeds.bleacherreport.com/articles

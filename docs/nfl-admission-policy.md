@@ -123,3 +123,20 @@ A gate fix only affects new ingests. To remove stories the old gate already
 stored, and to recompute their team associations, run
 `huddlescope relevance reclassify` (GATE-04, #337). See
 [reclassify.md](reclassify.md).
+
+## Regression tests for the reported leaks (GATE-05, #338)
+
+The six December 2, 2026 leaks are pinned at every layer, offline, in regular
+CI (`make test`, `make e2e`). Live feeds are checked only by the separate
+`huddlescope relevance shadow` run, never by CI.
+
+| Layer | Test | What it proves |
+| --- | --- | --- |
+| Classifier | `internal/domain/relevance_golden_test.go` (`pro-football-network.yaml`, `profootballtalk.yaml`) | exact decision and reason codes for every reported URL and the positive controls; none admitted under any policy, with an `NFL` category or breaking-news wording added; pre-fix reproducer for the `national`/`confirmed_xml` bypass |
+| Team attribution | `internal/domain/testdata/team_attribution/cases.yaml` | no reported leak is attributed to an NFL team, even on a dedicated feed |
+| Pipeline | `internal/application/reportedleaks_test.go` | production config, real `pfn`/`pft-nbc` IDs: nothing stored, clustered, scored, ranked or listed on a team; repeat runs and input order give the same result; no classifier stores nothing |
+| Binary and site | `internal/e2e/reported_leaks_test.go` | primary and backup ingest, export and a Hugo build: no leak in the database, `homepage.json`, story pages or any rendered page; the Falcons page keeps genuine Falcons news |
+| Stored records | `internal/application/reclassify_test.go` (GATE-04) | contaminated rows are quarantined, repeat runs are idempotent, nothing resurrects |
+
+The E2E renders HTML with `$HUGO` or `hugo` on `PATH`; it skips that step
+locally without Hugo and fails under CI without it.

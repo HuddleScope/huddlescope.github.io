@@ -7,8 +7,8 @@
 # /newspapers/), and categories mix leagues, networks, shows and people
 # ("NFL", "ESPN", "Pat McAfee", "Monday Night Football", "College Football").
 # Headlines below are invented; only the shapes are real.
-corpus_version: 2
-ruleset_version: "3"
+corpus_version: 3
+ruleset_version: "4"
 publisher: Awful Announcing
 source_id: awfulannouncing
 feed_url: https://awfulannouncing.com/feed

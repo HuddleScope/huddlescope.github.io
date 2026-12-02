@@ -1,0 +1,207 @@
+# Golden NFL relevance corpus: ProFootballTalk / NBC Sports (issue #338,
+# GATE-05). See README.md in this directory for the format and the review
+# process.
+#
+# Conventions observed in https://www.nbcsports.com/profootballtalk.rss
+# (saved metadata in internal/clustereval/testdata/corpus.json,
+# 2026-11-28/30): every item lives under /nfl/profootballtalk/rumor-mill/news/
+# whatever its subject, so the /nfl/ section is a routing hint, never proof
+# (ruleset 3). PFT regularly covers other leagues' labor news and former NFL
+# coaches in college jobs.
+#
+# Provenance: `reported` cases carry the exact URL of a December 2, 2026
+# production leak with a synthetic title/summary; `saved` cases are verbatim
+# titles and URLs from the saved feed metadata above; every other case is
+# invented, only the shapes are real. No article text is copied.
+corpus_version: 3
+ruleset_version: "4"
+publisher: ProFootballTalk
+source_id: pft-nbc
+feed_url: https://www.nbcsports.com/profootballtalk.rss
+
+cases:
+  # --- the reported December 2, 2026 leaks ------------------------------
+  - id: pft-01
+    scenario: reported_leak
+    provenance: reported
+    title: Long-expected MLB lockout is coming tonight
+    summary: Baseball owners are expected to lock out the players when the labor deal expires.
+    url: https://www.nbcsports.com/nfl/profootballtalk/rumor-mill/news/long-expected-mlb-lockout-is-coming-tonight
+    decision: reject_non_nfl
+    reasons: [primary_non_nfl, text_non_nfl_term, url_nfl_section, url_slug_non_nfl]
+
+  - id: pft-02
+    scenario: reported_leak
+    provenance: reported
+    title: Colorado State fires Jim Mora for cause
+    summary: Mora, a former Atlanta Falcons and Seattle Seahawks head coach, was in his second season.
+    url: https://www.nbcsports.com/nfl/profootballtalk/rumor-mill/news/colorado-state-fires-jim-mora-for-cause
+    decision: ambiguous
+    reasons: [college_context, conflicting_primary_topic, incidental_nfl_mention, text_nfl_team, url_nfl_section, weak_team_name]
+
+  # --- positive controls -------------------------------------------------
+  - id: pft-03
+    scenario: clear_nfl
+    provenance: saved
+    title: "Report: Steelers are expected to release Aaron Rodgers"
+    url: https://www.nbcsports.com/nfl/profootballtalk/rumor-mill/news/report-steelers-are-expected-to-release-aaron-rodgers
+    decision: accept_nfl
+    reasons: [corroborated_nfl_evidence, url_nfl_section, weak_team_name]
+
+  - id: pft-04
+    scenario: clear_nfl
+    provenance: saved
+    title: Chiefs sign OT Fred Johnson to 53-man roster
+    url: https://www.nbcsports.com/nfl/profootballtalk/rumor-mill/news/chiefs-sign-ot-fred-johnson-to-53-man-roster
+    decision: accept_nfl
+    reasons: [corroborated_nfl_evidence, url_nfl_section, weak_team_name]
+
+  - id: pft-05
+    scenario: clear_nfl
+    provenance: saved
+    title: PFT's Thanksgiving and Week 12 2026 NFL picks
+    url: https://www.nbcsports.com/nfl/profootballtalk/rumor-mill/news/pfts-thanksgiving-and-week-12-2026-nfl-picks
+    decision: accept_nfl
+    reasons: [explicit_nfl_evidence, text_nfl_term, url_nfl_section, url_slug_nfl]
+
+  - id: pft-06
+    scenario: clear_nfl
+    note: Falcons coverage on the same beat as the Mora leak
+    title: Falcons fire Raheem Morris after 4-13 NFL season
+    summary: Atlanta moves on from its head coach.
+    url: https://www.nbcsports.com/nfl/profootballtalk/rumor-mill/news/falcons-fire-raheem-morris
+    decision: accept_nfl
+    reasons: [explicit_nfl_evidence, text_nfl_term, url_nfl_section, weak_team_name]
+
+  - id: pft-07
+    scenario: clear_nfl
+    note: NFL labor news is NFL news, unlike the MLB lockout
+    title: NFL and the players union open early CBA talks
+    url: https://www.nbcsports.com/nfl/profootballtalk/rumor-mill/news/nfl-and-nflpa-open-early-cba-talks
+    decision: accept_nfl
+    reasons: [explicit_nfl_evidence, text_nfl_term, url_nfl_section, url_slug_nfl]
+
+  # --- other sports ------------------------------------------------------
+  - id: pft-08
+    scenario: clear_non_nfl
+    title: NBA suspends guard 10 games for betting violations
+    url: https://www.nbcsports.com/nfl/profootballtalk/rumor-mill/news/nba-suspends-guard-betting-violations
+    decision: reject_non_nfl
+    reasons: [primary_non_nfl, text_non_nfl_term, url_nfl_section, url_slug_non_nfl]
+
+  - id: pft-09
+    scenario: clear_non_nfl
+    note: MLB labor news without the word "MLB" in the title
+    title: Baseball owners vote to lock out the players
+    url: https://www.nbcsports.com/nfl/profootballtalk/rumor-mill/news/baseball-owners-vote-to-lock-out-players
+    decision: ambiguous
+    reasons: [url_nfl_section, weak_evidence_only]
+
+  # --- drafts ------------------------------------------------------------
+  - id: pft-10
+    scenario: nfl_vs_nba_draft
+    title: Draft order set after Week 13, Titans hold the first pick
+    url: https://www.nbcsports.com/nfl/profootballtalk/rumor-mill/news/draft-order-set-titans-first-pick
+    decision: accept_nfl
+    reasons: [corroborated_nfl_evidence, url_nfl_section, weak_football_term, weak_team_name]
+
+  - id: pft-11
+    scenario: nfl_vs_nba_draft
+    title: NBA draft lottery odds change for the 2027 class
+    url: https://www.nbcsports.com/nfl/profootballtalk/rumor-mill/news/nba-draft-lottery-odds-change
+    decision: reject_non_nfl
+    reasons: [primary_non_nfl, text_non_nfl_term, url_nfl_section, url_slug_non_nfl, weak_football_term]
+
+  # --- college -----------------------------------------------------------
+  - id: pft-12
+    scenario: ncaa_vs_nfl
+    title: Colorado State hires former NFL coach Jim Mora
+    url: https://www.nbcsports.com/nfl/profootballtalk/rumor-mill/news/colorado-state-hires-jim-mora
+    decision: reject_non_nfl
+    reasons: [college_context, incidental_nfl_mention, primary_non_nfl, url_nfl_section]
+
+  - id: pft-13
+    scenario: ncaa_vs_nfl
+    note: NFL hire of a college coach; the college is background
+    title: Commanders hire Ohio State coordinator as NFL defensive coach
+    url: https://www.nbcsports.com/nfl/profootballtalk/rumor-mill/news/commanders-hire-ohio-state-coordinator
+    decision: accept_nfl
+    reasons: [college_context, explicit_nfl_evidence, text_nfl_term, url_nfl_section, weak_team_name]
+
+  # --- soccer, business, media -------------------------------------------
+  - id: pft-14
+    scenario: soccer
+    title: Premier League club owner buys stake in a football stadium project
+    url: https://www.nbcsports.com/nfl/profootballtalk/rumor-mill/news/premier-league-owner-stadium-stake
+    decision: reject_non_nfl
+    reasons: [primary_non_nfl, text_non_nfl_term, url_nfl_section, url_slug_non_nfl, weak_football_term]
+
+  - id: pft-15
+    scenario: cross_sport_business
+    title: Team owner selling NBA stake to comply with NFL cross-ownership rules
+    url: https://www.nbcsports.com/nfl/profootballtalk/rumor-mill/news/owner-sells-nba-stake-cross-ownership
+    decision: ambiguous
+    reasons: [conflicting_primary_topic, text_nfl_term, text_non_nfl_term, url_nfl_section, url_slug_non_nfl]
+
+  - id: pft-16
+    scenario: media_rights
+    title: NFL and Netflix extend Christmas Day game deal
+    url: https://www.nbcsports.com/nfl/profootballtalk/rumor-mill/news/nfl-netflix-christmas-deal
+    decision: accept_nfl
+    reasons: [explicit_nfl_evidence, text_nfl_term, url_nfl_section, url_slug_nfl]
+
+  # --- shared nicknames, misleading URLs, high-score wording -------------
+  - id: pft-17
+    scenario: nickname_on_nfl_section
+    note: >-
+      deliberate ruleset-3 trade-off: a shared nickname plus PFT's /nfl/
+      section is corroborated NFL evidence. PFT does not publish other
+      leagues' game results; an MLB headline with an MLB opponent is
+      rejected (pft-18).
+    title: Cardinals rally late to win on the road
+    url: https://www.nbcsports.com/nfl/profootballtalk/rumor-mill/news/cardinals-rally-late
+    decision: accept_nfl
+    reasons: [corroborated_nfl_evidence, url_nfl_section, weak_team_name]
+
+  - id: pft-18
+    scenario: ambiguous_team_name
+    title: Giants beat Dodgers in extra innings
+    url: https://www.nbcsports.com/nfl/profootballtalk/rumor-mill/news/giants-beat-dodgers
+    decision: reject_non_nfl
+    reasons: [primary_non_nfl, text_other_sport_team, url_nfl_section, url_slug_non_nfl, weak_team_name]
+
+  - id: pft-19
+    scenario: misleading_url
+    note: an MLB story under PFT's /nfl/ path with an NFL-sounding slug
+    title: Long-expected MLB lockout is coming tonight
+    url: https://www.nbcsports.com/nfl/profootballtalk/rumor-mill/news/nfl-watches-labor-fight
+    decision: reject_non_nfl
+    reasons: [primary_non_nfl, text_non_nfl_term, url_nfl_section, url_slug_nfl]
+
+  - id: pft-20
+    scenario: conflicting_tags
+    note: an NFL feed tag on a college firing never admits it
+    title: Colorado State fires Jim Mora for cause
+    url: https://www.nbcsports.com/nfl/profootballtalk/rumor-mill/news/colorado-state-fires-jim-mora-for-cause
+    tags: [NFL]
+    decision: ambiguous
+    reasons: [college_context, conflicting_primary_topic, tag_nfl, url_nfl_section]
+
+  - id: pft-21
+    scenario: reported_leak
+    note: high editorial-score wording on the reported MLB lockout
+    provenance: reported
+    title: "Breaking: Long-expected MLB lockout is coming tonight"
+    summary: The NFL has not had a work stoppage since 2011.
+    url: https://www.nbcsports.com/nfl/profootballtalk/rumor-mill/news/long-expected-mlb-lockout-is-coming-tonight
+    decision: reject_non_nfl
+    reasons: [primary_non_nfl, text_nfl_term, text_non_nfl_term, url_nfl_section, url_slug_non_nfl]
+
+  # --- malformed ---------------------------------------------------------
+  - id: pft-22
+    scenario: malformed
+    note: an HTML-only title under PFT's /nfl/ path is a lone URL hint, never accepted
+    title: "<p></p>"
+    url: https://www.nbcsports.com/nfl/profootballtalk/rumor-mill/news/
+    decision: ambiguous
+    reasons: [url_nfl_section, weak_evidence_only]

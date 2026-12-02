@@ -1,0 +1,211 @@
+# Golden NFL relevance corpus: Pro Football Network (issue #338, GATE-05).
+# See README.md in this directory for the format and the review process.
+#
+# Conventions observed in https://www.profootballnetwork.com/feed/ (saved
+# metadata in internal/clustereval/testdata/corpus.json, 2026-11-28/30): NFL
+# stories have no sport section (/<slug>/), other sports live under /nba/,
+# /wnba/ and /college-football.../, fantasy under /fantasy-football/.
+#
+# Provenance: `reported` cases carry the exact URL of a December 2, 2026
+# production leak with a synthetic title/summary written from the URL slug;
+# `saved` cases are verbatim titles and URLs from the saved feed metadata
+# above; every other case is invented, only the shapes are real. No article
+# text is copied.
+corpus_version: 3
+ruleset_version: "4"
+publisher: Pro Football Network
+source_id: pfn
+feed_url: https://www.profootballnetwork.com/feed/
+
+cases:
+  # --- the reported December 2, 2026 leaks ------------------------------
+  - id: pfn-01
+    scenario: reported_leak
+    provenance: reported
+    title: Luka Doncic sparks fan debate with stance on Lakers future
+    summary: Fans react to the star's comments about his long-term plans in Los Angeles.
+    url: https://www.profootballnetwork.com/nba/luka-doncic-lakers-future-fans-react/
+    decision: reject_non_nfl
+    reasons: [text_other_sport_team, url_non_nfl_section, url_section_decides, url_slug_non_nfl]
+
+  - id: pfn-02
+    scenario: reported_leak
+    provenance: reported
+    title: Fans react to LeBron James revisiting the 2011 Finals
+    summary: The Heat's loss to Dallas still follows the four-time champion.
+    url: https://www.profootballnetwork.com/nba/lebron-james-2011-finals-fans-react/
+    decision: reject_non_nfl
+    reasons: [url_non_nfl_section, url_section_decides]
+
+  - id: pfn-03
+    scenario: reported_leak
+    provenance: reported
+    title: Jason Whitlock takes aim at Stephanie White over Kelsey Mitchell and the Liberty
+    summary: The commentator weighs in on the Fever coach's comments.
+    url: https://www.profootballnetwork.com/wnba/whitlock-stephanie-white-kelsey-mitchell-liberty/
+    decision: reject_non_nfl
+    reasons: [url_non_nfl_section, url_section_decides]
+
+  - id: pfn-04
+    scenario: reported_leak
+    provenance: reported
+    title: Timothee Chalamet starstruck meeting LeBron James on a podcast
+    summary: The actor and Knicks fan recalls the encounter.
+    url: https://www.profootballnetwork.com/nba/chalamet-starstruck-lebron-james-podcast/
+    decision: reject_non_nfl
+    reasons: [text_other_sport_team, url_non_nfl_section, url_section_decides]
+
+  # --- positive controls -------------------------------------------------
+  - id: pfn-05
+    scenario: clear_nfl
+    provenance: saved
+    title: "AFC West Playoff Picture: Can the Chiefs Still Win the Division After Thanksgiving Loss to Bills?"
+    url: https://www.profootballnetwork.com/afc-west-playoff-picture-can-the-chiefs-still-win-the-division-after-bills-thanksgiving-loss/
+    decision: accept_nfl
+    reasons: [explicit_nfl_evidence, text_nfl_term, url_slug_nfl, weak_team_name]
+
+  - id: pfn-06
+    scenario: clear_nfl
+    provenance: saved
+    title: "‘the most complete team in the nfc east,’ ‘this giants team is flawed’ — nfl analysts have mixed reactions to new york’s statement win over jaguars"
+    url: https://www.profootballnetwork.com/the-most-complete-team-in-the-nfc-east-this-giants-team-is-flawed-nfl-analysts-have-mixed-reactions-to-new-yorks-statement-win-over-jaguars/
+    decision: accept_nfl
+    reasons: [explicit_nfl_evidence, text_nfl_term, url_slug_nfl, weak_team_name]
+
+  - id: pfn-07
+    scenario: clear_nfl
+    title: Atlanta Falcons fire head coach Raheem Morris after a 4-13 season
+    url: https://www.profootballnetwork.com/falcons-fire-raheem-morris/
+    decision: accept_nfl
+    reasons: [explicit_nfl_evidence, text_nfl_team, weak_team_name]
+
+  - id: pfn-08
+    scenario: clear_nfl
+    note: transaction; the "breaking" and "blockbuster" wording would score high
+    title: "Breaking: Kansas City Chiefs land Pro Bowl pass rusher in blockbuster NFL trade"
+    url: https://www.profootballnetwork.com/chiefs-trade-pass-rusher/
+    decision: accept_nfl
+    reasons: [explicit_nfl_evidence, text_nfl_team, text_nfl_term, weak_team_name]
+
+  # --- other sports ------------------------------------------------------
+  - id: pfn-09
+    scenario: clear_non_nfl
+    provenance: saved
+    title: "Luka Dončić Explains Tense Postgame Altercation With a Fan After Lakers’ Loss to Spurs — ‘He Just Pushed Me’"
+    url: https://www.profootballnetwork.com/nba/luka-doncic-postgame-fan-lakers-loss-spurs/
+    decision: reject_non_nfl
+    reasons: [text_other_sport_team, url_non_nfl_section, url_section_decides, url_slug_non_nfl]
+
+  - id: pfn-10
+    scenario: clear_non_nfl
+    note: other-sport content with high editorial-score wording ("breaking", "blockbuster")
+    title: "Breaking: Lakers land All-Star guard in blockbuster deadline trade"
+    url: https://www.profootballnetwork.com/nba/lakers-blockbuster-trade/
+    decision: reject_non_nfl
+    reasons: [text_other_sport_team, url_non_nfl_section, url_section_decides, url_slug_non_nfl]
+
+  # --- drafts ------------------------------------------------------------
+  - id: pfn-11
+    scenario: nfl_vs_nba_draft
+    title: 2027 NFL Mock Draft with three quarterbacks in the top five
+    url: https://www.profootballnetwork.com/nfl-mock-draft-2027-three-quarterbacks/
+    decision: accept_nfl
+    reasons: [explicit_nfl_evidence, text_nfl_term, url_slug_nfl, weak_football_term]
+
+  - id: pfn-12
+    scenario: nfl_vs_nba_draft
+    title: Mock draft lottery winners after the NBA trade deadline
+    url: https://www.profootballnetwork.com/nba/mock-draft-lottery-winners/
+    decision: reject_non_nfl
+    reasons: [text_non_nfl_term, url_non_nfl_section, url_section_decides, weak_football_term]
+
+  # --- college -----------------------------------------------------------
+  - id: pfn-13
+    scenario: ncaa_vs_nfl
+    provenance: saved
+    title: "college football playoffs 2026-27: schedule, format and how teams get in"
+    url: https://www.profootballnetwork.com/college-football-playoffs/
+    decision: reject_non_nfl
+    reasons: [explicit_non_nfl_evidence, text_non_nfl_term, url_slug_non_nfl, weak_football_term]
+
+  - id: pfn-14
+    scenario: ncaa_vs_nfl
+    note: genuine NFL draft story with NCAA background; the college is context, not the subject
+    title: Ohio State edge rusher tops the 2027 NFL Draft big board
+    url: https://www.profootballnetwork.com/nfl-draft-big-board-ohio-state-edge/
+    decision: accept_nfl
+    reasons: [college_context, explicit_nfl_evidence, text_nfl_term, url_slug_nfl, weak_football_term]
+
+  # --- soccer, business, media -------------------------------------------
+  - id: pfn-15
+    scenario: soccer
+    title: World Cup host cities finalize stadium turf plans
+    summary: FIFA inspectors visit the football venues next month.
+    url: https://www.profootballnetwork.com/world-cup-stadium-turf/
+    decision: reject_non_nfl
+    reasons: [explicit_non_nfl_evidence, text_non_nfl_term, url_slug_non_nfl, weak_football_term]
+
+  - id: pfn-16
+    scenario: cross_sport_business
+    title: Private equity rules compared across the NFL, NBA and MLB
+    url: https://www.profootballnetwork.com/private-equity-rules-leagues/
+    decision: ambiguous
+    reasons: [conflicting_primary_topic, text_nfl_term, text_non_nfl_term]
+
+  - id: pfn-17
+    scenario: media_rights
+    title: NFL Sunday Ticket price rises again for the 2027 season
+    url: https://www.profootballnetwork.com/nfl-sunday-ticket-price-2027/
+    decision: accept_nfl
+    reasons: [explicit_nfl_evidence, text_nfl_term, url_slug_nfl]
+
+  # --- shared nicknames, misleading URLs, conflicting tags ---------------
+  - id: pfn-18
+    scenario: ambiguous_team_name
+    title: Giants rally late to stun division rival
+    url: https://www.profootballnetwork.com/giants-rally-late/
+    decision: ambiguous
+    reasons: [weak_evidence_only, weak_team_name]
+
+  - id: pfn-19
+    scenario: ambiguous_team_name
+    note: the NBA Atlanta Hawks and the NHL Florida Panthers share nothing with the NFL Falcons or Panthers
+    title: Panthers rally past Hawks in Atlanta
+    url: https://www.profootballnetwork.com/nba/panthers-hawks-atlanta/
+    decision: reject_non_nfl
+    reasons: [url_non_nfl_section, url_section_decides, weak_team_name]
+
+  - id: pfn-20
+    scenario: misleading_url
+    note: an NBA story in PFN's section-less URL shape; the URL says nothing, the title decides
+    title: LeBron James and the Lakers agree to a contract extension
+    url: https://www.profootballnetwork.com/lebron-james-extension-fans-react/
+    decision: reject_non_nfl
+    reasons: [explicit_non_nfl_evidence, text_other_sport_team]
+
+  - id: pfn-21
+    scenario: conflicting_tags
+    note: an NFL feed tag on an /nba/ story never admits it
+    title: Luka Doncic sparks fan debate with stance on Lakers future
+    url: https://www.profootballnetwork.com/nba/luka-doncic-lakers-future-fans-react/
+    tags: [NFL, News]
+    decision: reject_non_nfl
+    reasons: [tag_nfl, text_other_sport_team, url_non_nfl_section, url_section_decides, url_slug_non_nfl]
+
+  - id: pfn-22
+    scenario: conflicting_tags
+    note: >-
+      an NBA tag on a section-less NFL transaction is primary non-NFL
+      evidence; the genuine story fails safe (rejected), never the reverse
+    title: Falcons sign quarterback to the practice squad
+    url: https://www.profootballnetwork.com/falcons-practice-squad-quarterback/
+    tags: [NBA]
+    decision: reject_non_nfl
+    reasons: [explicit_non_nfl_evidence, tag_non_nfl, weak_football_term, weak_team_name]
+
+  # --- malformed ---------------------------------------------------------
+  - id: pfn-23
+    scenario: malformed
+    title: "   "
+    decision: ambiguous
+    reasons: [empty_input]

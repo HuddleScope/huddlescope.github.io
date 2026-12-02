@@ -130,6 +130,8 @@ func gateFeedServer(t *testing.T) *httptest.Server {
 			_, _ = w.Write([]byte(nflOnlyFeed))
 		case "/pfn.xml":
 			_, _ = w.Write([]byte(pfnIncidentFeed))
+		case "/pft.xml":
+			_, _ = w.Write([]byte(pftIncidentFeed))
 		default:
 			http.NotFound(w, r)
 		}

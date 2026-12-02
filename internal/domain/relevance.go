@@ -583,7 +583,8 @@ func tokensEqual(a, b []string) bool {
 	return true
 }
 
-// Classify decides whether an entry is NFL news (ruleset 3, issue #335).
+// Classify decides whether an entry is NFL news (ruleset 3, issue #335;
+// ruleset 4, issue #338).
 //
 // Evidence has three strengths. Primary evidence names the subject of the
 // article: the headline and the feed categories. Secondary evidence is
@@ -600,7 +601,10 @@ func tokensEqual(a, b []string) bool {
 //  5. Primary non-NFL evidence: reject. The outcome is primary_non_nfl when
 //     secondary NFL context was overruled, explicit_non_nfl_evidence
 //     otherwise. An NFL URL section never overrides the headline.
-//  6. Primary NFL evidence: accept (explicit_nfl_evidence).
+//  6. Primary NFL evidence: accept (explicit_nfl_evidence), except that a
+//     college headline subject whose only primary NFL evidence is a feed
+//     category is ambiguous (conflicting_primary_topic, ruleset 4): like a
+//     URL section, a category is publisher routing.
 //  7. A college headline subject: ambiguous (conflicting_primary_topic) with
 //     an NFL nickname in the headline or explicit NFL wording in the
 //     summary; otherwise reject (primary_non_nfl with NFL context,
@@ -798,6 +802,10 @@ func (c *RelevanceClassifier) Classify(in RelevanceInput) RelevanceResult {
 		if summaryNFL || urlNFL || slugNFL || incidental {
 			outcome = ReasonPrimaryNonNFL
 		}
+	case college && tagNFL && !titleNFL:
+		// Ruleset 4 (issue #338): a feed category is publisher routing, like
+		// a URL section. It never outranks a college headline subject.
+		decision, outcome = RelevanceAmbiguous, ReasonConflictingPrimary
 	case primaryNFL:
 		decision, outcome = RelevanceAcceptNFL, ReasonExplicitNFL
 	case college && (headlineTeam || summaryNFL):

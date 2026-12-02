@@ -36,6 +36,57 @@ cases:
     admitted: false
     teams: []
 
+  # --- the other reported leaks (issue #338, GATE-05) --------------------
+  # Synthetic metadata at the reported URLs. Not admitted, and no NFL team
+  # page may ever list them, even on a trusted feed.
+  - name: reported pfn nba doncic lakers
+    title: Luka Doncic sparks fan debate with stance on Lakers future
+    url: https://www.profootballnetwork.com/nba/luka-doncic-lakers-future-fans-react/
+    admitted: false
+    teams: []
+
+  - name: reported pfn nba lebron finals
+    title: Fans react to LeBron James revisiting the 2011 Finals
+    url: https://www.profootballnetwork.com/nba/lebron-james-2011-finals-fans-react/
+    policy: nfl_dedicated
+    admitted: false
+    teams: []
+
+  - name: reported pfn wnba liberty
+    title: Jason Whitlock takes aim at Stephanie White over Kelsey Mitchell and the Liberty
+    url: https://www.profootballnetwork.com/wnba/whitlock-stephanie-white-kelsey-mitchell-liberty/
+    admitted: false
+    teams: []
+
+  - name: reported pfn nba chalamet with a giants-sounding knicks mention
+    title: Knicks superfan Timothee Chalamet starstruck meeting LeBron James
+    url: https://www.profootballnetwork.com/nba/chalamet-starstruck-lebron-james-podcast/
+    policy: nfl_dedicated
+    admitted: false
+    teams: []
+
+  - name: reported pft mlb lockout
+    title: Long-expected MLB lockout is coming tonight
+    summary: The NFL has not had a work stoppage since 2011.
+    url: https://www.nbcsports.com/nfl/profootballtalk/rumor-mill/news/long-expected-mlb-lockout-is-coming-tonight
+    policy: nfl_dedicated
+    admitted: false
+    teams: []
+
+  - name: reported pft colorado state tagged nfl
+    title: Colorado State fires Jim Mora for cause
+    summary: Mora, a former Atlanta Falcons and Seattle Seahawks head coach, was in his second season.
+    url: https://www.nbcsports.com/nfl/profootballtalk/rumor-mill/news/colorado-state-fires-jim-mora-for-cause
+    tags: [NFL]
+    admitted: false
+    teams: []
+
+  - name: pft falcons coaching news is still attributed
+    title: Falcons fire Raheem Morris after 4-13 NFL season
+    url: https://www.nbcsports.com/nfl/profootballtalk/rumor-mill/news/falcons-fire-raheem-morris
+    admitted: true
+    teams: [atlanta-falcons]
+
   # --- ambiguous aliases outside the NFL ----------------------------------
   - name: mlb giants
     title: Giants beat Dodgers in extra innings

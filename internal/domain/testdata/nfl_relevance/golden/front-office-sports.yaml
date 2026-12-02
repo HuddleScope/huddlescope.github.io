@@ -7,8 +7,8 @@
 # "Leagues", "College Sports", "Law", "Sports Betting"), never the league.
 # Most stories are sports business, media and law. Headlines below are
 # invented; only the shapes are real.
-corpus_version: 2
-ruleset_version: "3"
+corpus_version: 3
+ruleset_version: "4"
 publisher: Front Office Sports
 source_id: frontofficesports
 feed_url: https://frontofficesports.com/feed/
