@@ -195,7 +195,9 @@ func (a *Application) buildSnapshot(now time.Time) (domain.Snapshot, []Quarantin
 		}
 		valid = append(valid, st)
 	}
-	snapshot.Stories = valid
+	// Diversify the homepage scores over the stories actually published
+	// (issue #28): a quarantined story never pushes another one down.
+	snapshot.Stories = a.scorer.Diversify(valid)
 
 	// Validate the remaining snapshot as a whole
 	if err := snapshot.Validate(); err != nil {

@@ -1,0 +1,47 @@
+# HuddleScope homepage ranking knobs (issue #28 / HS-028)
+#
+# Every knob is documented in docs/scoring.md. Keys left out keep their
+# built-in default (domain.DefaultScorePolicy), and deleting this file
+# restores all defaults. An unknown key or an invalid value fails `export`
+# instead of silently ranking with the wrong policy.
+#
+# The path is HSC_SCORING_FILE (default conf/scoring.yaml).
+
+# Component weights; they must sum to 1.0.
+weights:
+  freshness: 0.40
+  source_diversity: 0.30
+  importance: 0.20
+  momentum: 0.10
+
+# Time decay: freshness halves after this age (100 -> 50 -> 33 -> 25 ...).
+freshness_half_life: 12h
+
+# Source independence: distinct origins (outlet, byline, named journalist)
+# counted for source diversity. Copies, reprints and one outlet's feeds are
+# one origin.
+max_sources: 10
+
+# Momentum: distinct recent reports within momentum_window, capped at
+# momentum_cap. max_reports_per_origin stops one outlet (or journalist)
+# flooding an event's momentum with a stream of updates; 0 disables it.
+momentum_cap: 10
+momentum_window: 24h
+max_reports_per_origin: 2
+
+# Topic diversity on the homepage: each higher-ranked story about the same
+# subject team multiplies a story's score by (1 - topic_repeat_penalty), and
+# each higher-ranked story published only by the same single outlet by
+# (1 - outlet_repeat_penalty). Values in [0, 1); 0 disables.
+topic_repeat_penalty: 0.15
+outlet_repeat_penalty: 0.10
+
+# Rumor confidence: the story's evidence state (docs/evidence.md) scales its
+# score. Values in [0, 1]: confidence never raises a score, so neither
+# corroboration nor article volume is a ranking bonus.
+evidence_multipliers:
+  confirmed: 1.00
+  corroborated: 1.00
+  reported: 1.00
+  unverified: 0.80
+  unknown: 1.00

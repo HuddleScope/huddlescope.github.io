@@ -77,7 +77,7 @@ case "$kind" in
     echo ""
     echo "Next steps:"
     echo "  1. Install the huddlescope binary (e.g., /opt/huddlescope/huddlescope)"
-    echo "  2. Copy conf/sources.yaml, conf/teams.yaml, conf/entities.yaml, conf/clustering.yaml, conf/nfl_relevance.yaml and conf/evidence.yaml to /opt/huddlescope/"
+    echo "  2. Copy conf/sources.yaml, conf/teams.yaml, conf/entities.yaml, conf/clustering.yaml, conf/nfl_relevance.yaml, conf/evidence.yaml and conf/scoring.yaml to /opt/huddlescope/"
     echo "  3. Verify the config: /opt/huddlescope/huddlescope config --check --config $dest"
     echo "  4. Run ingest:        /opt/huddlescope/huddlescope ingest run --config $dest"
     ;;

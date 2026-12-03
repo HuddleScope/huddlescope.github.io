@@ -1,11 +1,16 @@
-# HS-012: Explainable Homepage Scoring
+# HS-012 / HS-028: Explainable Homepage Scoring
 
 ## Overview
 HuddleScope computes a configurable, deterministic, and explainable homepage score for story groups based on four components:
 - Freshness (time since first article)
-- Source diversity (unique sources)
+- Source diversity (independent origins, not feeds or copies)
 - Event importance (entity coverage)
-- Momentum (recent article activity)
+- Momentum (recent independent activity)
+
+The story's evidence state then scales the score (rumor confidence), and a
+final homepage pass diversifies the ranking across teams and outlets
+(issue #28, [Homepage diversity](#homepage-diversity)). Every knob lives in
+`conf/scoring.yaml` ([Configuration](#configuration-confscoringyaml)).
 
 ## Formula
 
@@ -70,11 +75,18 @@ are not counted yet; including them is evaluated in NEWS-07 (#268).
 
 ### Momentum Score
 Based on recent distinct **reports** within MomentumWindow (issue #341):
-syndicated copies and reprints count once.
+syndicated copies and reprints count once. One origin (an outlet, or a
+journalist across outlets) counts at most MaxReportsPerOrigin reports
+(issue #28), so an outlet posting a stream of updates on one event cannot
+flood its momentum; independent outlets each count.
 
 ```
-MomentumScore = 100 × min(recent_reports, MomentumCap) / MomentumCap
+counted_reports = Σ over origins of min(reports_of_origin, MaxReportsPerOrigin)
+MomentumScore   = 100 × min(counted_reports, MomentumCap) / MomentumCap
 ```
+
+When the cap applies, the notes say so: `outlet flooding capped: 6 reports
+count as 2 (max 2 per origin)`.
 
 Default MomentumWindow: 24 hours.
 Default MomentumCap: 10 articles.
@@ -99,6 +111,46 @@ volume is a ranking bonus.
 - Reported → 1.00 (attributed reporting is not a rumor)
 - Unverified → 0.80 (demotes rumor, speculation and disputed claims)
 - Unknown → 1.00
+
+## Homepage diversity
+
+The Hugo homepage orders stories by the exported `score`. Without a
+diversity pass, one team's busy news day or one outlet's stream of posts
+could fill every top slot. After quarantine, the export ranks the published
+stories greedily (`Scorer.Diversify`) and lowers each story's score for
+every story already ranked above it that repeats its topic or outlet:
+
+```
+score = base_score × (1 − TopicRepeatPenalty)^t × (1 − OutletRepeatPenalty)^o
+```
+
+- **t (topic repeats)**: the largest number of higher-ranked stories sharing
+  one of the story's subject teams (`GroupTeams`, issue #342). A team named
+  only as an opponent never counts, and a story without subject teams is
+  league-wide news and never a topic repeat.
+- **o (outlet repeats)**: when one outlet alone publishes the story (all of
+  its feeds resolve to one configured `publication`), the number of
+  higher-ranked stories published only by that outlet. A story several
+  outlets publish is never an outlet repeat.
+
+With the defaults (0.15 and 0.10), a team's second story keeps 85% of its
+score, its third 72%; another team's slightly lower story moves ahead of
+them. The pass only lowers scores, so it never invents importance, and an
+adjusted story is explained in the snapshot:
+
+```json
+{"score": 54.9, "scoreBase": 64.6, "rankingReasons": ["topic_repeat:chiefs:1"]}
+```
+
+Reason codes are `topic_repeat:<team>:<n>` and `outlet_repeat:<outlet>:<n>`
+(at most one of each). Unadjusted stories carry neither field, so their
+JSON is unchanged.
+
+The result depends only on the set of published stories: ties break like
+`Rank` (newer first published, then ID), so any input order yields the same
+scores (tested over every permutation). A story's exported score can
+therefore change when another story is published or withdrawn; `scoreBase`
+is the score of the story on its own.
 
 ## Scoring API
 
@@ -147,25 +199,51 @@ Score Breakdown for "NFL free agency rumors":
     - unverified claims: information should be treated with caution
 ```
 
-## Configuration Options
+## Configuration: `conf/scoring.yaml`
 
-| Option | Default | Description |
-|--------|---------|-------------|
-| FreshnessHalfLife | 12h | Time for freshness score to decay to 50% |
-| FreshnessWeight | 0.40 | Weight for freshness component |
-| SourceDiversityWeight | 0.30 | Weight for source diversity |
-| ImportanceWeight | 0.20 | Weight for entity coverage |
-| MomentumWeight | 0.10 | Weight for recent activity |
-| MaxSources | 10 | Capped unique source count |
-| MomentumCap | 10 | Capped article count for momentum |
-| MomentumWindow | 24h | Time window for momentum articles |
-| EvidenceMultiplierConfirmed | 1.00 | Multiplier for confirmed claims |
-| EvidenceMultiplierUnverified | 0.80 | Multiplier for rumor/speculation |
-| EvidenceMultiplierReported | 1.00 | Multiplier for attributed reporting |
-| EvidenceMultiplierCorroborated | 1.00 | Multiplier for corroborated reporting |
-| EvidenceMultiplierUnknown | 1.00 | Multiplier for neutral claims |
+The knobs are read from `HSC_SCORING_FILE` (default `conf/scoring.yaml`,
+issue #28). Keys left out keep their default, and a missing file keeps every
+default. An unknown key, a malformed value or an invalid policy (weights not
+summing to 1.0, a penalty outside [0, 1), an evidence multiplier above 1)
+fails the command instead of ranking with an unintended policy. The
+committed file holds exactly the defaults (a test keeps them in sync).
+
+| Concern | YAML key | Policy field | Default | Range | Effect |
+|---|---|---|---|---|---|
+| Time decay | `freshness_half_life` | FreshnessHalfLife | 12h | > 0 | Age at which freshness halves |
+| Weights | `weights.freshness` | FreshnessWeight | 0.40 | [0,1] | Weight of freshness |
+| Weights | `weights.source_diversity` | SourceDiversityWeight | 0.30 | [0,1] | Weight of independent origins |
+| Weights | `weights.importance` | ImportanceWeight | 0.20 | [0,1] | Weight of entity coverage |
+| Weights | `weights.momentum` | MomentumWeight | 0.10 | [0,1] | Weight of recent activity |
+| Source independence | `max_sources` | MaxSources | 10 | > 0 | Origins at which source diversity saturates |
+| Momentum | `momentum_cap` | MomentumCap | 10 | > 0 | Reports at which momentum saturates |
+| Momentum | `momentum_window` | MomentumWindow | 24h | > 0 | Window for recent reports and origins |
+| Outlet flooding | `max_reports_per_origin` | MaxReportsPerOrigin | 2 | ≥ 0 (0 = off) | Reports one origin adds to momentum |
+| Topic diversity | `topic_repeat_penalty` | TopicRepeatPenalty | 0.15 | [0,1) (0 = off) | Score cut per higher-ranked story on the same subject team |
+| Outlet diversity | `outlet_repeat_penalty` | OutletRepeatPenalty | 0.10 | [0,1) (0 = off) | Score cut per higher-ranked story from the same single outlet |
+| Rumor confidence | `evidence_multipliers.confirmed` | EvidenceMultiplierConfirmed | 1.00 | [0,1] | Multiplier for confirmed claims |
+| Rumor confidence | `evidence_multipliers.corroborated` | EvidenceMultiplierCorroborated | 1.00 | [0,1] | Multiplier for corroborated reporting |
+| Rumor confidence | `evidence_multipliers.reported` | EvidenceMultiplierReported | 1.00 | [0,1] | Multiplier for attributed reporting |
+| Rumor confidence | `evidence_multipliers.unverified` | EvidenceMultiplierUnverified | 0.80 | [0,1] | Multiplier for rumor/speculation |
+| Rumor confidence | `evidence_multipliers.unknown` | EvidenceMultiplierUnknown | 1.00 | [0,1] | Multiplier for neutral claims |
+
+How the knobs prevent one event from being overweighted:
+
+- **Syndication**: copies sharing a canonical URL or headline are one
+  report, and reports naming the same journalist or outlet are one origin
+  (issue #341), so reprints add neither source diversity nor momentum.
+- **Outlet flooding within an event**: `max_reports_per_origin` caps what one
+  outlet's distinct updates add to momentum.
+- **Outlet flooding across the homepage**: `outlet_repeat_penalty` spreads
+  one outlet's single-source stories out.
+- **Topic diversity**: `topic_repeat_penalty` spreads one team's stories out.
+
+Ranking uses only the stored articles and these files: no external or paid
+API is called, and the same inputs and time anchor give the same snapshot.
 
 ## Ordering Rules
+
+`Rank` (per story, before the homepage diversity pass):
 
 1. Primary: TotalScore (descending)
 2. Secondary: FirstPublishedAt (newer first)
@@ -175,8 +253,9 @@ Score Breakdown for "NFL free agency rumors":
 
 Run tests:
 ```bash
-go test ./internal/domain -run TestScorer -v
-go test ./internal/application -run TestRunScoring -v
+go test ./internal/domain -run 'TestScorer|TestDiversify' -v
+go test ./internal/config -run Scoring -v
+go test ./internal/application -run 'TestRunScoring|TestRunSnapshot_DiversifiesScores' -v
 ```
 
 Coverage must be ≥80% per internal package.

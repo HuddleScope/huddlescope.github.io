@@ -193,7 +193,7 @@ func TestScorer_ComputeMomentumScore(t *testing.T) {
 	s := NewScorer()
 
 	// Below cap
-	b1 := SourceBreakdown{TotalArticles: 3}
+	b1 := SourceBreakdown{TotalArticles: 3, MomentumReports: 3}
 	score1 := s.computeMomentumScore(b1)
 	expected1 := 30.0 // 3/10 * 100
 	if score1 != expected1 {
@@ -201,14 +201,14 @@ func TestScorer_ComputeMomentumScore(t *testing.T) {
 	}
 
 	// At cap
-	b10 := SourceBreakdown{TotalArticles: 10}
+	b10 := SourceBreakdown{TotalArticles: 10, MomentumReports: 10}
 	score10 := s.computeMomentumScore(b10)
 	if score10 != 100 {
 		t.Errorf("10 articles score = %.2f, want 100", score10)
 	}
 
 	// Over cap (capped)
-	b20 := SourceBreakdown{TotalArticles: 20}
+	b20 := SourceBreakdown{TotalArticles: 20, MomentumReports: 20}
 	score20 := s.computeMomentumScore(b20)
 	if score20 != 100 {
 		t.Errorf("20 articles score = %.2f, want capped 100", score20)

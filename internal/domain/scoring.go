@@ -122,6 +122,18 @@ type ScorePolicy struct {
 	EvidenceMultiplierUnknown      float64
 	EvidenceMultiplierReported     float64
 	EvidenceMultiplierCorroborated float64
+	// MaxReportsPerOrigin caps how many distinct reports of one origin
+	// (outlet or journalist) count toward momentum (issue #28), so one
+	// outlet's stream of updates on an event cannot flood its momentum.
+	// 0 disables the cap.
+	MaxReportsPerOrigin int
+	// TopicRepeatPenalty and OutletRepeatPenalty diversify the homepage
+	// (issue #28, see Diversify): a story's score is multiplied by
+	// (1 - penalty) once for every higher-ranked story about the same
+	// subject team, or published only by the same outlet. Values in [0, 1);
+	// 0 disables the adjustment.
+	TopicRepeatPenalty  float64
+	OutletRepeatPenalty float64
 }
 
 // DefaultScorePolicy returns default scoring configuration.
@@ -140,6 +152,9 @@ func DefaultScorePolicy() ScorePolicy {
 		EvidenceMultiplierUnknown:      1.00,
 		EvidenceMultiplierReported:     1.00,
 		EvidenceMultiplierCorroborated: 1.00,
+		MaxReportsPerOrigin:            2,
+		TopicRepeatPenalty:             0.15,
+		OutletRepeatPenalty:            0.10,
 	}
 }
 
@@ -171,6 +186,26 @@ func (p *ScorePolicy) Validate() error {
 	if p.MomentumWindow <= 0 {
 		return fmt.Errorf("momentum window must be positive")
 	}
+	for name, m := range map[string]float64{
+		"confirmed":    p.EvidenceMultiplierConfirmed,
+		"unverified":   p.EvidenceMultiplierUnverified,
+		"unknown":      p.EvidenceMultiplierUnknown,
+		"reported":     p.EvidenceMultiplierReported,
+		"corroborated": p.EvidenceMultiplierCorroborated,
+	} {
+		if m < 0 || m > 1 {
+			return fmt.Errorf("evidence multiplier %s must be in [0,1]", name)
+		}
+	}
+	if p.MaxReportsPerOrigin < 0 {
+		return fmt.Errorf("max reports per origin must not be negative")
+	}
+	if p.TopicRepeatPenalty < 0 || p.TopicRepeatPenalty >= 1 {
+		return fmt.Errorf("topic repeat penalty must be in [0,1)")
+	}
+	if p.OutletRepeatPenalty < 0 || p.OutletRepeatPenalty >= 1 {
+		return fmt.Errorf("outlet repeat penalty must be in [0,1)")
+	}
 	return nil
 }
 
@@ -187,16 +222,19 @@ type SourceBreakdown struct {
 	// RawArticles is the number of recent articles before de-duplication
 	// (explanation only; never scored).
 	RawArticles int
+	// MomentumReports is TotalArticles with at most MaxReportsPerOrigin
+	// reports counted per origin (issue #28): what momentum scores.
+	MomentumReports int
 }
 
 // ExtractSourceBreakdown counts a group's recent reports and origins
 // without an evidence ruleset or outlet map. Only articles within the
 // momentum window are counted.
 func ExtractSourceBreakdown(group StoryGroup, now time.Time, window time.Duration) SourceBreakdown {
-	return extractSourceBreakdown(nil, nil, group, now, window)
+	return extractSourceBreakdown(nil, nil, group, now, window, 0)
 }
 
-func extractSourceBreakdown(c *EvidenceClassifier, outlet OutletResolver, group StoryGroup, now time.Time, window time.Duration) SourceBreakdown {
+func extractSourceBreakdown(c *EvidenceClassifier, outlet OutletResolver, group StoryGroup, now time.Time, window time.Duration, maxPerOrigin int) SourceBreakdown {
 	nowMinusWindow := now.Add(-window)
 	recent := make([]Article, 0, len(group.Articles))
 	for _, a := range group.Articles {
@@ -207,8 +245,35 @@ func extractSourceBreakdown(c *EvidenceClassifier, outlet OutletResolver, group 
 	if len(recent) == 0 {
 		return SourceBreakdown{}
 	}
-	reports, origins := countDistinct(analyzeGroup(c, recent, outlet))
-	return SourceBreakdown{TotalArticles: reports, UniqueSources: origins, RawArticles: len(recent)}
+	arts := analyzeGroup(c, recent, outlet)
+	reports, origins := countDistinct(arts)
+	return SourceBreakdown{
+		TotalArticles:   reports,
+		UniqueSources:   origins,
+		RawArticles:     len(recent),
+		MomentumReports: cappedReports(arts, maxPerOrigin),
+	}
+}
+
+// cappedReports counts distinct reports with at most maxPerOrigin per
+// origin; maxPerOrigin <= 0 counts every report.
+func cappedReports(arts []groupArticle, maxPerOrigin int) int {
+	perOrigin := map[int]map[int]bool{}
+	for _, ga := range arts {
+		if perOrigin[ga.origin] == nil {
+			perOrigin[ga.origin] = map[int]bool{}
+		}
+		perOrigin[ga.origin][ga.report] = true
+	}
+	n := 0
+	for _, rs := range perOrigin {
+		if maxPerOrigin > 0 && len(rs) > maxPerOrigin {
+			n += maxPerOrigin
+		} else {
+			n += len(rs)
+		}
+	}
+	return n
 }
 
 // ScoreBreakdown captures per-component values and total score (0-100).
@@ -357,10 +422,10 @@ func (s *Scorer) computeImportanceScore(group StoryGroup) float64 {
 // computeMomentumScore returns a score based on recent article activity.
 // Counts articles within momentum window, capped.
 func (s *Scorer) computeMomentumScore(breakdown SourceBreakdown) float64 {
-	if breakdown.TotalArticles <= 0 {
+	articles := breakdown.MomentumReports
+	if articles <= 0 {
 		return 0
 	}
-	articles := breakdown.TotalArticles
 	if articles > s.Policy.MomentumCap {
 		articles = s.Policy.MomentumCap
 	}
@@ -371,7 +436,7 @@ func (s *Scorer) computeMomentumScore(breakdown SourceBreakdown) float64 {
 
 // Score computes a full breakdown for a story group.
 func (s *Scorer) Score(group StoryGroup) ScoreBreakdown {
-	breakdown := extractSourceBreakdown(s.Evidence, s.Outlets, group, s.Now, s.Policy.MomentumWindow)
+	breakdown := extractSourceBreakdown(s.Evidence, s.Outlets, group, s.Now, s.Policy.MomentumWindow, s.Policy.MaxReportsPerOrigin)
 
 	// Compute component scores
 	freshness := s.computeFreshnessScore(group.FirstPublishedAt)
@@ -421,6 +486,9 @@ func (s *Scorer) Score(group StoryGroup) ScoreBreakdown {
 		notes = append(notes, fmt.Sprintf("momentum saturated: %d reports (cap %d)", breakdown.TotalArticles, s.Policy.MomentumCap))
 	} else {
 		notes = append(notes, fmt.Sprintf("momentum: %d recent reports", breakdown.TotalArticles))
+	}
+	if breakdown.MomentumReports < breakdown.TotalArticles {
+		notes = append(notes, fmt.Sprintf("outlet flooding capped: %d reports count as %d (max %d per origin)", breakdown.TotalArticles, breakdown.MomentumReports, s.Policy.MaxReportsPerOrigin))
 	}
 	if breakdown.RawArticles > breakdown.TotalArticles {
 		notes = append(notes, fmt.Sprintf("copies collapsed: %d recent articles are %d distinct reports", breakdown.RawArticles, breakdown.TotalArticles))
