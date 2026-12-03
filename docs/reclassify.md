@@ -95,7 +95,14 @@ The report lists:
 - `url_checks`: `not_stored`, `visible`, `will_be_quarantined` or
   `already_quarantined` for each `--check-url`.
 
-Use `--source pfn --source pft-nbc` to scope a run.
+Use `--source pfn --source pft-nbc` to scope a run, and `--since 336h` to
+bound it to stories published in the last two weeks (stories without a stored
+publication time are always included). Every `retag` item lists, in
+`team_roles`, each team it drops or adds with the role and reason the current
+attribution gives it (for example `cincinnati-bengals removed:
+contextual_opponent (opponent)`). To recompute evidence and team links after
+an evidence or attribution change, see
+[evidence-recompute.md](evidence-recompute.md).
 
 Review every `quarantine` item, especially `ambiguous` ones with
 `no_stored_categories`. A legitimate story the gate can no longer decide from

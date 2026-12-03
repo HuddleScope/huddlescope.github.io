@@ -225,9 +225,13 @@ copies gain neither confidence nor rank.
 
 ## Site
 
-The homepage card and the story page show the cautionary *Unverified* badge and disclaimer
-only for `unverified`, and a quiet *Confirmed* note for `confirmed`. Other
-states show nothing. Every card carries `data-evidence="<state>"`.
+One partial (`web/layouts/partials/evidence-badge.html`, issue #343) labels
+the homepage card, the story page and every archive, team, person and topic
+listing the same way. Only `unverified` shows the cautionary *Unverified*
+badge, plus the rumor disclaimer on the homepage card. `reported`,
+`corroborated` and `confirmed` show a quiet *Reported*, *Corroborated* or
+*Confirmed* note. `unknown` shows nothing, because missing evidence is not a
+rumor. Every card carries `data-evidence="<state>"`.
 
 ## Compatibility
 
@@ -240,8 +244,9 @@ states show nothing. Every card carries `data-evidence="<state>"`.
 - Validation rejects an `evidenceLevelCSS` that is not one of the five
   states or disagrees with `evidenceLevel`. It also rejects empty or
   oversized reasons and malformed attribution.
-- Stored stories are re-assessed on every export. EVID-04 (#343) covers
-  recomputing and republishing existing snapshots.
+- Stored stories are re-assessed on every export. To correct stories already
+  published, recompute their team links and audit and republish the export:
+  see [evidence-recompute.md](evidence-recompute.md) (EVID-04, #343).
 - The story-level fields (`evidenceClaims`, `evidenceReports`,
   `evidenceOrigins`) are omitted when empty; validation rejects unsorted or
   invalid claims and more origins than reports.

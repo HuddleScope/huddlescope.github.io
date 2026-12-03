@@ -41,6 +41,10 @@ type ReclassifyOptions struct {
 	Apply bool
 	// Sources limits the run to these source IDs (empty: every source).
 	Sources []string
+	// Since bounds the run to stories published within this window before
+	// Now (issue #343). Zero audits every stored story. Stories without a
+	// stored publication time are always audited: their age is unknown.
+	Since time.Duration
 	// CheckURLs are known-bad URLs whose status is reported explicitly.
 	CheckURLs []string
 	// MaxChanges bounds an apply (quarantines + team rewrites).
@@ -94,6 +98,7 @@ type ReclassifyReport struct {
 	RunID          string                  `json:"run_id"`
 	RulesetVersion string                  `json:"ruleset_version"`
 	Scope          []string                `json:"scope"`
+	Since          string                  `json:"since,omitempty"`
 	Audited        int                     `json:"audited"`
 	Counts         map[string]int          `json:"counts"`
 	Items          []domain.ReclassifyItem `json:"items"`
@@ -146,6 +151,9 @@ func (a *Application) Reclassify(ctx context.Context, store domain.AdmissionStor
 		return ReclassifyReport{}, err
 	}
 	scoped := scopeRecords(records, opts.Sources)
+	if opts.Since > 0 {
+		scoped = sinceRecords(scoped, opts.Now.Add(-opts.Since))
+	}
 
 	planner := domain.ReclassifyPlanner{
 		Classifier: a.relevance,
@@ -165,6 +173,9 @@ func (a *Application) Reclassify(ctx context.Context, store domain.AdmissionStor
 	}
 	if opts.Apply {
 		rep.Mode = "apply"
+	}
+	if opts.Since > 0 {
+		rep.Since = opts.Now.Add(-opts.Since).UTC().Format(time.RFC3339)
 	}
 	var quarantine []domain.QuarantineEntry
 	var rewrites []domain.TeamRewrite
@@ -485,6 +496,18 @@ func comparableURL(raw string) string {
 		return strings.TrimRight(strings.ToLower(raw), "/")
 	}
 	return strings.ToLower(u.Scheme) + "://" + strings.ToLower(u.Host) + strings.TrimRight(u.Path, "/")
+}
+
+// sinceRecords keeps the records published at or after cutoff, and those
+// without a stored publication time (issue #343).
+func sinceRecords(records []domain.StoredRecord, cutoff time.Time) []domain.StoredRecord {
+	var out []domain.StoredRecord
+	for _, r := range records {
+		if r.PublishedAt.IsZero() || !r.PublishedAt.Before(cutoff) {
+			out = append(out, r)
+		}
+	}
+	return out
 }
 
 func scopeRecords(records []domain.StoredRecord, sources []string) []domain.StoredRecord {

@@ -1,0 +1,28 @@
+{{- /* Story evidence badge (issues #340, #341, #343; docs/evidence.md).
+       One rendering for the homepage card, the story page and the archive,
+       team, person and topic listings, so every surface labels a story the
+       same way. Input: dict "state" (any value; anything but the five
+       states is unknown) and optional "tag" ("p" or, by default, "span").
+
+       - unverified: a cautionary badge, for genuine rumor or speculation only
+       - reported / corroborated / confirmed: a quiet note naming the support
+       - unknown: nothing. Missing evidence is not a rumor. */ -}}
+{{- $states := slice "unverified" "unknown" "reported" "corroborated" "confirmed" }}
+{{- $state := .state | default "unknown" }}
+{{- if not (in $states $state) }}{{ $state = "unknown" }}{{ end }}
+{{- $tag := .tag | default "span" }}
+{{- $labels := dict "unverified" "Unverified" "reported" "Reported" "corroborated" "Corroborated" "confirmed" "Confirmed" }}
+{{- $titles := dict
+      "unverified" "Rumor or speculation: no attributed report or official confirmation yet"
+      "reported" "Attributed reporting: a named reporter, outlet or source"
+      "corroborated" "Independently corroborated by more than one identified origin"
+      "confirmed" "Confirmed by the team, the league or another official" }}
+{{- /* html/template escapes a computed tag name, so the two tags are
+       spelled out. */ -}}
+{{- with index $labels $state }}
+  {{- if eq $tag "p" }}
+<p data-evidence="{{ $state }}" title="{{ index $titles $state }}" class="story-evidence story-evidence-{{ $state }}">{{ . }}</p>
+  {{- else }}
+<span data-evidence="{{ $state }}" title="{{ index $titles $state }}" class="story-evidence story-evidence-{{ $state }}">{{ . }}</span>
+  {{- end }}
+{{- end }}

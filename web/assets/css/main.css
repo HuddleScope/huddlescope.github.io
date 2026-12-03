@@ -768,7 +768,8 @@ main > .breadcrumbs + * {
 }
 
 /* Evidence: the visible word carries the meaning; colour only reinforces
-   it. Confirmed is a quiet note, unverified a cautionary badge. */
+   it. Reported, corroborated and confirmed are quiet notes, unverified a
+   cautionary badge; unknown renders nothing. */
 .story-evidence {
   display: inline-block;
   flex: none;
@@ -784,6 +785,14 @@ main > .breadcrumbs + * {
 .story-evidence-confirmed {
   padding: 0;
   color: var(--hs-success-ink);
+}
+
+/* Reported and corroborated (issue #343): quiet notes like confirmed, in
+   the muted ink, so only a genuine rumor stands out. */
+.story-evidence-reported,
+.story-evidence-corroborated {
+  padding: 0;
+  color: var(--hs-muted);
 }
 
 .story-evidence-unverified {

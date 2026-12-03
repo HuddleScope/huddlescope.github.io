@@ -6,10 +6,13 @@
 {{- range .Params.articles }}{{ if and .source (not (in $names .source)) }}{{ $names = $names | append .source }}{{ end }}{{ end }}
 {{- $single := and (not .Params.articles) .Params.sourceURL }}
 {{- $archived := in (slice "archived" "closed") .Params.status }}
-<article class="story-card{{ if $archived }} story-card-archived{{ end }}">
+<article class="story-card{{ if $archived }} story-card-archived{{ end }}" data-evidence="{{ .Params.evidence | default "unknown" }}">
   <div class="story-overline">
     <span class="story-overline-label">{{ if gt (len $names) 1 }}{{ len $names }} publishers{{ else }}Single source{{ end }}</span>
     {{- if $archived }}<span class="story-archived-label">Archived</span>{{ end }}
+    {{- /* Same evidence badge as the homepage card and the story page
+           (issue #343), so team and archive listings agree with them. */}}
+    {{- partial "evidence-badge.html" (dict "state" .Params.evidence) }}
   </div>
   <header class="story-header">
     <h2 class="story-title"><a href="{{ .RelPermalink }}">{{ .Title }}</a></h2>

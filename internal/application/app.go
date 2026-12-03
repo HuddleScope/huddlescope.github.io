@@ -293,6 +293,9 @@ func extractTeams(story domain.Story, registry *domain.TeamRegistry) domain.Stor
 		NFLContext: true,
 	})
 	story.Teams = domain.MergeTeamSlugs(registry.Known(story.Teams), attributed.Teams)
+	// The attribution is complete for this text: storage replaces the
+	// stored teams with it instead of unioning stale ones (issue #343).
+	story.TeamsAttributed = true
 	return story
 }
 
