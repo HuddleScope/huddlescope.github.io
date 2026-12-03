@@ -2,6 +2,7 @@
 package domain
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"sort"
@@ -9,13 +10,28 @@ import (
 	"time"
 )
 
-// EvidenceLevel indicates the confidence level of an assertion.
+// EvidenceLevel is the evidence state of an article (issue #340, EVID-01).
+// The string forms are stable and documented in docs/evidence.md:
+//
+//   - unknown:      the metadata says nothing about where the news comes
+//     from, or there is no metadata or ruleset (uncertainty preserved).
+//   - unverified:   the article presents its news as rumor or speculation,
+//     or an official has not confirmed it and nobody is named as a source.
+//   - reported:     the news is attributed (a byline, a named journalist or
+//     outlet, unnamed sources, "reportedly", an on-record statement).
+//   - corroborated: the article cites independent corroboration.
+//   - confirmed:    an official actor confirms or announces it.
+//
+// The integer values are internal; only the strings are exported. New
+// states are appended so existing values never change meaning.
 type EvidenceLevel int
 
 const (
 	EvidenceUnknown EvidenceLevel = iota
 	EvidenceUnverified
 	EvidenceConfirmed
+	EvidenceReported
+	EvidenceCorroborated
 )
 
 func (e EvidenceLevel) String() string {
@@ -24,77 +40,66 @@ func (e EvidenceLevel) String() string {
 		return "confirmed"
 	case EvidenceUnverified:
 		return "unverified"
+	case EvidenceReported:
+		return "reported"
+	case EvidenceCorroborated:
+		return "corroborated"
 	default:
 		return "unknown"
 	}
 }
 
+// ParseEvidenceLevel parses an exported state string. ok is false for an
+// unrecognized value, which maps to EvidenceUnknown.
+func ParseEvidenceLevel(s string) (EvidenceLevel, bool) {
+	switch strings.ToLower(strings.TrimSpace(s)) {
+	case "confirmed":
+		return EvidenceConfirmed, true
+	case "unverified":
+		return EvidenceUnverified, true
+	case "reported":
+		return EvidenceReported, true
+	case "corroborated":
+		return EvidenceCorroborated, true
+	case "unknown":
+		return EvidenceUnknown, true
+	default:
+		return EvidenceUnknown, false
+	}
+}
+
 // MarshalJSON implements json.Marshaler for EvidenceLevel, outputting
 // a human-readable string instead of an integer. This ensures Hugo
-// templates receive "confirmed"/"unverified"/"unknown" for CSS classes
-// and data attributes.
+// templates receive the state string for CSS classes and data attributes.
 func (e EvidenceLevel) MarshalJSON() ([]byte, error) {
 	return json.Marshal(e.String())
 }
 
-// UnmarshalJSON implements json.Unmarshaler for EvidenceLevel,
-// parsing a JSON string back to the correct const value.
+// UnmarshalJSON implements json.Unmarshaler for EvidenceLevel. It is
+// lenient so older exports keep loading: an unrecognized string, null or
+// a legacy integer (0 unknown, 1 unverified, 2 confirmed) never fails;
+// anything unrecognized is unknown (uncertainty preserved).
 func (e *EvidenceLevel) UnmarshalJSON(data []byte) error {
 	var s string
 	if err := json.Unmarshal(data, &s); err != nil {
+		var n int
+		if nerr := json.Unmarshal(data, &n); nerr == nil {
+			switch EvidenceLevel(n) {
+			case EvidenceUnverified, EvidenceConfirmed, EvidenceReported, EvidenceCorroborated:
+				*e = EvidenceLevel(n)
+			default:
+				*e = EvidenceUnknown
+			}
+			return nil
+		}
+		if string(bytes.TrimSpace(data)) == "null" {
+			*e = EvidenceUnknown
+			return nil
+		}
 		return err
 	}
-	switch s {
-	case "confirmed":
-		*e = EvidenceConfirmed
-	case "unverified":
-		*e = EvidenceUnverified
-	default:
-		*e = EvidenceUnknown
-	}
+	*e, _ = ParseEvidenceLevel(s)
 	return nil
-}
-
-// ClassifyEvidence returns the evidence level based on text content.
-// It uses simple keyword heuristics to distinguish rumor, unverified claims, and confirmed facts.
-// Note: "unconfirmed" and "unverified" take priority over "confirmed" to avoid false positives.
-// This is a heuristic only; successor issues may improve this logic.
-func ClassifyEvidence(text string) EvidenceLevel {
-	if text == "" {
-		return EvidenceUnknown
-	}
-	lower := strings.ToLower(text)
-
-	// Unverified/rumor keywords (checked first to avoid false positives)
-	unverifiedKeywords := []string{
-		"unconfirmed", "unverified",
-		"reportedly", "rumor", "alleged", "sources say",
-		"claims", "sources", "say", "rumors", "allegedly",
-		"purportedly", "purported", "speculation", "speculative",
-	}
-
-	for _, kw := range unverifiedKeywords {
-		if strings.Contains(lower, kw) {
-			return EvidenceUnverified
-		}
-	}
-
-	// Confirmed keywords (checked after unverified to avoid false positives)
-	confirmedKeywords := []string{
-		"confirmed report", "confirmed news",
-		"officially confirmed", "official statement",
-		"confirmed", "concluded", "officially", "announced", "signed",
-		"verified", "determined", "established", "certified",
-		"statement", "declared", "announced today",
-	}
-
-	for _, kw := range confirmedKeywords {
-		if strings.Contains(lower, kw) {
-			return EvidenceConfirmed
-		}
-	}
-
-	return EvidenceUnknown
 }
 
 // ScorePolicy holds scoring configuration with documented defaults.
@@ -112,25 +117,29 @@ type ScorePolicy struct {
 	MomentumCap    int
 	MomentumWindow time.Duration
 	// Evidence multipliers (unverified content receives less weight)
-	EvidenceMultiplierConfirmed  float64
-	EvidenceMultiplierUnverified float64
-	EvidenceMultiplierUnknown    float64
+	EvidenceMultiplierConfirmed    float64
+	EvidenceMultiplierUnverified   float64
+	EvidenceMultiplierUnknown      float64
+	EvidenceMultiplierReported     float64
+	EvidenceMultiplierCorroborated float64
 }
 
 // DefaultScorePolicy returns default scoring configuration.
 func DefaultScorePolicy() ScorePolicy {
 	return ScorePolicy{
-		FreshnessHalfLife:            12 * time.Hour,
-		FreshnessWeight:              0.40,
-		SourceDiversityWeight:        0.30,
-		ImportanceWeight:             0.20,
-		MomentumWeight:               0.10,
-		MaxSources:                   10,
-		MomentumCap:                  10,
-		MomentumWindow:               24 * time.Hour,
-		EvidenceMultiplierConfirmed:  1.00,
-		EvidenceMultiplierUnverified: 0.80,
-		EvidenceMultiplierUnknown:    1.00,
+		FreshnessHalfLife:              12 * time.Hour,
+		FreshnessWeight:                0.40,
+		SourceDiversityWeight:          0.30,
+		ImportanceWeight:               0.20,
+		MomentumWeight:                 0.10,
+		MaxSources:                     10,
+		MomentumCap:                    10,
+		MomentumWindow:                 24 * time.Hour,
+		EvidenceMultiplierConfirmed:    1.00,
+		EvidenceMultiplierUnverified:   0.80,
+		EvidenceMultiplierUnknown:      1.00,
+		EvidenceMultiplierReported:     1.00,
+		EvidenceMultiplierCorroborated: 1.00,
 	}
 }
 
@@ -205,13 +214,19 @@ type ScoreBreakdown struct {
 	ImportanceScore      float64 // 0-100
 	MomentumScore        float64 // 0-100
 	EvidenceLevel        EvidenceLevel
-	Notes                []string // human-readable explanation
+	// Evidence is the full assessment behind EvidenceLevel: reasons,
+	// attribution and ruleset version (issue #340).
+	Evidence EvidenceAssessment
+	Notes    []string // human-readable explanation
 }
 
 // Scorer computes scores using a policy and deterministic time anchor.
 type Scorer struct {
 	Policy ScorePolicy
 	Now    time.Time
+	// Evidence classifies article evidence (conf/evidence.yaml). Nil
+	// classifies every story as unknown: without rules nothing is inferred.
+	Evidence *EvidenceClassifier
 }
 
 // NewScorer creates a new Scorer with default policy and current time.
@@ -228,6 +243,14 @@ func NewScorer() *Scorer {
 func (s *Scorer) WithPolicy(p ScorePolicy) *Scorer {
 	cp := *s
 	cp.Policy = p
+	return &cp
+}
+
+// WithEvidence returns a copy of the scorer with the given evidence
+// classifier. The receiver is not mutated.
+func (s *Scorer) WithEvidence(c *EvidenceClassifier) *Scorer {
+	cp := *s
+	cp.Evidence = c
 	return &cp
 }
 
@@ -346,11 +369,15 @@ func (s *Scorer) Score(group StoryGroup) ScoreBreakdown {
 	importance := s.computeImportanceScore(group)
 	momentum := s.computeMomentumScore(breakdown)
 
-	// Evidence level (use first article as representative)
-	var evidence EvidenceLevel
+	// Evidence (issue #340): article-level assessment of the first
+	// article as the story's representative. Aggregating evidence across
+	// the story's independent reports is EVID-02 (#341).
+	assessment := EvidenceAssessment{State: EvidenceUnknown, Scope: EvidenceScopeArticle,
+		Reasons: []string{EvidenceReasonNoMetadata}}
 	if len(group.Articles) > 0 {
-		evidence = ClassifyEvidence(group.Articles[0].Title + " " + group.Articles[0].Summary)
+		assessment = s.Evidence.Classify(ArticleEvidenceInput(group.Articles[0]))
 	}
+	evidence := assessment.State
 
 	// Apply evidence multiplier
 	var mult float64
@@ -359,6 +386,10 @@ func (s *Scorer) Score(group StoryGroup) ScoreBreakdown {
 		mult = s.Policy.EvidenceMultiplierConfirmed
 	case EvidenceUnverified:
 		mult = s.Policy.EvidenceMultiplierUnverified
+	case EvidenceReported:
+		mult = s.Policy.EvidenceMultiplierReported
+	case EvidenceCorroborated:
+		mult = s.Policy.EvidenceMultiplierCorroborated
 	default:
 		mult = s.Policy.EvidenceMultiplierUnknown
 	}
@@ -370,7 +401,7 @@ func (s *Scorer) Score(group StoryGroup) ScoreBreakdown {
 		momentum*s.Policy.MomentumWeight) * mult
 
 	// Build notes for explainability
-	notes := make([]string, 0, 5)
+	notes := make([]string, 0, 6)
 	notes = append(notes, fmt.Sprintf("freshness %.2f after %.1fh age", freshness, s.Now.Sub(group.FirstPublishedAt).Hours()))
 
 	if breakdown.UniqueSources == s.Policy.MaxSources {
@@ -386,6 +417,9 @@ func (s *Scorer) Score(group StoryGroup) ScoreBreakdown {
 	}
 
 	notes = append(notes, fmt.Sprintf("evidence level: %s", evidence))
+	if len(assessment.Reasons) > 0 {
+		notes = append(notes, fmt.Sprintf("evidence reasons: %s", strings.Join(assessment.Reasons, ", ")))
+	}
 
 	// If evidence is unverified, add a caution note
 	if evidence == EvidenceUnverified {
@@ -399,6 +433,7 @@ func (s *Scorer) Score(group StoryGroup) ScoreBreakdown {
 		ImportanceScore:      importance,
 		MomentumScore:        momentum,
 		EvidenceLevel:        evidence,
+		Evidence:             assessment,
 		Notes:                notes,
 	}
 }

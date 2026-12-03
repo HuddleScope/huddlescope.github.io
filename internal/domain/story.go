@@ -56,6 +56,9 @@ type Story struct {
 	// "joinReasons" in the story JSON; old payloads without the key unmarshal
 	// to an empty slice (backward compatible).
 	JoinReasons []JoinDecision
+	// Author is the feed byline (issue #340), evidence input only.
+	// Persisted as "author" (omitted when empty); older rows have none.
+	Author string
 	// Admission is the versioned admission outcome recorded at ingest
 	// (issue #337): ruleset, policy, decision, reason codes and bounded feed
 	// categories, so a later reclassification sees the gate's evidence.
@@ -96,6 +99,7 @@ func (s Story) MarshalJSON() ([]byte, error) {
 		UpdatedAt    string           `json:"updatedAt"`
 		JoinReasons  []JoinDecision   `json:"joinReasons"`
 		Admission    *AdmissionRecord `json:"admission,omitempty"`
+		Author       string           `json:"author,omitempty"`
 	}{
 		ID:           s.ID,
 		Title:        s.Title,
@@ -116,6 +120,7 @@ func (s Story) MarshalJSON() ([]byte, error) {
 		UpdatedAt:    s.UpdatedAt.Format(time.RFC3339),
 		JoinReasons:  s.JoinReasons,
 		Admission:    s.Admission,
+		Author:       s.Author,
 	})
 }
 
@@ -146,6 +151,7 @@ func (s *Story) UnmarshalJSON(data []byte) error {
 		UpdatedAt   string           `json:"updatedAt"`
 		JoinReasons []JoinDecision   `json:"joinReasons"`
 		Admission   *AdmissionRecord `json:"admission"`
+		Author      string           `json:"author"`
 	}
 	if err := json.Unmarshal(data, &tmp); err != nil {
 		return err
@@ -186,5 +192,6 @@ func (s *Story) UnmarshalJSON(data []byte) error {
 	// JoinReasons is optional; old payloads omit the key and unmarshal to nil.
 	s.JoinReasons = tmp.JoinReasons
 	s.Admission = tmp.Admission
+	s.Author = SanitizeByline(tmp.Author)
 	return nil
 }

@@ -478,6 +478,7 @@ func (a *Application) RunGrouping(ctx context.Context) domain.GroupingResult {
 			Teams:        story.Teams,
 			People:       story.People,
 			Tags:         story.Tags,
+			Author:       story.Author,
 		})
 	}
 
@@ -640,6 +641,7 @@ func (a *Application) RunScoring(ctx context.Context, now time.Time) ScoringResu
 			Teams:        story.Teams,
 			People:       story.People,
 			Tags:         story.Tags,
+			Author:       story.Author,
 		})
 	}
 
@@ -926,6 +928,7 @@ func (a *Application) runGroupAndScorePipeline(ctx context.Context, record domai
 			Teams:        story.Teams,
 			People:       story.People,
 			Tags:         story.Tags,
+			Author:       story.Author,
 		})
 	}
 
@@ -1017,6 +1020,7 @@ func (a *Application) RebuildRanking(ctx context.Context, now time.Time) domain.
 			Teams:        story.Teams,
 			People:       story.People,
 			Tags:         story.Tags,
+			Author:       story.Author,
 		})
 	}
 

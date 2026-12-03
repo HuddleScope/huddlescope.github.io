@@ -168,7 +168,7 @@ func NewArticle(feedEntry FeedEntry, id string, firstSeenAt string) Article {
 		GUID:         feedEntry.GUID,
 		PublishedAt:  feedEntry.PublishedAt.UTC().Format(time.RFC3339),
 		FirstSeenAt:  firstSeenAt,
-		Author:       "",
+		Author:       SanitizeByline(feedEntry.Author),
 		Teams:        feedEntry.Teams,
 	}
 }

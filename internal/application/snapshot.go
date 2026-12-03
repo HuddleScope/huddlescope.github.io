@@ -310,6 +310,7 @@ func (a *Application) storiesToArticles(stories []domain.Story) []domain.Article
 			Teams:        s.Teams,
 			People:       s.People,
 			Tags:         s.Tags,
+			Author:       s.Author,
 			// Issue #336: background affiliations are recomputed from the
 			// stored text as a clustering hint; they are never stored as
 			// teams, so they never reach a team page or scoring.

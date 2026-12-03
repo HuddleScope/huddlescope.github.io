@@ -1,0 +1,285 @@
+# HuddleScope article evidence ruleset (issue #340, EVID-01)
+#
+# Vocabulary for the deterministic evidence classifier in
+# internal/domain/evidence.go. The classifier reads only an article's
+# permitted feed metadata (headline, summary, feed byline): never the full
+# article, never the URL, never the publisher's brand. A /rumor-mill/ path or
+# a team site is not evidence of anything.
+#
+# Matching is on whole words and phrases after normalization (lower case,
+# accents and punctuation removed, possessive 's dropped), sentence by
+# sentence, never on substrings: "Ramsay" never matches "say", "resources"
+# never matches "sources", "unconfirmed" never matches "confirmed". Words
+# inside quotation marks are someone else's words and are ignored.
+#
+# States (docs/evidence.md has the full table), first match wins:
+#
+#   confirmed     an official actor confirms or announces the news
+#   unverified    the article presents its news as rumor or speculation
+#   corroborated  the article cites independent corroboration
+#   reported      the news is attributed (byline, named journalist or
+#                 outlet, unnamed sources, "reportedly", on-record quote)
+#   unverified    an official has not confirmed and nobody is the source
+#   unknown       nothing says where the news comes from
+#
+# Bump `version` on every change to this file or to the rules in Go: it is
+# reported with every assessment (evidenceRuleset in homepage.json), so a
+# state stays traceable to the rules that produced it. A phrase may appear
+# in one list only; overlaps fail configuration loading.
+#
+# Changelog
+#   1  initial ruleset (issue #340, EVID-01)
+version: "1"
+
+# Rumor or speculation. Never "report", "claims", "sources" or "alleged":
+# those are attribution (or, for "claims", a waiver transaction).
+speculation_terms:
+  - rumor
+  - rumors
+  - rumored
+  - rumour
+  - rumours
+  - rumoured
+  - speculation
+  - speculate
+  - speculated
+  - speculates
+  - speculating
+  - speculative
+  - unconfirmed
+  - unverified
+  - unsubstantiated
+  - hearsay
+  - whispers
+
+# A rumor mentioned only to be rebutted is not a rumor article: "Saints shot
+# down rumors", "Allen addresses trade speculation".
+rebuttal_terms:
+  - denied
+  - denies
+  - deny
+  - dismissed
+  - dismisses
+  - refuted
+  - refutes
+  - debunked
+  - debunks
+  - shot down
+  - shoots down
+  - quashed
+  - quashes
+  - squashed
+  - put to rest
+  - addressed
+  - addresses
+  - responded to
+  - responds to
+
+# Attribution to unnamed reports.
+hedge_terms:
+  - reportedly
+  - allegedly
+  - purportedly
+  - is said to
+  - are said to
+  - is believed to
+  - are believed to
+
+# Verbs of reporting. A capitalized subject right before the verb is a named
+# attribution ("Schefter reported"). "reports" is also a noun ("injury
+# reports"), so it is listed in report_nouns too and only counts with a
+# named subject or "reports that".
+reporting_verbs:
+  - reported
+  - reporting
+  - reports
+
+# Phrases that introduce a source: what follows decides the kind.
+attribution_phrases:
+  - according to
+  - per
+
+# Unnamed reports as an attribution target ("per reports") or a headline
+# prefix ("Report: ...").
+report_nouns:
+  - report
+  - reports
+
+# Words after "per" that make it a rate, not an attribution ("yards per
+# game"). Needed because title-case headlines capitalize every word.
+per_units:
+  - game
+  - games
+  - season
+  - seasons
+  - year
+  - week
+  - carry
+  - carries
+  - attempt
+  - attempts
+  - catch
+  - catches
+  - target
+  - targets
+  - play
+  - plays
+  - snap
+  - snaps
+  - drive
+  - drives
+  - start
+  - starts
+  - contest
+  - quarter
+  - half
+  - possession
+  - reception
+  - receptions
+  - touch
+  - touches
+  - pass
+  - completion
+  - dropback
+  - route
+  - minute
+  - hour
+  - day
+  - cent
+  - capita
+
+# Unnamed sources. They count as attribution only with a verb of saying,
+# reporting or confirming, or "according to"/"per", in the same sentence
+# (or as a "Sources:" headline prefix).
+source_terms:
+  - source
+  - sources
+  - person familiar
+  - people familiar
+  - person with knowledge
+  - people with knowledge
+  - insider
+  - insiders
+
+# On-record statements, with a quote or a named speaker ("Moore said").
+speech_verbs:
+  - said
+  - says
+  - say
+  - told
+  - tells
+  - added
+  - explained
+  - stated
+
+# Confirmation verbs. They confirm only with an official actor as subject.
+confirmation_verbs:
+  - confirmed
+  - confirms
+  - confirm
+  - announced
+  - announces
+  - announce
+  - officially
+  - released a statement
+  - issued a statement
+  - made it official
+  - makes it official
+
+# Official actors: who can confirm. The 32 team names and short names from
+# conf/teams.yaml are official actors too. A publisher is never one.
+official_actors:
+  - team
+  - club
+  - franchise
+  - organization
+  - league
+  - nfl
+  - commissioner
+  - head coach
+  - coach
+  - general manager
+  - gm
+  - spokesperson
+  - spokesman
+  - spokeswoman
+  - officials
+  - owner
+
+# Media brands and roles that contain an actor word: never official ("NFL
+# Network's Ian Rapoport confirmed" is a journalist, not the league).
+non_official_phrases:
+  - nfl network
+  - nfl media
+  - nfl com
+  - nfl insider
+  - nfl reporter
+  - team reporter
+  - team insider
+  - team website
+  - league insider
+
+# Negation of a confirmation or corroboration: "has not confirmed",
+# "declined to confirm", "has yet to announce".
+negation_terms:
+  - not
+  - no
+  - never
+  - yet to
+  - declined to
+  - refused to
+  - declines to
+  - refuses to
+  - without
+  - cannot
+  - cant
+  - didnt
+  - doesnt
+  - dont
+  - hasnt
+  - havent
+  - wont
+  - wouldnt
+  - isnt
+  - arent
+  - wasnt
+
+# Independent corroboration cited by the article itself.
+corroboration_terms:
+  - multiple reports
+  - several reports
+  - numerous reports
+  - multiple outlets
+  - multiple sources
+  - several sources
+  - independently confirmed
+  - also reported
+  - confirmed the report
+  - confirmed the news
+
+# A byline containing any of these words is a brand or a desk, not a person:
+# it gives no attribution ("CBS Sports Staff", "NFL.com").
+byline_non_person_terms:
+  - staff
+  - wire
+  - wires
+  - desk
+  - editors
+  - editor
+  - editorial
+  - team
+  - network
+  - news
+  - sports
+  - media
+  - report
+  - services
+  - contributors
+  - press
+  - insider
+  - digital
+  - com
+  - nfl
+  - newsroom
+  - associated
+  - reuters

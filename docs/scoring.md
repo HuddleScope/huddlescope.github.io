@@ -73,18 +73,18 @@ Default MomentumCap: 10 articles.
 
 ## Evidence Level
 
-### Confirmed
-Keywords: "confirmed", "concluded", "officially", "announced", "signed", "verified", "determined", "established", "certified", "statement", "declared", "confirmed report", "official statement"
-
-### Unverified
-Keywords: "unconfirmed", "unverified", "reportedly", "rumor", "alleged", "sources say", "claims", "sources", "say", "rumors", "allegedly", "purportedly", "purported", "speculation", "speculative"
-
-### Unknown
-No confirmed or unverified keywords found.
+Evidence is classified per article by the deterministic, versioned
+classifier described in [evidence.md](evidence.md) (issue #340): states
+`unknown`, `unverified`, `reported`, `corroborated` and `confirmed`, each
+with stable reason codes. The first article of a story is its
+representative, and the classifier is loaded from `conf/evidence.yaml`. Without
+it, every story is `unknown`.
 
 ### Evidence Multiplier
 - Confirmed → 1.00
-- Unverified → 0.80 (demotes unverified claims)
+- Corroborated → 1.00
+- Reported → 1.00 (attributed reporting is not a rumor)
+- Unverified → 0.80 (demotes rumor and speculation)
 - Unknown → 1.00
 
 ## Scoring API
@@ -147,7 +147,9 @@ Score Breakdown for "NFL free agency rumors":
 | MomentumCap | 10 | Capped article count for momentum |
 | MomentumWindow | 24h | Time window for momentum articles |
 | EvidenceMultiplierConfirmed | 1.00 | Multiplier for confirmed claims |
-| EvidenceMultiplierUnverified | 0.80 | Multiplier for unverified claims |
+| EvidenceMultiplierUnverified | 0.80 | Multiplier for rumor/speculation |
+| EvidenceMultiplierReported | 1.00 | Multiplier for attributed reporting |
+| EvidenceMultiplierCorroborated | 1.00 | Multiplier for corroborated reporting |
 | EvidenceMultiplierUnknown | 1.00 | Multiplier for neutral claims |
 
 ## Ordering Rules

@@ -6,35 +6,6 @@ import (
 	"time"
 )
 
-func TestClassifyEvidence(t *testing.T) {
-	tests := []struct {
-		name     string
-		text     string
-		expected EvidenceLevel
-	}{
-		{"confirmed statement", "The team officially confirmed the signing today", EvidenceConfirmed},
-		{"confirmed report", "Confirmed report: player signed contract", EvidenceConfirmed},
-		{"verified news", "Verified news source reported the trade", EvidenceConfirmed},
-		{"official statement", "Official statement released about the injury", EvidenceConfirmed},
-		{"rumor", "Sources say the team is considering a trade", EvidenceUnverified},
-		{"alleged", "The player allegedly violated team rules", EvidenceUnverified},
-		{"unconfirmed reports", "Unconfirmed reports of a trade", EvidenceUnverified},
-		{"purportedly", "The move purportedly happened yesterday", EvidenceUnverified},
-		{"speculative", "Speculative reports suggest a trade", EvidenceUnverified},
-		{"unknown plain", "The team plays today", EvidenceUnknown},
-		{"empty", "", EvidenceUnknown},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			result := ClassifyEvidence(tt.text)
-			if result != tt.expected {
-				t.Errorf("ClassifyEvidence(%q) = %v, want %v", tt.text, result, tt.expected)
-			}
-		})
-	}
-}
-
 func TestScorePolicy_Validate(t *testing.T) {
 	tests := []struct {
 		name    string
@@ -246,7 +217,7 @@ func TestScorer_ComputeMomentumScore(t *testing.T) {
 
 func TestScorer_Score(t *testing.T) {
 	now := time.Date(2024, 1, 15, 12, 0, 0, 0, time.UTC)
-	s := NewScorer().WithTime(now)
+	s := NewScorer().WithTime(now).WithEvidence(loadEvidenceTestClassifier(t))
 
 	group := StoryGroup{
 		ID:               "test",
@@ -358,6 +329,8 @@ func TestEvidenceLevel_JSONRoundTrip(t *testing.T) {
 		{EvidenceUnknown, "unknown"},
 		{EvidenceUnverified, "unverified"},
 		{EvidenceConfirmed, "confirmed"},
+		{EvidenceReported, "reported"},
+		{EvidenceCorroborated, "corroborated"},
 	}
 
 	for _, tc := range cases {
@@ -408,5 +381,73 @@ func TestScorer_SelectTop(t *testing.T) {
 	topAll := s.SelectTop(groups, 10)
 	if len(topAll) != 3 {
 		t.Errorf("SelectTop(10) length = %d, want 3", len(topAll))
+	}
+}
+
+// TestEvidenceLevel_UnmarshalLegacy: older exports keep loading. Known
+// strings, legacy integers and null decode; anything unrecognized is
+// unknown, never an error.
+func TestEvidenceLevel_UnmarshalLegacy(t *testing.T) {
+	cases := map[string]EvidenceLevel{
+		`"confirmed"`:    EvidenceConfirmed,
+		`"unverified"`:   EvidenceUnverified,
+		`"unknown"`:      EvidenceUnknown,
+		`"Reported"`:     EvidenceReported,
+		`"rumor"`:        EvidenceUnknown,
+		`""`:             EvidenceUnknown,
+		`0`:              EvidenceUnknown,
+		`1`:              EvidenceUnverified,
+		`2`:              EvidenceConfirmed,
+		`99`:             EvidenceUnknown,
+		`null`:           EvidenceUnknown,
+		`"corroborated"`: EvidenceCorroborated,
+	}
+	for in, want := range cases {
+		got := EvidenceConfirmed
+		if in == "null" {
+			got = EvidenceUnknown
+		}
+		if err := json.Unmarshal([]byte(in), &got); err != nil {
+			t.Fatalf("%s: %v", in, err)
+		}
+		if got != want {
+			t.Errorf("%s = %s, want %s", in, got, want)
+		}
+	}
+	var e EvidenceLevel
+	if err := json.Unmarshal([]byte(`{}`), &e); err == nil {
+		t.Error("an object must not decode as an evidence level")
+	}
+}
+
+// TestScorer_EvidenceWithoutRuleset: without a ruleset nothing is
+// inferred, so no story is demoted as a rumor.
+func TestScorer_EvidenceWithoutRuleset(t *testing.T) {
+	now := time.Date(2024, 1, 15, 12, 0, 0, 0, time.UTC)
+	g := StoryGroup{ID: "g", Articles: []Article{{Title: "Trade rumors", PublishedAt: now.Format(time.RFC3339)}},
+		FirstPublishedAt: now}
+	b := NewScorer().WithTime(now).Score(g)
+	if b.EvidenceLevel != EvidenceUnknown || b.Evidence.Reasons[0] != EvidenceReasonNoRuleset {
+		t.Fatalf("evidence = %+v", b.Evidence)
+	}
+}
+
+// TestScorer_ReportedIsNotDemoted: attributed reporting keeps full weight;
+// only genuine rumors get the unverified multiplier.
+func TestScorer_ReportedIsNotDemoted(t *testing.T) {
+	now := time.Date(2024, 1, 15, 12, 0, 0, 0, time.UTC)
+	s := NewScorer().WithTime(now).WithEvidence(loadEvidenceTestClassifier(t))
+	mk := func(title string) StoryGroup {
+		return StoryGroup{ID: title, Articles: []Article{{SourceID: "x", Title: title, PublishedAt: now.Format(time.RFC3339)}},
+			FirstPublishedAt: now}
+	}
+	reported := s.Score(mk("Shough reportedly out two weeks"))
+	plain := s.Score(mk("Shough out two weeks"))
+	rumor := s.Score(mk("Shough trade rumors grow"))
+	if reported.EvidenceLevel != EvidenceReported || reported.TotalScore != plain.TotalScore {
+		t.Fatalf("reported = %s %.2f, plain %.2f", reported.EvidenceLevel, reported.TotalScore, plain.TotalScore)
+	}
+	if rumor.EvidenceLevel != EvidenceUnverified || rumor.TotalScore >= plain.TotalScore {
+		t.Fatalf("rumor = %s %.2f, plain %.2f", rumor.EvidenceLevel, rumor.TotalScore, plain.TotalScore)
 	}
 }

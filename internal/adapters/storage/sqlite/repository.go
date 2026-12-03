@@ -168,7 +168,7 @@ func Upsert(db *sql.DB, story domain.Story) (domain.UpsertStatus, error) {
 		}
 
 		// Update story record with merged entities
-		mergedStory := merged.applyTo(story)
+		mergedStory := withStoredByline(merged.applyTo(story), storyData)
 		data, _ := mergedStory.MarshalJSON()
 		displayTitle := story.DisplayTitle
 		if strings.TrimSpace(displayTitle) == "" {
@@ -233,7 +233,7 @@ func Upsert(db *sql.DB, story domain.Story) (domain.UpsertStatus, error) {
 			entitiesChanged := existing.changedBy(merged)
 
 			// Update story_data with merged entities
-			mergedStory := merged.applyTo(story)
+			mergedStory := withStoredByline(merged.applyTo(story), existingData)
 			data, _ := mergedStory.MarshalJSON()
 			_, err = db.Exec(`UPDATE stories SET story_data = ? WHERE dedupe_key = ?`, string(data), story.DedupeKey)
 			if err != nil {
@@ -644,6 +644,22 @@ func storyDisplayTitle(story domain.Story) string {
 // story_data JSON (displayTitle key) when present, falling back to the
 // display_title column value. This lets unchanged-detection (#201) compare the
 // existing stored display title against the incoming DisplayTitle.
+// withStoredByline keeps the byline already stored for a story when the
+// incoming copy has none (issue #340): a feed that omits the author on a
+// later fetch must not erase the evidence it gave before.
+func withStoredByline(story domain.Story, storyData []byte) domain.Story {
+	if story.Author != "" || len(storyData) == 0 {
+		return story
+	}
+	var tmp struct {
+		Author string `json:"author"`
+	}
+	if err := json.Unmarshal(storyData, &tmp); err == nil {
+		story.Author = domain.SanitizeByline(tmp.Author)
+	}
+	return story
+}
+
 func storyDataDisplayTitle(storyData []byte, columnValue string) string {
 	if len(storyData) > 0 {
 		var tmp struct {

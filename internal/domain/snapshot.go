@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"reflect"
 	"sort"
 	"strings"
 	"time"
@@ -46,8 +47,14 @@ type SnapshotStory struct {
 	// EvidenceLevelCSS is the string representation for Hugo template use
 	// (CSS classes, data attributes). Hugo unmarshals EvidenceLevel back to
 	// an int, so we provide a dedicated string field for template comparisons.
-	EvidenceLevelCSS string         `json:"evidenceLevelCSS,omitempty"`
-	Publishers       []PublisherRef `json:"publishers"`
+	EvidenceLevelCSS string `json:"evidenceLevelCSS,omitempty"`
+	// Evidence detail (issue #340): the stable reason codes, the ruleset
+	// version and the attribution provenance behind EvidenceLevel. All
+	// omitempty: older exports without them still load and validate.
+	EvidenceReasons     []string              `json:"evidenceReasons,omitempty"`
+	EvidenceRuleset     string                `json:"evidenceRuleset,omitempty"`
+	EvidenceAttribution []EvidenceAttribution `json:"evidenceAttribution,omitempty"`
+	Publishers          []PublisherRef        `json:"publishers"`
 	// Structured entities (issue #263): team slugs from conf/teams.yaml and
 	// dynamically extracted people and tags, unioned across the story's
 	// articles. omitempty keeps a story without entities byte-identical to
@@ -99,6 +106,9 @@ func (story SnapshotStory) Validate() error {
 	if len(story.Summary) > 1024 {
 		return fmt.Errorf("story %s summary too long (%d chars); likely contains body content", story.ID, len(story.Summary))
 	}
+	if err := story.validateEvidence(); err != nil {
+		return err
+	}
 	for j, pub := range story.Publishers {
 		if pub.ID == "" {
 			return fmt.Errorf("story %s publisher %d has empty ID", story.ID, j)
@@ -112,6 +122,45 @@ func (story SnapshotStory) Validate() error {
 			if strings.TrimSpace(r.Slug) == "" || strings.TrimSpace(r.Name) == "" {
 				return fmt.Errorf("story %s %s %d has empty slug or name", story.ID, kind, j)
 			}
+		}
+	}
+	return nil
+}
+
+// Bounds on exported evidence detail.
+const (
+	maxSnapshotEvidenceReasons = 16
+	maxSnapshotReasonLen       = 64
+)
+
+// validateEvidence checks the evidence fields (issue #340). Older exports
+// carry only evidenceLevel and evidenceLevelCSS, which stay valid.
+func (story SnapshotStory) validateEvidence() error {
+	if story.EvidenceLevelCSS != "" {
+		level, ok := ParseEvidenceLevel(story.EvidenceLevelCSS)
+		if !ok {
+			return fmt.Errorf("story %s has unknown evidence state %q", story.ID, story.EvidenceLevelCSS)
+		}
+		if level != story.EvidenceLevel {
+			return fmt.Errorf("story %s evidence state %q disagrees with evidence level %q",
+				story.ID, story.EvidenceLevelCSS, story.EvidenceLevel)
+		}
+	}
+	if len(story.EvidenceReasons) > maxSnapshotEvidenceReasons {
+		return fmt.Errorf("story %s has too many evidence reasons (%d)", story.ID, len(story.EvidenceReasons))
+	}
+	for _, r := range story.EvidenceReasons {
+		if r == "" || len(r) > maxSnapshotReasonLen || strings.TrimSpace(r) != r {
+			return fmt.Errorf("story %s has an invalid evidence reason %q", story.ID, r)
+		}
+	}
+	if len(story.EvidenceAttribution) > maxAttributions {
+		return fmt.Errorf("story %s has too many evidence attributions (%d)", story.ID, len(story.EvidenceAttribution))
+	}
+	for _, a := range story.EvidenceAttribution {
+		if (a.Kind != AttributionByline && a.Kind != AttributionNamed) ||
+			strings.TrimSpace(a.Name) == "" || len([]rune(a.Name)) > maxBylineRunes {
+			return fmt.Errorf("story %s has an invalid evidence attribution %+v", story.ID, a)
 		}
 	}
 	return nil
@@ -192,10 +241,12 @@ func buildStories(stories []Story, clusters []StoryGroup, scorer *Scorer, now ti
 		// Get score
 		var score float64
 		var evidence EvidenceLevel
+		var assessment EvidenceAssessment
 		if len(g.Articles) > 0 {
 			sb := scorer.WithTime(now).Score(g)
 			score = sb.TotalScore
 			evidence = sb.EvidenceLevel
+			assessment = sb.Evidence
 		}
 
 		// Get the display headline (original casing where available,
@@ -206,15 +257,18 @@ func buildStories(stories []Story, clusters []StoryGroup, scorer *Scorer, now ti
 		}
 
 		ss = append(ss, SnapshotStory{
-			ID:               g.ID,
-			Title:            displayHeadline,
-			Summary:          snapshotStorySummary(g),
-			FirstPublishedAt: g.FirstPublishedAt.UTC().Format(time.RFC3339),
-			LastPublishedAt:  g.LastPublishedAt.UTC().Format(time.RFC3339),
-			Score:            score,
-			EvidenceLevel:    evidence,
-			EvidenceLevelCSS: evidence.String(),
-			Publishers:       publishers,
+			ID:                  g.ID,
+			Title:               displayHeadline,
+			Summary:             snapshotStorySummary(g),
+			FirstPublishedAt:    g.FirstPublishedAt.UTC().Format(time.RFC3339),
+			LastPublishedAt:     g.LastPublishedAt.UTC().Format(time.RFC3339),
+			Score:               score,
+			EvidenceLevel:       evidence,
+			EvidenceLevelCSS:    evidence.String(),
+			EvidenceReasons:     assessment.Reasons,
+			EvidenceRuleset:     assessment.RulesetVersion,
+			EvidenceAttribution: assessment.Attribution,
+			Publishers:          publishers,
 		})
 		ss[len(ss)-1].Teams, ss[len(ss)-1].People, ss[len(ss)-1].Tags = groupEntities(g, registry)
 	}
@@ -493,6 +547,9 @@ func (ss SnapshotStory) equal(other SnapshotStory) bool {
 		ss.FirstPublishedAt == other.FirstPublishedAt &&
 		ss.LastPublishedAt == other.LastPublishedAt &&
 		ss.EvidenceLevel == other.EvidenceLevel &&
+		ss.EvidenceRuleset == other.EvidenceRuleset &&
+		sliceEqual(ss.EvidenceReasons, other.EvidenceReasons) &&
+		reflect.DeepEqual(ss.EvidenceAttribution, other.EvidenceAttribution) &&
 		equalPublishers(ss.Publishers, other.Publishers) &&
 		sliceEqual(ss.Teams, other.Teams) &&
 		entityRefsEqual(ss.People, other.People) &&
