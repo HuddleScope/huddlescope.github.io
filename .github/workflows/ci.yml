@@ -137,6 +137,15 @@ jobs:
       - name: Clustering evaluation (labelled corpus)
         run: ./dist/huddlescope cluster eval --gate --errors 10
 
+      # Homepage ranking gate (issue #30 / HS-030): rank the committed
+      # editorial fixtures (internal/rankeval/testdata/fixtures.yaml) with the
+      # configured scorer and fail if any expectation breaks: confirmed news
+      # above rumors, rumor labels, wire copies collapsed, cross-team
+      # diversity, no reward for sensational framing. Offline: no DB, no
+      # network. The same gate also runs as a Go test (internal/rankeval).
+      - name: Ranking evaluation (editorial fixtures)
+        run: ./dist/huddlescope rank eval --gate
+
       # E2E matrix (offline) — issue #165 / HS-PORT-09 / AC-1, AC-2. Runs the
       # binary-level suite (execs the built CLI against a 127.0.0.1 fixture RSS
       # server + a local sqlite-file DB) and the failover suite (8 scenarios

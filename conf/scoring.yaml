@@ -6,6 +6,11 @@
 # instead of silently ranking with the wrong policy.
 #
 # The path is HSC_SCORING_FILE (default conf/scoring.yaml).
+#
+# Before changing a knob, compare the change against the editorial fixtures
+# (issue #30): `huddlescope rank eval --candidate <edited copy>` lists the
+# checks it breaks and every story's score and rank before and after. CI runs
+# `rank eval --gate`. See docs/scoring.md#ranking-evaluation.
 
 # Component weights; they must sum to 1.0.
 weights:

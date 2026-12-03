@@ -165,6 +165,22 @@ func (c *Config) parseScoring() error {
 	return nil
 }
 
+// WithScoringFile returns a copy of c with the ranking knobs, content types
+// and trend policy loaded from path instead of ScoringFile (issue #30: a
+// candidate weight adjustment compared against the configured one). Unlike
+// the configured file, a candidate file must exist. c is not mutated.
+func (c Config) WithScoringFile(path string) (Config, error) {
+	if _, err := os.Stat(path); err != nil {
+		return Config{}, fmt.Errorf("scoring file %q: %w", path, err)
+	}
+	cp := c
+	cp.ScoringFile = path
+	if err := cp.parseScoring(); err != nil {
+		return Config{}, err
+	}
+	return cp, nil
+}
+
 // ContentClassifier builds the editorial content type classifier from the
 // content_types section of ScoringFile (issue #131). It is nil when the
 // section is absent: every story is then ordinary content.
