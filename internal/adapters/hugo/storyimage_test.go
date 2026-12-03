@@ -77,3 +77,42 @@ func TestRenderMarkdown_StoryImage(t *testing.T) {
 		t.Error("image URL must not appear in the page body")
 	}
 }
+
+// TestRenderMarkdown_PreparedImage (issue #322): the delivery mode and the
+// prepared variants are front matter, so story pages and homepage cards use
+// the same files.
+func TestRenderMarkdown_PreparedImage(t *testing.T) {
+	page := imagePage()
+	page.Image = &domain.StoryImage{
+		URL: "https://img.pub-b.example.com/x.jpg", Width: 1600, Height: 900,
+		Attribution: "Photo: Pub B", Transformations: []string{"resize"},
+		SourceID: "pub-b", SourceName: "Pub B", ArticleURL: "https://pub-b.example.com/2",
+		Provenance: domain.ImageFromMediaContent, Delivery: domain.StoryImageLocal,
+		Variants: []domain.ImageVariant{
+			{Path: "media/0123456789abcdef0123456789abcdef.jpg", Width: 320, Height: 180, Bytes: 9000, MIMEType: "image/jpeg"},
+			{Path: "media/fedcba9876543210fedcba9876543210.jpg", Width: 640, Height: 360, Bytes: 30000, MIMEType: "image/jpeg"},
+		},
+	}
+	out, err := RenderMarkdown(page, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	text := string(out)
+	end := strings.Index(text[4:], "\n---\n")
+	var fm struct {
+		Image struct {
+			Delivery string                `yaml:"delivery"`
+			Variants []domain.ImageVariant `yaml:"variants"`
+		} `yaml:"image"`
+	}
+	if err := yaml.Unmarshal([]byte(text[4:4+end]), &fm); err != nil {
+		t.Fatalf("front matter does not parse: %v\n%s", err, text)
+	}
+	if fm.Image.Delivery != "local" || len(fm.Image.Variants) != 2 {
+		t.Fatalf("image front matter = %+v", fm.Image)
+	}
+	got := fm.Image.Variants[1]
+	if got.Path != "media/fedcba9876543210fedcba9876543210.jpg" || got.Width != 640 || got.Height != 360 {
+		t.Errorf("variant = %+v", got)
+	}
+}

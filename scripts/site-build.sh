@@ -13,7 +13,8 @@
 #      already in web/data or web/content/stories;
 #   2. restores the snapshot into a fresh, throwaway copy of the Hugo source
 #      (scripts/lib/site-workspace.sh), so story/team pages from an older
-#      export or build cannot survive unless they are in this snapshot;
+#      export or build cannot survive unless they are in this snapshot; the
+#      snapshot's prepared image variants (issue #322) go to static/media;
 #   3. deletes the output directory and renders Hugo into it (clean build);
 #   4. checks the rendered site: story cards and freshness match the snapshot
 #      and no demo/fixture marker leaked (`publish verify-html`), one page per
@@ -99,7 +100,7 @@ fi
 # 2. Fresh workspace with only this snapshot's data and story pages.
 WS="$WORK/web"
 site_workspace_prepare "$WEB_DIR" "$WS"
-"$HUDDLESCOPE" export restore --artifact "$SNAPSHOT" --data-dir "$WS/data" --content-dir "$WS/content/stories" --force
+"$HUDDLESCOPE" export restore --artifact "$SNAPSHOT" --data-dir "$WS/data" --content-dir "$WS/content/stories" --media-dir "$WS/static/media" --force
 [[ -f "$WS/data/homepage.json" ]] || die "restored snapshot has no data/homepage.json"
 
 # 3. Clean build into the output directory.

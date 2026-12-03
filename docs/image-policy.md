@@ -4,8 +4,11 @@ Issue #320 (BRAND-08). This page covers how HuddleScope finds images that
 publishers attached to their articles, and how each source's image policy
 decides whether one may be used. Persisting images and choosing one per
 story (BRAND-09, #321) are described in
-[Storage and story selection](#storage-and-story-selection). Rendering them
-on the site is later work.
+[Storage and story selection](#storage-and-story-selection). How a chosen
+image reaches the site, either embedded or as prepared thumbnails
+(BRAND-10, #322), is described in [Delivery](#delivery) and
+[Prepared thumbnails](#prepared-thumbnails). Rendering them in the
+templates is later work.
 
 ## Principles
 
@@ -23,9 +26,13 @@ on the site is later work.
 - **No extra request by default.** Images come from the feed that is already
   fetched. Reading article pages is a separate per-source opt-in. It is
   bounded, and a failure never fails the feed.
-- **Metadata only.** HuddleScope keeps the URL, article URL, source ID,
-  credit, licence, declared dimensions and provenance. It never downloads or
-  stores image files, and it keeps no article bodies.
+- **Metadata in the database.** HuddleScope stores the URL, article URL,
+  source ID, credit, licence, declared dimensions and provenance. It never
+  stores image files in the database or in Git, and it keeps no article
+  bodies. Image files are only downloaded during publication, for sources
+  whose policy permits copying, and they live only in the publication
+  workspace and the published artifacts (see
+  [Prepared thumbnails](#prepared-thumbnails)).
 - **No league-specific logic.** The model and the extraction rules do not
   depend on the NFL, so they also work for future CFL or NCAA sources.
 
@@ -82,6 +89,8 @@ At most 4 eligible images are kept per article.
       page_metadata: false             # opt-in og:image / twitter:image lookups
       article_hosts: [www.publisher.example]  # required with page_metadata
       page_metadata_limit: 10          # page requests per fetch (max 25)
+      delivery: copy                   # none (default) | remote | copy
+      cache: true                      # reuse prepared copies between runs (copy only)
 ```
 
 - With no `images:` block the status is `unknown`: no image is eligible and
@@ -98,6 +107,9 @@ At most 4 eligible images are kept per article.
   `allowed`.
 - `status: allowed` contradicts `acceptable_use: restricted`, so that
   combination is rejected.
+- `delivery` and `cache` are described in [Delivery](#delivery). `delivery`
+  other than `none` requires `status: allowed`; `copy` requires the
+  `resize` transformation; `cache` requires `copy`.
 - Unknown keys are rejected, so a misspelt permission cannot be silently
   ignored.
 
@@ -203,6 +215,149 @@ publisher, and the article it came from. This holds even when the story
 headline links to another publisher. The homepage data carries it as
 `stories[].image` (see [web/README-data.md](../web/README-data.md)). Story
 pages carry the same image in their `image:` front matter.
+
+## Delivery
+
+Issue #322 (BRAND-10). `allowed` makes an image eligible, but the publisher's
+terms also decide **how** it may appear on the site. `delivery` records
+that, and without it no photograph is published:
+
+| `delivery` | What the site does | Use when the publisher's terms permit |
+|---|---|---|
+| `none` (default) | Nothing. The image stays metadata. | — |
+| `remote` | Embeds the publisher's own image URL unchanged (`delivery: remote` in the data). | Embedding (hotlinking), but not copying. |
+| `copy` | Downloads the image during publication and serves resized copies from the site (`delivery: local`). | Downloading, storing and resizing copies. Requires `transformations: [resize]`; add `format` to allow re-encoding (WebP or opaque PNG to JPEG). Add `cache: true` only when keeping copies between runs is also permitted. |
+
+Privacy of `remote`: every reader's browser requests the image from the
+publisher, which then sees the reader's IP address and user agent, usually
+the HuddleScope origin as referrer (the browser default policy), and may set
+cookies. Prefer `copy` when the terms allow it. HuddleScope never proxies
+images, never works around hotlink protection, and never uses a copy when only
+embedding is permitted.
+
+Only images whose source permits a delivery are candidates for a story's
+image: a story whose best image may not be shown uses the next one that may,
+or none. Every export checks the current policy, so changing `delivery` or
+revoking `allowed` takes effect at the next publication.
+
+## Prepared thumbnails
+
+Issue #322 (BRAND-10). For `delivery: copy` sources the publication run
+(`export run --media-dir dist/media` in `publish-site.yml`) prepares the
+chosen story images. Each story image is prepared once; the homepage and the
+story page share the files.
+
+### Download
+
+- `https` on port 443 only, to a host in the source's `allowed_hosts`.
+  Redirects (at most `max_redirects`) must stay on those hosts over `https`.
+- Every connection is checked after DNS resolution: loopback, private,
+  link-local, CGNAT, documentation, multicast and other non-public addresses
+  are refused, also for redirect targets and DNS rebinding. IP-literal hosts
+  are refused.
+- No proxy, no cookies, no credentials, no referrer. The User-Agent is the
+  honest HuddleScope identity.
+- Only a `200` answer declared as JPEG, PNG or WebP is read, and the bytes
+  must sniff as the same raster format. SVG and any other active content,
+  GIF (animation, tracking pixels), HTML error pages and unknown types are
+  refused. At most `max_download_bytes` are read.
+- Each image has a `timeout` (DNS, connect, redirects, download); all media
+  work of one export has `total_timeout`. Downloads run `concurrency` at a
+  time.
+
+### Processing
+
+- The header is checked before any pixel is decoded: images with a side under
+  50 px (tracking pixels, icons), a side over `max_edge` or more than
+  `max_pixels` pixels (decompression bombs) are refused.
+- Variants are produced at the configured `widths` (320, 640 and 960 px by
+  default). An image is never upscaled: widths at or above the source width
+  are skipped and the source width is used once instead. The aspect ratio is
+  kept; nothing is cropped.
+- JPEG stays JPEG and PNG stays PNG. With the `format` transformation, WebP
+  and opaque PNG become JPEG and transparent images PNG. Without it, a WebP
+  image is omitted (the standard library cannot encode WebP, and no extra
+  dependency was added for it).
+- Re-encoding strips every metadata block (EXIF, GPS, comments).
+- Size targets: card thumbnails (widths up to `thumbnail_max_width`, 640 px)
+  must fit `thumbnail_max_bytes` (120 KiB), hero variants `hero_max_bytes`
+  (250 KiB). JPEG qualities are tried in order until a variant fits. A
+  variant that does not fit is dropped, and an image without variants is
+  omitted.
+- File names are content-addressed: `media/<first 32 hex digits of the
+  file's SHA-256>.jpg|png`. The same input always gives the same files and
+  paths, and an unchanged image keeps its URL between runs.
+
+### Limits and failures
+
+Images are accepted in homepage order, so the highest-ranked stories get
+theirs first. An image is omitted when the export already prepared
+`max_images` images or its variants would exceed the media budget
+(`budget_bytes`). The outcome does not depend on download order.
+
+Any failure omits that image only, and the story is published as if it had
+none: failed or slow downloads, HTTP errors, refused redirects or
+addresses, unsupported or malformed files, pixel limits, size targets, the
+image limit and the budget. Nothing about media can fail an export or block
+a publication.
+
+Every export reports its media work in the export summary (`media`, which
+`publish report` includes) and as a workflow notice:
+
+| Field | Meaning |
+|---|---|
+| `requested`, `prepared`, `cache_hits` | Images asked for, prepared, and reused from the cache |
+| `omitted` | Omitted images by reason: `download_failed`, `timeout`, `http_status`, `redirect_refused`, `address_refused`, `unsupported_type`, `too_large`, `too_many_pixels`, `too_small`, `invalid_image`, `format_not_permitted`, `over_size_target`, `image_limit`, `budget_exhausted`, `write_failed` |
+| `downloads`, `downloaded_bytes` | Requests made and bytes downloaded from publishers |
+| `variants`, `generated_bytes`, `budget_bytes` | Files produced, their total size, and the budget |
+| `duration_ms` | Time spent on media |
+
+The limits live in [`conf/media.yaml`](../conf/media.yaml) (`HSC_MEDIA_FILE`).
+An unknown key or an invalid value fails `export`.
+
+### Where the files live
+
+- `export run` writes the variants to `dist/media` in the publication
+  workspace and removes files there that the export did not use.
+- `export package --media-dir dist/media` puts exactly the variants
+  `homepage.json` references into the site-snapshot archive under `media/`,
+  each checksummed in `manifest.json`. `export validate` fails on a missing,
+  unreferenced, renamed, oversized or malformed variant, or one whose pixel
+  size differs from the data.
+- `scripts/site-build.sh` restores them into the build's `static/media`, so
+  they are served at `/media/...` from the Pages artifact. Variants never
+  come from the source tree: `web/static/media` is ignored by Git and never
+  copied into a build.
+- No image file is ever committed, stored in Turso or uploaded to another
+  host, and there is no other deployment workflow.
+
+### Cache
+
+With `cache: true`, prepared variants are kept between publication runs in
+`dist/media-cache`, saved and restored with the GitHub Actions cache of the
+main branch. The cache stores resized copies; nothing is ever served from
+it. An entry is reused only when:
+
+- the source's policy still says `delivery: copy` and `cache: true`;
+- it belongs to the same image URL and source, and was prepared with the
+  same widths, targets, qualities and format permission;
+- it is younger than `cache_max_age` (7 days by default);
+- every file still matches its checksum, size, pixel size and current size
+  target.
+
+Anything else is downloaded again. At the end of each export, every entry the
+export did not use is deleted, so the cache never holds more than one export
+needs, and a revoked permission or a story that left the homepage leaves
+nothing behind.
+
+### Revoking a permission
+
+Set `delivery: none` (or `status: unknown` / `denied`). At the next
+publication the source's images are no longer candidates, their variants are
+not packaged, and their cache entries are deleted. The deployed site then
+contains none of them. Before a manual recovery restores an older artifact,
+`export validate --admission` refuses it if it holds an image the current
+policy does not permit.
 
 ## Coverage evidence (2026-12-03)
 

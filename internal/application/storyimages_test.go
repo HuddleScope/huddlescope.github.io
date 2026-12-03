@@ -23,6 +23,9 @@ func imagePolicyAllowed(host string) domain.ImagePolicy {
 		Evidence:     "https://" + host + "/terms",
 		Attribution:  "Photo: " + host,
 		AllowedHosts: []string{"." + host},
+		// Embedding opt-in (issue #322); without a delivery mode no image
+		// reaches the site.
+		Delivery: domain.ImageDeliveryRemote,
 	}
 }
 

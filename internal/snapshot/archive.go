@@ -8,6 +8,7 @@
 //	data/feeds.json                site data (optional)
 //	data/heartbeat.json            site data (optional)
 //	content/stories/*.md           generated story pages
+//	media/<sha256 prefix>.jpg|png  prepared image variants (issue #322)
 //
 // Determinism: members are sorted, tar headers carry a fixed ModTime (the
 // snapshot's original generatedAt), zero uid/gid, and empty user/group
@@ -56,6 +57,7 @@ const (
 	heartbeatMember = "data/heartbeat.json"
 	dataPrefix      = "data/"
 	storiesPrefix   = "content/stories/"
+	mediaPrefix     = domain.MediaDirName + "/"
 )
 
 // knownDataMembers is the exact set of data/*.json files an archive may hold
@@ -72,6 +74,10 @@ var knownDataMembers = map[string]bool{
 type PackageMeta struct {
 	LastIngestAt string // RFC3339 UTC or "" (→ "unknown")
 	SourceCommit string // git SHA or "" (→ "unknown")
+	// MediaDir holds the prepared image variants (issue #322). Exactly the
+	// variants homepage.json references are archived; other files in the
+	// directory are ignored. Empty: the snapshot must reference none.
+	MediaDir string
 }
 
 // member is one archive member (path + bytes).
@@ -164,6 +170,20 @@ func Package(dataDir, storiesDir, outPath string, meta PackageMeta) (domain.Snap
 	}
 	if err := snap.Validate(); err != nil {
 		return domain.SnapshotManifest{}, nil, fmt.Errorf("validate workspace snapshot: %w", err)
+	}
+
+	// Image variants referenced by the snapshot (issue #322), checksummed in
+	// the manifest like every other member.
+	for _, vp := range snap.VariantPaths() {
+		if meta.MediaDir == "" {
+			return domain.SnapshotManifest{}, nil, fmt.Errorf("snapshot references %s but no media directory was given", vp)
+		}
+		data, err := readMediaFile(filepath.Join(meta.MediaDir, filepath.Base(vp)))
+		if err != nil {
+			return domain.SnapshotManifest{}, nil, fmt.Errorf("read media %s: %w", vp, err)
+		}
+		members = append(members, member{path: vp, data: data})
+		files = append(files, domain.ManifestFile{Path: vp, SHA256: sha256Hex(data)})
 	}
 
 	manifest := domain.BuildSnapshotManifest(snap, files, storyPages, meta.LastIngestAt, meta.SourceCommit)
@@ -280,8 +300,18 @@ func Validate(archivePath string) (domain.SnapshotManifest, []string, error) {
 		return domain.SnapshotManifest{}, warnings, fmt.Errorf("manifest declares %d stories but data file has none", manifest.Stories)
 	}
 
-	// Secret scan over every text member (secret leakage defense).
+	// Image variants (issue #322): exactly the referenced set, each a
+	// well-formed raster file of the declared size and dimensions.
+	if err := validateMedia(snap, members); err != nil {
+		return domain.SnapshotManifest{}, warnings, err
+	}
+
+	// Secret scan over every text member (secret leakage defense). Media
+	// members are binary and were checked as images above.
 	for _, m := range members {
+		if strings.HasPrefix(m.path, mediaPrefix) {
+			continue
+		}
 		if domain.IsSecretPattern(string(m.data)) {
 			return domain.SnapshotManifest{}, warnings, fmt.Errorf("member %s appears to contain secrets", m.path)
 		}
@@ -303,6 +333,9 @@ func Validate(archivePath string) (domain.SnapshotManifest, []string, error) {
 
 	// Demo-marker scan (mirrors the workflow grep).
 	for _, m := range members {
+		if strings.HasPrefix(m.path, mediaPrefix) {
+			continue
+		}
 		text := string(m.data)
 		for _, marker := range DemoMarkers {
 			if strings.Contains(text, marker) {
@@ -322,6 +355,13 @@ func Validate(archivePath string) (domain.SnapshotManifest, []string, error) {
 // No timestamps are rewritten: the restored content keeps its original
 // freshness (no clock writes, no ingest, no fabricated freshness).
 func Restore(archivePath, dataDir, storiesDir string) (domain.SnapshotManifest, []string, error) {
+	return RestoreWithMedia(archivePath, dataDir, storiesDir, "")
+}
+
+// RestoreWithMedia is Restore that also promotes the image variants into
+// mediaDir (issue #322) and removes variant files there that the archive
+// does not contain. With an empty mediaDir the variants are not extracted.
+func RestoreWithMedia(archivePath, dataDir, storiesDir, mediaDir string) (domain.SnapshotManifest, []string, error) {
 	manifest, warnings, err := Validate(archivePath)
 	if err != nil {
 		return domain.SnapshotManifest{}, warnings, err
@@ -347,6 +387,9 @@ func Restore(archivePath, dataDir, storiesDir string) (domain.SnapshotManifest, 
 		if m.path == ManifestMember {
 			continue // the manifest is not promoted into the workspace
 		}
+		if strings.HasPrefix(m.path, mediaPrefix) && mediaDir == "" {
+			continue
+		}
 		dest := filepath.Join(staging, filepath.FromSlash(m.path))
 		if !strings.HasPrefix(dest, filepath.Clean(staging)+string(filepath.Separator)) {
 			return domain.SnapshotManifest{}, nil, fmt.Errorf("member %s escapes the staging directory", m.path)
@@ -366,6 +409,11 @@ func Restore(archivePath, dataDir, storiesDir string) (domain.SnapshotManifest, 
 		}
 		var dest string
 		switch {
+		case strings.HasPrefix(m.path, mediaPrefix):
+			if mediaDir == "" {
+				continue
+			}
+			dest = filepath.Join(mediaDir, filepath.Base(m.path))
 		case strings.HasPrefix(m.path, dataPrefix):
 			dest = filepath.Join(dataDir, filepath.Base(m.path))
 		case strings.HasPrefix(m.path, storiesPrefix):
@@ -382,6 +430,11 @@ func Restore(archivePath, dataDir, storiesDir string) (domain.SnapshotManifest, 
 	// hand-authored pages: only files carrying the generator marker go).
 	if storiesDir != "" {
 		if err := removeStaleStoryPages(storiesDir, members); err != nil {
+			return domain.SnapshotManifest{}, nil, err
+		}
+	}
+	if mediaDir != "" {
+		if err := removeStaleMedia(mediaDir, members); err != nil {
 			return domain.SnapshotManifest{}, nil, err
 		}
 	}
@@ -554,7 +607,7 @@ func isWhitelistedMember(name string) bool {
 		base := strings.TrimPrefix(name, storiesPrefix)
 		return strings.HasSuffix(base, ".md") && !strings.Contains(base, "/")
 	}
-	return false
+	return domain.ValidVariantPath(name)
 }
 
 func countStoryPages(members []member) int {

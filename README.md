@@ -358,6 +358,7 @@ detailed guide.
 | `HSC_CLUSTERING_FILE` | `conf/clustering.yaml` | No | Story clustering tuning, measured with `huddlescope cluster eval` ([docs/clustering.md](docs/clustering.md)) |
 | `HSC_RELEVANCE_FILE` | `conf/nfl_relevance.yaml` | No | NFL relevance ruleset every entry passes before storage ([docs/nfl-relevance.md](docs/nfl-relevance.md)); a missing file withholds every entry |
 | `HSC_EVIDENCE_FILE` | `conf/evidence.yaml` | No | Article evidence ruleset (rumor, reported, corroborated, confirmed; [docs/evidence.md](docs/evidence.md)); a missing file makes every story's evidence `unknown` |
+| `HSC_MEDIA_FILE` | `conf/media.yaml` | No | Image preparation limits: responsive widths, per-variant size targets, download/pixel/time limits and the per-export media budget ([docs/image-policy.md](docs/image-policy.md#prepared-thumbnails)); a missing file keeps the built-in defaults |
 | `HSC_SCORING_FILE` | `conf/scoring.yaml` | No | Homepage ranking knobs: time decay, source independence, outlet flooding, topic diversity, rumor confidence ([docs/scoring.md](docs/scoring.md)); a missing file keeps the built-in defaults |
 | `HSC_LOOKBACK` | `24h` | No | Lookback window for incremental ingestion (e.g., `6h`) |
 | `HSC_ENV` | `dev` | Yes | Environment: dev, production |
@@ -413,8 +414,10 @@ Available fields:
 - `http`: optional request profile for this source, with only two keys:
   `user_agent` and `accept`. See [Feed request profiles](#feed-request-profiles)
 - `images`: optional article image policy (`status: unknown|denied|allowed`,
-  `evidence`, `attribution`, `allowed_hosts`, ...). Absent means `unknown`:
-  no image of the source is used and no extra request is made. See
+  `evidence`, `attribution`, `allowed_hosts`, `delivery: none|remote|copy`,
+  `cache`, ...). Absent means `unknown`: no image of the source is used and
+  no extra request is made. Without `delivery: remote` (embed) or
+  `delivery: copy` (prepared thumbnails) no photograph is published. See
   [docs/image-policy.md](docs/image-policy.md)
 
 See `conf/sources.yaml` for the complete list of NFL sources.

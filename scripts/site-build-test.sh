@@ -11,7 +11,8 @@
 # no output directory; a valid snapshot → clean build with one page per story
 # and no fixture leakage, even when the Hugo source dir holds stale fixture
 # data and an old build; consecutive builds → a story dropped from the next
-# snapshot does not survive in the output.
+# snapshot does not survive in the output; prepared image variants (issue
+# #322) are served from the build, and only the snapshot's own variants.
 #
 # Environment: HUGO (default scripts/hugo.sh), HUDDLESCOPE (default
 # dist/huddlescope; built with `make build` when missing).
@@ -91,6 +92,33 @@ mv "$WORK/snap-b/hp.json" "$WORK/snap-b/data/homepage.json"
 rm "$WORK/snap-b/stories/$DROPPED.md"
 package "$WORK/snap-b" "$WORK/snap-b" || fail "synthetic snapshot B must package"
 
+# Snapshot C (issue #322): snapshot A whose first story has a prepared local
+# image. The variant is the committed scripts/testdata fixture, stored under
+# its content address.
+synthetic_data "$WORK/snap-c"
+VARIANT_SRC="scripts/testdata/variant-320x180.jpg"
+VARIANT_NAME="$(shasum -a 256 "$VARIANT_SRC" | cut -c1-32).jpg"
+VARIANT_BYTES=$(wc -c < "$VARIANT_SRC" | tr -d ' ')
+mkdir -p "$WORK/snap-c/media"
+cp "$VARIANT_SRC" "$WORK/snap-c/media/$VARIANT_NAME"
+jq --arg path "media/$VARIANT_NAME" --argjson bytes "$VARIANT_BYTES" '
+  .stories[0].image = {
+    url: "https://img.synthetic-news.test/photo.jpg", width: 1600, height: 900,
+    attribution: "Photo: Synthetic News", transformations: ["resize"],
+    sourceId: .stories[0].publishers[0].id, sourceName: .stories[0].publishers[0].name,
+    articleUrl: .stories[0].publishers[0].url, provenance: "media_content",
+    delivery: "local",
+    variants: [{path: $path, width: 320, height: 180, bytes: $bytes, mimeType: "image/jpeg"}]
+  }' "$WORK/snap-c/data/homepage.json" > "$WORK/snap-c/hp.json"
+mv "$WORK/snap-c/hp.json" "$WORK/snap-c/data/homepage.json"
+if package "$WORK/snap-c" "$WORK/snap-c-nomedia" 2> "$LOG"; then
+  fail "a snapshot referencing media must not package without its media directory"
+fi
+"$HUDDLESCOPE" export package --data-dir "$WORK/snap-c/data" --content-dir "$WORK/snap-c/stories" \
+  --media-dir "$WORK/snap-c/media" --out "$WORK/snap-c" --source-commit synthetic --output json > /dev/null ||
+  fail "synthetic snapshot C (with media) must package"
+pass "snapshot with prepared media packages only with its variants"
+
 # The fixtures themselves can never become a production snapshot.
 mkdir -p "$WORK/fixture/data" "$WORK/fixture/stories"
 cp web/fixtures/homepage.json web/fixtures/feeds.json "$WORK/fixture/data/"
@@ -147,6 +175,20 @@ grep -q 'href="https://www.espn.com/' "$OUT/stories/synthetic-alpha-story/index.
 # The stale source dir itself is left as it was (the build used a copy).
 [[ -f "$STALE_WEB/public/stories/stale-story/index.html" ]] || fail "site-build must not modify the --web-dir tree"
 pass "valid snapshot: clean build, one page per story, sources and canonical URLs, no fixture leakage"
+
+# --- Prepared image variants (issue #322) -------------------------------------------
+# A stale variant left in the source tree's static/media never ships: only
+# the snapshot's own variants reach the build.
+mkdir -p "$STALE_WEB/static/media"
+cp "$VARIANT_SRC" "$STALE_WEB/static/media/$(printf 'f%.0s' {1..32}).jpg"
+bash scripts/site-build.sh --snapshot "$WORK/snap-c.tar.gz" --out "$OUT" --web-dir "$STALE_WEB" > "$LOG" 2>&1 ||
+  fail "snapshot C (with media) must build"
+cmp -s "$VARIANT_SRC" "$OUT/media/$VARIANT_NAME" || fail "the snapshot's variant must be served at /media/$VARIANT_NAME"
+[[ "$(find "$OUT/media" -type f | wc -l | tr -d ' ')" == "1" ]] || fail "only the snapshot's variants may be published"
+bash scripts/site-build.sh --snapshot "$WORK/snap-a.tar.gz" --out "$OUT" --web-dir "$STALE_WEB" > "$LOG" 2>&1 ||
+  fail "snapshot A must rebuild"
+[[ ! -e "$OUT/media" ]] || fail "variants of an earlier snapshot must not survive a rebuild"
+pass "prepared variants: served from the snapshot only, removed with it"
 
 # --- Consecutive builds ----------------------------------------------------------
 FIRST_SUM=$(shasum -a 256 "$OUT/index.html" | cut -d' ' -f1)

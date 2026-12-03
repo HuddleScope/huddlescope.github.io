@@ -122,6 +122,8 @@ scored by HS-012 (`internal/domain/scoring.go`). It powers the homepage display.
   - `transformations` (optional): permitted transformations (`resize`, `crop`, `format`); absent means embed unchanged.
   - `sourceId`, `sourceName`, `articleUrl` (required): the publisher and the article the image belongs to, which may differ from the headline's publisher.
   - `provenance` (required): where the image was found (`media_content`, `rss_enclosure`, `atom_enclosure`, `media_thumbnail`, `description_img`, `og_image`, `twitter_image`).
+  - `delivery` (issue #322): how the site may show the image. `local`: use only `variants`, files served by the site itself. `remote`: the publisher permits embedding its own `url` directly (the reader's browser then contacts the publisher). Absent only in snapshots older than #322: such an image must not be shown. Templates must never show `url` for a `local` image, and never show an image whose `delivery` is absent.
+  - `variants` (with `delivery: local`): the prepared responsive copies, smallest first, each `{path, width, height, bytes, mimeType}`. `path` is site-relative and content-addressed (`media/<32 hex>.jpg|png`), so an unchanged image keeps its path; `width`/`height` are the real pixel size (use them for `srcset`/`sizes` and to reserve layout space). Card thumbnails are at most 120 KiB and hero variants at most 250 KiB by default (`conf/media.yaml`). When `delivery` is `local`, `width`/`height` of the image itself are the original's decoded size.
 
 #### Entity indexes and tag cloud (top level, issue #265)
 

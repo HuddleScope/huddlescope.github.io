@@ -1,0 +1,40 @@
+# HuddleScope image preparation (issue #322 / BRAND-10)
+#
+# Only images whose source policy says `images.delivery: copy` are prepared
+# (see docs/image-policy.md#prepared-thumbnails). During publication each is
+# downloaded once, checked, resized into the widths below and served from
+# the site itself. Every limit omits the image, never the story.
+#
+# Keys left out keep their built-in default (domain.DefaultMediaPolicy). An
+# unknown key or an invalid value fails `export` instead of silently using
+# the wrong limits. The path is HSC_MEDIA_FILE (default conf/media.yaml).
+
+# Responsive variant widths in pixels. Images are never upscaled: widths at
+# or above the source width are skipped and the source width is used once.
+widths: [320, 640, 960]
+
+# Size targets per variant. Card thumbnails are the variants up to
+# thumbnail_max_width; wider variants are hero images. A variant that cannot
+# be encoded within its target (JPEG qualities below, tried in order) is
+# dropped; an image with no variant left is omitted.
+thumbnail_max_width: 640
+thumbnail_max_bytes: 122880   # 120 KiB
+hero_max_bytes: 256000        # 250 KiB
+jpeg_qualities: [82, 74, 66, 58, 50]
+
+# Download and decoding limits. Pixel limits are checked on the header,
+# before any pixel is decoded.
+max_download_bytes: 8388608   # 8 MiB per file
+max_edge: 8000                # px, either side
+max_pixels: 40000000          # width x height
+
+# Per-export bounds: images prepared, total size of all variants, time.
+max_images: 60
+budget_bytes: 16777216        # 16 MiB
+timeout: 15s                  # one image: DNS, connect, redirects, download
+total_timeout: 3m             # all media work of one export
+concurrency: 4
+max_redirects: 3
+
+# How long a cached copy may be reused (sources with `images.cache: true`).
+cache_max_age: 168h
