@@ -43,6 +43,9 @@ type FeedResult struct {
 	// Truncated counts items dropped by the source's max_entries cap (issue
 	// #175): the oldest items beyond the cap are not processed.
 	Truncated int
+	// Images reports the article image metadata found and admitted by the
+	// source's image policy (issue #320).
+	Images domain.ImageCoverage
 }
 
 // RetryPolicy defines the retry behavior for failed requests.
@@ -250,6 +253,7 @@ type HTTPFetcher struct {
 	now            func() time.Time
 	lastStatus     int                     // HTTP status of the last fetch attempt
 	lastDiag       domain.FetchDiagnostics // diagnostics of the last fetch (issue #27)
+	pages          *PageImageResolver      // opt-in article-page image lookups (issue #320)
 	mu             sync.Mutex              // protects lastStatus and lastDiag
 }
 
@@ -318,6 +322,15 @@ func WithClock(now func() time.Time) Option {
 func WithMaxBodyBytes(n int64) Option {
 	return func(f *HTTPFetcher) {
 		f.maxBytes = n
+	}
+}
+
+// WithPageImageResolver sets the resolver used for opt-in article-page image
+// metadata (issue #320). It is only used for sources whose image policy
+// enables page_metadata; by default one is created on demand.
+func WithPageImageResolver(r *PageImageResolver) Option {
+	return func(f *HTTPFetcher) {
+		f.pages = r
 	}
 }
 
@@ -512,6 +525,7 @@ func (f *HTTPFetcher) fetchFeed(ctx context.Context) (*FeedResult, error) {
 	}
 
 	// Map items to domain.FeedEntry
+	images := newImageExtractor(feed, f.source.ID, f.source.Images)
 	for _, item := range feed.Items {
 		// Skip items without a usable title (e.g. yahoo-sports-nfl video
 		// items, #270): a stored untitled row invalidates the snapshot.
@@ -540,13 +554,85 @@ func (f *HTTPFetcher) fetchFeed(ctx context.Context) (*FeedResult, error) {
 		if entry.Summary == "" && item.Content != "" {
 			entry.Summary = strings.TrimSpace(item.Content)
 		}
+		entry.Images = images.forItem(item, entry.URL)
 		result.Entries = append(result.Entries, entry)
 	}
 
 	result.Entries, result.Truncated = capEntries(result.Entries, f.source.MaxEntries)
 	result.ItemCount = len(result.Entries)
+	f.enrichFromPages(ctx, result.Entries, &images.coverage)
+	result.Images = images.coverage
 
 	return result, nil
+}
+
+// enrichFromPages reads og:image / twitter:image from the article pages of
+// entries without an eligible feed image, only for a source whose image
+// policy opts in (issue #320). It is bounded (page_metadata_limit requests,
+// pageBudget overall, the shared per-host limiter) and never fails the
+// fetch: a failed lookup leaves the entry without an image.
+func (f *HTTPFetcher) enrichFromPages(ctx context.Context, entries []domain.FeedEntry, cov *domain.ImageCoverage) {
+	policy := f.source.Images
+	if !policy.PageLookups() {
+		return
+	}
+	if f.pages == nil {
+		f.pages = NewPageImageResolver(RequestProfile(f.source, f.httpDefaults).UserAgent)
+	}
+	ctx, cancel := context.WithTimeout(ctx, pageBudget)
+	defer cancel()
+	limit := policy.EffectivePageMetadataLimit()
+	for i := range entries {
+		if cov.PageRequests >= limit || ctx.Err() != nil {
+			break
+		}
+		if len(entries[i].Images) > 0 {
+			continue
+		}
+		u, err := validateFeedURL(entries[i].URL)
+		if err != nil || checkPageURL(u, policy.ArticleHosts) != nil {
+			continue
+		}
+		if f.limiter != nil {
+			if err := f.limiter.Wait(ctx, u.Host); err != nil {
+				break // the host is cooling down or the budget is spent
+			}
+		}
+		cov.PageRequests++
+		cands, err := f.pages.Resolve(ctx, entries[i].URL, policy.ArticleHosts)
+		if errors.Is(err, errPageOptOut) {
+			cov.Reject(domain.ImageRejectPublisherOptOut)
+			continue
+		}
+		if err != nil {
+			cov.PageFailures++
+			continue
+		}
+		for _, c := range cands {
+			c.SourceID = f.source.ID
+			c, reason := domain.CheckImageCandidate(c)
+			if reason != "" {
+				cov.Reject(reason)
+				continue
+			}
+			cov.Found(c.Provenance)
+			c, reason = policy.Admit(c)
+			if reason != "" {
+				cov.Reject(reason)
+				continue
+			}
+			if len(entries[i].Images) < domain.MaxImagesPerEntry {
+				entries[i].Images = append(entries[i].Images, c)
+				cov.Eligible++
+			}
+		}
+		if len(entries[i].Images) > 0 {
+			cov.ItemsWithEligible++
+		}
+	}
+	if cov.PageFailures > 0 {
+		log.Printf("[rss] %s: %d of %d article-page image lookups failed (non-fatal)", f.source.ID, cov.PageFailures, cov.PageRequests)
+	}
 }
 
 // capEntries keeps the max newest entries (issue #175): broad feeds such as

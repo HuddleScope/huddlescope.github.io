@@ -338,3 +338,50 @@ func TestIngestSources_ReportsReason(t *testing.T) {
 		t.Errorf("text output: %v\n%s", err, stdout)
 	}
 }
+
+// TestSourcesCheck_ImageCoverage (issue #320): the check reports article
+// image coverage under the source's image policy, in JSON and text.
+func TestSourcesCheck_ImageCoverage(t *testing.T) {
+	feed := `<?xml version="1.0"?><rss version="2.0" xmlns:media="http://search.yahoo.com/mrss/"><channel><title>t</title>` +
+		`<item><title>Bills re-sign their kicker</title><link>https://example.com/1</link>` +
+		`<pubDate>` + checkNow.Add(-2*time.Hour).Format(time.RFC1123Z) + `</pubDate>` +
+		`<media:content medium="image" url="https://img.example.com/1.jpg"/></item>` +
+		`<item><title>Second story</title><link>https://example.com/2</link>` +
+		`<enclosure url="https://cdn.example.com/2.mp3" type="audio/mpeg" length="1"/></item></channel></rss>`
+	srv := newCheckServer(t, func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/rss+xml")
+		_, _ = w.Write([]byte(feed))
+	})
+	allowed := domain.ImagePolicy{Status: domain.ImagePolicyAllowed, Evidence: "terms", Attribution: "Photo: X",
+		AllowedHosts: []string{"img.example.com"}}
+	for _, tc := range []struct {
+		policy   domain.ImagePolicy
+		status   string
+		eligible int
+	}{
+		{domain.ImagePolicy{}, "unknown", 0},
+		{allowed, "allowed", 1},
+	} {
+		cfg := memoryCfg(config.Source{ID: "x", URL: srv.URL, Enabled: true, Images: tc.policy})
+		out, code, raw := runCheck(t, checkDeps(cfg, nil), filepath.Join(t.TempDir(), "cd.json"), "--source", "x")
+		if code != checkExitOK || out.Images == nil {
+			t.Fatalf("exit %d, images %+v: %s", code, out.Images, raw)
+		}
+		img := out.Images
+		if img.Policy != tc.status || img.Items != 2 || img.ItemsWithCandidates != 1 || img.Eligible != tc.eligible ||
+			img.ByProvenance["media_content"] != 1 || img.Rejected["not_image"] != 1 {
+			t.Errorf("%s: images = %+v", tc.status, img)
+		}
+	}
+
+	cfg := memoryCfg(config.Source{ID: "x", URL: srv.URL, Enabled: true})
+	stdout, _, err := execIngest(t, checkDeps(cfg, nil), "sources", "check", "--source", "x",
+		"--cooldown-file", filepath.Join(t.TempDir(), "cd.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(stdout, "1/2 items with image metadata, 0 eligible (policy unknown)") ||
+		!strings.Contains(stdout, "media_content 1") || !strings.Contains(stdout, "not_image 1") {
+		t.Errorf("text output lacks the image coverage:\n%s", stdout)
+	}
+}

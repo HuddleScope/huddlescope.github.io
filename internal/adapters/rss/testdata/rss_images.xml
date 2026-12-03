@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:media="http://search.yahoo.com/mrss/">
+<channel>
+  <title>Image fixture</title>
+  <link>https://news.example.com</link>
+  <description>Item-level image metadata (issue #320)</description>
+  <image><url>https://img.example.com/logo.png</url><title>Image fixture</title><link>https://news.example.com</link></image>
+  <media:thumbnail url="https://img.example.com/channel-thumb.png"/>
+  <item>
+    <title>Media content with credit</title>
+    <link>https://news.example.com/media-content</link>
+    <pubDate>Mon, 01 Dec 2026 10:00:00 GMT</pubDate>
+    <media:content url="https://img.example.com/a.jpg" medium="image" width="1200" height="675">
+      <media:credit role="photographer">Jane Photographer / Agency</media:credit>
+      <media:copyright>© 2026 Example Media</media:copyright>
+    </media:content>
+    <media:thumbnail url="https://img.example.com/a-thumb.jpg" width="320" height="180"/>
+  </item>
+  <item>
+    <title>Image and audio enclosures</title>
+    <link>https://news.example.com/enclosure</link>
+    <pubDate>Mon, 01 Dec 2026 09:50:00 GMT</pubDate>
+    <enclosure url="https://img.example.com/b.jpg" type="image/jpeg" length="12345"/>
+    <enclosure url="https://cdn.example.com/podcast.mp3" type="audio/mpeg" length="999999"/>
+  </item>
+  <item>
+    <title>Video only</title>
+    <link>https://news.example.com/video</link>
+    <pubDate>Mon, 01 Dec 2026 09:40:00 GMT</pubDate>
+    <media:content url="https://cdn.example.com/clip.mp4" medium="video" type="video/mp4"/>
+    <enclosure url="https://cdn.example.com/clip2.mp4" type="video/mp4" length="1"/>
+  </item>
+  <item>
+    <title>Image in description</title>
+    <link>https://news.example.com/description</link>
+    <pubDate>Mon, 01 Dec 2026 09:30:00 GMT</pubDate>
+    <description><![CDATA[<p><img src="/photos/c.jpg" width="800" alt="Play"></p><p>Story text.</p>]]></description>
+  </item>
+  <item>
+    <title>Tracking pixel</title>
+    <link>https://news.example.com/pixel</link>
+    <pubDate>Mon, 01 Dec 2026 09:20:00 GMT</pubDate>
+    <description><![CDATA[Story text.<img src="https://track.example.net/p.gif" width="1" height="1">]]></description>
+  </item>
+  <item>
+    <title>Malformed image URLs</title>
+    <link>https://news.example.com/malformed</link>
+    <pubDate>Mon, 01 Dec 2026 09:10:00 GMT</pubDate>
+    <media:thumbnail url="javascript:alert(1)"/>
+    <media:content url="http://img.example.com/insecure.jpg" medium="image"/>
+    <media:content url="https://[bad" medium="image"/>
+    <media:content url="https://10.0.0.1/internal.jpg" medium="image"/>
+  </item>
+  <item>
+    <title>No image at all</title>
+    <link>https://news.example.com/plain</link>
+    <pubDate>Mon, 01 Dec 2026 09:00:00 GMT</pubDate>
+    <description>Just text.</description>
+  </item>
+  <item>
+    <title>Channel logo reused</title>
+    <link>https://news.example.com/logo</link>
+    <pubDate>Mon, 01 Dec 2026 08:50:00 GMT</pubDate>
+    <media:thumbnail url="https://img.example.com/logo.png"/>
+  </item>
+  <item>
+    <title>Sharing restricted</title>
+    <link>https://news.example.com/restricted</link>
+    <pubDate>Mon, 01 Dec 2026 08:40:00 GMT</pubDate>
+    <media:restriction type="sharing" relationship="deny"/>
+    <media:content url="https://img.example.com/restricted.jpg" medium="image"/>
+  </item>
+  <item>
+    <title>Third-party host</title>
+    <link>https://news.example.com/other-host</link>
+    <pubDate>Mon, 01 Dec 2026 08:30:00 GMT</pubDate>
+    <media:content url="https://ads.example.org/banner.jpg" medium="image" width="728" height="300"/>
+  </item>
+  <item>
+    <title>Media group</title>
+    <link>https://news.example.com/group</link>
+    <pubDate>Mon, 01 Dec 2026 08:20:00 GMT</pubDate>
+    <media:group>
+      <media:credit>Group Credit</media:credit>
+      <media:content url="https://img.example.com/g-large.jpg" type="image/jpeg" width="1600" height="900"/>
+      <media:content url="https://img.example.com/g-clip.mp4" type="video/mp4"/>
+    </media:group>
+  </item>
+</channel>
+</rss>

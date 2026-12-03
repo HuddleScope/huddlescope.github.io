@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>Atom image fixture</title>
+  <id>urn:uuid:atom-images</id>
+  <updated>2026-12-01T10:00:00Z</updated>
+  <logo>https://img.example.com/atom-logo.png</logo>
+  <entry>
+    <title>Atom image enclosure</title>
+    <id>urn:uuid:atom-1</id>
+    <link rel="alternate" href="https://news.example.com/atom-1"/>
+    <link rel="enclosure" type="image/png" href="https://img.example.com/atom-1.png"/>
+    <updated>2026-12-01T10:00:00Z</updated>
+  </entry>
+  <entry>
+    <title>Atom video enclosure</title>
+    <id>urn:uuid:atom-2</id>
+    <link rel="alternate" href="https://news.example.com/atom-2"/>
+    <link rel="enclosure" type="video/mp4" href="https://cdn.example.com/atom-2.mp4"/>
+    <updated>2026-12-01T09:00:00Z</updated>
+  </entry>
+  <entry>
+    <title>Atom without image</title>
+    <id>urn:uuid:atom-3</id>
+    <link rel="alternate" href="https://news.example.com/atom-3"/>
+    <updated>2026-12-01T08:00:00Z</updated>
+  </entry>
+</feed>

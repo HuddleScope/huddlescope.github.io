@@ -54,6 +54,9 @@ type Source struct {
 	// user_agent and accept. Empty fields inherit HSC_USER_AGENT /
 	// HSC_FEED_ACCEPT, then the built-in profile.
 	HTTP domain.HTTPProfile
+	// Images is the source's `images:` policy (issue #320). Absent means
+	// status unknown: no image of the source is eligible.
+	Images domain.ImagePolicy
 }
 
 // MaxPollInterval bounds `poll_interval`: a longer interval would let a
@@ -104,6 +107,60 @@ func (h *yamlHTTP) UnmarshalYAML(node *yaml.Node) error {
 		default:
 			return fmt.Errorf("http: unsupported key %q (allowed: user_agent, accept)", k)
 		}
+	}
+	return nil
+}
+
+// yamlImages is a source's `images:` policy block (issue #320). Unknown
+// keys fail configuration loading, so a misspelt permission is never
+// silently ignored.
+type yamlImages struct {
+	policy domain.ImagePolicy
+}
+
+// UnmarshalYAML decodes the block strictly.
+func (y *yamlImages) UnmarshalYAML(node *yaml.Node) error {
+	var raw struct {
+		Status            string   `yaml:"status"`
+		Evidence          string   `yaml:"evidence"`
+		Attribution       string   `yaml:"attribution"`
+		AllowedHosts      []string `yaml:"allowed_hosts"`
+		Transformations   []string `yaml:"transformations"`
+		DescriptionImages bool     `yaml:"description_images"`
+		PageMetadata      bool     `yaml:"page_metadata"`
+		ArticleHosts      []string `yaml:"article_hosts"`
+		PageMetadataLimit int      `yaml:"page_metadata_limit"`
+	}
+	if node.Kind != yaml.MappingNode {
+		return fmt.Errorf("images: must be a mapping")
+	}
+	known := map[string]bool{
+		"status": true, "evidence": true, "attribution": true, "allowed_hosts": true,
+		"transformations": true, "description_images": true, "page_metadata": true,
+		"article_hosts": true, "page_metadata_limit": true,
+	}
+	for i := 0; i+1 < len(node.Content); i += 2 {
+		if k := node.Content[i].Value; !known[k] {
+			return fmt.Errorf("images: unsupported key %q", k)
+		}
+	}
+	if err := node.Decode(&raw); err != nil {
+		return fmt.Errorf("images: %w", err)
+	}
+	status, err := domain.ParseImagePolicyStatus(raw.Status)
+	if err != nil {
+		return err
+	}
+	y.policy = domain.ImagePolicy{
+		Status:            status,
+		Evidence:          strings.TrimSpace(raw.Evidence),
+		Attribution:       strings.TrimSpace(raw.Attribution),
+		AllowedHosts:      raw.AllowedHosts,
+		Transformations:   raw.Transformations,
+		DescriptionImages: raw.DescriptionImages,
+		PageMetadata:      raw.PageMetadata,
+		ArticleHosts:      raw.ArticleHosts,
+		PageMetadataLimit: raw.PageMetadataLimit,
 	}
 	return nil
 }
@@ -1052,6 +1109,7 @@ func (c *Config) loadSourcesFromYAML() ([]Source, error) {
 		PollInterval  string       `yaml:"poll_interval,omitempty"`
 		MaxEntries    int          `yaml:"max_entries,omitempty"`
 		HTTP          *yamlHTTP    `yaml:"http,omitempty"`
+		Images        *yamlImages  `yaml:"images,omitempty"`
 	}
 
 	type YAMLConfig struct {
@@ -1134,6 +1192,14 @@ func (c *Config) loadSourcesFromYAML() ([]Source, error) {
 			}
 		}
 
+		var images domain.ImagePolicy
+		if ys.Images != nil {
+			images = ys.Images.policy
+		}
+		if err := validateImagePolicy(images, ys.AcceptableUse); err != nil {
+			return nil, fmt.Errorf("source %d (%s): %w", i+1, ys.ID, err)
+		}
+
 		sources = append(sources, Source{
 			ID:              ys.ID,
 			Name:            ys.Name,
@@ -1154,6 +1220,7 @@ func (c *Config) loadSourcesFromYAML() ([]Source, error) {
 			PollInterval:    poll,
 			MaxEntries:      ys.MaxEntries,
 			HTTP:            httpProfile,
+			Images:          images,
 		})
 	}
 
@@ -1169,6 +1236,18 @@ func (c *Config) loadSourcesFromYAML() ([]Source, error) {
 	}
 
 	return sources, nil
+}
+
+// validateImagePolicy checks a source's image policy (issue #320). A
+// source whose acceptable use is restricted cannot allow images.
+func validateImagePolicy(p domain.ImagePolicy, acceptableUse string) error {
+	if err := p.Validate(); err != nil {
+		return err
+	}
+	if p.Allowed() && acceptableUse == "restricted" {
+		return fmt.Errorf("images.status allowed contradicts acceptable_use restricted")
+	}
+	return nil
 }
 
 // validateAdmission checks a source's `admission:` declaration (issue #334).
@@ -1611,6 +1690,10 @@ func (c Config) Validate() error {
 			errs = append(errs, fmt.Errorf("source %d (%s) http: %w", i+1, src.ID, err))
 		}
 
+		if err := validateImagePolicy(src.Images, src.AcceptableUse); err != nil {
+			errs = append(errs, fmt.Errorf("source %d (%s) images: %w", i+1, src.ID, err))
+		}
+
 		if src.Timeout < 0 {
 			errs = append(errs, fmt.Errorf("source %d (%s) Timeout must be >= 0", i+1, src.ID))
 		}
@@ -1794,6 +1877,7 @@ func (c Config) ToDomain() []domain.FeedSource {
 			PollInterval:    s.PollInterval,
 			MaxEntries:      s.MaxEntries,
 			HTTP:            s.HTTP,
+			Images:          s.Images,
 		}
 		switch s.AcceptableUse {
 		case "allowed":

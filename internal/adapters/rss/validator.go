@@ -99,6 +99,9 @@ type SourceCheck struct {
 	RetryAt time.Time
 	// Latency is the time from sending the request to the end of the body.
 	Latency time.Duration
+	// Images is the article image coverage of the feed under the source's
+	// image policy (issue #320). No article page is requested by a check.
+	Images  domain.ImageCoverage
 	Outcome Outcome
 	Error   string
 	Verdict Verdict
@@ -254,8 +257,26 @@ func (v *Validator) check(ctx context.Context, src domain.FeedSource) SourceChec
 		return result.fail(OutcomeEmpty, "empty feed")
 	}
 	result.Outcome = OutcomeValid
+	result.Images = feedImageCoverage(feed, src)
 	v.assessFreshness(&result, feed.Items)
 	return result
+}
+
+// feedImageCoverage measures the article image metadata of a parsed feed
+// exactly as ingestion extracts it, without any page request.
+func feedImageCoverage(feed *gofeed.Feed, src domain.FeedSource) domain.ImageCoverage {
+	x := newImageExtractor(feed, src.ID, src.Images)
+	for _, item := range feed.Items {
+		if item == nil || strings.TrimSpace(item.Title) == "" {
+			continue
+		}
+		link := item.Link
+		if link == "" {
+			link = item.GUID
+		}
+		x.forItem(item, link)
+	}
+	return x.coverage
 }
 
 // assessFreshness grades a valid feed by its newest item timestamp. Quiet,

@@ -665,8 +665,12 @@ It inserts, publishes and stores nothing. It reports the requested and final
 URL (user info and sensitive query values such as `api_key` or `token`
 redacted), HTTP status, content type, reason, verdict, item count,
 freshness, newest entry, latency, request profile (`profile_id`:
-`source`, `global` or `builtin`, plus the User-Agent and Accept sent) and
-any `Retry-After`. It never prints bodies, cookies or response headers.
+`source`, `global` or `builtin`, plus the User-Agent and Accept sent),
+any `Retry-After` and, for a parseable feed, the article image coverage
+(`images`: items with image metadata, eligible images under the source's
+image policy, counts per provenance and per rejection reason; no article
+page is requested, see [image-policy.md](image-policy.md)). It never prints
+bodies, cookies or response headers.
 
 - A disabled source is checked only with `--include-disabled`.
 - No request is sent while a cooldown runs: the source's `backoff_until` in
