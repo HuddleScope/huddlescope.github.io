@@ -412,6 +412,10 @@ Available fields:
   (optional; default: every item)
 - `http`: optional request profile for this source, with only two keys:
   `user_agent` and `accept`. See [Feed request profiles](#feed-request-profiles)
+- `images`: optional article image policy (`status: unknown|denied|allowed`,
+  `evidence`, `attribution`, `allowed_hosts`, ...). Absent means `unknown`:
+  no image of the source is used and no extra request is made. See
+  [docs/image-policy.md](docs/image-policy.md)
 
 See `conf/sources.yaml` for the complete list of NFL sources.
 
@@ -560,6 +564,9 @@ Invalid production configuration causes the application to fail with a clear err
 ### Content
 - This project does not commit full copyrighted articles.
 - No unlicensed images are stored or distributed.
+- Only images a publisher attached to its own article, under a documented
+  per-source image policy, can be used; no image files are downloaded or
+  stored ([docs/image-policy.md](docs/image-policy.md)).
 - All data comes from publicly available RSS feeds; users are responsible for complying with feed source terms of service.
 
 ### Privacy

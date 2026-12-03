@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net/url"
+	"sort"
 	"strings"
 	"text/tabwriter"
 	"time"
@@ -105,8 +106,68 @@ type sourceCheckJSON struct {
 	// source health), "source" or "host" (local cooldown file).
 	CooldownScope string `json:"cooldown_scope,omitempty"`
 	Recorded      bool   `json:"recorded"`
-	Error         string `json:"error,omitempty"`
-	ExitCode      int    `json:"exit_code"`
+	// Images is the article image coverage of the feed (issue #320).
+	Images   *imageCoverageJSON `json:"images,omitempty"`
+	Error    string             `json:"error,omitempty"`
+	ExitCode int                `json:"exit_code"`
+}
+
+// imageCoverageJSON reports image metadata found in the feed and how many
+// images the source's image policy admits (issue #320).
+type imageCoverageJSON struct {
+	Policy              string         `json:"policy"`
+	Items               int            `json:"items"`
+	ItemsWithCandidates int            `json:"items_with_candidates"`
+	Candidates          int            `json:"candidates"`
+	ItemsWithEligible   int            `json:"items_with_eligible"`
+	Eligible            int            `json:"eligible"`
+	ByProvenance        map[string]int `json:"by_provenance,omitempty"`
+	Rejected            map[string]int `json:"rejected,omitempty"`
+}
+
+func newImageCoverageJSON(policy domain.ImagePolicy, c domain.ImageCoverage) *imageCoverageJSON {
+	out := &imageCoverageJSON{
+		Policy:              string(policy.EffectiveStatus()),
+		Items:               c.Items,
+		ItemsWithCandidates: c.ItemsWithCandidates,
+		Candidates:          c.Candidates,
+		ItemsWithEligible:   c.ItemsWithEligible,
+		Eligible:            c.Eligible,
+		Rejected:            c.Rejected,
+	}
+	if len(c.ByProvenance) > 0 {
+		out.ByProvenance = make(map[string]int, len(c.ByProvenance))
+		for p, n := range c.ByProvenance {
+			out.ByProvenance[string(p)] = n
+		}
+	}
+	return out
+}
+
+// formatImageCoverage is the one-line text form of the image coverage.
+func formatImageCoverage(c *imageCoverageJSON) string {
+	s := fmt.Sprintf("%d/%d items with image metadata, %d eligible (policy %s)",
+		c.ItemsWithCandidates, c.Items, c.ItemsWithEligible, c.Policy)
+	if parts := sortedCounts(c.ByProvenance); parts != "" {
+		s += "; found " + parts
+	}
+	if parts := sortedCounts(c.Rejected); parts != "" {
+		s += "; rejected " + parts
+	}
+	return s
+}
+
+func sortedCounts(m map[string]int) string {
+	keys := make([]string, 0, len(m))
+	for k := range m {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	parts := make([]string, 0, len(keys))
+	for _, k := range keys {
+		parts = append(parts, fmt.Sprintf("%s %d", k, m[k]))
+	}
+	return strings.Join(parts, ", ")
 }
 
 func runIngestSourcesCheck(cmd *cobra.Command, d *Deps) error {
@@ -200,6 +261,9 @@ func runIngestSourcesCheck(cmd *cobra.Command, d *Deps) error {
 	res, _ := v.Check(cmd.Context(), src)
 	out.RequestSent = res.Outcome != rss.OutcomeInvalidURL
 	fillCheckResult(&out, res, src.URL)
+	if res.Parseable {
+		out.Images = newImageCoverageJSON(src.Images, res.Images)
+	}
 
 	code := checkExitOK
 	if res.Verdict == rss.VerdictFailed {
@@ -374,6 +438,9 @@ func printCheck(cmd *cobra.Command, out sourceCheckJSON, output string) error {
 		row("newest entry", orDash(out.NewestEntryAt))
 		row("latency", fmt.Sprintf("%d ms", out.LatencyMS))
 		row("profile", fmt.Sprintf("%s (User-Agent %q)", out.ProfileID, out.UserAgent))
+		if out.Images != nil {
+			row("images", formatImageCoverage(out.Images))
+		}
 		row("verdict", out.Verdict)
 	}
 	row("reason", orDash(nonEmpty(out.Reason)))

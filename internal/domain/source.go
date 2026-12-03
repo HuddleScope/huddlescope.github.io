@@ -71,6 +71,10 @@ type FeedEntry struct {
 	// Admission is the gate's decision for this entry, set by the admission
 	// gate and stored with the story (issue #337).
 	Admission *AdmissionRecord
+	// Images are the images explicitly attached to this article that the
+	// source's image policy admits (issue #320). Empty when the item has
+	// none or none is eligible: the entry is ingested exactly the same.
+	Images []ImageCandidate
 }
 
 // AcceptableUse captures publisher acceptable-use posture.
@@ -123,6 +127,9 @@ type FeedSource struct {
 	// HTTP holds the source's request header overrides (issue #328); empty
 	// fields inherit the global defaults. See ResolveHTTPProfile.
 	HTTP HTTPProfile
+	// Images is the source's image policy (issue #320, `images:`). The zero
+	// value (status unknown) makes no image eligible and no extra request.
+	Images ImagePolicy
 }
 
 // DueForPoll reports whether the source should be fetched at now, given the
@@ -168,6 +175,12 @@ func (fs *FeedSource) Validate() error {
 	}
 	if err := fs.HTTP.Validate(); err != nil {
 		return fmt.Errorf("feed source %s http: %w", fs.ID, err)
+	}
+	if err := fs.Images.Validate(); err != nil {
+		return fmt.Errorf("feed source %s images: %w", fs.ID, err)
+	}
+	if fs.Images.Allowed() && fs.AcceptableUse == AcceptanceRestricted {
+		return fmt.Errorf("feed source %s images: status allowed contradicts acceptable_use restricted", fs.ID)
 	}
 	return nil
 }
