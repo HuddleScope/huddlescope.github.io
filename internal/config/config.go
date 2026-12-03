@@ -305,6 +305,9 @@ type Config struct {
 	// Scoring is the policy parsed from ScoringFile; DefaultScorePolicy
 	// when the file is missing.
 	Scoring domain.ScorePolicy
+	// ContentTypes are the editorial content type rules of ScoringFile's
+	// content_types section (issue #131), sorted by name; nil without it.
+	ContentTypes []domain.ContentTypeRule
 	// Clustering is the tuning parsed from ClusteringFile.
 	Clustering ClusteringTuning
 	// similarityThresholdSet records that HSC_SIMILARITY_THRESHOLD was set

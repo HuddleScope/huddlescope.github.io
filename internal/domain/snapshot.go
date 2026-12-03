@@ -47,9 +47,13 @@ type SnapshotStory struct {
 	// (issue #28, Scorer.Diversify): the story's own score before it was
 	// lowered for repeating a topic or outlet already ranked higher, and the
 	// reason codes. omitempty: an unadjusted story marshals as before.
-	ScoreBase      float64       `json:"scoreBase,omitempty"`
-	RankingReasons []string      `json:"rankingReasons,omitempty"`
-	EvidenceLevel  EvidenceLevel `json:"evidenceLevel"`
+	ScoreBase      float64  `json:"scoreBase,omitempty"`
+	RankingReasons []string `json:"rankingReasons,omitempty"`
+	// ContentType is the editorial content type whose multiplier shaped
+	// Score (issue #131, e.g. "betting_promo" or "roster_move"). omitempty:
+	// ordinary content marshals as before.
+	ContentType   string        `json:"contentType,omitempty"`
+	EvidenceLevel EvidenceLevel `json:"evidenceLevel"`
 	// EvidenceLevelCSS is the string representation for Hugo template use
 	// (CSS classes, data attributes). Hugo unmarshals EvidenceLevel back to
 	// an int, so we provide a dedicated string field for template comparisons.
@@ -120,6 +124,9 @@ func (story SnapshotStory) Validate() error {
 	}
 	if err := story.validateEvidence(); err != nil {
 		return err
+	}
+	if story.ContentType != "" && !contentTypeName.MatchString(story.ContentType) {
+		return fmt.Errorf("story %s has an invalid content type %q", story.ID, story.ContentType)
 	}
 	if len(story.RankingReasons) > maxSnapshotRankingReasons {
 		return fmt.Errorf("story %s has too many ranking reasons (%d)", story.ID, len(story.RankingReasons))
@@ -290,11 +297,13 @@ func buildStories(stories []Story, clusters []StoryGroup, scorer *Scorer, now ti
 		var score float64
 		var evidence EvidenceLevel
 		var assessment GroupEvidence
+		var content ContentMatch
 		if len(g.Articles) > 0 {
 			sb := scorer.WithTime(now).Score(g)
 			score = sb.TotalScore
 			evidence = sb.EvidenceLevel
 			assessment = sb.Evidence
+			content = sb.Content
 		}
 
 		// Get the display headline (original casing where available,
@@ -319,6 +328,7 @@ func buildStories(stories []Story, clusters []StoryGroup, scorer *Scorer, now ti
 			EvidenceClaims:      assessment.Claims,
 			EvidenceReports:     assessment.Reports,
 			EvidenceOrigins:     assessment.Origins,
+			ContentType:         content.Type,
 			Publishers:          publishers,
 		})
 		ss[len(ss)-1].Teams, ss[len(ss)-1].People, ss[len(ss)-1].Tags = groupEntities(g, registry)

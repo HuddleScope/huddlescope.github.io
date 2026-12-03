@@ -45,3 +45,66 @@ evidence_multipliers:
   reported: 1.00
   unverified: 0.80
   unknown: 1.00
+
+# Editorial content types (issue #131): routine formats published next to
+# real football news (sportsbook promo codes, shop promotions, open threads
+# and chats, mailbags, podcast and photo posts, viewing guides, digests) are
+# demoted, and breaking football news (roster moves, personnel decisions,
+# significant injuries) is preferred. A story's score is multiplied by the
+# multiplier of its most newsworthy article, so a story is demoted only when
+# every article is a demoted format.
+#
+# title_phrases match whole words of the normalized headline ("promo code"
+# never matches "promote"); url_segments match whole path segments of the
+# article URL. When one headline matches several types, a demotion wins over
+# a boost and the strongest one wins. A cue may belong to one type only.
+# Multipliers are in (0, 1.5]; rules never name a team or a source, so every
+# team's and outlet's posts are judged alike. Without this section every
+# story is ordinary content. See docs/scoring.md#editorial-content-types.
+content_types:
+  # Demotions.
+  betting_promo:
+    multiplier: 0.20
+    title_phrases: [promo code, bonus code, bonus bets, sportsbook promo, betting promo, betting promos]
+    url_segments: [promos]
+  shop_promo:
+    multiplier: 0.30
+    title_phrases: [gift guide, holiday gifts, fan shop, pro shop, team store, shop now, merchandise, merch, giveaway, sweepstakes, presented by, buy tickets, tickets on sale, ticket info]
+    url_segments: [shop, store, tickets, promotions, sweepstakes]
+  chat_thread:
+    multiplier: 0.40
+    title_phrases: [open thread, game thread, discussion thread, live discussion, chat]
+  podcast_media:
+    multiplier: 0.50
+    title_phrases: [podcast, episode, photos, photo gallery, gallery, wallpaper, wallpapers]
+    url_segments: [podcast, podcasts, audio, photos, gallery, galleries, video, videos]
+  viewing_guide:
+    multiplier: 0.50
+    title_phrases: [how to watch, where to watch, tv channel, start time, live stream, rooting guide, announcing schedule, broadcast schedule, broadcast map, tv schedule]
+    url_segments: [watch]
+  trivia_history:
+    multiplier: 0.50
+    title_phrases: [quiz, trivia, on this date, this day in history, throwback, how well do you know]
+  mailbag:
+    multiplier: 0.60
+    title_phrases: [mailbag, asked and answered, q a, your questions, fan questions]
+  betting_odds:
+    multiplier: 0.70
+    title_phrases: [best bets, picks and props, player props, betting advice, opening lines, odds lines, early odds, opening odds, nfl odds]
+    url_segments: [betting, odds]
+  routine_digest:
+    multiplier: 0.75
+    title_phrases: [quick hits, things to know, depth chart, roundup]
+  injury_report:
+    multiplier: 0.85
+    title_phrases: [injury report, injury reports, practice report]
+  # Boosts: breaking football news.
+  roster_move:
+    multiplier: 1.10
+    title_phrases: [released, waived, waives, signs, signed, re signs, re signed, traded, acquires, acquired, claimed off waivers, placed on ir, placed on injured reserve]
+  injury_news:
+    multiplier: 1.10
+    title_phrases: [torn acl, torn achilles, season ending, out for the season, out for season, ruled out, concussion protocol, hospitalized, surgery]
+  personnel:
+    multiplier: 1.15
+    title_phrases: [part ways, parts ways, parted ways, hired, hires, retires, suspended, reinstated, arrested, signs extension, agree to extension, agrees to extension]

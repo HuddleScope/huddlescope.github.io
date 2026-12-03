@@ -1,4 +1,4 @@
-# HS-012 / HS-028: Explainable Homepage Scoring
+# HS-012 / HS-028 / UI-02: Explainable Homepage Scoring
 
 ## Overview
 HuddleScope computes a configurable, deterministic, and explainable homepage score for story groups based on four components:
@@ -7,7 +7,9 @@ HuddleScope computes a configurable, deterministic, and explainable homepage sco
 - Event importance (entity coverage)
 - Momentum (recent independent activity)
 
-The story's evidence state then scales the score (rumor confidence), and a
+The story's evidence state then scales the score (rumor confidence), its
+editorial content type demotes routine formats and prefers breaking news
+(issue #131, [Editorial content types](#editorial-content-types)), and a
 final homepage pass diversifies the ranking across teams and outlets
 (issue #28, [Homepage diversity](#homepage-diversity)). Every knob lives in
 `conf/scoring.yaml` ([Configuration](#configuration-confscoringyaml)).
@@ -20,10 +22,11 @@ TotalScore = (
     SourceDiversityScore × SourceDiversityWeight +
     ImportanceScore × ImportanceWeight +
     MomentumScore × MomentumWeight
-) × EvidenceMultiplier
+) × EvidenceMultiplier × ContentMultiplier      (capped at 100)
 ```
 
 All scores are in the range [0, 100]. The weights must sum to 1.0.
+`ContentMultiplier` is 1 for ordinary content.
 
 ## Components
 
@@ -111,6 +114,104 @@ volume is a ranking bonus.
 - Reported → 1.00 (attributed reporting is not a rumor)
 - Unverified → 0.80 (demotes rumor, speculation and disputed claims)
 - Unknown → 1.00
+
+## Editorial content types
+
+Issue #131 (UI-02). The lead headline should be meaningful NFL news.
+Official team feeds and national outlets also publish routine formats, and
+with the same freshness and coverage those used to score like news. An
+audit of 1,438 production stories (2026-11/12) found, among others:
+
+| Format | Examples (shape) | Seen |
+|---|---|---|
+| Sportsbook promo codes | "Best … promo code: claim $55 bonus for …", "… bonus bets for …" | 21 |
+| Odds and picks | "Week 12 NFL odds, lines …", "betting advice: … picks and props" | 10 |
+| Weekly injury and practice reports | "Wednesday injury report: …" | 90 |
+| Digests | "Quick hits \| …", "5 things to know …", "… depth chart …", "… news roundup" | 30+ |
+| Chat and open threads | "Week 11 early games open thread", "… live discussion, chat" | 4 |
+| Mailbags | "Mailbag: …", "Asked and Answered: …" | 6 |
+| Photo, video and podcast posts | "Travel photos: …", URLs under `/photos/`, `/video/` | 7 |
+| Viewing guides | "How to watch …", "… announcing schedule", "rooting guide" | 6 |
+| Trivia and history | "… quiz", "On this date: …", "How well do you know …" | 3 |
+
+On the live homepage the lead story was an announcing schedule, and a
+team "news roundup", a viewing guide, a trivia post and a Q&A column sat in
+the top 20.
+
+### How a story is classified
+
+A **content type** is a named format with a multiplier, defined in the
+`content_types` section of `conf/scoring.yaml`. Each type lists
+`title_phrases` (whole words of the normalized headline: `promo code`
+matches "Use the PROMO CODE …" but `promo` never matches "promotes") and
+`url_segments` (whole path segments of the article URL: `podcasts` matches
+`https://example.com/podcasts/112`, never a slug like `/podcasts-are-fun`).
+
+1. **Article**: every matching type is collected. A demotion (multiplier
+   below 1) wins over a boost ("Mailbag: was the veteran released too
+   soon?" is a mailbag, "Injury report: 5 players ruled out" an injury
+   report), the strongest demotion or boost wins, and ties go to the type
+   name.
+2. **Story**: the type of its most newsworthy article (highest multiplier,
+   ordinary content counting 1). A story is demoted only when **every**
+   article is a demoted format, so a promo post clustered with real news
+   never drags the news down; one breaking-news article boosts the story.
+   The result never depends on article order.
+3. **Score**: the total is multiplied by the story's multiplier and capped
+   at 100, before the [homepage diversity](#homepage-diversity) pass.
+
+The breakdown explains it (`content type betting_promo: score x0.20
+(matched "promo code")`), and the snapshot exports the type as
+`contentType` (absent for ordinary content, so its JSON is unchanged).
+
+### Committed types
+
+| Type | Multiplier | Cues (abridged) |
+|---|---|---|
+| `betting_promo` | 0.20 | promo code, bonus code, bonus bets, betting promos; `/promos/` |
+| `shop_promo` | 0.30 | gift guide, fan shop, team store, merch, giveaway, presented by, buy tickets; `/shop/`, `/tickets/` |
+| `chat_thread` | 0.40 | open thread, game thread, live discussion, chat |
+| `podcast_media` | 0.50 | podcast, episode, photos, gallery, wallpaper; `/podcasts/`, `/photos/`, `/video/` |
+| `viewing_guide` | 0.50 | how to watch, where to watch, tv channel, start time, rooting guide, announcing schedule; `/watch/` |
+| `trivia_history` | 0.50 | quiz, trivia, on this date, throwback, how well do you know |
+| `mailbag` | 0.60 | mailbag, asked and answered, q&a, fan questions |
+| `betting_odds` | 0.70 | nfl odds, best bets, picks and props, opening lines; `/betting/`, `/odds/` |
+| `routine_digest` | 0.75 | quick hits, things to know, depth chart, roundup |
+| `injury_report` | 0.85 | injury report, practice report |
+| `roster_move` | 1.10 | released, waived, signs, signed, traded, acquired, placed on ir |
+| `injury_news` | 1.10 | torn acl, torn achilles, season ending, out for the season, ruled out, surgery |
+| `personnel` | 1.15 | part ways, hired, retires, suspended, reinstated, arrested, signs extension |
+
+Demotions scale with how little news a format carries: a sportsbook promo
+is advertising (×0.20), a weekly injury report is routine but informative
+(×0.85). Boosts are deliberately small (at most ×1.5 by validation, ×1.15
+committed): they prefer breaking news among comparable stories and never
+outweigh broad independent coverage.
+
+Boost cues name completed actions only. The audit showed `fired`,
+`extension`, `retirement` and `suspension` mostly in speculation ("won't be
+fired", "extension talks", "could face suspension"), so they are not cues;
+`part ways`, `signs extension`, `retires` and `suspended` are. Live blogs
+are real-time game coverage and are not demoted.
+
+### Fairness
+
+- Rules are data in `conf/scoring.yaml`, never code, and no cue names a
+  team: a test checks every cue against all team names, short names,
+  abbreviations and aliases of `conf/teams.yaml`.
+- No rule names a source: the same headline from a team's official feed or
+  a national outlet gets the same type, and a test checks that every team's
+  headlines are classified alike.
+- Without the `content_types` section every story is ordinary content.
+
+### Tuning
+
+Add a cue to the type it belongs to; a cue may belong to one type only
+(loading fails otherwise, so the result never depends on YAML order).
+Prefer multi-word phrases over single words that also occur in news
+("promo code", not "promo"), and keep boosts to completed actions. An
+invalid name (`[a-z][a-z0-9_]*`), a multiplier outside (0, 1.5], a type
+without cues, a missing multiplier or an unknown key fails `export`.
 
 ## Homepage diversity
 
@@ -206,7 +307,8 @@ issue #28). Keys left out keep their default, and a missing file keeps every
 default. An unknown key, a malformed value or an invalid policy (weights not
 summing to 1.0, a penalty outside [0, 1), an evidence multiplier above 1)
 fails the command instead of ranking with an unintended policy. The
-committed file holds exactly the defaults (a test keeps them in sync).
+committed file holds exactly the defaults for the numeric knobs (a test
+keeps them in sync); the `content_types` rules have no built-in default.
 
 | Concern | YAML key | Policy field | Default | Range | Effect |
 |---|---|---|---|---|---|
@@ -226,6 +328,9 @@ committed file holds exactly the defaults (a test keeps them in sync).
 | Rumor confidence | `evidence_multipliers.reported` | EvidenceMultiplierReported | 1.00 | [0,1] | Multiplier for attributed reporting |
 | Rumor confidence | `evidence_multipliers.unverified` | EvidenceMultiplierUnverified | 0.80 | [0,1] | Multiplier for rumor/speculation |
 | Rumor confidence | `evidence_multipliers.unknown` | EvidenceMultiplierUnknown | 1.00 | [0,1] | Multiplier for neutral claims |
+| Editorial relevance | `content_types.<name>.multiplier` | ContentTypeRule.Multiplier | none (no section = ordinary) | (0,1.5] | Score multiplier of a content type ([Editorial content types](#editorial-content-types)) |
+| Editorial relevance | `content_types.<name>.title_phrases` | ContentTypeRule.TitlePhrases | — | whole-word phrases | Headline cues |
+| Editorial relevance | `content_types.<name>.url_segments` | ContentTypeRule.URLSegments | — | lower-case path segments | URL path cues |
 
 How the knobs prevent one event from being overweighted:
 
@@ -253,8 +358,9 @@ API is called, and the same inputs and time anchor give the same snapshot.
 
 Run tests:
 ```bash
-go test ./internal/domain -run 'TestScorer|TestDiversify' -v
-go test ./internal/config -run Scoring -v
+go test ./internal/domain -run 'TestScorer|TestDiversify|Content|ClassifyArticle|ResolveGroup' -v
+go test ./internal/config -run 'Scoring|ContentTypes' -v
+go test ./internal/runner -run TestEvidenceScorer_ContentTypes -v
 go test ./internal/application -run 'TestRunScoring|TestRunSnapshot_DiversifiesScores' -v
 ```
 

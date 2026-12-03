@@ -287,7 +287,10 @@ type ScoreBreakdown struct {
 	// Evidence is the story-level result behind EvidenceLevel (issue #341):
 	// per-claim states, reasons, attribution, report and origin counts.
 	Evidence GroupEvidence
-	Notes    []string // human-readable explanation
+	// Content is the story's editorial content type (issue #131): its
+	// multiplier has been applied to TotalScore. Zero for ordinary content.
+	Content ContentMatch
+	Notes   []string // human-readable explanation
 }
 
 // Scorer computes scores using a policy and deterministic time anchor.
@@ -300,6 +303,10 @@ type Scorer struct {
 	// Outlets maps a feed source to its owning outlet (configured
 	// publication), so one outlet's feeds are one origin (issue #341).
 	Outlets OutletResolver
+	// Content recognises editorial content types (issue #131, the
+	// content_types section of conf/scoring.yaml). Nil treats every story
+	// as ordinary content.
+	Content *ContentClassifier
 }
 
 // NewScorer creates a new Scorer with default policy and current time.
@@ -332,6 +339,14 @@ func (s *Scorer) WithEvidence(c *EvidenceClassifier) *Scorer {
 func (s *Scorer) WithOutlets(o OutletResolver) *Scorer {
 	cp := *s
 	cp.Outlets = o
+	return &cp
+}
+
+// WithContent returns a copy of the scorer with the given content type
+// classifier. The receiver is not mutated.
+func (s *Scorer) WithContent(c *ContentClassifier) *Scorer {
+	cp := *s
+	cp.Content = c
 	return &cp
 }
 
@@ -472,6 +487,14 @@ func (s *Scorer) Score(group StoryGroup) ScoreBreakdown {
 		importance*s.Policy.ImportanceWeight +
 		momentum*s.Policy.MomentumWeight) * mult
 
+	// Editorial content type (issue #131): routine formats are demoted and
+	// breaking football news is preferred. The score stays within [0,100].
+	content := s.Content.ResolveGroup(group.Articles)
+	total *= content.multiplier()
+	if total > 100 {
+		total = 100
+	}
+
 	// Build notes for explainability
 	notes := make([]string, 0, 6)
 	notes = append(notes, fmt.Sprintf("freshness %.2f after %.1fh age", freshness, s.Now.Sub(group.FirstPublishedAt).Hours()))
@@ -503,6 +526,9 @@ func (s *Scorer) Score(group StoryGroup) ScoreBreakdown {
 	if evidence == EvidenceUnverified {
 		notes = append(notes, "unverified claims: information should be treated with caution")
 	}
+	if content.Type != "" {
+		notes = append(notes, fmt.Sprintf("content type %s: score x%.2f (matched %q)", content.Type, content.Multiplier, content.Cue))
+	}
 
 	return ScoreBreakdown{
 		TotalScore:           total,
@@ -512,6 +538,7 @@ func (s *Scorer) Score(group StoryGroup) ScoreBreakdown {
 		MomentumScore:        momentum,
 		EvidenceLevel:        evidence,
 		Evidence:             assessment,
+		Content:              content,
 		Notes:                notes,
 	}
 }
