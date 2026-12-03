@@ -1,5 +1,5 @@
 {
- "description": "Labelled story-clustering corpus for issue #268 (NEWS-07). Real articles (title, source, URL, publication time; summary when the export carried one) taken from a production site snapshot exported from Turso on 2026-12-01, covering 2026-11-20..2026-11-30. Each case is a neighbourhood of articles published within 48h of each other and labelled exhaustively: two articles of a case are the same story iff their 'story' labels match. Labelling rules are in docs/clustering.md. Pairs from different cases are never compared.",
+ "description": "Labelled story-clustering corpus for issue #268 (NEWS-07). Real articles (title, source, URL, publication time; summary when the export carried one) taken from a production site snapshot exported from Turso on 2026-12-01, covering 2026-11-20..2026-11-30. Each case is a neighbourhood of articles published within 48h of each other and labelled exhaustively: two articles of a case are the same story iff their 'story' labels match. Labelling rules are in docs/clustering.md. Pairs from different cases are never compared. Case evid05-shough-incident (issue #344, EVID-05) is the Tyler Shough injury incident of 2026-12-01 from internal/domain/testdata/evidence_golden/shough.yaml: recovered and labelled-synthetic metadata, one story for every report of the injury.",
  "cases": [
   {
    "name": "c00-merged",
@@ -6349,6 +6349,101 @@
      "url": "https://www.cbssports.com/betting/news/bengals-vs-saints-odds-picks-prediction-spread-betting-preview-best-bets-nfl-week-12-sunday/",
      "publishedAt": "2026-11-29T16:42:50Z",
      "story": "c83-h"
+    }
+   ]
+  },
+  {
+   "name": "evid05-shough-incident",
+   "articles": [
+    {
+     "id": "evid05-statline",
+     "source": "yahoo-sports-nfl",
+     "title": "Tyler Shough throws one TD, one INT in Week 12",
+     "summary": "Saints QB Tyler Shough posted 255 total yards against the Bengals in Week 12, with one touchdown and one interception.",
+     "url": "https://sports.yahoo.com/nfl/articles/tyler-shough-throws-one-td-211600513.html",
+     "publishedAt": "2026-11-29T21:16:00Z",
+     "story": "evid05-statline"
+    },
+    {
+     "id": "evid05-recap",
+     "source": "cbs-nfl",
+     "title": "Bengals beat Saints in Week 12: Cincinnati holds off New Orleans",
+     "summary": "Cincinnati held off New Orleans in Week 12.",
+     "url": "https://www.cbssports.com/nfl/news/bengals-beat-saints-week-12-recap/",
+     "publishedAt": "2026-11-30T01:00:00Z",
+     "story": "evid05-recap"
+    },
+    {
+     "id": "evid05-nfltr",
+     "source": "nfltraderrumors",
+     "title": "BREAKING: Saints QB Tyler Shough Out Indefinitely Due To AC Joint Injury",
+     "summary": "Tom Pelissero reports Saints QB Tyler Shough is out indefinitely with an AC joint injury in his throwing shoulder, suffered in the Week 12 loss to the Bengals.",
+     "url": "https://nfltraderumors.co/breaking-saints-qb-tyler-shough-out-indefinitely-due-to-ac-joint-injury/",
+     "publishedAt": "2026-12-01T19:00:50Z",
+     "story": "evid05-shough-injury"
+    },
+    {
+     "id": "evid05-yahoo",
+     "source": "yahoo-sports-nfl",
+     "title": "Saints QB Tyler Shough reportedly out indefinitely due to shoulder injury",
+     "summary": "Shough missed time in New Orleans' loss to Cincinnati last week because of the injury.",
+     "url": "https://sports.yahoo.com/nfl/breaking-news/article/saints-qb-tyler-shough-reportedly-out-indefinitely-due-to-shoulder-injury-190213201.html",
+     "publishedAt": "2026-12-01T19:02:13Z",
+     "story": "evid05-shough-injury"
+    },
+    {
+     "id": "evid05-pft",
+     "source": "pft-nbc",
+     "title": "Report: Tyler Shough out indefinitely with AC joint sprain",
+     "summary": "Saints quarterback Tyler Shough has an AC joint sprain in his right shoulder, per NFL Network's Tom Pelissero.",
+     "url": "https://www.nbcsports.com/nfl/profootballtalk/rumor-mill/news/report-tyler-shough-out-indefinitely-with-ac-joint-sprain",
+     "publishedAt": "2026-12-01T19:04:01Z",
+     "story": "evid05-shough-injury"
+    },
+    {
+     "id": "evid05-pft-reprint",
+     "source": "yahoo-sports-nfl",
+     "title": "Report: Tyler Shough out indefinitely with AC joint sprain",
+     "summary": "Saints quarterback Tyler Shough has an AC joint sprain in his right shoulder, per NFL Network's Tom Pelissero.",
+     "url": "https://sports.yahoo.com/nfl/articles/report-tyler-shough-out-indefinitely-ac-190500000.html",
+     "publishedAt": "2026-12-01T19:05:00Z",
+     "story": "evid05-shough-injury"
+    },
+    {
+     "id": "evid05-cbs",
+     "source": "cbs-nfl",
+     "title": "Tyler Shough injury update: Saints QB out indefinitely, Spencer Rattler to start",
+     "summary": "Shough reportedly suffered the AC joint injury in Sunday's loss to the Cincinnati Bengals. Spencer Rattler will start against the Green Bay Packers.",
+     "url": "https://www.cbssports.com/nfl/news/tyler-shough-injury-update-saints-qb-spencer-rattler/",
+     "publishedAt": "2026-12-01T19:30:00Z",
+     "story": "evid05-shough-injury"
+    },
+    {
+     "id": "evid05-sportsnet",
+     "source": "sportsnet",
+     "title": "Report: Saints quarterback Tyler Shough out indefinitely",
+     "summary": "Shough hurt his right shoulder in Sunday's loss to the Bengals, NFL Network's Tom Pelissero reported.",
+     "url": "https://www.sportsnet.ca/nfl/article/report-saints-quarterback-tyler-shough-out-indefinitely/",
+     "publishedAt": "2026-12-01T19:45:00Z",
+     "story": "evid05-shough-injury"
+    },
+    {
+     "id": "evid05-nflcom",
+     "source": "nfl-com",
+     "title": "NFL Network: Saints QB Tyler Shough out multiple weeks with right shoulder injury",
+     "summary": "Saints quarterback Tyler Shough is expected to miss multiple weeks with an AC joint injury, NFL Network's Tom Pelissero reported.",
+     "url": "https://amp.nfl.com/news/nfl-network-saints-qb-tyler-shough-out-multiple-weeks-with-right-shoulder-injury",
+     "publishedAt": "2026-12-01T20:00:00Z",
+     "story": "evid05-shough-injury"
+    },
+    {
+     "id": "evid05-fox8",
+     "source": "fox8live",
+     "title": "Report: Shough out indefinitely with shoulder injury",
+     "summary": "The Saints quarterback was hurt against the Bengals, according to NFL Network's Tom Pelissero.",
+     "url": "https://www.fox8live.com/2026/12/01/report-shough-out-indefinitely-with-shoulder-injury/",
+     "publishedAt": "2026-12-01T21:00:00Z",
+     "story": "evid05-shough-injury"
     }
    ]
   }

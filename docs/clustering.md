@@ -56,8 +56,17 @@ threshold 0.50, no stemming, no bigrams, no person signal and no decay.
 
 ## The labelled corpus
 
-`internal/clustereval/testdata/corpus.json`: 84 cases, 683 articles,
-2,606 labelled pairs (589 same-story).
+`internal/clustereval/testdata/corpus.json`: 85 cases, 693 articles,
+2,651 labelled pairs (617 same-story).
+
+Case `evid05-shough-incident` (issue #344, EVID-05) is the Tyler Shough
+injury of 2026-12-01 from the evidence golden corpus
+([evidence-golden.md](evidence-golden.md)): every report of the injury is
+one story, and an unrelated stat line and the game recap are separate. The
+configured clusterer misses one pair family: FOX 8's surname-only headline.
+With it the corpus scores precision 0.8119, recall 0.5105, F1 0.6269
+against a baseline of 0.8010 / 0.2545 / 0.3862. The measurement tables
+below were taken on the 84 original cases.
 
 - **Source**: the production site snapshot exported from Turso on 2026-12-01
   (the `site-snapshot-*` artifact of the refresh workflow), articles

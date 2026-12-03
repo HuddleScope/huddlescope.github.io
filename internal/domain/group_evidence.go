@@ -483,9 +483,10 @@ func resolveClaim(claim string, arts []groupArticle) ClaimEvidence {
 	lastConfirm, lastDispute := -1, -1
 	reports := map[int]bool{}
 	positiveReports := map[int]bool{}
+	identifiedReports := map[int]bool{}
 	identifiedOrigins := map[int]bool{}
 	positiveArticles := 0
-	unknownOrigin, citesCorroboration, rumor := false, false, false
+	unknownOrigin, citesCorroboration, rumor, unconfirmed := false, false, false, false
 	said := false
 
 	for i, ga := range arts {
@@ -511,11 +512,20 @@ func resolveClaim(claim string, arts []groupArticle) ClaimEvidence {
 			}
 			if ga.identified() {
 				identifiedOrigins[ga.origin] = true
+				identifiedReports[ga.report] = true
 			} else {
 				unknownOrigin = true
 			}
 		case EvidenceUnverified:
-			rumor = true
+			// Only rumor wording is speculation. An article that is
+			// unverified because nobody confirmed it ("the team has not
+			// confirmed") keeps its own reason (negated_confirmation) and
+			// is never explained as speculation (issue #344).
+			if hasReason(ga.assessment.Reasons, EvidenceReasonSpeculation) {
+				rumor = true
+			} else {
+				unconfirmed = true
+			}
 		}
 	}
 	ce.Reports = len(reports)
@@ -542,12 +552,20 @@ func resolveClaim(claim string, arts []groupArticle) ClaimEvidence {
 	case rumor:
 		ce.State = EvidenceUnverified
 		reasons[EvidenceReasonSpeculation] = true
+	case unconfirmed:
+		ce.State = EvidenceUnverified
 	default:
 		ce.State = EvidenceUnknown
 		reasons[EvidenceReasonNoSignal] = true
 	}
 	if ce.State == EvidenceReported || ce.State == EvidenceCorroborated {
-		if len(positiveReports) > 1 && ce.Origins <= 1 && !unknownOrigin {
+		// Several reports name one origin (issue #344: one reporter
+		// repeated by many outlets), whether or not unnamed copies are
+		// also present; those add unknown_origin.
+		switch {
+		case len(identifiedReports) > 1 && ce.Origins == 1:
+			reasons[EvidenceReasonSingleOrigin] = true
+		case len(positiveReports) > 1 && ce.Origins <= 1 && !unknownOrigin:
 			reasons[EvidenceReasonSingleOrigin] = true
 		}
 		if unknownOrigin {

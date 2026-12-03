@@ -170,13 +170,39 @@ func hugoBinary() string {
 // Morris firing but not the Colorado State story.
 func renderSite(t *testing.T, ws gateWorkspace) {
 	t.Helper()
+	out := buildHugoSite(t, ws.dataDir, ws.contentDir)
+	if out == "" {
+		return
+	}
+	html := renderedFiles(t, out)
+	assertNoReportedLeak(t, "rendered site", html)
+	for _, m := range reportedKeepMarkers {
+		if len(containsMarker(html, m)) == 0 {
+			t.Errorf("positive control %q not rendered on any page", m)
+		}
+	}
+	falcons, err := os.ReadFile(filepath.Join(out, "teams", "atlanta-falcons", "index.html"))
+	if err != nil {
+		t.Fatalf("Falcons team page not rendered: %v", err)
+	}
+	if !bytes.Contains(bytes.ToLower(falcons), []byte("pftkeepa")) {
+		t.Error("Falcons team page misses the Morris firing")
+	}
+}
+
+// buildHugoSite builds exported data and story pages with Hugo in a
+// throwaway copy of the site source (like scripts/lib/site-workspace.sh)
+// and returns the output directory, or "" when Hugo is unavailable locally.
+// Under CI a missing Hugo fails the test.
+func buildHugoSite(t *testing.T, dataDir, contentDir string) string {
+	t.Helper()
 	hugo := hugoBinary()
 	if hugo == "" {
 		if os.Getenv("CI") != "" {
 			t.Fatal("hugo not available under CI: the rendered-HTML check must run (set $HUGO)")
 		}
 		t.Log("hugo not available: skipping the rendered-HTML check locally (CI builds the pinned Hugo first)")
-		return
+		return ""
 	}
 	webSrc, err := findRepoFile("web")
 	if err != nil {
@@ -194,17 +220,22 @@ func renderSite(t *testing.T, ws gateWorkspace) {
 		generated := strings.HasPrefix(rel, dir+string(filepath.Separator)) && !d.IsDir() && d.Name() != "_index.md"
 		return !generated
 	})
-	copyTree(t, ws.dataDir, filepath.Join(site, "data"), nil)
-	copyTree(t, ws.contentDir, filepath.Join(site, "content", "stories"), nil)
+	copyTree(t, dataDir, filepath.Join(site, "data"), nil)
+	copyTree(t, contentDir, filepath.Join(site, "content", "stories"), nil)
 
 	out := filepath.Join(t.TempDir(), "public")
 	cmd := exec.Command(hugo, "-s", site, "-d", out, "--quiet") //nolint:gosec // test-controlled binary
 	if b, err := cmd.CombinedOutput(); err != nil {
 		t.Fatalf("hugo build failed: %v\n%s", err, b)
 	}
+	return out
+}
 
+// renderedFiles reads every rendered HTML, XML and JSON file under out.
+func renderedFiles(t *testing.T, out string) map[string][]byte {
+	t.Helper()
 	html := map[string][]byte{}
-	err = filepath.WalkDir(out, func(p string, d fs.DirEntry, err error) error {
+	err := filepath.WalkDir(out, func(p string, d fs.DirEntry, err error) error {
 		if err != nil || d.IsDir() || !strings.HasSuffix(p, ".html") && !strings.HasSuffix(p, ".xml") && !strings.HasSuffix(p, ".json") {
 			return err
 		}
@@ -218,19 +249,7 @@ func renderSite(t *testing.T, ws gateWorkspace) {
 	if len(html) == 0 {
 		t.Fatal("hugo rendered nothing")
 	}
-	assertNoReportedLeak(t, "rendered site", html)
-	for _, m := range reportedKeepMarkers {
-		if len(containsMarker(html, m)) == 0 {
-			t.Errorf("positive control %q not rendered on any page", m)
-		}
-	}
-	falcons, err := os.ReadFile(filepath.Join(out, "teams", "atlanta-falcons", "index.html"))
-	if err != nil {
-		t.Fatalf("Falcons team page not rendered: %v", err)
-	}
-	if !bytes.Contains(bytes.ToLower(falcons), []byte("pftkeepa")) {
-		t.Error("Falcons team page misses the Morris firing")
-	}
+	return html
 }
 
 // copyTree copies src into dst; keep (if set) filters by path relative to src.

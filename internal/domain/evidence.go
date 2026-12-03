@@ -329,6 +329,49 @@ type evidenceSentence struct {
 	raw   string // sanitized sentence text, quotes masked
 	cased []string
 	lower []string
+	// clause[i] is true when token i opens a new clause: it follows a comma,
+	// colon, dash or parenthesis (issue #344). A name never runs across a
+	// clause boundary, so "loss to the Bengals, NFL Network's Tom Pelissero
+	// reported" names Pelissero, not "Bengals NFL Network Tom Pelissero".
+	// The tokens themselves are unchanged.
+	clause []bool
+}
+
+// opensClause reports whether token i starts a new clause.
+func (s evidenceSentence) opensClause(i int) bool {
+	return i >= 0 && i < len(s.clause) && s.clause[i]
+}
+
+// isClausePunct reports whether r separates clauses inside a sentence.
+func isClausePunct(r rune) bool {
+	switch r {
+	case ',', ':', '(', ')', '[', ']', '—', '–':
+		return true
+	}
+	return false
+}
+
+// newEvidenceSentence tokenizes one sentence and records where its clauses
+// start. Tokens are exactly normalizeRelevance(raw): clause punctuation is
+// a separator there too.
+func newEvidenceSentence(raw string) (evidenceSentence, bool) {
+	var cased []string
+	var clause []bool
+	for _, part := range strings.FieldsFunc(raw, isClausePunct) {
+		toks := strings.Fields(normalizeRelevance(part, false))
+		for k, t := range toks {
+			cased = append(cased, t)
+			clause = append(clause, k == 0 && len(cased) > 1)
+		}
+	}
+	if len(cased) == 0 {
+		return evidenceSentence{}, false
+	}
+	lower := make([]string, len(cased))
+	for i, t := range cased {
+		lower[i] = strings.ToLower(t)
+	}
+	return evidenceSentence{raw: raw, cased: cased, lower: lower, clause: clause}, true
 }
 
 // signals collects what the rules found across all sentences.
@@ -430,15 +473,9 @@ func splitEvidenceSentences(text string) []evidenceSentence {
 		if raw == "" {
 			return
 		}
-		cased := strings.Fields(normalizeRelevance(raw, false))
-		if len(cased) == 0 {
-			return
+		if s, ok := newEvidenceSentence(raw); ok {
+			out = append(out, s)
 		}
-		lower := make([]string, len(cased))
-		for i, t := range cased {
-			lower[i] = strings.ToLower(t)
-		}
-		out = append(out, evidenceSentence{raw: raw, cased: cased, lower: lower})
 	}
 	for i := 0; i < len(runes); i++ {
 		r := runes[i]
@@ -610,7 +647,7 @@ func (c *EvidenceClassifier) attributionTarget(s evidenceSentence, j int, isPer 
 			return
 		}
 	}
-	if name := capitalizedRun(s.cased, j, 1); name != "" {
+	if name := capitalizedRun(s, j, 1); name != "" {
 		sig.reasons[EvidenceReasonNamedAttribution] = true
 		sig.attribution[EvidenceAttribution{Kind: AttributionNamed, Name: name}] = true
 		sig.attributed = true
@@ -645,11 +682,11 @@ func (c *EvidenceClassifier) reportingVerb(s evidenceSentence, i int, sig *evide
 // namedSubject returns the run of capitalized tokens right before position
 // i ("NFL Network Ian Rapoport" before "reported"), or "".
 func namedSubject(s evidenceSentence, i int) string {
-	if i == 0 || !isCapitalized(s.cased[i-1]) || s.lower[i-1] == quoteToken {
+	if i == 0 || s.opensClause(i) || !isCapitalized(s.cased[i-1]) || s.lower[i-1] == quoteToken {
 		return ""
 	}
 	start := i - 1
-	for start > 0 && i-start < maxAttributionWords && isCapitalized(s.cased[start-1]) {
+	for start > 0 && !s.opensClause(start) && i-start < maxAttributionWords && isCapitalized(s.cased[start-1]) {
 		start--
 	}
 	return boundedName(s.cased[start:i])
@@ -831,16 +868,16 @@ func isCapitalized(tok string) bool {
 }
 
 // capitalizedRun returns the run of capitalized tokens starting at j (at
-// least min tokens), bounded, or "".
-func capitalizedRun(cased []string, j, minWords int) string {
+// least min tokens) within one clause, bounded, or "".
+func capitalizedRun(s evidenceSentence, j, minWords int) string {
 	end := j
-	for end < len(cased) && end-j < maxAttributionWords && isCapitalized(cased[end]) {
+	for end < len(s.cased) && end-j < maxAttributionWords && isCapitalized(s.cased[end]) && (end == j || !s.opensClause(end)) {
 		end++
 	}
 	if end-j < minWords {
 		return ""
 	}
-	return boundedName(cased[j:end])
+	return boundedName(s.cased[j:end])
 }
 
 func boundedName(tokens []string) string {

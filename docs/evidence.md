@@ -108,6 +108,9 @@ provenance.
 - **Subject.** An official actor must end within four tokens before the
   confirmation verb, or follow "by" in the passive. An unnamed source
   between them ("a team source confirmed") makes it attribution.
+- **Clauses.** A named attribution never runs across a comma, colon, dash
+  or parenthesis: "…loss to the Bengals, NFL Network's Tom Pelissero
+  reported" names "NFL Network Tom Pelissero" (ruleset 3, #344).
 - **"per"** is an attribution only when it isn't followed by a `per_units`
   word ("yards per game", "Yards Per Carry").
 - **"reports"** counts only with a named subject or "reports that". "Injury
@@ -168,8 +171,9 @@ For each claim, in order:
 | `confirmed` (`official_confirmation`) | An official confirmed this claim; `dispute_superseded` if it came after a dispute |
 | `corroborated` (`independent_corroboration`) | Two or more identified, independent origins report it |
 | `corroborated` (`explicit_corroboration`) | An article itself cites independent corroboration |
-| `reported` | At least one attributed, non-rumor report (`single_origin` when several reports share one origin) |
+| `reported` | At least one attributed, non-rumor report (`single_origin` when several reports share one origin, or when several named reports share one origin beside unnamed copies) |
 | `unverified` (`speculation`) | Only rumor or speculation |
+| `unverified` | Only articles that are unverified because nobody confirmed them ("the team has not confirmed"); they keep `negated_confirmation` and are never explained as speculation (ruleset 3) |
 | `unknown` (`no_evidence_signal`) | Nothing says where it comes from |
 
 So a rumor followed by two independent attributed reports escalates to
@@ -257,7 +261,11 @@ rumor. Every card carries `data-evidence="<state>"`.
    the version for changes to the Go rules too.
 2. Add or adjust cases in `internal/domain/evidence_test.go`, then run
    `go test ./internal/domain/ -run Evidence`.
-3. Configuration loading rejects a phrase that appears in two lists, an
+3. Run the golden regressions (`go test ./internal/application -run
+   EvidenceGolden`, `go test ./internal/e2e -run EvidenceGolden`): every
+   reviewed outcome of the Tyler Shough incident and its scenarios must
+   hold. See [evidence-golden.md](evidence-golden.md) (EVID-05, #344).
+4. Configuration loading rejects a phrase that appears in two lists, an
    empty entry, a multi-word entry in a one-word list, and unknown keys.
    Claim kinds must be lower-case slugs (not `event`), each with at least
    one phrase, and a phrase may belong to one claim kind only. Story-level

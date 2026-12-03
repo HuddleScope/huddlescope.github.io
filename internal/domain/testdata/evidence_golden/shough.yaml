@@ -1,0 +1,178 @@
+# Evidence and team-role golden corpus (issue #344, EVID-05).
+#
+# Every case runs, offline, through the production chain with the committed
+# configuration (conf/sources.yaml, teams.yaml, nfl_relevance.yaml,
+# evidence.yaml, clustering.yaml): fetch fixture -> admission -> persistence
+# -> grouping -> evidence and team resolution -> scoring -> snapshot -> story
+# pages (internal/application/evidence_golden_test.go) and, for the incident
+# case, the real binary and Hugo (internal/e2e/evidence_golden_test.go).
+# Cases are independent: each runs in its own empty store.
+#
+# Provenance (see README.md):
+#   recovered  title, URL, source and publication time are exactly what
+#              production stored (reclassify dry run and backup of
+#              2026-12-03); summaries are bounded factual paraphrases of the
+#              stored feed description, never article bodies.
+#   synthetic  metadata written for this corpus. For the six incident URLs it
+#              is a minimal paraphrase of the reported headline; everything
+#              else uses fictional players.
+#
+# Expected outcomes were reviewed by hand against docs/evidence.md and
+# docs/team-attribution.md, not copied from the code's output.
+#
+# stories[]: one entry per expected published story.
+#   members          exact article ids grouped into the story
+#   evidence         story evidence state
+#   reasons          exact story reason codes (the explanation)
+#   claims           exact claim -> state map
+#   reports/origins  distinct reports and identified origins
+#   teams            exact subject teams: homepage, story page and team
+#                    listings must all agree
+#   demoted          true when the score carries the unverified multiplier
+# withheld: article ids the admission gate must not admit.
+
+now: 2026-12-02T12:00:00Z
+
+# Publishers of the incident that are not configured feeds. They are
+# declared for the test only, with the most restrictive admission policy.
+sources:
+  - id: sportsnet
+    name: Sportsnet NFL
+    publication: Sportsnet
+  - id: fox8live
+    name: FOX 8 WVUE
+    publication: FOX 8 WVUE
+
+cases:
+  # --- the reported incident ---------------------------------------------
+  # Tom Pelissero (NFL Network) reported the AC joint injury on December 1,
+  # 2026, and nearly every outlet repeated his report. One identified origin
+  # plus outlets that name nobody is attributed reporting, not a rumor and
+  # not independent corroboration. The Bengals (the opponent Shough was hurt
+  # against) and the Packers (the next opponent) are context, never subject
+  # teams. "Multiple weeks" on NFL.com is a second, distinct claim.
+  - name: shough-incident
+    covers: [one_reporter_many_outlets, syndication, contextual_opponent, mixed_duration, unrelated_not_grouped, multi_team_game]
+    articles:
+      - id: nfltr
+        provenance: recovered
+        source: nfltraderrumors
+        published_at: 2026-12-01T19:00:50Z
+        url: https://nfltraderumors.co/breaking-saints-qb-tyler-shough-out-indefinitely-due-to-ac-joint-injury/
+        title: "BREAKING: Saints QB Tyler Shough Out Indefinitely Due To AC Joint Injury"
+        summary: Tom Pelissero reports Saints QB Tyler Shough is out indefinitely with an AC joint injury in his throwing shoulder, suffered in the Week 12 loss to the Bengals.
+      - id: yahoo
+        provenance: recovered
+        source: yahoo-sports-nfl
+        published_at: 2026-12-01T19:02:13Z
+        url: https://sports.yahoo.com/nfl/breaking-news/article/saints-qb-tyler-shough-reportedly-out-indefinitely-due-to-shoulder-injury-190213201.html
+        title: Saints QB Tyler Shough reportedly out indefinitely due to shoulder injury
+        summary: Shough missed time in New Orleans' loss to Cincinnati last week because of the injury.
+      - id: pft
+        provenance: recovered # title, URL, time; the summary is synthetic
+        source: pft-nbc
+        published_at: 2026-12-01T19:04:01Z
+        url: https://www.nbcsports.com/nfl/profootballtalk/rumor-mill/news/report-tyler-shough-out-indefinitely-with-ac-joint-sprain
+        title: "Report: Tyler Shough out indefinitely with AC joint sprain"
+        summary: Saints quarterback Tyler Shough has an AC joint sprain in his right shoulder, per NFL Network's Tom Pelissero.
+      - id: cbs
+        provenance: synthetic
+        source: cbs-nfl
+        published_at: 2026-12-01T19:30:00Z
+        url: https://www.cbssports.com/nfl/news/tyler-shough-injury-update-saints-qb-spencer-rattler/
+        title: "Tyler Shough injury update: Saints QB out indefinitely, Spencer Rattler to start"
+        summary: Shough reportedly suffered the AC joint injury in Sunday's loss to the Cincinnati Bengals. Spencer Rattler will start against the Green Bay Packers.
+      - id: sportsnet
+        provenance: synthetic
+        source: sportsnet
+        published_at: 2026-12-01T19:45:00Z
+        url: https://www.sportsnet.ca/nfl/article/report-saints-quarterback-tyler-shough-out-indefinitely/
+        title: "Report: Saints quarterback Tyler Shough out indefinitely"
+        summary: Shough hurt his right shoulder in Sunday's loss to the Bengals, NFL Network's Tom Pelissero reported.
+      - id: nflcom
+        provenance: synthetic
+        source: nfl-com
+        published_at: 2026-12-01T20:00:00Z
+        url: https://amp.nfl.com/news/nfl-network-saints-qb-tyler-shough-out-multiple-weeks-with-right-shoulder-injury
+        title: "NFL Network: Saints QB Tyler Shough out multiple weeks with right shoulder injury"
+        summary: Saints quarterback Tyler Shough is expected to miss multiple weeks with an AC joint injury, NFL Network's Tom Pelissero reported.
+      - id: fox8
+        provenance: synthetic
+        source: fox8live
+        published_at: 2026-12-01T21:00:00Z
+        url: https://www.fox8live.com/2026/12/01/report-shough-out-indefinitely-with-shoulder-injury/
+        title: "Report: Shough out indefinitely with shoulder injury"
+        summary: The Saints quarterback was hurt against the Bengals, according to NFL Network's Tom Pelissero.
+      # Yahoo republishes ProFootballTalk under the same headline (observed
+      # in production for "Tyler Shough exits with apparent right arm
+      # injury"): one report, never a second origin.
+      - id: pft-reprint
+        provenance: synthetic
+        source: yahoo-sports-nfl
+        published_at: 2026-12-01T19:05:00Z
+        url: https://sports.yahoo.com/nfl/articles/report-tyler-shough-out-indefinitely-ac-190500000.html
+        title: "Report: Tyler Shough out indefinitely with AC joint sprain"
+        summary: Saints quarterback Tyler Shough has an AC joint sprain in his right shoulder, per NFL Network's Tom Pelissero.
+      # Same player, same team, two days earlier: a stat line, not the
+      # injury news. Must not be grouped with it.
+      - id: statline
+        provenance: recovered
+        source: yahoo-sports-nfl
+        published_at: 2026-11-29T21:16:00Z
+        url: https://sports.yahoo.com/nfl/articles/tyler-shough-throws-one-td-211600513.html
+        title: Tyler Shough throws one TD, one INT in Week 12
+        summary: Saints QB Tyler Shough posted 255 total yards against the Bengals in Week 12, with one touchdown and one interception.
+      # Actual Saints-Bengals game coverage keeps both teams.
+      - id: recap
+        provenance: synthetic
+        source: cbs-nfl
+        published_at: 2026-11-30T01:00:00Z
+        url: https://www.cbssports.com/nfl/news/bengals-beat-saints-week-12-recap/
+        title: "Bengals beat Saints in Week 12: Cincinnati holds off New Orleans"
+        summary: Cincinnati held off New Orleans in Week 12.
+    stories:
+      # One identified origin (Pelissero) behind every attributed report.
+      # Yahoo and CBS name nobody (unknown_origin) and the Yahoo reprint of
+      # the PFT headline is one report with it (copies_collapsed): 7
+      # articles, 6 reports; at story level CBS stays a separate, unnamed
+      # origin (2), but every claim has at most one identified origin, so
+      # nothing is corroborated and nothing is a rumor. NFL.com's
+      # "multiple weeks" is its own claim, reported, beside the lead injury
+      # claim. Only the Saints are a subject team.
+      - members: [nfltr, yahoo, pft, pft-reprint, cbs, sportsnet, nflcom]
+        evidence: reported
+        reasons: [copies_collapsed, hedged_attribution, named_attribution, report_prefix, single_origin, unknown_origin]
+        claims: {injury: reported, absence_weeks: reported, replacement_starter: reported}
+        reports: 6
+        origins: 2
+        teams: [new-orleans-saints]
+        demoted: false
+      - members: [fox8]
+        evidence: reported
+        reasons: [named_attribution, report_prefix]
+        claims: {injury: reported}
+        reports: 1
+        origins: 1
+        teams: [new-orleans-saints]
+        demoted: false
+        limitation: >-
+          Should join the incident story. Its headline names only "Shough"
+          and no team, so title similarity (0.19-0.32 against the other
+          reports) stays under the clustering threshold (0.35). Evidence and
+          teams are still right: reported, Saints only.
+      - members: [statline]
+        evidence: unknown
+        reasons: [no_evidence_signal]
+        claims: {event: unknown}
+        reports: 1
+        origins: 1
+        teams: [new-orleans-saints]
+        demoted: false
+      - members: [recap]
+        evidence: unknown
+        reasons: [no_evidence_signal]
+        claims: {event: unknown}
+        reports: 1
+        origins: 1
+        teams: [cincinnati-bengals, new-orleans-saints]
+        demoted: false

@@ -39,8 +39,25 @@ func RevalidateSnapshotAdmission(s Snapshot, c *RelevanceClassifier, policyFor f
 				URL: url, Decision: d, Policy: p, Reasons: res.Reasons})
 		}
 	}
+	// A latest article carries no summary in the snapshot, but ingest
+	// admitted it with its feed summary. When it is also a publisher link of
+	// a story, it is checked with that story's summary, as the story check
+	// below does (issue #344: a valid snapshot of the Tyler Shough incident
+	// could not be restored because "Report: Shough out indefinitely with
+	// shoulder injury" names no team in its headline). A latest article in
+	// no story is still checked from its title and URL alone.
+	summaryByURL := map[string]string{}
+	for _, st := range s.Stories {
+		for _, pub := range st.Publishers {
+			if k := CanonicalURL(pub.URL); k != "" {
+				if _, ok := summaryByURL[k]; !ok {
+					summaryByURL[k] = st.Summary
+				}
+			}
+		}
+	}
 	for _, a := range s.Latest {
-		check("latest", "", a.SourceID, a.Title, "", a.URL)
+		check("latest", "", a.SourceID, a.Title, summaryByURL[CanonicalURL(a.URL)], a.URL)
 	}
 	for _, st := range s.Stories {
 		for _, pub := range st.Publishers {
