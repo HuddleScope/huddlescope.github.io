@@ -45,3 +45,10 @@
   {{- $script := . | resources.Fingerprint }}
 <script src="{{ $script.RelPermalink }}" integrity="{{ $script.Data.Integrity }}" defer></script>
 {{- end }}
+{{- /* Issue #323: hides a story photograph that fails to load and reflows
+   the card. Local, dependency-free progressive enhancement; headlines and
+   source links work without it. */}}
+{{- with resources.Get "js/media.js" }}
+  {{- $media := . | resources.Minify | resources.Fingerprint }}
+<script src="{{ $media.RelPermalink }}" integrity="{{ $media.Data.Integrity }}" defer></script>
+{{- end }}

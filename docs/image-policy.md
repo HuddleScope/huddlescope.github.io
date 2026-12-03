@@ -359,6 +359,14 @@ contains none of them. Before a manual recovery restores an older artifact,
 `export validate --admission` refuses it if it holds an image the current
 policy does not permit.
 
+## Presentation
+
+Issue #323 (BRAND-11). The site shows a story's image with one template
+component; see [web/README-site.md](../web/README-site.md#story-photographs-issue-323).
+A story without a deliverable image is laid out as text, with no reserved
+space, and image availability never changes the featured story or the
+order of stories.
+
 ## Coverage evidence (2026-12-03)
 
 These are representative enabled sources, measured with `huddlescope ingest

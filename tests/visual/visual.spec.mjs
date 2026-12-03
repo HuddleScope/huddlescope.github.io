@@ -69,3 +69,31 @@ test('home renders the expected story cards from the fixture', async ({ page }) 
   await expect(page.locator('.story-card-featured .story-title')).toContainText('Cowboys acquire');
   await expect(page.locator('.story-card .story-title', { hasText: 'Report: Chiefs and All-Pro quarterback' })).toBeVisible();
 });
+
+// Issue #323 (BRAND-11): optional article photography. The fixture mixes a
+// featured story with a photo, a ranked story with a thumbnail and a
+// text-only story.
+test('home mixes real photos with text-only cards, without broken images', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('.story-card[data-has-media]')).toHaveCount(2);
+  await expect(page.locator('.story-card-featured .story-media-hero img')).toBeVisible();
+  const textOnly = page.locator('.story-card', { hasText: 'Report: Chiefs and All-Pro quarterback' });
+  await expect(textOnly.locator('figure, img')).toHaveCount(0);
+  await expect(textOnly).not.toHaveAttribute('data-has-media');
+  // Every photo loads; only the lead one eagerly.
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  await expect.poll(() => page.evaluate(() =>
+    [...document.querySelectorAll('[data-story-media] img')].every((img) => img.complete && img.naturalWidth > 0))).toBe(true);
+  await expect(page.locator('img[loading="eager"]')).toHaveCount(1);
+  // Latest updates stay text based.
+  await expect(page.locator('.home-sidebar img')).toHaveCount(0);
+});
+
+test('a photo that fails to load is removed and its card reflows as text', async ({ page }) => {
+  await page.route('**/media/*.jpg', (route) => route.abort());
+  await page.goto('/');
+  await expect(page.locator('[data-story-media]')).toHaveCount(0);
+  await expect(page.locator('[data-has-media]')).toHaveCount(0);
+  await expect(page.locator('.story-card')).toHaveCount(3);
+  await expect(page.locator('.story-card-featured .story-title a')).toBeVisible();
+});

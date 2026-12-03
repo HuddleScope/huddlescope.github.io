@@ -12,14 +12,78 @@
       "evidenceLevel": "confirmed",
       "evidenceLevelCSS": "confirmed",
       "publishers": [
-        { "id": "espn-nfl", "name": "ESPN", "url": "https://www.espn.com/nfl/story/_/id/visual-1" },
-        { "id": "nfl-com", "name": "NFL.com", "url": "https://www.nfl.com/news/visual-cowboys-trade" },
-        { "id": "cbs-nfl", "name": "CBS Sports", "url": "https://www.cbssports.com/nfl/news/visual-cowboys-trade/" },
-        { "id": "yahoo-nfl", "name": "Yahoo Sports", "url": "https://sports.yahoo.com/nfl/visual-cowboys-trade" },
-        { "id": "pft", "name": "ProFootballTalk", "url": "https://www.nbcsports.com/nfl/profootballtalk/visual-cowboys-trade" },
-        { "id": "official-dal", "name": "Dallas Cowboys", "url": "https://www.dallascowboys.com/news/visual-trade" }
+        {
+          "id": "espn-nfl",
+          "name": "ESPN",
+          "url": "https://www.espn.com/nfl/story/_/id/visual-1"
+        },
+        {
+          "id": "nfl-com",
+          "name": "NFL.com",
+          "url": "https://www.nfl.com/news/visual-cowboys-trade"
+        },
+        {
+          "id": "cbs-nfl",
+          "name": "CBS Sports",
+          "url": "https://www.cbssports.com/nfl/news/visual-cowboys-trade/"
+        },
+        {
+          "id": "yahoo-nfl",
+          "name": "Yahoo Sports",
+          "url": "https://sports.yahoo.com/nfl/visual-cowboys-trade"
+        },
+        {
+          "id": "pft",
+          "name": "ProFootballTalk",
+          "url": "https://www.nbcsports.com/nfl/profootballtalk/visual-cowboys-trade"
+        },
+        {
+          "id": "official-dal",
+          "name": "Dallas Cowboys",
+          "url": "https://www.dallascowboys.com/news/visual-trade"
+        }
       ],
-      "teams": ["cowboys"]
+      "teams": [
+        "cowboys"
+      ],
+      "image": {
+        "url": "https://a.espncdn.com/photo/2026/1120/visual-cowboys-trade.jpg",
+        "width": 1280,
+        "height": 720,
+        "credit": "Staff photographer",
+        "attribution": "Photo: ESPN",
+        "transformations": [
+          "resize"
+        ],
+        "sourceId": "espn-nfl",
+        "sourceName": "ESPN",
+        "articleUrl": "https://www.espn.com/nfl/story/_/id/visual-1",
+        "provenance": "media_content",
+        "delivery": "local",
+        "variants": [
+          {
+            "path": "media/67ef76a85480dcef6c3b1424a245bcaa.jpg",
+            "width": 320,
+            "height": 180,
+            "bytes": 7450,
+            "mimeType": "image/jpeg"
+          },
+          {
+            "path": "media/76e7f931e76444c1db700377f2ab53dd.jpg",
+            "width": 640,
+            "height": 360,
+            "bytes": 17922,
+            "mimeType": "image/jpeg"
+          },
+          {
+            "path": "media/d21c78efa0479000ed74d1147e59de22.jpg",
+            "width": 960,
+            "height": 540,
+            "bytes": 30030,
+            "mimeType": "image/jpeg"
+          }
+        ]
+      }
     },
     {
       "id": "visual-long-headline",
@@ -31,10 +95,20 @@
       "evidenceLevel": "reported",
       "evidenceLevelCSS": "reported",
       "publishers": [
-        { "id": "regional-network", "name": "The Kansas City Regional Football Newsletter and Podcast Network", "url": "https://kcfootballnetwork.test/2026/11/19/chiefs-quarterback-extension-record-breaking-contract-full-terms-and-analysis" },
-        { "id": "nfl-com", "name": "NFL.com", "url": "https://www.nfl.com/news/visual-chiefs-extension" }
+        {
+          "id": "regional-network",
+          "name": "The Kansas City Regional Football Newsletter and Podcast Network",
+          "url": "https://kcfootballnetwork.test/2026/11/19/chiefs-quarterback-extension-record-breaking-contract-full-terms-and-analysis"
+        },
+        {
+          "id": "nfl-com",
+          "name": "NFL.com",
+          "url": "https://www.nfl.com/news/visual-chiefs-extension"
+        }
       ],
-      "teams": ["chiefs"]
+      "teams": [
+        "chiefs"
+      ]
     },
     {
       "id": "visual-short-story",
@@ -46,27 +120,138 @@
       "evidenceLevel": "confirmed",
       "evidenceLevelCSS": "confirmed",
       "publishers": [
-        { "id": "official-sf", "name": "San Francisco 49ers", "url": "https://www.49ers.com/news/visual-kicker" }
+        {
+          "id": "official-sf",
+          "name": "San Francisco 49ers",
+          "url": "https://www.49ers.com/news/visual-kicker"
+        }
       ],
-      "teams": ["49ers"]
+      "teams": [
+        "49ers"
+      ],
+      "image": {
+        "url": "https://static.clubs.nfl.com/image/upload/49ers/visual-kicker.jpg",
+        "width": 960,
+        "height": 640,
+        "attribution": "Photo: San Francisco 49ers",
+        "transformations": [
+          "resize",
+          "crop"
+        ],
+        "sourceId": "official-sf",
+        "sourceName": "San Francisco 49ers",
+        "articleUrl": "https://www.49ers.com/news/visual-kicker",
+        "provenance": "rss_enclosure",
+        "delivery": "local",
+        "variants": [
+          {
+            "path": "media/4b5806cc283086b3c0bf3346e2ec8314.jpg",
+            "width": 320,
+            "height": 213,
+            "bytes": 7576,
+            "mimeType": "image/jpeg"
+          },
+          {
+            "path": "media/0423ad54852e47ed0dfff26bdaf75ac0.jpg",
+            "width": 640,
+            "height": 427,
+            "bytes": 20555,
+            "mimeType": "image/jpeg"
+          }
+        ]
+      }
     }
   ],
   "latest": [
-    { "source_id": "espn-nfl", "source_name": "ESPN", "title": "Week 12 injury report: every team's status for Sunday", "url": "https://www.espn.com/nfl/story/_/id/visual-latest-1", "published_at": "2026-11-20T11:00:00Z" },
-    { "source_id": "cbs-nfl", "source_name": "CBS Sports", "title": "Power rankings: the NFC East flips after the deadline", "url": "https://www.cbssports.com/nfl/news/visual-latest-2/", "published_at": "2026-11-20T10:30:00Z" },
-    { "source_id": "nfl-com", "source_name": "NFL.com", "title": "Chiefs extension by the numbers", "url": "https://www.nfl.com/news/visual-latest-3", "published_at": "2026-11-20T10:00:00Z" }
+    {
+      "source_id": "espn-nfl",
+      "source_name": "ESPN",
+      "title": "Week 12 injury report: every team's status for Sunday",
+      "url": "https://www.espn.com/nfl/story/_/id/visual-latest-1",
+      "published_at": "2026-11-20T11:00:00Z"
+    },
+    {
+      "source_id": "cbs-nfl",
+      "source_name": "CBS Sports",
+      "title": "Power rankings: the NFC East flips after the deadline",
+      "url": "https://www.cbssports.com/nfl/news/visual-latest-2/",
+      "published_at": "2026-11-20T10:30:00Z"
+    },
+    {
+      "source_id": "nfl-com",
+      "source_name": "NFL.com",
+      "title": "Chiefs extension by the numbers",
+      "url": "https://www.nfl.com/news/visual-latest-3",
+      "published_at": "2026-11-20T10:00:00Z"
+    }
   ],
   "teams": [
-    { "slug": "49ers", "name": "San Francisco 49ers", "short_name": "49ers", "abbreviation": "SF", "division": "nfc west" },
-    { "slug": "chiefs", "name": "Kansas City Chiefs", "short_name": "Chiefs", "abbreviation": "KC", "division": "afc west" },
-    { "slug": "cowboys", "name": "Dallas Cowboys", "short_name": "Cowboys", "abbreviation": "DAL", "division": "nfc east" }
+    {
+      "slug": "49ers",
+      "name": "San Francisco 49ers",
+      "short_name": "49ers",
+      "abbreviation": "SF",
+      "division": "nfc west"
+    },
+    {
+      "slug": "chiefs",
+      "name": "Kansas City Chiefs",
+      "short_name": "Chiefs",
+      "abbreviation": "KC",
+      "division": "afc west"
+    },
+    {
+      "slug": "cowboys",
+      "name": "Dallas Cowboys",
+      "short_name": "Cowboys",
+      "abbreviation": "DAL",
+      "division": "nfc east"
+    }
   ],
-  "people": [ { "slug": "visual-quarterback", "name": "Jordan Example" } ],
-  "tags": [ { "slug": "trades", "name": "Trades" }, { "slug": "contracts", "name": "Contracts" } ],
+  "people": [
+    {
+      "slug": "visual-quarterback",
+      "name": "Jordan Example"
+    }
+  ],
+  "tags": [
+    {
+      "slug": "trades",
+      "name": "Trades"
+    },
+    {
+      "slug": "contracts",
+      "name": "Contracts"
+    }
+  ],
   "tagCloud": [
-    { "kind": "team", "slug": "cowboys", "name": "Cowboys", "stories": 1, "weight": 4 },
-    { "kind": "topic", "slug": "trades", "name": "Trades", "stories": 1, "weight": 3 },
-    { "kind": "topic", "slug": "contracts", "name": "Contracts", "stories": 1, "weight": 3 },
-    { "kind": "person", "slug": "visual-quarterback", "name": "Jordan Example", "stories": 1, "weight": 2 }
+    {
+      "kind": "team",
+      "slug": "cowboys",
+      "name": "Cowboys",
+      "stories": 1,
+      "weight": 4
+    },
+    {
+      "kind": "topic",
+      "slug": "trades",
+      "name": "Trades",
+      "stories": 1,
+      "weight": 3
+    },
+    {
+      "kind": "topic",
+      "slug": "contracts",
+      "name": "Contracts",
+      "stories": 1,
+      "weight": 3
+    },
+    {
+      "kind": "person",
+      "slug": "visual-quarterback",
+      "name": "Jordan Example",
+      "stories": 1,
+      "weight": 2
+    }
   ]
 }

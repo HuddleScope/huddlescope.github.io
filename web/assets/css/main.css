@@ -839,6 +839,138 @@ main > .breadcrumbs + * {
   }
 }
 
+/* Story photographs (issue #323 / BRAND-11). A photo is optional: a card
+   without one has no figure and no reserved space, and a card whose photo
+   fails at runtime loses its figure and [data-has-media] (assets/js/media.js)
+   and falls back to the same text-only layout. Images are never cropped
+   unless the publisher permits it (.story-media-crop); otherwise they keep
+   their own proportions inside a height cap. No overlay text on photos. */
+.story-body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.story-media {
+  min-width: 0;
+  margin: 0;
+}
+
+.story-media img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--hs-radius-sm);
+  object-fit: contain;
+  object-position: left top;
+}
+
+.story-media-crop img {
+  object-fit: cover;
+  object-position: center;
+}
+
+.story-media-credit {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--hs-space-2);
+  margin-top: var(--hs-space-1);
+  color: var(--hs-muted);
+  font-size: var(--hs-text-xs);
+  line-height: 1.4;
+}
+
+.story-media-credit a {
+  font-weight: 650;
+}
+
+.story-media-credit > * + *::before {
+  content: "·" / "";
+  margin-right: var(--hs-space-2);
+}
+
+/* Featured: photo above the text on phones, beside it from 48rem. */
+.story-card-featured[data-has-media] {
+  gap: var(--hs-space-4);
+}
+
+.story-media-hero img {
+  max-height: 13rem;
+}
+
+.story-media-crop.story-media-hero img {
+  aspect-ratio: 16 / 9;
+}
+
+/* Compact cards: a small thumbnail beside the headline; the summary,
+   sources and metadata run the full card width underneath. */
+.story-card[data-has-media]:not(.story-card-featured) .story-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-content: start;
+  column-gap: var(--hs-space-4);
+}
+
+.story-card[data-has-media]:not(.story-card-featured) .story-body > * {
+  grid-column: 1 / -1;
+}
+
+.story-card[data-has-media]:not(.story-card-featured) .story-header {
+  grid-column: 1;
+  grid-row: 2;
+}
+
+.story-card[data-has-media]:not(.story-card-featured) .story-media-thumb {
+  grid-column: 2;
+  grid-row: 2;
+}
+
+.story-media-thumb {
+  width: clamp(4.5rem, 22vw, 6rem);
+  margin-bottom: var(--hs-space-3);
+}
+
+.story-media-thumb img {
+  max-height: 8rem;
+}
+
+.story-media-crop.story-media-thumb img {
+  aspect-ratio: 4 / 3;
+}
+
+.story-media-thumb .story-media-credit {
+  font-size: 0.6875rem;
+}
+
+/* Story page: one photo under the header, within the reading column. */
+.story-media-detail {
+  margin: 0 0 var(--hs-space-8);
+}
+
+.story-media-detail img {
+  max-height: 28rem;
+}
+
+@media (min-width: 40rem) {
+  .story-media-thumb {
+    width: 8rem;
+  }
+}
+
+@media (min-width: 48rem) {
+  .story-card-featured[data-has-media] {
+    display: grid;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    align-items: start;
+    gap: var(--hs-space-6);
+  }
+
+  .story-media-hero img {
+    max-height: 24rem;
+  }
+}
+
 /* 7. Homepage: intro, layout, sidebar, by-team headlines =================== */
 
 /* Centered masthead: eyebrow, one H1, a short explanation and a subdued

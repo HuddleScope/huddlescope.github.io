@@ -1,0 +1,78 @@
+{{- /* Optional story photograph (issue #323 / BRAND-11). Renders a <figure>
+   only when the story has an image the site may show; otherwise nothing, so
+   the caller's text layout is untouched. Never a placeholder, logo, empty
+   frame or substitute image.
+
+   Input (dict):
+     image   the story's `image` object, from homepage.json (camelCase keys)
+             or a story page's front matter (keys as Hugo reads them);
+     role    "hero" (featured story), "thumb" (compact card) or "detail"
+             (story page): picks `sizes` and the default `src` variant;
+     eager   true for at most the page's lead image; every other image is
+             lazy-loaded.
+
+   Eligibility (web/README-data.md, docs/image-policy.md):
+     delivery local:  only the prepared `variants`, served by the site;
+     delivery remote: the publisher's own https `url`, embedded unchanged;
+     anything else (absent delivery, no variants): no image.
+
+   The feeds carry no description of the picture, so alt text is empty: the
+   photo illustrates the adjacent headline and is never invented. The credit
+   (the attribution the publisher's policy requires, plus the declared
+   photographer credit) links to the article the image belongs to.
+
+   A remote image that fails to load is removed by assets/js/media.js, which
+   also drops [data-has-media] from the enclosing card so the text reflows. */ -}}
+{{- $img := .image }}
+{{- $role := .role | default "thumb" }}
+{{- with $img }}
+  {{- $delivery := .delivery | default "" }}
+  {{- $variants := .variants | default slice }}
+  {{- $src := "" }}{{ $srcset := slice }}{{ $w := 0 }}{{ $h := 0 }}
+  {{- if and (eq $delivery "local") $variants }}
+    {{- /* Variants are smallest first. A thumbnail starts from the smallest;
+           a hero or detail image from the first that is at least 640 px wide
+           (or the largest). The browser picks from srcset anyway. */}}
+    {{- $pick := index $variants 0 }}
+    {{- range $variants }}
+      {{- $srcset = $srcset | append (printf "%s %dw" (.path | relURL) (int .width)) }}
+      {{- if and (ne $role "thumb") (lt (int $pick.width) 640) }}{{ $pick = . }}{{ end }}
+    {{- end }}
+    {{- $src = $pick.path | relURL }}{{ $w = int $pick.width }}{{ $h = int $pick.height }}
+  {{- else if and (eq $delivery "remote") (hasPrefix (.url | default "") "https://") }}
+    {{- $src = .url }}{{ $w = int (.width | default 0) }}{{ $h = int (.height | default 0) }}
+  {{- end }}
+  {{- with $src }}
+    {{- /* Card thumbnails are 6-8rem wide; hero and detail images fill
+           their column (about 28rem and 42rem at most). */}}
+    {{- $sizes := dict "thumb" "(min-width: 40rem) 8rem, 6rem" "hero" "(min-width: 60rem) 28rem, (min-width: 48rem) 52vw, 100vw" "detail" "(min-width: 48rem) 42rem, 100vw" }}
+    {{- $source := $img.sourceName | default $img.sourcename | default $img.source | default "" }}
+    {{- $article := $img.articleUrl | default $img.articleURL | default $img.articleurl | default "" }}
+    {{- $attribution := trim ($img.attribution | default "") " " }}
+    {{- $credit := trim ($img.credit | default "") " " }}
+    {{- $crop := in ($img.transformations | default slice) "crop" }}
+<figure class="story-media story-media-{{ $role }}{{ if $crop }} story-media-crop{{ end }}" data-story-media>
+  <img src="{{ $src }}"
+    {{- with $srcset }} srcset="{{ delimit . ", " }}" sizes="{{ index $sizes $role }}"{{ end }}
+    {{- if and (gt $w 0) (gt $h 0) }} width="{{ $w }}" height="{{ $h }}"{{ end }}
+    alt="" decoding="async"{{ if $.eager }} loading="eager" fetchpriority="high"{{ else }} loading="lazy"{{ end }}>
+    {{- if or $attribution $credit $source }}
+  <figcaption class="story-media-credit">
+    {{- /* The required attribution links to the image's own article; when
+           it already names the publisher, the name is not repeated. */}}
+    {{- $link := hasPrefix $article "https://" }}
+    {{- $named := and $source (strings.Contains $attribution $source) }}
+    {{- with $attribution }}
+      {{- if and $link $named }}<a href="{{ $article }}" rel="noopener nofollow">{{ . }}<span class="visually-hidden"> (image source article)</span></a>
+      {{- else }}<span>{{ . }}</span>{{ end }}
+    {{- end }}
+    {{- if and $credit (not (strings.Contains $attribution $credit)) }}<span>{{ $credit }}</span>{{ end }}
+    {{- if and $source (not $named) }}
+      {{- if $link }}<a href="{{ $article }}" rel="noopener nofollow">{{ $source }}<span class="visually-hidden"> (image source article)</span></a>
+      {{- else }}<span>{{ $source }}</span>{{ end }}
+    {{- end -}}
+  </figcaption>
+    {{- end }}
+</figure>
+  {{- end }}
+{{- end }}

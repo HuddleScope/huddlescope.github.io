@@ -42,6 +42,10 @@
       {{ partial "entity-chips.html" (dict "section" "tags" "slugs" .Params.tags) }}
     </header>
 
+    {{/* Optional photograph (issue #323): the same partial, eligibility
+         rules and credit as the cards. Nothing when the story has none. */}}
+    {{ partial "story-media.html" (dict "image" .Params.image "role" "detail" "eager" true) }}
+
     {{ with $articles }}
     <section class="story-coverage-detail" aria-labelledby="coverage-heading">
       <h2 id="coverage-heading">Coverage</h2>

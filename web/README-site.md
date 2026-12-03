@@ -60,6 +60,30 @@ utility states, motion preferences).
   sidebar and `/tags/`); `partials/entity-chips.html` adds people/topic chips
   to story pages.
 
+### Story photographs (issue #323)
+
+- `partials/story-media.html` is the one image component: homepage cards
+  (`role: hero` for the featured story, `thumb` for ranked ones), archive,
+  team, people and topic cards (`thumb`) and story pages (`detail`). It renders
+  a `<figure>` only for an image the site may show (`delivery: local` with
+  `variants`, or `delivery: remote` with an `https` URL) and nothing
+  otherwise: no placeholder, logo, empty frame or substitute image. Latest
+  updates and the by-team list stay text only.
+- Local images use the prepared variants in `srcset` with role-specific
+  `sizes`, and `width`/`height` reserve their space. Only the lead image (the
+  featured story's, or a story page's) loads eagerly; the rest are lazy.
+- Alt text is empty: the feeds carry no description of the picture and the
+  headline beside it already names the story. The caption shows the
+  attribution the publisher's policy requires and the declared credit, linked
+  to the image's own article.
+- A card with a photo carries `data-has-media`. `assets/js/media.js` (local,
+  fingerprinted, no dependencies) removes a photo that fails to load together
+  with that marker, so the card reflows to its text-only layout. Headlines and
+  source links never depend on it.
+- Images never influence which story is featured or how stories are ordered.
+  Photos are cropped (`object-fit: cover`) only when the publisher permits the
+  `crop` transformation.
+
 ### Homepage and story archive (issue #267)
 
 - Section sizes live in `[params.homepage]` of `hugo.toml` (`featured`,

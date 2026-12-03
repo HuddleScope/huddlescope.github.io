@@ -123,8 +123,11 @@
             {{ with $featured }}
             <section class="featured-story" aria-labelledby="featured-heading">
               <div class="section-heading"><h2 id="featured-heading">Featured {{ if gt (len .) 1 }}stories{{ else }}story{{ end }}</h2><span class="section-line" aria-hidden="true"></span></div>
-              {{ range . }}
-                {{ partial "home-story.html" (dict "featured" true "story" .) }}
+              {{/* Only the lead (first featured) story's photo loads eagerly
+                   (issue #323). The lead is chosen by score alone: having an
+                   image never promotes or demotes a story. */}}
+              {{ range $i, $s := . }}
+                {{ partial "home-story.html" (dict "featured" true "lead" (eq $i 0) "story" $s) }}
               {{ end }}
             </section>
             {{ end }}

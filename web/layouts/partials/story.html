@@ -6,7 +6,11 @@
 {{- range .Params.articles }}{{ if and .source (not (in $names .source)) }}{{ $names = $names | append .source }}{{ end }}{{ end }}
 {{- $single := and (not .Params.articles) .Params.sourceURL }}
 {{- $archived := in (slice "archived" "closed") .Params.status }}
-<article class="story-card{{ if $archived }} story-card-archived{{ end }}" data-evidence="{{ .Params.evidence | default "unknown" }}">
+{{- /* Optional thumbnail (issue #323): same partial and rules as the
+       homepage cards; nothing at all when the story has no image. */}}
+{{- $media := partial "story-media.html" (dict "image" .Params.image "role" "thumb") | strings.TrimSpace | safeHTML }}
+<article class="story-card{{ if $archived }} story-card-archived{{ end }}" data-evidence="{{ .Params.evidence | default "unknown" }}"{{ if $media }} data-has-media{{ end }}>
+  <div class="story-body">
   <div class="story-overline">
     <span class="story-overline-label">{{ if gt (len $names) 1 }}{{ len $names }} publishers{{ else }}Single source{{ end }}</span>
     {{- if $archived }}<span class="story-archived-label">Archived</span>{{ end }}
@@ -17,6 +21,7 @@
   <header class="story-header">
     <h2 class="story-title"><a href="{{ .RelPermalink }}">{{ .Title }}</a></h2>
   </header>
+  {{- $media }}
   {{- with $names }}
     {{- /* Generated multi-source story (#266): who covered it, never the
            page body. */}}
@@ -39,5 +44,6 @@
     {{- else }}
     <a class="read-more" href="{{ .RelPermalink }}" aria-label="See all coverage: {{ .Title }}">See all coverage <span aria-hidden="true">→</span></a>
     {{- end }}
+  </div>
   </div>
 </article>
