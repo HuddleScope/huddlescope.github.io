@@ -469,6 +469,10 @@ covers monitoring and the per-source rollback.
 attribution over stories already stored. It quarantines what is no longer
 admitted and rewrites stale team associations: dry run by default, bounded,
 backed up and reversible. See [docs/reclassify.md](docs/reclassify.md).
+`huddlescope export audit` compares a recomputed export with the deployed
+snapshot, read-only. It reports evidence and team changes, cluster splits,
+and story pages that disagree with the homepage. See
+[docs/evidence-recompute.md](docs/evidence-recompute.md).
 `huddlescope relevance explain` says, offline and from metadata only, why one
 article of a source would be admitted or withheld. The export publishes only
 stories with a valid admission decision, or legacy rows the current gate

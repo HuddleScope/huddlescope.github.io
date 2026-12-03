@@ -37,6 +37,7 @@ Examples:
 		NewExportPackageCommand(d),
 		NewExportRestoreCommand(d),
 		NewExportValidateCommand(d),
+		NewExportAuditCommand(d),
 	)
 
 	return cmd

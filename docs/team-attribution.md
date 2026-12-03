@@ -13,7 +13,11 @@ Saints and "Parker Washington" (a Jaguars receiver) to the Commanders.
    withheld before storage: they never get a team, whatever their text says.
 2. Admitted entries are attributed (`TeamRegistry.Attribute`) from the
    headline and summary. The attributed slugs are stored as the story's teams
-   and feed team pages and team-based scoring.
+   and feed team pages and team-based scoring. A re-ingest **replaces** the
+   stored teams with the current attribution (issue #343): before, they were
+   unioned, so a team an older ruleset attached stayed forever. Stories
+   nobody re-ingests are corrected by `relevance reclassify`
+   ([evidence-recompute.md](evidence-recompute.md)).
 3. At snapshot time every stored story is resolved again with the current
    rules (`TeamRegistry.ResolveArticleTeams`): a stored team the text now
    names only as context is dropped, and the background and contextual

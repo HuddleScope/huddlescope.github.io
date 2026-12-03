@@ -18,13 +18,9 @@
   <div class="story-overline">
     <span class="story-overline-label">{{ if .featured }}Featured coverage{{ else }}Across the NFL{{ end }}</span>
     {{- /* Unverified (rumor or speculation only, never attributed
-           reporting) is always visible and cautionary; confirmed is a quiet
-           note; unknown, reported and corroborated show nothing. */}}
-    {{- if eq $elCSS "unverified" }}
-      <span class="story-evidence story-evidence-unverified">Unverified</span>
-    {{- else if eq $elCSS "confirmed" }}
-      <span class="story-evidence story-evidence-confirmed">Confirmed</span>
-    {{- end }}
+           reporting) is cautionary; reported, corroborated and confirmed are
+           quiet notes; unknown shows nothing (issue #343). */}}
+    {{- partial "evidence-badge.html" (dict "state" $elCSS) }}
   </div>
   <header class="story-header">
     <h3 class="story-title{{ if .featured }} story-title-featured{{ end }}">

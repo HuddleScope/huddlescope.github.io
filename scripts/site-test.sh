@@ -355,6 +355,27 @@ if [ "$EVIDENCE_BADGES_FOUND" = true ]; then
   log "PASS: visible stories evidence badges present"
 fi
 
+# Issue #343 (EVID-04): reported and corroborated stories carry their own
+# quiet note (the shared evidence-badge partial), never the rumor badge.
+for level in $(jq -r '[
+  (.stories | sort_by(-.score) | .[0:10][]),
+  (.stories | sort_by(-.lastPublishedAt) | .[1:5][])
+] | map(.evidenceLevelCSS // empty) | unique[]' "$WEB_DIR/data/homepage.json"); do
+  case "$level" in
+    reported|corroborated)
+      if ! grep -q "story-evidence-$level" "$WEB_DIR/public/index.html"; then
+        log "FAIL: $level evidence note not rendered on the homepage"
+        exit 1
+      fi
+      ;;
+  esac
+done
+if grep -rqE '&lt;(span|p) data-evidence|story-evidence-[a-z]+&#34;' "$WEB_DIR/public" --include=index.html; then
+  log "FAIL: an evidence badge is rendered as escaped text instead of markup"
+  exit 1
+fi
+log "PASS: reported/corroborated evidence notes rendered"
+
 # HS-015: Verify disclaimer for rumour/speculation is absent (all confirmed)
 if grep -q 'Rumor/speculation' "$WEB_DIR/public/index.html"; then
   log "FAIL: Rumor/speculation disclaimer present but all stories are confirmed"

@@ -134,6 +134,72 @@ type ReclassifyItem struct {
 	History     string   `json:"history"`
 	TeamsBefore []string `json:"teams_before,omitempty"`
 	TeamsAfter  []string `json:"teams_after,omitempty"`
+	// TeamRoles explains a retag (issue #343): for every team dropped or
+	// added, the role and reason the current attribution gives it.
+	TeamRoles []TeamRoleChange `json:"team_roles,omitempty"`
+}
+
+// Team role changes of a retag (issue #343).
+const (
+	TeamChangeRemoved = "removed"
+	TeamChangeAdded   = "added"
+	// ReasonNotMentioned: a stored team the stored text no longer names.
+	ReasonNotMentioned = "not_mentioned"
+)
+
+// TeamRoleChange is one team a retag drops or adds, with the role and the
+// reason the current attribution gives it ("cincinnati-bengals removed:
+// opponent, contextual_opponent").
+type TeamRoleChange struct {
+	Slug   string          `json:"slug"`
+	Change string          `json:"change"`
+	Role   TeamMentionRole `json:"role,omitempty"`
+	Reason string          `json:"reason"`
+	Cue    string          `json:"cue,omitempty"`
+}
+
+// teamRoleChanges explains the difference between the stored and the
+// current teams from the attribution's mentions, sorted by slug.
+func teamRoleChanges(before, after []string, attr TeamAttribution) []TeamRoleChange {
+	in := func(list []string, s string) bool {
+		for _, x := range list {
+			if x == s {
+				return true
+			}
+		}
+		return false
+	}
+	mention := func(slug string, attributed bool) (TeamMention, bool) {
+		for _, m := range attr.Mentions {
+			if m.Slug == slug && m.Attributed == attributed {
+				return m, true
+			}
+		}
+		return TeamMention{}, false
+	}
+	var out []TeamRoleChange
+	for _, s := range before {
+		if in(after, s) {
+			continue
+		}
+		c := TeamRoleChange{Slug: s, Change: TeamChangeRemoved, Reason: ReasonNotMentioned}
+		if m, ok := mention(s, false); ok {
+			c.Role, c.Reason, c.Cue = m.Role, m.Reason, m.Cue
+		}
+		out = append(out, c)
+	}
+	for _, s := range after {
+		if in(before, s) {
+			continue
+		}
+		c := TeamRoleChange{Slug: s, Change: TeamChangeAdded}
+		if m, ok := mention(s, true); ok {
+			c.Role, c.Reason, c.Cue = m.Role, m.Reason, m.Cue
+		}
+		out = append(out, c)
+	}
+	sort.SliceStable(out, func(i, j int) bool { return out[i].Slug < out[j].Slug })
+	return out
 }
 
 // ReclassifyPlanner applies the current gate and attribution to stored
@@ -237,12 +303,13 @@ func (p ReclassifyPlanner) planDecision(r StoredRecord) ReclassifyItem {
 		// Stored teams carry the attribution of the ingest that wrote them;
 		// feed team hints are never set by the RSS adapter, so the current
 		// attribution of the stored text is the complete answer (#336).
-		after := p.Teams.Attribute(TeamAttributionInput{
+		attr := p.Teams.Attribute(TeamAttributionInput{
 			Title: r.Title, Summary: r.Summary, NFLContext: true,
-		}).Teams
-		it.TeamsAfter = MergeTeamSlugs(nil, after)
+		})
+		it.TeamsAfter = MergeTeamSlugs(nil, attr.Teams)
 		if !sliceEqual(it.TeamsBefore, it.TeamsAfter) {
 			it.Action = ReclassifyRetag
+			it.TeamRoles = teamRoleChanges(it.TeamsBefore, it.TeamsAfter, attr)
 		}
 	}
 	return it

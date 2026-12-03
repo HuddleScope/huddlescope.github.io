@@ -719,9 +719,16 @@ func parseStoredEntities(data []byte) storedEntities {
 }
 
 // merge unions the stored entities with the incoming story's entities.
+// Teams are derived data: when the incoming story carries the complete
+// current attribution of its text (TeamsAttributed, issue #343), it replaces
+// the stored teams, so a team an older ruleset attached is not kept forever.
 func (e storedEntities) merge(story domain.Story) storedEntities {
+	teams := mergeEntities(e.Teams, story.Teams)
+	if story.TeamsAttributed {
+		teams = normalizeEntities(story.Teams)
+	}
 	return storedEntities{
-		Teams:  mergeEntities(e.Teams, story.Teams),
+		Teams:  teams,
 		People: domain.MergeEntityRefs(e.People, story.People),
 		Tags:   domain.MergeEntityRefs(e.Tags, story.Tags),
 	}

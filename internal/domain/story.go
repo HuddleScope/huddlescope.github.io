@@ -47,11 +47,17 @@ type Story struct {
 	// Structured entities (issue #263 / NEWS-02). Teams are slugs from the
 	// external conf/teams.yaml registry; People and Tags are produced
 	// dynamically by extraction (NEWS-03 / NEWS-04).
-	Teams       []string
-	People      []EntityRef
-	Tags        []EntityRef
-	FirstSeenAt time.Time
-	UpdatedAt   time.Time
+	Teams []string
+	// TeamsAttributed marks Teams as the complete current attribution of
+	// this story's stored text (issue #343). Storage then replaces the
+	// stored teams instead of unioning them, so a team an earlier ruleset
+	// attached and the current rules drop (a contextual opponent) does not
+	// survive every later upsert. Not persisted.
+	TeamsAttributed bool
+	People          []EntityRef
+	Tags            []EntityRef
+	FirstSeenAt     time.Time
+	UpdatedAt       time.Time
 	// JoinReasons records per-article join decisions (AC-3a). Persisted as
 	// "joinReasons" in the story JSON; old payloads without the key unmarshal
 	// to an empty slice (backward compatible).

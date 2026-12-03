@@ -60,6 +60,8 @@ See docs/reclassify.md for the runbook.`,
 	cmd.Flags().Bool("dry-run", false, "Report only; perform no writes (the default without --apply)")
 	cmd.Flags().Bool("apply", false, "Write the plan: quarantine and retag (requires --ruleset and --backup-dir)")
 	cmd.Flags().StringSlice("source", nil, "Limit the run to this source ID (repeatable; default: every source)")
+	cmd.Flags().Duration("since", 0, "Bounded lookback: only stories published within this window (e.g. 336h; default: every stored story)")
+	cmd.Flags().String("only", "", "Write only this action: retag or quarantine (the other is still reported, as deferred)")
 	cmd.Flags().StringSlice("check-url", nil, "Known-bad URL whose status is reported explicitly (repeatable)")
 	cmd.Flags().String("ruleset", "", "Expected NFL relevance ruleset version (required with --apply)")
 	cmd.Flags().String("backup-dir", "", "Directory for the pre-apply backup (required with --apply)")
@@ -79,6 +81,8 @@ func runReclassify(cmd *cobra.Command, d *Deps) error {
 	dryRun, _ := cmd.Flags().GetBool("dry-run")
 	apply, _ := cmd.Flags().GetBool("apply")
 	sources, _ := cmd.Flags().GetStringSlice("source")
+	since, _ := cmd.Flags().GetDuration("since")
+	only, _ := cmd.Flags().GetString("only")
 	checkURLs, _ := cmd.Flags().GetStringSlice("check-url")
 	ruleset, _ := cmd.Flags().GetString("ruleset")
 	backupDir, _ := cmd.Flags().GetString("backup-dir")
@@ -98,6 +102,12 @@ func runReclassify(cmd *cobra.Command, d *Deps) error {
 	}
 	if apply && strings.TrimSpace(backupDir) == "" {
 		return NewExitError(2, fmt.Errorf("--apply requires --backup-dir"))
+	}
+	if only != "" && only != domain.ReclassifyRetag && only != domain.ReclassifyQuarantine {
+		return NewExitError(2, fmt.Errorf("--only must be retag or quarantine"))
+	}
+	if since < 0 {
+		return NewExitError(2, fmt.Errorf("--since must not be negative"))
 	}
 	if maxChanges <= 0 || batchSize <= 0 {
 		return NewExitError(2, fmt.Errorf("--max-changes and --batch-size must be > 0"))
@@ -157,6 +167,8 @@ func runReclassify(cmd *cobra.Command, d *Deps) error {
 	opts := application.ReclassifyOptions{
 		Apply:      apply,
 		Sources:    sources,
+		Since:      since,
+		Only:       only,
 		CheckURLs:  checkURLs,
 		MaxChanges: maxChanges,
 		BatchSize:  batchSize,
@@ -380,6 +392,13 @@ func writeReclassifyText(w io.Writer, rep application.ReclassifyReport) error {
 	_, _ = fmt.Fprintf(w, "audited %d: keep %d, retag %d, quarantine %d, already quarantined %d\n",
 		rep.Audited, rep.Counts[domain.ReclassifyKeep], rep.Counts[domain.ReclassifyRetag],
 		rep.Counts[domain.ReclassifyQuarantine], rep.Counts[domain.ReclassifyAlreadyQuarantined])
+	if rep.Since != "" {
+		_, _ = fmt.Fprintf(w, "lookback: stories published since %s (and undated ones)\n", rep.Since)
+	}
+	if rep.Only != "" {
+		_, _ = fmt.Fprintf(w, "only: %s is written; deferred (reported, not written): retag %d, quarantine %d\n",
+			rep.Only, rep.Deferred[domain.ReclassifyRetag], rep.Deferred[domain.ReclassifyQuarantine])
+	}
 	if rep.Mode == "dry-run" {
 		_, _ = fmt.Fprintln(w, "dry run: nothing was written")
 	}
@@ -407,6 +426,26 @@ func writeReclassifyText(w io.Writer, rep application.ReclassifyReport) error {
 		}
 		if err := tw.Flush(); err != nil {
 			return err
+		}
+	}
+	var roles []string
+	for _, it := range rep.Items {
+		for _, r := range it.TeamRoles {
+			line := fmt.Sprintf("  %s %-8s %-24s %s", it.StoryKey, r.Change, r.Slug, r.Reason)
+			if r.Role != "" {
+				line += " (" + string(r.Role)
+				if r.Cue != "" {
+					line += ", cue \"" + r.Cue + "\""
+				}
+				line += ")"
+			}
+			roles = append(roles, line)
+		}
+	}
+	if len(roles) > 0 {
+		_, _ = fmt.Fprintln(w, "\nteam role changes:")
+		for _, l := range roles {
+			_, _ = fmt.Fprintln(w, l)
 		}
 	}
 	if len(rep.ImpactedGroups) > 0 {
