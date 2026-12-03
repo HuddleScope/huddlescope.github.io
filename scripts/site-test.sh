@@ -867,7 +867,15 @@ if grep -q '<a href=""' "$CARDS" || grep -q 'class="story-source"' "$WORK_DIR/ca
   card_fail "a story without publishers must render no empty link or source block"
 fi
 grep -q 'Supercalifragilisticexpialidociousquarterback' "$CARDS" || card_fail "long headline missing"
-log "PASS: BRAND-05 readable cards (publisher labels, coverage tags, dates, quiet score, evidence, empty and long fields)"
+# Issue #29: ranking trend badges. Each worded badge says how far the story
+# moved and against how many earlier updates; an unknown trend value or a
+# story without a trend renders nothing.
+grep -q 'class="story-trend story-trend-rising" data-trend="rising" title="Up 4 places in the ranking, compared with 5 earlier updates"><span aria-hidden="true">▲</span> Rising</span>' "$CARDS" || card_fail "rising trend badge missing"
+grep -q 'title="Down 1 place in the ranking, compared with 3 earlier updates"><span aria-hidden="true">▼</span> Falling</span>' "$CARDS" || card_fail "falling trend badge missing"
+grep -q 'title="Holding its place in the ranking, compared with 6 earlier updates"><span aria-hidden="true">▬</span> Stable</span>' "$CARDS" || card_fail "stable trend badge missing"
+[[ "$(grep -c 'class="story-trend ' "$CARDS")" == "3" ]] || card_fail "only stories with a known trend get a badge"
+if grep -qi 'soaring' "$CARDS"; then card_fail "an unknown trend value must render nothing"; fi
+log "PASS: BRAND-05 readable cards (publisher labels, coverage tags, dates, quiet score, trends, evidence, empty and long fields)"
 
 # Issue #149 (BRAND-06): archive, story detail, sources, feed status and
 # About share the design system: breadcrumbs, one readable column, labelled

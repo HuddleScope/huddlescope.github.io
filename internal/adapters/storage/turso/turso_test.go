@@ -287,8 +287,8 @@ func TestMigrateDB_Idempotent(t *testing.T) {
 	if err != nil {
 		t.Fatalf("first MigrateDB failed: %v", err)
 	}
-	if len(versions) != 16 {
-		t.Errorf("first MigrateDB returned %d migrations, want 16", len(versions))
+	if len(versions) != 17 {
+		t.Errorf("first MigrateDB returned %d migrations, want 17", len(versions))
 	}
 
 	versions2, err := sqlite.MigrateDB(db)

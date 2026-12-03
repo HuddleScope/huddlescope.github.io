@@ -109,6 +109,10 @@ type Application struct {
 	// Issue #177: NFL relevance gate for mixed-sport sources (see
 	// admitEntries). Nil fails closed for gated sources.
 	relevance *domain.RelevanceClassifier
+	// Issue #29: ranking history and its trend policy. When rankHistory is
+	// nil, the snapshot carries no trends and nothing is recorded.
+	rankHistory domain.RankHistoryStore
+	trendPolicy domain.TrendPolicy
 }
 
 // Option configures the Application.
@@ -266,6 +270,19 @@ func (a *Application) ExceedsStoryFailureRatio(failed, total int) bool {
 		return true
 	}
 	return float64(failed)/float64(total) > a.maxStoryFailureRatio
+}
+
+// WithRankHistory enables the ranking history and trend indicators (issue
+// #29): each published snapshot is recorded in store, and the stories get a
+// trend against the earlier recorded rankings. An invalid policy falls back
+// to domain.DefaultTrendPolicy. A nil store disables both.
+func WithRankHistory(store domain.RankHistoryStore, policy domain.TrendPolicy) Option {
+	return func(a *Application) {
+		if policy.Validate() != nil {
+			policy = domain.DefaultTrendPolicy()
+		}
+		a.rankHistory, a.trendPolicy = store, policy
+	}
 }
 
 // WithLookback sets the lookback window for incremental processing (HS-013).

@@ -1,4 +1,4 @@
-# HS-012 / HS-028 / UI-02: Explainable Homepage Scoring
+# HS-012 / HS-028 / UI-02 / HS-029: Explainable Homepage Scoring
 
 ## Overview
 HuddleScope computes a configurable, deterministic, and explainable homepage score for story groups based on four components:
@@ -253,6 +253,68 @@ scores (tested over every permutation). A story's exported score can
 therefore change when another story is published or withdrawn; `scoreBase`
 is the score of the story on its own.
 
+## Ranking trends
+
+Issue #29 (HS-029) tracks how a story moves in the homepage ranking between
+refreshes and shows a quiet **Rising**, **Falling** or **Stable** badge on
+its card. The badge is a hint, never a ranking input: trends do not change
+any score.
+
+### Ranking history
+
+Each successful `export run` records a compact observation of the ranking
+it published in `story_rank_history` (migration 017, in the story database,
+so Turso in production):
+
+| Column | Meaning |
+|---|---|
+| `observed_at` | Start of the observation bucket (UTC, `bucket_interval`) |
+| `story_id` | Homepage story ID |
+| `rank` | 1-based position (score descending, then newer first publication, then ID) |
+| `score` | Exported score |
+
+Only the top `tracked_ranks` stories are stored, never titles, summaries or
+pages. The table stays bounded:
+
+- **One observation per bucket**: an export rerun in the same bucket
+  replaces that bucket's rows (idempotent), so frequent exports never
+  inflate the history.
+- **Retention**: every write deletes rows older than `retention` in the
+  same transaction, so the table needs no archiving. With the defaults it
+  holds at most 50 × 24 × 7 = 8,400 rows.
+- Only a committed snapshot is recorded: a failed publish never becomes
+  history, and `export run --dry-run` only reads it.
+
+### When a story gets a trend
+
+At export, the stories are ranked and compared with the earlier
+observations in the `lookback` window before the current bucket:
+
+1. If the newest earlier observation is older than `max_staleness`
+   (missing or delayed runs, a paused scheduler), **no story gets a trend**:
+   the site shows nothing rather than a movement against an outdated
+   ranking. Gaps inside the window are fine; they just mean fewer
+   observations.
+2. A story needs at least `min_observations` earlier buckets that ranked it
+   within `tracked_ranks`. New stories and stories that just entered the
+   tracked ranks get no badge.
+3. The movement is the **median** of its earlier ranks minus its current
+   rank (positive: moved up), so one odd refresh does not fake a trend. At
+   least `rank_threshold` places up is **rising**, down is **falling**,
+   anything smaller is **stable**.
+
+The snapshot carries `trend`, `trendDelta` (places moved) and
+`trendObservations` (earlier rankings compared); all three are omitted
+without a trend. A badge that appears, disappears or changes rewrites
+`homepage.json`; like a score change, a change in `trendDelta` or
+`trendObservations` alone keeps the existing file (`Snapshot.ContentEqual`),
+so the growing history does not rewrite the data every hour.
+
+A ranking history read or write failure never fails the export: the
+snapshot is published without trends (or without being recorded) and the
+export prints a warning. A repository without history support exports
+without trends.
+
 ## Scoring API
 
 ```go
@@ -331,6 +393,13 @@ keeps them in sync); the `content_types` rules have no built-in default.
 | Editorial relevance | `content_types.<name>.multiplier` | ContentTypeRule.Multiplier | none (no section = ordinary) | (0,1.5] | Score multiplier of a content type ([Editorial content types](#editorial-content-types)) |
 | Editorial relevance | `content_types.<name>.title_phrases` | ContentTypeRule.TitlePhrases | — | whole-word phrases | Headline cues |
 | Editorial relevance | `content_types.<name>.url_segments` | ContentTypeRule.URLSegments | — | lower-case path segments | URL path cues |
+| Ranking trends | `trends.bucket_interval` | TrendPolicy.BucketInterval | 1h | > 0 | At most one stored ranking per bucket |
+| Ranking trends | `trends.lookback` | TrendPolicy.Lookback | 24h | ≥ min_observations × bucket_interval | Earlier rankings compared |
+| Ranking trends | `trends.min_observations` | TrendPolicy.MinObservations | 3 | ≥ 1 | Earlier rankings a story needs for a badge |
+| Ranking trends | `trends.max_staleness` | TrendPolicy.MaxStaleness | 6h | ≥ bucket_interval | Newest earlier ranking must be this recent, else no badges |
+| Ranking trends | `trends.rank_threshold` | TrendPolicy.RankThreshold | 3 | ≥ 1 | Places moved to be rising or falling |
+| Ranking trends | `trends.tracked_ranks` | TrendPolicy.TrackedRanks | 50 | ≥ 1 | Top stories stored per observation |
+| Ranking trends | `trends.retention` | TrendPolicy.Retention | 168h (7 days) | ≥ lookback | History kept before pruning |
 
 How the knobs prevent one event from being overweighted:
 

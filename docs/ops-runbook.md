@@ -815,6 +815,12 @@ retention window (default **90 days**, `HSC_RETENTION_DAYS`). Rows older than
 the window are moved into `*_archive` mirrors (they stay in the same database;
 the archives are *not* dropped).
 
+The story ranking history behind the homepage trend badges
+(`story_rank_history`, issue #29) is not part of this process: `export run`
+prunes it on every write to `trends.retention` (default 7 days,
+`conf/scoring.yaml`), so it is never archived. See
+[docs/scoring.md](scoring.md#ranking-trends).
+
 **Isolation (issue #252):** retention is a dedicated, separately scheduled
 maintenance process — `retention.yml`. The news publication workflow
 (`publish-site.yml`) performs NO retention export/apply, deletes no rows, and

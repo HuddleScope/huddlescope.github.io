@@ -23,6 +23,7 @@ import (
 func (c *Config) parseScoring() error {
 	c.Scoring = domain.DefaultScorePolicy()
 	c.ContentTypes = nil
+	c.Trends = domain.DefaultTrendPolicy()
 	if c.ScoringFile == "" {
 		c.ScoringFile = defaultScoringFile
 	}
@@ -59,6 +60,15 @@ func (c *Config) parseScoring() error {
 			TitlePhrases []string `yaml:"title_phrases"`
 			URLSegments  []string `yaml:"url_segments"`
 		} `yaml:"content_types"`
+		Trends struct {
+			BucketInterval  string `yaml:"bucket_interval"`
+			Lookback        string `yaml:"lookback"`
+			MinObservations *int   `yaml:"min_observations"`
+			MaxStaleness    string `yaml:"max_staleness"`
+			RankThreshold   *int   `yaml:"rank_threshold"`
+			TrackedRanks    *int   `yaml:"tracked_ranks"`
+			Retention       string `yaml:"retention"`
+		} `yaml:"trends"`
 	}
 	dec := yaml.NewDecoder(bytes.NewReader(data))
 	dec.KnownFields(true)
@@ -112,6 +122,27 @@ func (c *Config) parseScoring() error {
 		return fmt.Errorf("scoring file %q: %w", c.ScoringFile, err)
 	}
 
+	tp := domain.DefaultTrendPolicy()
+	for _, d := range []struct {
+		dst      *time.Duration
+		val, key string
+	}{
+		{&tp.BucketInterval, raw.Trends.BucketInterval, "trends.bucket_interval"},
+		{&tp.Lookback, raw.Trends.Lookback, "trends.lookback"},
+		{&tp.MaxStaleness, raw.Trends.MaxStaleness, "trends.max_staleness"},
+		{&tp.Retention, raw.Trends.Retention, "trends.retention"},
+	} {
+		if err := setD(d.dst, d.val, d.key); err != nil {
+			return err
+		}
+	}
+	setI(&tp.MinObservations, raw.Trends.MinObservations)
+	setI(&tp.RankThreshold, raw.Trends.RankThreshold)
+	setI(&tp.TrackedRanks, raw.Trends.TrackedRanks)
+	if err := tp.Validate(); err != nil {
+		return fmt.Errorf("scoring file %q: %w", c.ScoringFile, err)
+	}
+
 	var rules []domain.ContentTypeRule
 	for name, ct := range raw.ContentTypes {
 		if ct.Multiplier == nil {
@@ -130,6 +161,7 @@ func (c *Config) parseScoring() error {
 	}
 	c.Scoring = p
 	c.ContentTypes = rules
+	c.Trends = tp
 	return nil
 }
 

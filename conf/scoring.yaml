@@ -46,6 +46,25 @@ evidence_multipliers:
   unverified: 0.80
   unknown: 1.00
 
+# Ranking history and trend badges (issue #29). Each export records the
+# rank and score of the top tracked_ranks stories, at most once per
+# bucket_interval (a rerun in the same bucket replaces it), in the story
+# database (Turso in production); rows older than retention are pruned on
+# every write. A story shows rising/falling/stable only when it was ranked in
+# at least min_observations earlier buckets within lookback and the newest
+# earlier ranking is at most max_staleness old, so missing or delayed runs
+# show no badge rather than a misleading one. A story moving at least
+# rank_threshold places against the median of its earlier ranks is rising or
+# falling; otherwise stable. See docs/scoring.md#ranking-trends.
+trends:
+  bucket_interval: 1h
+  lookback: 24h
+  min_observations: 3
+  max_staleness: 6h
+  rank_threshold: 3
+  tracked_ranks: 50
+  retention: 168h
+
 # Editorial content types (issue #131): routine formats published next to
 # real football news (sportsbook promo codes, shop promotions, open threads
 # and chats, mailbags, podcast and photo posts, viewing guides, digests) are

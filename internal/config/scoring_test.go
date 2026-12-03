@@ -98,6 +98,9 @@ func TestRepoScoringFile(t *testing.T) {
 	if !reflect.DeepEqual(c.Scoring, domain.DefaultScorePolicy()) {
 		t.Errorf("conf/scoring.yaml = %+v\nwant the defaults %+v", c.Scoring, domain.DefaultScorePolicy())
 	}
+	if c.Trends != domain.DefaultTrendPolicy() {
+		t.Errorf("conf/scoring.yaml trends = %+v\nwant the defaults %+v", c.Trends, domain.DefaultTrendPolicy())
+	}
 }
 
 // TestLoadScoringFileEnv (#28): HSC_SCORING_FILE selects the file.
@@ -282,6 +285,45 @@ func TestRepoContentTypes_TeamNeutral(t *testing.T) {
 			if got.Type != first.Type || got.Multiplier != first.Multiplier {
 				t.Errorf("%q for %s = %+v; %s got %+v", tpl, tm.Slug, got, teams[0].Slug, first)
 			}
+		}
+	}
+}
+
+// TestParseScoring_Trends (#29): the trends section overrides only the knobs
+// it names; without it the defaults apply; invalid values are errors.
+func TestParseScoring_Trends(t *testing.T) {
+	c := Config{ScoringFile: writeScoring(t, `
+trends:
+  bucket_interval: 30m
+  min_observations: 4
+  rank_threshold: 2
+`)}
+	if err := c.parseScoring(); err != nil {
+		t.Fatalf("parseScoring: %v", err)
+	}
+	want := domain.DefaultTrendPolicy()
+	want.BucketInterval = 30 * time.Minute
+	want.MinObservations = 4
+	want.RankThreshold = 2
+	if c.Trends != want {
+		t.Errorf("Trends = %+v\nwant %+v", c.Trends, want)
+	}
+
+	c = Config{ScoringFile: writeScoring(t, "momentum_cap: 5\n")}
+	if err := c.parseScoring(); err != nil || c.Trends != domain.DefaultTrendPolicy() {
+		t.Errorf("without trends: %v, %+v; want defaults", err, c.Trends)
+	}
+
+	for name, body := range map[string]string{
+		"bad duration": "trends: {lookback: soon}\n",
+		"negative":     "trends: {retention: -1h}\n",
+		"invalid":      "trends: {min_observations: 0}\n",
+		"inconsistent": "trends: {lookback: 2h, min_observations: 3}\n",
+		"unknown key":  "trends: {window: 2h}\n",
+	} {
+		c := Config{ScoringFile: writeScoring(t, body)}
+		if err := c.parseScoring(); err == nil {
+			t.Errorf("%s: want error", name)
 		}
 	}
 }

@@ -308,6 +308,9 @@ type Config struct {
 	// ContentTypes are the editorial content type rules of ScoringFile's
 	// content_types section (issue #131), sorted by name; nil without it.
 	ContentTypes []domain.ContentTypeRule
+	// Trends is the ranking-history and trend policy of ScoringFile's
+	// trends section (issue #29); DefaultTrendPolicy without it.
+	Trends domain.TrendPolicy
 	// Clustering is the tuning parsed from ClusteringFile.
 	Clustering ClusteringTuning
 	// similarityThresholdSet records that HSC_SIMILARITY_THRESHOLD was set

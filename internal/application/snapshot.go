@@ -22,6 +22,23 @@ type SnapshotResult struct {
 	// without a valid admission decision the current gate does not admit
 	// are withheld before clustering and ranking.
 	Eligibility domain.EligibilityReport
+	// Trends reports the ranking history step (issue #29).
+	Trends TrendReport
+}
+
+// TrendReport describes the ranking history step of a snapshot run (issue
+// #29). History problems never fail the export: the snapshot is published
+// without trends (or without being recorded) and Warnings says why.
+type TrendReport struct {
+	// Enabled is false when no ranking history store is configured.
+	Enabled bool
+	// History is the number of earlier observations compared.
+	History int
+	// Trended is the number of stories that got a trend.
+	Trended int
+	// Recorded is true when this run's ranking was stored.
+	Recorded bool
+	Warnings []error
 }
 
 // QuarantinedStory identifies a story excluded from publication and why.
@@ -70,6 +87,7 @@ func (a *Application) runSnapshot(ctx context.Context, now time.Time, dryRun boo
 		}
 		return result
 	}
+	snapshot, result.Trends = a.applyTrends(ctx, snapshot, now)
 	result.Snapshot = snapshot
 	result.StoriesBuilt = len(snapshot.Stories)
 
@@ -106,12 +124,55 @@ func (a *Application) runSnapshot(ctx context.Context, now time.Time, dryRun boo
 	}
 	result.PubResult = pubResult
 
+	// Record the published ranking (issue #29) only once the snapshot is
+	// committed, so a failed publish never becomes trend history.
+	if err == nil && pubResult.Committed && len(pubResult.Errors) == 0 {
+		a.recordRanking(ctx, snapshot, now, &result.Trends)
+	}
+
 	// Run story pages (HS-061)
 	if a.storyPagePublisher != nil {
 		result.StoriesBuilt = a.RunStoryPages(ctx, now, a.storyPagePublisher).PagesPublished
 	}
 
 	return result
+}
+
+// applyTrends sets each story's ranking trend from the recorded history
+// (issue #29). It only reads the history, so previews stay read-only. A
+// history read failure publishes the snapshot without trends.
+func (a *Application) applyTrends(ctx context.Context, snapshot domain.Snapshot, now time.Time) (domain.Snapshot, TrendReport) {
+	report := TrendReport{Enabled: a.rankHistory != nil}
+	if a.rankHistory == nil {
+		return snapshot, report
+	}
+	from, to := a.trendPolicy.HistoryWindow(now)
+	history, err := a.rankHistory.LoadRankObservations(ctx, from, to)
+	if err != nil {
+		report.Warnings = append(report.Warnings, fmt.Errorf("load ranking history: %w", err))
+		history = nil
+	}
+	report.History = len(history)
+	trends := a.trendPolicy.Trends(domain.RankStories(snapshot.Stories), history, now)
+	report.Trended = len(trends)
+	snapshot.Stories = domain.ApplyTrends(snapshot.Stories, trends)
+	return snapshot, report
+}
+
+// recordRanking stores the compact ranking of a published snapshot and
+// prunes history older than the retention window (issue #29). A rerun in
+// the same bucket replaces that bucket's observation.
+func (a *Application) recordRanking(ctx context.Context, snapshot domain.Snapshot, now time.Time, report *TrendReport) {
+	if a.rankHistory == nil {
+		return
+	}
+	obs := a.trendPolicy.Observation(snapshot.Stories, now)
+	pruneBefore := obs.ObservedAt.Add(-a.trendPolicy.Retention)
+	if err := a.rankHistory.SaveRankObservation(ctx, obs, pruneBefore); err != nil {
+		report.Warnings = append(report.Warnings, fmt.Errorf("record ranking history: %w", err))
+		return
+	}
+	report.Recorded = true
 }
 
 // RunSnapshot builds a versioned snapshot and publishes it.
