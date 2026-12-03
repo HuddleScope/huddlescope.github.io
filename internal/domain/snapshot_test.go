@@ -1022,3 +1022,74 @@ func TestBuildSnapshot_ShoughEvidence(t *testing.T) {
 		}
 	}
 }
+
+// TestBuildSnapshot_GroupEvidence (issue #341): the card's evidence is the
+// story-level result: per-claim states and report/origin counts are
+// exported, without article text.
+func TestBuildSnapshot_GroupEvidence(t *testing.T) {
+	scorer := NewScorer().WithEvidence(loadEvidenceTestClassifier(t))
+	resolver := NewStaticSourceResolver(map[string]string{})
+	pub := time.Date(2026, 12, 1, 10, 0, 0, 0, time.UTC)
+	mk := func(id, src, title, author string, min int) Article {
+		return Article{ID: id, SourceID: src, Title: NormalizeTitle(title), DisplayTitle: title, Author: author,
+			URL: "https://" + src + ".com/" + id, PublishedAt: pub.Add(time.Duration(min) * time.Minute).Format(time.RFC3339)}
+	}
+	arts := []Article{
+		mk("a1", "blog", "Trade rumors: Saints linked to Shough trade", "", 0),
+		mk("a2", "nflcom", "Saints agree to Shough trade, per Ian Rapoport", "Ian Rapoport", 30),
+		mk("a3", "espn", "Saints finalize Shough trade, Adam Schefter reported", "Adam Schefter", 40),
+	}
+	groups := []StoryGroup{{ID: "g1", Headline: arts[0].Title, DisplayHeadline: arts[0].DisplayTitle, Articles: arts,
+		FirstPublishedAt: pub, LastPublishedAt: pub.Add(40 * time.Minute)}}
+	stories := []Story{{ID: "a1", Title: arts[0].Title, Source: "blog", URL: arts[0].URL, PublishedAt: pub}}
+
+	snap, err := BuildSnapshot(stories, groups, scorer, pub.Add(time.Hour), resolver, NewTeamRegistry(), 10)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := snap.Validate(); err != nil {
+		t.Fatalf("snapshot invalid: %v", err)
+	}
+	s := snap.Stories[0]
+	if s.EvidenceLevelCSS != "corroborated" || s.EvidenceReports != 3 || s.EvidenceOrigins != 3 {
+		t.Fatalf("evidence = %s reports %d origins %d, want corroborated 3/3", s.EvidenceLevelCSS, s.EvidenceReports, s.EvidenceOrigins)
+	}
+	if len(s.EvidenceClaims) != 1 || s.EvidenceClaims[0].Claim != "trade" || s.EvidenceClaims[0].Origins != 2 {
+		t.Fatalf("claims = %+v", s.EvidenceClaims)
+	}
+	data, _ := json.Marshal(s)
+	if !strings.Contains(string(data), `"evidenceClaims":[{"claim":"trade","state":"corroborated","reports":3,"origins":2,`) {
+		t.Errorf("export: %s", data)
+	}
+	// Only the lead article's headline is the story title; the other
+	// articles' text never reaches the export.
+	if strings.Contains(string(data), "finalize") || strings.Contains(string(data), "agree to") {
+		t.Errorf("article text leaked into the evidence export: %s", data)
+	}
+}
+
+func TestSnapshotStory_ValidateGroupEvidence(t *testing.T) {
+	base := SnapshotStory{ID: "s1", Title: "T", Summary: "S", EvidenceLevel: EvidenceReported, EvidenceLevelCSS: "reported",
+		EvidenceReports: 2, EvidenceOrigins: 1,
+		EvidenceClaims: []ClaimEvidence{{Claim: "event", State: EvidenceReported, Reports: 2, Origins: 1, Reasons: []string{"single_origin"}}}}
+	if err := base.Validate(); err != nil {
+		t.Fatalf("valid story: %v", err)
+	}
+	bad := []func(s *SnapshotStory){
+		func(s *SnapshotStory) { s.EvidenceOrigins = 3 },
+		func(s *SnapshotStory) { s.EvidenceReports = -1 },
+		func(s *SnapshotStory) { s.EvidenceClaims = []ClaimEvidence{{Claim: "Bad Kind"}} },
+		func(s *SnapshotStory) {
+			s.EvidenceClaims = []ClaimEvidence{{Claim: "injury"}, {Claim: "event"}}
+		},
+		func(s *SnapshotStory) { s.EvidenceClaims = []ClaimEvidence{{Claim: "injury", Reasons: []string{""}}} },
+		func(s *SnapshotStory) { s.EvidenceClaims = make([]ClaimEvidence, maxEvidenceClaims+1) },
+	}
+	for i, mutate := range bad {
+		s := base
+		mutate(&s)
+		if err := s.Validate(); err == nil {
+			t.Errorf("case %d: want error", i)
+		}
+	}
+}

@@ -38,16 +38,21 @@ Default half-life: 12 hours.
 - Age 48h → ~20
 
 ### Source Diversity Score
-Based on unique source count, capped at MaxSources.
+Based on the number of distinct recent **origins** (issue #341), capped at
+MaxSources. An origin is a report de-duplicated by outlet (the configured
+`publication` of its feed), byline and named journalist; copies sharing a
+canonical URL or headline are one report. Different feed IDs alone are not
+independent sources (see [evidence.md](evidence.md#reports-and-origins)).
 
 ```
-UniqueSources = min(unique_count, MaxSources)
+UniqueSources = min(distinct_origins, MaxSources)
 SourceDiversityScore = 100 × UniqueSources / MaxSources
 ```
 
 Default MaxSources: 10.
 
-Prevents a single source from dominating through repeated syndication.
+Prevents a single source from dominating through repeated syndication: ten
+copies of one report score like the report alone.
 
 ### Importance Score
 Based on entity coverage: the unique `Article.EntityKeys()` of the group,
@@ -62,10 +67,11 @@ are not counted yet; including them is evaluated in NEWS-07 (#268).
 - 5+ entities → 100
 
 ### Momentum Score
-Based on recent article activity within MomentumWindow.
+Based on recent distinct **reports** within MomentumWindow (issue #341):
+syndicated copies and reprints count once.
 
 ```
-MomentumScore = 100 × min(active_count, MomentumCap) / MomentumCap
+MomentumScore = 100 × min(recent_reports, MomentumCap) / MomentumCap
 ```
 
 Default MomentumWindow: 24 hours.
@@ -74,17 +80,22 @@ Default MomentumCap: 10 articles.
 ## Evidence Level
 
 Evidence is classified per article by the deterministic, versioned
-classifier described in [evidence.md](evidence.md) (issue #340): states
-`unknown`, `unverified`, `reported`, `corroborated` and `confirmed`, each
-with stable reason codes. The first article of a story is its
-representative, and the classifier is loaded from `conf/evidence.yaml`. Without
-it, every story is `unknown`.
+classifier described in [evidence.md](evidence.md) (issue #340), then
+resolved for the whole story claim by claim across independent reports
+(issue #341): states `unknown`, `unverified`, `reported`, `corroborated`
+and `confirmed`, each with stable reason codes. The classifier is loaded
+from `conf/evidence.yaml`. Without it, every story is `unknown`.
 
 ### Evidence Multiplier
+
+Editorial ranking is kept separate from confidence: only `unverified` is
+demoted, and no state raises a score, so neither corroboration nor article
+volume is a ranking bonus.
+
 - Confirmed → 1.00
 - Corroborated → 1.00
 - Reported → 1.00 (attributed reporting is not a rumor)
-- Unverified → 0.80 (demotes rumor and speculation)
+- Unverified → 0.80 (demotes rumor, speculation and disputed claims)
 - Unknown → 1.00
 
 ## Scoring API
@@ -124,7 +135,7 @@ Score Breakdown for "NFL free agency rumors":
   FreshnessScore: 85.0 (3 hours old)
   SourceDiversityScore: 90.0 (9 unique sources)
   ImportanceScore: 85.0 (4 entities)
-  MomentumScore: 100.0 (10 recent articles, capped)
+  MomentumScore: 100.0 (10 recent reports, capped)
   EvidenceLevel: unverified
   Notes:
     - freshness 85.0 after 3.0h age

@@ -824,3 +824,27 @@ func TestRenderMarkdownPeopleTags(t *testing.T) {
 		t.Errorf("empty people/tags must not be emitted:\n%s", out)
 	}
 }
+
+// TestRenderMarkdownEvidence (issue #341): a story page carries the same
+// story-level evidence state and reason codes as its homepage card, and
+// renders nothing when no evidence was resolved.
+func TestRenderMarkdownEvidence(t *testing.T) {
+	page := domain.StoryDetailPage{Slug: "s", Path: "/stories/s/", StoryID: "id", Headline: "H"}
+	plain, err := RenderMarkdown(page, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(plain), "evidence") {
+		t.Fatalf("page without evidence renders evidence:\n%s", plain)
+	}
+	page.Evidence = &domain.GroupEvidence{State: domain.EvidenceUnverified,
+		Reasons: []string{domain.EvidenceReasonClaimDisputed, domain.EvidenceReasonRetraction}}
+	md, err := RenderMarkdown(page, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := "evidence: \"unverified\"\nevidenceReasons:\n  - \"claim_disputed\"\n  - \"retraction\"\n"
+	if !strings.Contains(string(md), want) {
+		t.Fatalf("front matter lacks evidence:\n%s", md)
+	}
+}

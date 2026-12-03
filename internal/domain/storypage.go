@@ -47,6 +47,10 @@ type StoryDetailPage struct {
 	LastPublishedAt  time.Time
 	FirstSeenAt      time.Time
 	Articles         []PublisherArticle
+	// Evidence is the story-level evidence (issue #341), the same result
+	// the homepage card shows. Nil when no scorer is configured; the page
+	// then renders without evidence.
+	Evidence *GroupEvidence
 }
 
 // PublisherArticle is a metadata-only representation of a source article.

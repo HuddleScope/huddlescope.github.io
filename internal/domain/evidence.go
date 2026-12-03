@@ -75,6 +75,9 @@ const (
 	EvidenceReasonQuotedStatement = "quoted_statement"
 	// EvidenceReasonByline: the feed names a person as the article's author.
 	EvidenceReasonByline = "byline"
+	// EvidenceReasonRetraction: the article corrects or retracts earlier
+	// reporting ("retracted the report"). Informational at article level.
+	EvidenceReasonRetraction = "retraction"
 )
 
 // Attribution kinds.
@@ -148,6 +151,15 @@ type EvidenceRules struct {
 	NegationTerms        []string `yaml:"negation_terms"`
 	CorroborationTerms   []string `yaml:"corroboration_terms"`
 	BylineNonPersonTerms []string `yaml:"byline_non_person_terms"`
+	// RetractionTerms mark a correction or retraction of earlier reporting
+	// ("retracted", "walked back"). They never change an article's own
+	// state; the story-level resolver treats them as a dispute (EVID-02).
+	RetractionTerms []string `yaml:"retraction_terms"`
+	// ClaimKinds maps a claim kind (injury, absence_season, …) to the
+	// phrases that make an article carry that claim. Story evidence is
+	// aggregated per claim kind, so confirming an injury never confirms a
+	// season-ending absence (EVID-02, docs/evidence.md).
+	ClaimKinds map[string][]string `yaml:"claim_kinds"`
 }
 
 // ParseEvidenceRules decodes conf/evidence.yaml strictly: an unknown key is
@@ -182,6 +194,11 @@ type EvidenceClassifier struct {
 	negation      [][]string
 	corroboration [][]string
 	nonPerson     map[string]bool
+	retraction    [][]string
+	// claims are the claim-kind phrases, longest first; claimKind maps a
+	// joined phrase to its kind.
+	claims    [][]string
+	claimKind map[string]string
 }
 
 // NewEvidenceClassifier validates the ruleset and builds a classifier. The
@@ -238,6 +255,7 @@ func NewEvidenceClassifier(rules EvidenceRules, teams []Team) (*EvidenceClassifi
 		{"non_official_phrases", rules.NonOfficialPhrases, &c.nonOfficial},
 		{"negation_terms", rules.NegationTerms, &c.negation},
 		{"corroboration_terms", rules.CorroborationTerms, &c.corroboration},
+		{"retraction_terms", rules.RetractionTerms, &c.retraction},
 	}
 	for _, l := range lists {
 		if *l.dst, err = exclusive(l.field, l.raw); err != nil {
@@ -259,6 +277,9 @@ func NewEvidenceClassifier(rules EvidenceRules, teams []Team) (*EvidenceClassifi
 		if *s.dst, err = set(s.field, s.raw); err != nil {
 			return nil, err
 		}
+	}
+	if err := c.buildClaimKinds(rules.ClaimKinds); err != nil {
+		return nil, err
 	}
 	if len(c.confirmation) > 0 && len(c.actors) == 0 && len(teams) == 0 {
 		return nil, fmt.Errorf("evidence ruleset: confirmation_verbs need official_actors")
@@ -534,6 +555,9 @@ func (c *EvidenceClassifier) scanSentence(s evidenceSentence, sig *evidenceSigna
 		}
 		if p := phraseAt(lower, i, c.confirmation); p != nil {
 			c.confirmationVerb(s, actorTokens, i, len(p), sig)
+		}
+		if phraseAt(lower, i, c.retraction) != nil {
+			sig.reasons[EvidenceReasonRetraction] = true
 		}
 	}
 	switch {
