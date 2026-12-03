@@ -331,3 +331,46 @@ func snapshotURLs(s domain.Snapshot) []string {
 	}
 	return out
 }
+
+// Issue #343: --only retag rewrites stale team links without quarantining
+// anything; the quarantines stay planned and reported as deferred.
+func TestReclassify_OnlyRetag(t *testing.T) {
+	ctx := context.Background()
+	dbPath := filepath.Join(t.TempDir(), "hs.db")
+	cfg := productionConfig(t, dbPath)
+	repo, err := sqlite.NewRepository(dbPath)
+	require.NoError(t, err)
+	defer func() { _ = repo.Close() }()
+	now := time.Date(2026, 12, 2, 15, 0, 0, 0, time.UTC)
+	seedPreFixStore(t, repo, now.Add(-time.Hour))
+	app := newReclassifyApp(t, cfg, repo)
+	store := sqlite.NewAdmissionStoreFromDB(repo.DB())
+
+	var backups []application.ReclassifyBackup
+	opts := application.ReclassifyOptions{Apply: true, RunID: "retag-only", Now: now, Only: domain.ReclassifyRetag,
+		Backup: func(b application.ReclassifyBackup) (string, error) { backups = append(backups, b); return "mem", nil }}
+	rep, err := app.Reclassify(ctx, store, opts)
+	require.NoError(t, err)
+	require.NotNil(t, rep.Applied)
+	assert.Zero(t, rep.Applied.Quarantined, "--only retag must not quarantine")
+	assert.Positive(t, rep.Applied.Retagged)
+	assert.Equal(t, rep.Counts[domain.ReclassifyQuarantine], rep.Deferred[domain.ReclassifyQuarantine])
+	assert.Positive(t, rep.Deferred[domain.ReclassifyQuarantine])
+	require.Len(t, backups, 1)
+	assert.Empty(t, backups[0].Quarantine)
+
+	// Nothing is quarantined: every stored story is still listed.
+	assert.Len(t, storedURLs(t, repo), stored)
+
+	// Idempotent; a later quarantine-only run still finds the quarantines.
+	again, err := app.Reclassify(ctx, store, opts)
+	require.NoError(t, err)
+	assert.Zero(t, again.Counts[domain.ReclassifyRetag])
+	assert.Len(t, backups, 1)
+	q, err := app.Reclassify(ctx, store, application.ReclassifyOptions{RunID: "q", Now: now, Only: domain.ReclassifyQuarantine})
+	require.NoError(t, err)
+	assert.Equal(t, rep.Counts[domain.ReclassifyQuarantine], q.Counts[domain.ReclassifyQuarantine])
+
+	_, err = app.Reclassify(ctx, store, application.ReclassifyOptions{RunID: "bad", Now: now, Only: "keep"})
+	assert.Error(t, err)
+}

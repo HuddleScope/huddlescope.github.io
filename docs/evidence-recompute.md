@@ -56,13 +56,23 @@ Leave it out to audit every stored story. Each `retag` item lists, in
 `comparison`, `background`, `primary`, `secondary`) and the reason
 (`contextual_opponent`, `comparison_mention`, `background_mention`,
 `not_mentioned`, …). The report also lists `quarantine` items: stories the
-current gate no longer admits. Review them as in reclassify.md. A story
-that cannot be decided is quarantined, never deleted.
+current gate no longer admits.
+
+Recomputing team links does not require quarantining anything. Legacy rows
+without a stored admission record (`no_stored_categories`) that the gate
+cannot admit are already withheld by every export. Quarantining them only
+makes that permanent: a later reclassification never lifts a quarantine,
+only a rollback does. Some of those rows are valid NFL news the gate cannot
+decide from legacy metadata, for example a practice-squad signing whose title
+was stored lower-case. So apply team links with `--only retag`. Treat
+quarantine as a separate decision: review every item as in reclassify.md
+before an `--only quarantine` run.
 
 ### 2. Apply (lease, backup, transactions)
 
 ```bash
-huddlescope relevance reclassify --apply --since 336h \
+huddlescope relevance reclassify --apply --only retag --since 336h \
+  --max-changes <planned retags, rounded up> \
   --ruleset "$(jq -r .ruleset_version recompute-dry-run.json)" \
   --backup-dir /var/backups/huddlescope/reclassify
 ```
@@ -72,7 +82,9 @@ affected row before the first write, refuses more than `--max-changes`
 changes and writes in transactions of `--batch-size` stories. A team rewrite
 applies only while the stored teams still equal what the plan saw. Run it
 again to confirm idempotency: the second run reports `retag 0` and writes
-neither a backup nor a row. No manual Turso edit is ever needed.
+neither a backup nor a row. With `--only retag`, `--max-changes` counts only
+the retags. The planned quarantines are reported as `deferred` and never
+written. No manual Turso edit is ever needed.
 
 ### 3. Audit the recomputed export before publishing (read-only)
 

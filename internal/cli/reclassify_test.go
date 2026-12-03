@@ -267,3 +267,18 @@ func TestExportValidate_AdmissionRejectsContaminatedArtifact(t *testing.T) {
 		})
 	}
 }
+
+// Issue #343: --only retag writes no quarantine; the leak stays planned and
+// is reported as deferred. An unknown --only value is a usage error.
+func TestReclassifyCLI_OnlyRetagDefersQuarantine(t *testing.T) {
+	dbPath, d := reclassifyEnv(t)
+	before := visibleURLs(t, dbPath)
+	backupDir := filepath.Join(t.TempDir(), "b")
+	out, err := runReclassifyCLI(t, d, "--apply", "--only", "retag", "--ruleset", loadedRuleset(t), "--backup-dir", backupDir)
+	require.NoError(t, err, out)
+	assert.Contains(t, out, "only: retag is written; deferred (reported, not written): retag 0, quarantine 1")
+	assert.ElementsMatch(t, before, visibleURLs(t, dbPath), "--only retag must quarantine nothing")
+
+	_, err = runReclassifyCLI(t, d, "--only", "keep")
+	assert.Equal(t, 2, exitCode(err))
+}

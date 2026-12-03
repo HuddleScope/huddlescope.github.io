@@ -100,7 +100,9 @@ bound it to stories published in the last two weeks (stories without a stored
 publication time are always included). Every `retag` item lists, in
 `team_roles`, each team it drops or adds with the role and reason the current
 attribution gives it (for example `cincinnati-bengals removed:
-contextual_opponent (opponent)`). To recompute evidence and team links after
+contextual_opponent (opponent)`). `--only retag` (or `--only quarantine`) writes only that action. The other
+is still planned and reported, as `deferred`, but never written. To
+recompute evidence and team links after
 an evidence or attribution change, see
 [evidence-recompute.md](evidence-recompute.md).
 
