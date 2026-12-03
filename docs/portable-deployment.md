@@ -50,6 +50,7 @@ value.
 | `HSC_SOURCES_FILE` | Absolute path to a YAML sources file | `conf/sources.yaml` |
 | `HSC_TEAMS_FILE` | Absolute path to a YAML teams file | `conf/teams.yaml` |
 | `HSC_CLUSTERING_FILE` | Story clustering tuning, used by export (issue #268, [clustering.md](clustering.md)); a missing file restores the pre-#268 clusterer | `conf/clustering.yaml` |
+| `HSC_SCORING_FILE` | Homepage ranking knobs, used by export (issue #28, [scoring.md](scoring.md)); a missing file keeps the built-in defaults | `conf/scoring.yaml` |
 | `HSC_RELEVANCE_FILE` | NFL relevance ruleset for mixed-sport feeds (issue #177, [nfl-relevance.md](nfl-relevance.md)); a missing file withholds every entry of a gated source | `conf/nfl_relevance.yaml` |
 | `HSC_PUBLISH_SITE_DATA` | `auto`, `true`, or `false` (site-data writes) | `auto` |
 | `HSC_JSON_LOG` | `true`/`false` (opt-in single-line JSON run log) | `false` |

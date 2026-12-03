@@ -769,3 +769,52 @@ func TestRunSnapshot_TopicsIndexesAndCloud(t *testing.T) {
 		t.Fatalf("snapshot must validate: %v", err)
 	}
 }
+
+// TestRunSnapshot_DiversifiesScores (#28): the exported homepage score
+// diversifies repeated subject teams, and explains the adjustment.
+func TestRunSnapshot_DiversifiesScores(t *testing.T) {
+	repo := storage.NewMemoryRepository()
+	now := time.Date(2026, 11, 30, 11, 0, 0, 0, time.UTC)
+	for i, title := range []string{
+		"chiefs rally late to beat raiders in overtime thriller",
+		"kansas city signs veteran linebacker to practice squad",
+	} {
+		if _, err := repo.Upsert(domain.Story{
+			ID:          fmt.Sprintf("s%d", i),
+			Title:       title,
+			Source:      fmt.Sprintf("src-%d", i),
+			PublishedAt: now.Add(-time.Duration(i+1) * time.Hour),
+			Summary:     title + ".",
+			URL:         fmt.Sprintf("https://example.com/chiefs-%d", i),
+			Teams:       []string{"chiefs"},
+		}); err != nil {
+			t.Fatalf("Upsert: %v", err)
+		}
+	}
+	app := New(
+		withRecordedRepo(repo),
+		WithTeamRegistry(domain.NewTeamRegistry(domain.GetTestTeams()...)),
+		WithClusterer(domain.NewClusterer()),
+		WithScorer(domain.NewScorer()),
+	)
+	result := app.RunSnapshot(context.Background(), now)
+	if len(result.Errors) > 0 {
+		t.Fatalf("RunSnapshot: %v", result.Errors)
+	}
+	if len(result.Snapshot.Stories) != 2 {
+		t.Fatalf("want 2 stories, got %d (quarantined %+v, eligibility %+v)", len(result.Snapshot.Stories), result.Quarantined, result.Eligibility)
+	}
+	adjusted := 0
+	for _, st := range result.Snapshot.Stories {
+		if st.ScoreBase == 0 {
+			continue
+		}
+		adjusted++
+		if st.Score >= st.ScoreBase || len(st.RankingReasons) != 1 || st.RankingReasons[0] != "topic_repeat:chiefs:1" {
+			t.Errorf("adjusted story %s: score %v base %v reasons %v", st.ID, st.Score, st.ScoreBase, st.RankingReasons)
+		}
+	}
+	if adjusted != 1 {
+		t.Errorf("adjusted %d stories; want exactly the lower-ranked Chiefs story", adjusted)
+	}
+}

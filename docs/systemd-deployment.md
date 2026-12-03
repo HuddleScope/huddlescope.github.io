@@ -86,9 +86,11 @@ sudo install -m 0640 conf/entities.yaml   /etc/huddlescope/entities.yaml
 sudo install -m 0640 conf/clustering.yaml /etc/huddlescope/clustering.yaml
 sudo install -m 0640 conf/nfl_relevance.yaml /etc/huddlescope/nfl_relevance.yaml
 sudo install -m 0640 conf/evidence.yaml /etc/huddlescope/evidence.yaml
+sudo install -m 0640 conf/scoring.yaml /etc/huddlescope/scoring.yaml
 sudo chown huddlescope:huddlescope /etc/huddlescope/sources.yaml /etc/huddlescope/teams.yaml \
   /etc/huddlescope/entities.yaml /etc/huddlescope/clustering.yaml \
-  /etc/huddlescope/nfl_relevance.yaml /etc/huddlescope/evidence.yaml
+  /etc/huddlescope/nfl_relevance.yaml /etc/huddlescope/evidence.yaml \
+  /etc/huddlescope/scoring.yaml
 ```
 
 The env file sets `HSC_SOURCES_FILE=/etc/huddlescope/sources.yaml`,
@@ -99,7 +101,9 @@ tuning, see [clustering.md](clustering.md)) and
 `HSC_RELEVANCE_FILE=/etc/huddlescope/nfl_relevance.yaml` (NFL relevance gate
 for mixed-sport feeds, see [nfl-relevance.md](nfl-relevance.md)) and
 `HSC_EVIDENCE_FILE=/etc/huddlescope/evidence.yaml` (article evidence ruleset,
-see [evidence.md](evidence.md)). If you place them elsewhere,
+see [evidence.md](evidence.md)) and
+`HSC_SCORING_FILE=/etc/huddlescope/scoring.yaml` (homepage ranking knobs,
+see [scoring.md](scoring.md)). If you place them elsewhere,
 update those values.
 
 ## 4. Install the systemd units

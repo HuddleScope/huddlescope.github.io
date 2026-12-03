@@ -37,13 +37,19 @@ type Snapshot struct {
 
 // SnapshotStory is a canonical representation of a story for the homepage.
 type SnapshotStory struct {
-	ID               string        `json:"id"`
-	Title            string        `json:"title"`
-	Summary          string        `json:"summary"`
-	FirstPublishedAt string        `json:"firstPublishedAt"`
-	LastPublishedAt  string        `json:"lastPublishedAt"`
-	Score            float64       `json:"score"`
-	EvidenceLevel    EvidenceLevel `json:"evidenceLevel"`
+	ID               string  `json:"id"`
+	Title            string  `json:"title"`
+	Summary          string  `json:"summary"`
+	FirstPublishedAt string  `json:"firstPublishedAt"`
+	LastPublishedAt  string  `json:"lastPublishedAt"`
+	Score            float64 `json:"score"`
+	// ScoreBase and RankingReasons explain a homepage diversity adjustment
+	// (issue #28, Scorer.Diversify): the story's own score before it was
+	// lowered for repeating a topic or outlet already ranked higher, and the
+	// reason codes. omitempty: an unadjusted story marshals as before.
+	ScoreBase      float64       `json:"scoreBase,omitempty"`
+	RankingReasons []string      `json:"rankingReasons,omitempty"`
+	EvidenceLevel  EvidenceLevel `json:"evidenceLevel"`
 	// EvidenceLevelCSS is the string representation for Hugo template use
 	// (CSS classes, data attributes). Hugo unmarshals EvidenceLevel back to
 	// an int, so we provide a dedicated string field for template comparisons.
@@ -114,6 +120,17 @@ func (story SnapshotStory) Validate() error {
 	}
 	if err := story.validateEvidence(); err != nil {
 		return err
+	}
+	if len(story.RankingReasons) > maxSnapshotRankingReasons {
+		return fmt.Errorf("story %s has too many ranking reasons (%d)", story.ID, len(story.RankingReasons))
+	}
+	for _, r := range story.RankingReasons {
+		if r == "" || len(r) > maxSnapshotReasonLen*2 || strings.TrimSpace(r) != r {
+			return fmt.Errorf("story %s has an invalid ranking reason %q", story.ID, r)
+		}
+	}
+	if story.ScoreBase < 0 || (story.ScoreBase > 0 && story.Score > story.ScoreBase) {
+		return fmt.Errorf("story %s score %.4f exceeds its base score %.4f", story.ID, story.Score, story.ScoreBase)
 	}
 	for j, pub := range story.Publishers {
 		if pub.ID == "" {
