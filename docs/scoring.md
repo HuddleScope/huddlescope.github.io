@@ -12,7 +12,9 @@ editorial content type demotes routine formats and prefers breaking news
 (issue #131, [Editorial content types](#editorial-content-types)), and a
 final homepage pass diversifies the ranking across teams and outlets
 (issue #28, [Homepage diversity](#homepage-diversity)). Every knob lives in
-`conf/scoring.yaml` ([Configuration](#configuration-confscoringyaml)).
+`conf/scoring.yaml` ([Configuration](#configuration-confscoringyaml)), and
+every change to it is checked against editorial fixtures
+(issue #30, [Ranking evaluation](#ranking-evaluation)).
 
 ## Formula
 
@@ -415,6 +417,76 @@ How the knobs prevent one event from being overweighted:
 Ranking uses only the stored articles and these files: no external or paid
 API is called, and the same inputs and time anchor give the same snapshot.
 
+## Ranking evaluation
+
+Issue #30 (HS-030). Ranking changes are checked against editorial
+fixtures, not by eye. `internal/rankeval/testdata/fixtures.yaml` holds
+cases. Each case is a set of stories that are already clustered, ranked at
+the case's own `now` with the production pipeline: team attribution, then
+`BuildSnapshot` with the configured scorer, then `Diversify`, then
+`RankStories`. Each case also lists the editorial judgements the ranking
+must honour.
+
+The fixtures are synthetic metadata. They hold invented headlines,
+one-sentence summaries, `fixtures.example` URLs and fictional players. Teams
+and outlets are real, because they must resolve through `conf/teams.yaml`
+and `conf/sources.yaml`. No article text is stored.
+
+| Case | Categories | What it protects |
+|---|---|---|
+| `confirmed-news-beats-fresh-rumor` | major_confirmed, rumor | A confirmed event reported by four outlets outranks a fresher single-outlet rumor; the rumor is labelled `unverified` |
+| `rumor-labels` | rumor | Speculation is `unverified`, a sourced report is `reported`, a rebutted rumor is not a rumor |
+| `wire-copies-collapse` | wire, major_confirmed | Six syndicated copies of one wire report are one origin and lose to three independent reports |
+| `outlet-flood-capped` | wire | Six updates from one outlet are one origin and lose to three outlets covering the same size of event |
+| `small-team-news-surfaces` | small_team, diversity | A confirmed coaching change at a lightly covered team tops a big-market team's mailbag, podcast and depth chart |
+| `one-team-cannot-flood-the-top` | diversity | Four equally strong stories about one team take at most two of the top five places |
+| `sensational-framing-earns-nothing` | sensational, rumor | Alarmist or clickbait headlines from a single outlet stay below confirmed news, even when they are the freshest |
+
+Expectations (`expect`) in a case:
+
+| Key | Check |
+|---|---|
+| `above: [[a, b]]` | Story `a` ranks above story `b` |
+| `evidence: {a: unverified}` | Story `a` has this evidence state (`unverified` is the rumor label) |
+| `origins: {a: 1}` | Story `a` counts this many independent origins |
+| `top: {n, max_per_team, min_teams, include}` | The top `n` stories hold at most `max_per_team` stories per subject team, cover at least `min_teams` teams, and include every listed story |
+
+Anti-sensationalism has no dedicated score component. These fixtures check
+that sensational framing earns no ranking advantage. Speculative words make
+a story `unverified`, and `evidence_multipliers.unverified` discounts it.
+A single outlet contributes one origin, however many posts it makes. Nothing
+in a headline's tone raises a score.
+
+### Comparing a weight adjustment
+
+```sh
+make build
+./dist/huddlescope rank eval                      # checks with the configured conf/scoring.yaml
+./dist/huddlescope rank eval -v                   # every case's ranking, scores and checks
+./dist/huddlescope rank eval --candidate my.yaml  # before/after comparison
+./dist/huddlescope rank eval -o json              # machine-readable
+```
+
+To try a change, copy `conf/scoring.yaml`, edit the copy, and pass it as
+`--candidate`. The report lists the checks the candidate fixes or breaks,
+then every story whose score or rank moved, with before and after values.
+For example, with `evidence_multipliers.unverified: 1.00` and
+`topic_repeat_penalty: 0.0`, two cases fail. Both sensational stories climb
+above the confirmed Browns news. Four Chiefs stories take the top five
+places. The candidate breaks 6 of 29 checks. Adopt a candidate only when it
+breaks no check. If a check is wrong, change it in its own review, with the
+editorial reason, and never only to fit a new weight.
+
+CI runs `rank eval --gate`. `go test ./internal/rankeval` runs
+`TestCommittedFixtures_Pass`, which fails if any check fails with the
+configured files. It also runs `TestCommittedFixtures_CatchSensationalWeights`,
+which proves that the fixtures detect a policy without the rumor discount
+and without topic diversity.
+
+To extend the fixtures, add a case for each new editorial situation. Write
+expectations an editor would agree with before you run them. When the
+engine disagrees, fix the engine, not the fixture.
+
 ## Ordering Rules
 
 `Rank` (per story, before the homepage diversity pass):
@@ -431,6 +503,7 @@ go test ./internal/domain -run 'TestScorer|TestDiversify|Content|ClassifyArticle
 go test ./internal/config -run 'Scoring|ContentTypes' -v
 go test ./internal/runner -run TestEvidenceScorer_ContentTypes -v
 go test ./internal/application -run 'TestRunScoring|TestRunSnapshot_DiversifiesScores' -v
+go test ./internal/rankeval -v    # editorial fixtures (issue #30)
 ```
 
 Coverage must be ≥80% per internal package.

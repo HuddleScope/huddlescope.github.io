@@ -1,0 +1,250 @@
+description: >-
+  Editorial ranking fixtures for issue #30 (HS-030). Every article is
+  synthetic metadata written for these tests: an invented headline, a
+  one-sentence summary and an example.com-style URL. Teams and outlets are
+  real (they must resolve through conf/teams.yaml and conf/sources.yaml);
+  every player and coach is fictional. No article body is stored. Each case
+  is ranked at its own `now` with the configured scorer; see
+  docs/scoring.md#ranking-evaluation for the rules behind each expectation.
+
+cases:
+  # A confirmed signing reported by several independent outlets must beat a
+  # fresher single-outlet rumor, and the rumor must carry the rumor label.
+  - name: confirmed-news-beats-fresh-rumor
+    categories: [major_confirmed, rumor]
+    now: 2026-11-28T18:00:00Z
+    stories:
+      - id: bills-extension
+        articles:
+          - source: official-buf
+            title: Buffalo Bills sign QB Marcus Hale to four-year extension
+            summary: The Buffalo Bills announced Friday that quarterback Marcus Hale has signed a four-year contract extension.
+            url: https://fixtures.example/buf/hale-extension
+            published_at: 2026-11-28T14:00:00Z
+          - source: espn-nfl
+            title: Bills, Marcus Hale agree on four-year, $180M extension
+            summary: The Buffalo Bills and quarterback Marcus Hale agreed to a four-year extension, the team announced.
+            url: https://fixtures.example/espn/hale-extension
+            published_at: 2026-11-28T14:20:00Z
+          - source: cbs-nfl
+            title: Marcus Hale extension makes Bills quarterback one of the league's highest paid
+            summary: Buffalo Bills quarterback Marcus Hale signed a four-year extension on Friday, the team announced.
+            url: https://fixtures.example/cbs/hale-extension
+            published_at: 2026-11-28T14:45:00Z
+          - source: nfl-com
+            title: Bills lock up Marcus Hale with long-term deal
+            summary: The Buffalo Bills officially signed quarterback Marcus Hale to a four-year contract extension.
+            url: https://fixtures.example/nfl/hale-extension
+            published_at: 2026-11-28T15:10:00Z
+      - id: cowboys-trade-rumor
+        articles:
+          - source: nfltraderrumors
+            title: "Rumor: Dallas Cowboys could pursue trade for pass rusher Devin Okafor"
+            summary: Speculation is growing that the Dallas Cowboys may explore a trade for Devin Okafor, though nothing has been confirmed.
+            url: https://fixtures.example/ntr/okafor-rumor
+            published_at: 2026-11-28T17:30:00Z
+    expect:
+      above:
+        - [bills-extension, cowboys-trade-rumor]
+      evidence:
+        bills-extension: confirmed
+        cowboys-trade-rumor: unverified
+      origins:
+        bills-extension: 4
+
+  # Rumor labelling: speculation is unverified, a named reporter's report is
+  # reported, and a rumor mentioned only to be rebutted is not a rumor.
+  - name: rumor-labels
+    categories: [rumor]
+    now: 2026-11-26T20:00:00Z
+    stories:
+      - id: jets-coach-speculation
+        articles:
+          - source: yardbarker-nfl
+            title: New York Jets rumored to be considering coaching change
+            summary: Rumors suggest the New York Jets are weighing a coaching change after another loss.
+            url: https://fixtures.example/yb/jets-coach-rumor
+            published_at: 2026-11-26T18:00:00Z
+      - id: raiders-reported-trade
+        articles:
+          - source: the-athletic-nfl
+            title: Las Vegas Raiders trade CB Tre Wallace to Lions, per source
+            summary: The Las Vegas Raiders are trading cornerback Tre Wallace to the Detroit Lions, according to a league source.
+            url: https://fixtures.example/athletic/wallace-trade
+            published_at: 2026-11-26T18:10:00Z
+            author: Jordan Pike
+      - id: saints-rumor-rebutted
+        articles:
+          - source: official-no
+            title: New Orleans Saints shot down rumors about QB Eli Varga
+            summary: Coach Ray Dunmore said the New Orleans Saints are not trading quarterback Eli Varga.
+            url: https://fixtures.example/no/varga-rebuttal
+            published_at: 2026-11-26T18:20:00Z
+    expect:
+      evidence:
+        jets-coach-speculation: unverified
+        raiders-reported-trade: reported
+        saints-rumor-rebutted: reported
+      above:
+        - [raiders-reported-trade, jets-coach-speculation]
+        - [saints-rumor-rebutted, jets-coach-speculation]
+
+  # Repetitive wire coverage: one wire report copied by six outlets under the
+  # same headline is one report and one origin, so it must not outrank an
+  # event three outlets reported independently at the same time.
+  - name: wire-copies-collapse
+    categories: [wire, major_confirmed]
+    now: 2026-11-27T16:00:00Z
+    stories:
+      - id: wire-injury
+        articles:
+          - {source: usa-today-nfl, title: Steelers RB Cole Banner ruled out with ankle injury, summary: Pittsburgh Steelers running back Cole Banner was ruled out with an ankle injury., url: https://fixtures.example/wire/banner-1, published_at: 2026-11-27T12:00:00Z}
+          - {source: yahoo-sports-nfl, title: Steelers RB Cole Banner ruled out with ankle injury, summary: Pittsburgh Steelers running back Cole Banner was ruled out with an ankle injury., url: https://fixtures.example/wire/banner-2, published_at: 2026-11-27T12:01:00Z}
+          - {source: fox-nfl, title: Steelers RB Cole Banner ruled out with ankle injury, summary: Pittsburgh Steelers running back Cole Banner was ruled out with an ankle injury., url: https://fixtures.example/wire/banner-3, published_at: 2026-11-27T12:02:00Z}
+          - {source: sportsillustrated, title: Steelers RB Cole Banner ruled out with ankle injury, summary: Pittsburgh Steelers running back Cole Banner was ruled out with an ankle injury., url: https://fixtures.example/wire/banner-4, published_at: 2026-11-27T12:03:00Z}
+          - {source: the-score, title: Steelers RB Cole Banner ruled out with ankle injury, summary: Pittsburgh Steelers running back Cole Banner was ruled out with an ankle injury., url: https://fixtures.example/wire/banner-5, published_at: 2026-11-27T12:04:00Z}
+          - {source: bleacherreport, title: Steelers RB Cole Banner ruled out with ankle injury, summary: Pittsburgh Steelers running back Cole Banner was ruled out with an ankle injury., url: https://fixtures.example/wire/banner-6, published_at: 2026-11-27T12:05:00Z}
+      - id: independent-injury
+        articles:
+          - {source: espn-nfl, title: Ravens WR Malik Dorsey to miss time with hamstring injury, summary: Baltimore Ravens receiver Malik Dorsey will miss time with a hamstring injury., url: https://fixtures.example/espn/dorsey, published_at: 2026-11-27T12:00:00Z}
+          - {source: official-bal, title: Malik Dorsey injury update from Ravens practice, summary: The Baltimore Ravens said receiver Malik Dorsey has a hamstring injury., url: https://fixtures.example/bal/dorsey, published_at: 2026-11-27T12:30:00Z}
+          - {source: pft-nbc, title: Baltimore expects to be without Malik Dorsey for several weeks, summary: The Baltimore Ravens will be without wide receiver Malik Dorsey for several weeks with a hamstring injury., url: https://fixtures.example/pft/dorsey, published_at: 2026-11-27T13:00:00Z}
+    expect:
+      origins:
+        wire-injury: 1
+        independent-injury: 3
+      above:
+        - [independent-injury, wire-injury]
+
+  # Outlet flooding: one outlet's stream of updates on one event counts at
+  # most max_reports_per_origin reports and one origin, so it must not beat
+  # the same event size covered by several outlets.
+  - name: outlet-flood-capped
+    categories: [wire]
+    now: 2026-11-25T22:00:00Z
+    stories:
+      - id: single-outlet-flood
+        articles:
+          - {source: pfn, title: Chargers LB Nate Ferro suspended two games, summary: Los Angeles Chargers linebacker Nate Ferro was suspended two games., url: https://fixtures.example/pfn/ferro-1, published_at: 2026-11-25T18:00:00Z}
+          - {source: pfn, title: What Nate Ferro suspension means for the Chargers defense, summary: The Los Angeles Chargers lose linebacker Nate Ferro for two games., url: https://fixtures.example/pfn/ferro-2, published_at: 2026-11-25T18:30:00Z}
+          - {source: pfn, title: Chargers react to Nate Ferro two-game suspension, summary: Los Angeles Chargers players reacted to the Nate Ferro suspension., url: https://fixtures.example/pfn/ferro-3, published_at: 2026-11-25T19:00:00Z}
+          - {source: pfn, title: Nate Ferro suspension appeal timeline explained, summary: Los Angeles Chargers linebacker Nate Ferro may appeal his suspension., url: https://fixtures.example/pfn/ferro-4, published_at: 2026-11-25T19:30:00Z}
+          - {source: pfn, title: Chargers depth at linebacker without Nate Ferro, summary: The Los Angeles Chargers must replace suspended linebacker Nate Ferro., url: https://fixtures.example/pfn/ferro-5, published_at: 2026-11-25T20:00:00Z}
+          - {source: pfn, title: Nate Ferro statement after suspension, summary: Los Angeles Chargers linebacker Nate Ferro released a statement on his suspension., url: https://fixtures.example/pfn/ferro-6, published_at: 2026-11-25T20:30:00Z}
+      - id: multi-outlet-event
+        articles:
+          - {source: espn-nfl, title: Commanders LB Isaiah Crane suspended two games, summary: Washington Commanders linebacker Isaiah Crane was suspended two games., url: https://fixtures.example/espn/crane, published_at: 2026-11-25T18:00:00Z}
+          - {source: cbs-nfl, title: Isaiah Crane suspension leaves Washington thin at linebacker, summary: The Washington Commanders will be without linebacker Isaiah Crane for two games., url: https://fixtures.example/cbs/crane, published_at: 2026-11-25T18:40:00Z}
+          - {source: usa-today-nfl, title: League hands Commanders' Isaiah Crane a two-game ban, summary: Washington Commanders linebacker Isaiah Crane received a two-game suspension., url: https://fixtures.example/usat/crane, published_at: 2026-11-25T19:20:00Z}
+    expect:
+      origins:
+        single-outlet-flood: 1
+        multi-outlet-event: 3
+      above:
+        - [multi-outlet-event, single-outlet-flood]
+
+  # Small-team news: a significant, confirmed story about a team with little
+  # national coverage must reach the top of the homepage, ahead of a big
+  # market team's routine posts.
+  - name: small-team-news-surfaces
+    categories: [small_team, diversity]
+    now: 2026-11-29T15:00:00Z
+    stories:
+      - id: jaguars-coach-fired
+        articles:
+          - {source: official-jax, title: Jacksonville Jaguars part ways with head coach Glen Mercer, summary: The Jacksonville Jaguars announced they have parted ways with head coach Glen Mercer., url: https://fixtures.example/jax/mercer, published_at: 2026-11-29T11:00:00Z}
+          - {source: pft-nbc, title: Jaguars fire Glen Mercer, summary: "The Jacksonville Jaguars have fired head coach Glen Mercer, the team announced.", url: https://fixtures.example/pft/mercer, published_at: 2026-11-29T11:20:00Z}
+      - id: cowboys-mailbag
+        articles:
+          - {source: official-dal, title: "Dallas Cowboys mailbag: Your questions on the offensive line", summary: Answering fan questions about the Dallas Cowboys offensive line., url: https://fixtures.example/dal/mailbag, published_at: 2026-11-29T13:00:00Z}
+          - {source: bleacherreport, title: "Dallas Cowboys mailbag: offensive line questions answered", summary: The Dallas Cowboys mailbag tackles offensive line questions., url: https://fixtures.example/br/dal-mailbag, published_at: 2026-11-29T13:30:00Z}
+      - id: cowboys-podcast
+        articles:
+          - {source: official-dal, title: "Dallas Cowboys podcast: Thanksgiving week recap", summary: The Dallas Cowboys podcast recaps Thanksgiving week., url: https://fixtures.example/dal/podcast, published_at: 2026-11-29T14:00:00Z}
+      - id: cowboys-depth-chart
+        articles:
+          - {source: official-dal, title: Dallas Cowboys depth chart for Week 14, summary: The Dallas Cowboys released their Week 14 depth chart., url: https://fixtures.example/dal/depth, published_at: 2026-11-29T14:30:00Z}
+    expect:
+      above:
+        - [jaguars-coach-fired, cowboys-mailbag]
+        - [jaguars-coach-fired, cowboys-podcast]
+        - [jaguars-coach-fired, cowboys-depth-chart]
+      evidence:
+        jaguars-coach-fired: confirmed
+      top:
+        n: 1
+        include: [jaguars-coach-fired]
+
+  # Cross-team diversity: one team's stream of similar stories must not fill
+  # the top of the homepage; other teams' comparable news is interleaved.
+  - name: one-team-cannot-flood-the-top
+    categories: [diversity]
+    now: 2026-11-30T20:00:00Z
+    stories:
+      - id: chiefs-1
+        articles:
+          - {source: espn-nfl, title: Chiefs WR Leo Trask returns to practice, summary: Kansas City Chiefs receiver Leo Trask returned to practice., url: https://fixtures.example/espn/kc-1, published_at: 2026-11-30T17:00:00Z}
+          - {source: official-kc, title: Leo Trask back at Kansas City Chiefs practice, summary: Kansas City Chiefs receiver Leo Trask practiced Sunday., url: https://fixtures.example/kc/kc-1, published_at: 2026-11-30T17:10:00Z}
+      - id: chiefs-2
+        articles:
+          - {source: cbs-nfl, title: Chiefs TE Owen Rourke limited with knee soreness, summary: Kansas City Chiefs tight end Owen Rourke was limited with knee soreness., url: https://fixtures.example/cbs/kc-2, published_at: 2026-11-30T17:00:00Z}
+          - {source: official-kc, title: Owen Rourke limited at Kansas City Chiefs practice, summary: Kansas City Chiefs tight end Owen Rourke was a limited participant., url: https://fixtures.example/kc/kc-2, published_at: 2026-11-30T17:10:00Z}
+      - id: chiefs-3
+        articles:
+          - {source: fox-nfl, title: Chiefs activate CB Remy Shaw from injured list, summary: The Kansas City Chiefs activated cornerback Remy Shaw., url: https://fixtures.example/fox/kc-3, published_at: 2026-11-30T17:00:00Z}
+          - {source: official-kc, title: Kansas City Chiefs activate Remy Shaw, summary: The Kansas City Chiefs activated cornerback Remy Shaw., url: https://fixtures.example/kc/kc-3, published_at: 2026-11-30T17:10:00Z}
+      - id: chiefs-4
+        articles:
+          - {source: usa-today-nfl, title: Chiefs OL Dante Pryor expected to start, summary: Kansas City Chiefs lineman Dante Pryor is expected to start., url: https://fixtures.example/usat/kc-4, published_at: 2026-11-30T17:00:00Z}
+          - {source: official-kc, title: Dante Pryor in line to start for Kansas City Chiefs, summary: Kansas City Chiefs guard Dante Pryor is in line to start., url: https://fixtures.example/kc/kc-4, published_at: 2026-11-30T17:10:00Z}
+      - id: packers-news
+        articles:
+          - {source: espn-nfl, title: Packers RB Theo Lund returns to practice, summary: Green Bay Packers running back Theo Lund returned to practice., url: https://fixtures.example/espn/gb, published_at: 2026-11-30T16:30:00Z}
+          - {source: official-gb, title: Theo Lund back at Green Bay Packers practice, summary: Green Bay Packers running back Theo Lund practiced., url: https://fixtures.example/gb/gb, published_at: 2026-11-30T16:40:00Z}
+      - id: eagles-news
+        articles:
+          - {source: cbs-nfl, title: Eagles DE Simon Kerr limited with shoulder soreness, summary: Philadelphia Eagles defensive end Simon Kerr was limited., url: https://fixtures.example/cbs/phi, published_at: 2026-11-30T16:30:00Z}
+          - {source: official-phi, title: Simon Kerr limited at Philadelphia Eagles practice, summary: Philadelphia Eagles defensive end Simon Kerr was limited., url: https://fixtures.example/phi/phi, published_at: 2026-11-30T16:40:00Z}
+      - id: bears-news
+        articles:
+          - {source: fox-nfl, title: Bears activate S Grant Ives from injured list, summary: The Chicago Bears activated safety Grant Ives., url: https://fixtures.example/fox/chi, published_at: 2026-11-30T16:30:00Z}
+          - {source: official-chi, title: Chicago Bears activate Grant Ives, summary: The Chicago Bears activated safety Grant Ives., url: https://fixtures.example/chi/chi, published_at: 2026-11-30T16:40:00Z}
+    expect:
+      top:
+        n: 5
+        max_per_team: 2
+        min_teams: 4
+        include: [packers-news, eagles-news, bears-news]
+
+  # Anti-sensationalism: alarmist, speculative framing from one outlet earns
+  # no ranking bonus. It is labelled a rumor and stays below confirmed news
+  # of the same age, even though it is the freshest story.
+  - name: sensational-framing-earns-nothing
+    categories: [sensational, rumor]
+    now: 2026-12-01T21:00:00Z
+    stories:
+      - id: steelers-bombshell
+        articles:
+          - source: nfltraderrumors
+            title: "BOMBSHELL: Pittsburgh Steelers could blow it all up, sources speculate"
+            summary: Speculation swirls that the Pittsburgh Steelers might consider drastic changes, though nothing is confirmed.
+            url: https://fixtures.example/ntr/steelers-bombshell
+            published_at: 2026-12-01T20:30:00Z
+      - id: shocking-clickbait
+        articles:
+          - source: yardbarker-nfl
+            title: "You won't believe what the Green Bay Packers coach said about the rumors"
+            summary: A Green Bay Packers coach comment sparked rumors among fans.
+            url: https://fixtures.example/yb/packers-clickbait
+            published_at: 2026-12-01T20:40:00Z
+      - id: browns-ir-confirmed
+        articles:
+          - {source: official-cle, title: Cleveland Browns place DT Abe Lowry on injured reserve, summary: The Cleveland Browns announced defensive tackle Abe Lowry has been placed on injured reserve., url: https://fixtures.example/cle/lowry, published_at: 2026-12-01T18:30:00Z}
+          - {source: espn-nfl, title: Browns place Abe Lowry on IR with knee injury, summary: "The Cleveland Browns placed defensive tackle Abe Lowry on injured reserve with a knee injury, the team announced.", url: https://fixtures.example/espn/lowry, published_at: 2026-12-01T18:50:00Z}
+    expect:
+      evidence:
+        steelers-bombshell: unverified
+        browns-ir-confirmed: confirmed
+      above:
+        - [browns-ir-confirmed, steelers-bombshell]
+        - [browns-ir-confirmed, shocking-clickbait]

@@ -101,6 +101,7 @@ For more information, visit https://huddlescope.github.io/
 	rootCmd.AddCommand(NewPeopleCommand(d))
 	rootCmd.AddCommand(NewTagsCommand(d))
 	rootCmd.AddCommand(NewClusterCommand(d))
+	rootCmd.AddCommand(NewRankCommand(d))
 	rootCmd.AddCommand(NewRelevanceCommand(d))
 	rootCmd.AddCommand(NewVersionCommand(d))
 

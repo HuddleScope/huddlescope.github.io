@@ -327,3 +327,31 @@ trends:
 		}
 	}
 }
+
+// TestWithScoringFile (#30): a candidate scoring file replaces the ranking
+// knobs of a copy; the original config is untouched, and a missing or
+// invalid candidate is an error instead of silently ranking with defaults.
+func TestWithScoringFile(t *testing.T) {
+	base := Config{ScoringFile: writeScoring(t, "topic_repeat_penalty: 0.2\n")}
+	if err := base.parseScoring(); err != nil {
+		t.Fatal(err)
+	}
+	candidate := writeScoring(t, "topic_repeat_penalty: 0.05\ncontent_types:\n  mailbag: {multiplier: 0.5, title_phrases: [mailbag]}\n")
+	got, err := base.WithScoringFile(candidate)
+	if err != nil {
+		t.Fatalf("WithScoringFile: %v", err)
+	}
+	if got.Scoring.TopicRepeatPenalty != 0.05 || got.ScoringFile != candidate || len(got.ContentTypes) != 1 {
+		t.Errorf("candidate config = %+v", got.Scoring)
+	}
+	if base.Scoring.TopicRepeatPenalty != 0.2 || base.ScoringFile == candidate || base.ContentTypes != nil {
+		t.Errorf("original config mutated: %+v", base.Scoring)
+	}
+
+	if _, err := base.WithScoringFile(filepath.Join(t.TempDir(), "missing.yaml")); err == nil {
+		t.Error("missing candidate accepted")
+	}
+	if _, err := base.WithScoringFile(writeScoring(t, "weights: {freshness: 2}\n")); err == nil {
+		t.Error("invalid candidate accepted")
+	}
+}
