@@ -194,6 +194,14 @@ type StoryImage struct {
 	SourceName string          `json:"sourceName"`
 	ArticleURL string          `json:"articleUrl"`
 	Provenance ImageProvenance `json:"provenance"`
+	// Delivery is how the site may show the image (issue #322): "local"
+	// (the responsive Variants copied into the site) or "remote" (the
+	// publisher's URL, embedded with the publisher's permission). Empty only
+	// in snapshots produced before #322; such an image is never shown.
+	Delivery string `json:"delivery,omitempty"`
+	// Variants are the prepared responsive copies, smallest first. Only
+	// with delivery local.
+	Variants []ImageVariant `json:"variants,omitempty"`
 }
 
 // Validate checks an exported image. An invalid image is dropped by the
@@ -231,7 +239,7 @@ func (img StoryImage) Validate() error {
 			return fmt.Errorf("image has unsupported transformation %q", t)
 		}
 	}
-	return nil
+	return img.validateDelivery()
 }
 
 // imageChoice is one eligible image of a group with its ranking keys.

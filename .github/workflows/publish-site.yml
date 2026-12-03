@@ -35,6 +35,12 @@
 # it, verified (demo markers, verify-html) and that exact build is deployed.
 # The deployed manifest lives in Turso. No Git writes, no data PRs, no
 # retention work (retention.yml).
+#
+# Optional article photographs (issue #322 / BRAND-10): export prepares the
+# images whose source permits copying into dist/media; the variants travel
+# inside the site-snapshot artifact (checksummed) and the Pages artifact,
+# never Git, Turso or another host. A failed or over-budget image is omitted
+# and never blocks the news.
 
 name: Publish site
 
@@ -237,6 +243,21 @@ jobs:
           fi
           echo "Ingestion step completed (or skipped under lease)"
 
+      # Issue #322 / BRAND-10: prepared image copies of earlier runs, reused
+      # only for sources whose policy permits caching. Every entry is
+      # re-validated when read and entries this run does not use are pruned,
+      # so a revoked permission leaves nothing behind. The cache is scoped
+      # to main (pull requests cannot write what this run reads). It holds
+      # resized copies, never hosts them: the site serves media only from
+      # the Pages artifact.
+      - name: Restore prepared image cache
+        if: inputs.restore_artifact == ''
+        uses: actions/cache/restore@v6
+        with:
+          path: dist/media-cache
+          key: huddlescope-media-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: huddlescope-media-
+
       # Export always runs after the ingest decision (the healthy case: ingest
       # skipped, export + Hugo proceed and may deploy). The writes are
       # workspace-only (untracked/ignored since issue #247).
@@ -251,9 +272,17 @@ jobs:
         run: |
           echo "Running export pipeline..."
           set +e
-          ./dist/huddlescope export run --summary dist/export-summary.json
+          # Issue #322: images whose source permits copying are downloaded,
+          # resized and written to dist/media (workspace only). Any media
+          # failure omits that image; it never fails the export.
+          ./dist/huddlescope export run --summary dist/export-summary.json \
+            --media-dir dist/media --media-cache-dir dist/media-cache
           EXIT_CODE=$?
           set -e
+          if [ -f dist/export-summary.json ] && jq -e '.media' dist/export-summary.json >/dev/null; then
+            MEDIA=$(jq -c '.media | {prepared, cache_hits, omitted, downloaded_bytes, generated_bytes, budget_bytes, duration_ms}' dist/export-summary.json)
+            echo "::notice title=Prepared images::$MEDIA"
+          fi
           if [ -f dist/export-summary.json ]; then
             QUARANTINED=$(jq '.snapshot_quarantined + .story_pages_failed' dist/export-summary.json)
             if [ "$QUARANTINED" -gt 0 ]; then
@@ -266,6 +295,13 @@ jobs:
             exit "$EXIT_CODE"
           fi
           echo "Export completed"
+
+      - name: Save prepared image cache
+        if: steps.export.conclusion == 'success' && hashFiles('dist/media-cache/**') != ''
+        uses: actions/cache/save@v6
+        with:
+          path: dist/media-cache
+          key: huddlescope-media-${{ github.run_id }}-${{ github.run_attempt }}
 
       # Issue #249 / PUB-03 (AC-1, AC-2, AC-3): bundle the already-exported
       # Hugo workspace files into a deterministic, validated site-snapshot
@@ -280,7 +316,9 @@ jobs:
         run: |
           set -euo pipefail
           echo "Packaging the exported Hugo workspace into a site-snapshot artifact..."
-          PKG_JSON=$(./dist/huddlescope export package --data-dir web/data --content-dir web/content/stories --out dist/site-snapshot --last-ingest "${{ steps.decision.outputs.last_ingest_at }}" --source-commit "$SOURCE_SHA" --output json)
+          # Issue #322: exactly the image variants homepage.json references
+          # (dist/media) are archived and checksummed with the snapshot.
+          PKG_JSON=$(./dist/huddlescope export package --data-dir web/data --content-dir web/content/stories --media-dir dist/media --out dist/site-snapshot --last-ingest "${{ steps.decision.outputs.last_ingest_at }}" --source-commit "$SOURCE_SHA" --output json)
           echo "$PKG_JSON"
           SNAPSHOT_ID=$(echo "$PKG_JSON" | jq -r '.snapshotId')
           echo "snapshot_id=$SNAPSHOT_ID" >> "$GITHUB_OUTPUT"

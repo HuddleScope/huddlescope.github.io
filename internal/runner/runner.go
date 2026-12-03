@@ -19,6 +19,7 @@ import (
 
 	"github.com/HuddleScope/huddlescope.github.io/internal/adapters/heartbeat"
 	"github.com/HuddleScope/huddlescope.github.io/internal/adapters/hugo"
+	"github.com/HuddleScope/huddlescope.github.io/internal/adapters/media"
 	"github.com/HuddleScope/huddlescope.github.io/internal/adapters/rss"
 	"github.com/HuddleScope/huddlescope.github.io/internal/adapters/storage"
 	"github.com/HuddleScope/huddlescope.github.io/internal/application"
@@ -1000,10 +1001,30 @@ type RunExportResult struct {
 	RunResult
 	SnapshotResult   application.SnapshotResult
 	StoryPagesResult application.StoryPageResult
+	// Media reports the image preparation of this export (issue #322);
+	// Enabled is false when no media directory was given.
+	Media domain.MediaReport
 }
 
-// RunExport runs the export pipeline.
+// MediaOptions enables image preparation in an export (issue #322).
+type MediaOptions struct {
+	// Dir receives the prepared variant files; empty disables preparation,
+	// and images that may only be copied are then omitted.
+	Dir string
+	// CacheDir, when set, keeps prepared copies between runs for sources
+	// that permit caching.
+	CacheDir string
+}
+
+// RunExport runs the export pipeline without image preparation.
 func (r *Runner) RunExport(ctx context.Context, dryRun bool, dataDir, dataFile, contentDir string) *RunExportResult {
+	return r.RunExportWithMedia(ctx, dryRun, dataDir, dataFile, contentDir, MediaOptions{})
+}
+
+// RunExportWithMedia runs the export pipeline. With media.Dir set, images
+// whose source permits copying are prepared into it (never in a dry run).
+// Media problems never fail the export: they omit images.
+func (r *Runner) RunExportWithMedia(ctx context.Context, dryRun bool, dataDir, dataFile, contentDir string, mediaOpts MediaOptions) *RunExportResult {
 	result := &RunExportResult{}
 
 	cfg, err := r.loadConfig("", config.Overrides{})
@@ -1063,6 +1084,27 @@ func (r *Runner) RunExport(ctx context.Context, dryRun bool, dataDir, dataFile, 
 	// Build snapshot publisher (writes to Hugo data directory)
 	snapshotPublisher := hugo.NewDataPublisher(resolvedDataDir, resolvedDataFile)
 
+	// Issue #322: optional image preparation. A preparer that cannot be
+	// created leaves the export without copied images, never failed.
+	var preparer *media.Preparer
+	if mediaOpts.Dir != "" && !dryRun {
+		p, perr := media.NewPreparer(media.Options{
+			OutDir:    mediaOpts.Dir,
+			CacheDir:  mediaOpts.CacheDir,
+			UserAgent: cfg.UserAgent,
+			Policy:    cfg.Media,
+		})
+		if perr != nil {
+			_, _ = fmt.Fprintf(r.err, "Warning: image preparation disabled: %v\n", perr)
+		} else {
+			preparer = p
+		}
+	}
+	var imagePreparer domain.ImagePreparer
+	if preparer != nil {
+		imagePreparer = preparer
+	}
+
 	// Build application
 	app := application.New(
 		application.WithRepository(repo),
@@ -1086,7 +1128,23 @@ func (r *Runner) RunExport(ctx context.Context, dryRun bool, dataDir, dataFile, 
 		// memory repositories keep the history in the story database;
 		// any other repository exports without trends.
 		application.WithRankHistory(rankHistoryOf(repo), cfg.Trends),
+		application.WithImagePreparer(imagePreparer),
 	)
+	if preparer != nil {
+		defer func() {
+			// After a successful export, remove the variants and cache
+			// entries it did not use (a failed export leaves the previous
+			// files for the previous homepage.json). Then report the media
+			// work (secret-free).
+			if result.Error == nil && result.ExitCode == 0 {
+				preparer.Finish()
+			}
+			result.Media = preparer.Report()
+			if line, jerr := json.Marshal(result.Media); jerr == nil {
+				_, _ = fmt.Fprintf(r.err, "Media: %s\n", line)
+			}
+		}()
+	}
 
 	// Issue #163 (HS-PORT-07 / AC-8): re-publish site-data files (heartbeat.json
 	// + feeds.json) as a re-projection of the shared DB. When ingest is skipped

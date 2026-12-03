@@ -11,7 +11,8 @@
 # site_workspace_prepare SRC DEST copies the hand-authored Hugo source (config,
 # layouts, assets, static, archetypes, tracked content) from SRC into DEST and
 # leaves DEST/data and DEST/content/stories empty except for the hand-authored
-# stories/_index.md. Build outputs, caches and fixtures are not copied.
+# stories/_index.md. Build outputs, caches, fixtures and prepared image
+# variants (static/media, restored from the snapshot only) are not copied.
 site_workspace_prepare() {
   local src="$1" dest="$2" f
   if [[ ! -f "$src/hugo.toml" ]]; then
@@ -24,6 +25,7 @@ site_workspace_prepare() {
     --exclude=./resources \
     --exclude=./data \
     --exclude=./fixtures \
+    --exclude=./static/media \
     --exclude=./.site-test-tmp \
     --exclude=./.hugo_build.lock \
     --exclude=./hugo_stats.json \

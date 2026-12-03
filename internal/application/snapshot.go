@@ -395,7 +395,7 @@ func (a *Application) storiesToArticles(stories []domain.Story) []domain.Article
 			People:          s.People,
 			Tags:            s.Tags,
 			Author:          s.Author,
-			Images:          domain.EligibleArticleImages(s.Images, s.Source, s.URL, policies),
+			Images:          a.deliverableImages(domain.EligibleArticleImages(s.Images, s.Source, s.URL, policies), policies),
 		})
 	}
 	return articles
@@ -446,9 +446,71 @@ func (a *Application) withStoryImages(snapshot *domain.Snapshot, groups []domain
 	for _, g := range groups {
 		byID[g.ID] = g
 	}
+	selected := make([]*domain.StoryImage, len(snapshot.Stories))
 	for i := range snapshot.Stories {
 		if g, ok := byID[snapshot.Stories[i].ID]; ok {
-			snapshot.Stories[i].Image = domain.RepresentativeImage(g, resolver, priority)
+			selected[i] = domain.RepresentativeImage(g, resolver, priority)
 		}
 	}
+	// Prepared in homepage order, so the media budget goes to the
+	// highest-ranked stories first (issue #322).
+	delivered := a.deliverImages(selected)
+	for i := range snapshot.Stories {
+		snapshot.Stories[i].Image = delivered[i]
+	}
+}
+
+// deliverableImages keeps the images that can reach the published site
+// under their source's current delivery mode (issue #322): embedding, or
+// copying when this export prepares copies. Others are not candidates, so
+// a story picks an image it can actually show.
+func (a *Application) deliverableImages(images []domain.ImageCandidate, policies domain.ImagePolicyLookup) []domain.ImageCandidate {
+	var out []domain.ImageCandidate
+	for _, c := range images {
+		if p, ok := policies(c.SourceID); ok && p.Deliverable(a.imagePreparer != nil) {
+			out = append(out, c)
+		}
+	}
+	return out
+}
+
+// deliverImages decides how each selected image reaches the site (issue
+// #322): embedded with delivery remote, or prepared as local responsive
+// copies. An image that cannot be delivered is nil, and its story is
+// published without one. The result has one entry per input.
+func (a *Application) deliverImages(images []*domain.StoryImage) []*domain.StoryImage {
+	policies := a.imagePolicyLookup()
+	out := make([]*domain.StoryImage, len(images))
+	var reqs []domain.ImagePrepareRequest
+	var at []int
+	for i, img := range images {
+		if img == nil {
+			continue
+		}
+		p, ok := policies(img.SourceID)
+		if !ok {
+			continue
+		}
+		switch p.EffectiveDelivery() {
+		case domain.ImageDeliveryRemote:
+			c := *img
+			c.Delivery = domain.StoryImageRemote
+			c.Variants = nil
+			out[i] = &c
+		case domain.ImageDeliveryCopy:
+			if a.imagePreparer != nil {
+				reqs = append(reqs, domain.ImagePrepareRequest{Image: *img, Policy: p})
+				at = append(at, i)
+			}
+		}
+	}
+	if len(reqs) == 0 {
+		return out
+	}
+	for k, img := range a.imagePreparer.Prepare(context.Background(), reqs) {
+		if k < len(at) && img != nil && img.Validate() == nil {
+			out[at[k]] = img
+		}
+	}
+	return out
 }

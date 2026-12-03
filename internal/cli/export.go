@@ -60,6 +60,8 @@ func NewExportRunCommand(d *Deps) *cobra.Command {
 	cmd.Flags().String("data-file", "", "Output filename for snapshot JSON (empty: use config DataFile)")
 	cmd.Flags().String("content-dir", "", "Output directory for story pages (empty: use config HugoContentDir)")
 	cmd.Flags().String("summary", "", "Optional path to write a JSON export summary (published/quarantined story counts and IDs)")
+	cmd.Flags().String("media-dir", "", "Prepare images whose source permits copying into this directory (issue #322; empty: such images are omitted)")
+	cmd.Flags().String("media-cache-dir", "", "Optional cache of prepared images between runs, for sources that permit caching (issue #322)")
 
 	cmd.RunE = func(cmd *cobra.Command, args []string) error {
 		return runExport(cmd, d)
@@ -75,6 +77,8 @@ func runExport(cmd *cobra.Command, d *Deps) error {
 	dataFile, _ := cmd.Flags().GetString("data-file")
 	contentDir, _ := cmd.Flags().GetString("content-dir")
 	summaryPath, _ := cmd.Flags().GetString("summary")
+	mediaDir, _ := cmd.Flags().GetString("media-dir")
+	mediaCacheDir, _ := cmd.Flags().GetString("media-cache-dir")
 
 	// Create runner
 	r := runner.NewRunner(
@@ -90,7 +94,7 @@ func runExport(cmd *cobra.Command, d *Deps) error {
 	)
 
 	// Run export
-	result := r.RunExport(cmd.Context(), dryRun, dataDir, dataFile, contentDir)
+	result := r.RunExportWithMedia(cmd.Context(), dryRun, dataDir, dataFile, contentDir, runner.MediaOptions{Dir: mediaDir, CacheDir: mediaCacheDir})
 
 	// Issue #262: write the summary even when the export failed, so the
 	// workflow can report which stories were quarantined.
@@ -133,6 +137,7 @@ Example:
 
 	cmd.Flags().String("data-dir", "web/data", "Directory containing homepage.json (+ optional feeds.json, heartbeat.json)")
 	cmd.Flags().String("content-dir", "web/content/stories", "Directory containing generated story pages (*.md)")
+	cmd.Flags().String("media-dir", "", "Directory containing the prepared image variants homepage.json references (issue #322)")
 	cmd.Flags().String("out", "", "Output path prefix; the archive is written to <out>.tar.gz (required)")
 	cmd.Flags().String("last-ingest", "", "Last successful ingest timestamp (RFC3339; empty: unknown)")
 	cmd.Flags().String("source-commit", "", "Source git commit SHA (empty: unknown)")
@@ -152,6 +157,7 @@ func runExportPackage(cmd *cobra.Command, d *Deps) error {
 	lastIngest, _ := cmd.Flags().GetString("last-ingest")
 	sourceCommit, _ := cmd.Flags().GetString("source-commit")
 	output, _ := cmd.Flags().GetString("output")
+	mediaDir, _ := cmd.Flags().GetString("media-dir")
 
 	if out == "" {
 		return fmt.Errorf("--out is required")
@@ -163,6 +169,7 @@ func runExportPackage(cmd *cobra.Command, d *Deps) error {
 	manifest, warnings, err := snapshot.Package(dataDir, contentDir, out, snapshot.PackageMeta{
 		LastIngestAt: lastIngest,
 		SourceCommit: sourceCommit,
+		MediaDir:     mediaDir,
 	})
 	if err != nil {
 		return fmt.Errorf("package snapshot: %w", err)
@@ -245,6 +252,7 @@ Example:
 	cmd.Flags().String("artifact", "", "Path to the site-snapshot .tar.gz artifact (required)")
 	cmd.Flags().String("data-dir", "web/data", "Target directory for data files")
 	cmd.Flags().String("content-dir", "web/content/stories", "Target directory for story pages")
+	cmd.Flags().String("media-dir", "", "Target directory for prepared image variants (issue #322; empty: not extracted)")
 	cmd.Flags().Bool("force", false, "Required: explicit operator intent to overwrite the workspace")
 
 	cmd.RunE = func(cmd *cobra.Command, args []string) error {
@@ -259,6 +267,7 @@ func runExportRestore(cmd *cobra.Command, d *Deps) error {
 	dataDir, _ := cmd.Flags().GetString("data-dir")
 	contentDir, _ := cmd.Flags().GetString("content-dir")
 	force, _ := cmd.Flags().GetBool("force")
+	mediaDir, _ := cmd.Flags().GetString("media-dir")
 
 	// --force is mandatory and checked before any I/O (AC-4).
 	if !force {
@@ -268,7 +277,7 @@ func runExportRestore(cmd *cobra.Command, d *Deps) error {
 		return fmt.Errorf("--artifact is required")
 	}
 
-	manifest, warnings, err := snapshot.Restore(artifact, dataDir, contentDir)
+	manifest, warnings, err := snapshot.RestoreWithMedia(artifact, dataDir, contentDir, mediaDir)
 	if err != nil {
 		return NewExitError(1, fmt.Errorf("restore snapshot: %w", err))
 	}
@@ -431,13 +440,28 @@ func revalidateArtifactAdmission(cmd *cobra.Command, d *Deps, artifact string) e
 		}
 		return src.EffectiveAdmission(), true
 	})
-	if len(violations) == 0 {
+	// Image rights (issue #322): an artifact made before a publisher's
+	// permission was revoked must not republish its photographs.
+	imageViolations := domain.ImageDeliveryViolations(snap, func(id string) (domain.ImagePolicy, bool) {
+		src, ok := registry.Get(id)
+		if !ok {
+			return domain.ImagePolicy{}, false
+		}
+		return src.Images, true
+	})
+	if len(violations) == 0 && len(imageViolations) == 0 {
 		return nil
 	}
 	w := cmd.ErrOrStderr()
 	for _, v := range violations {
 		_, _ = fmt.Fprintf(w, "not admitted (%s, ruleset %s): %s %s %s [%s]\n",
 			v.Decision, classifier.Version(), v.Kind, v.SourceID, v.URL, strings.Join(v.Reasons, " "))
+	}
+	for _, v := range imageViolations {
+		_, _ = fmt.Fprintf(w, "image no longer permitted: story %s source %s delivery %s\n", v.StoryID, v.SourceID, v.Delivery)
+	}
+	if len(violations) == 0 {
+		return NewExitError(1, fmt.Errorf("snapshot holds %d image(s) their publisher's current policy does not permit; do not restore it", len(imageViolations)))
 	}
 	return NewExitError(1, fmt.Errorf("snapshot holds %d item(s) the current admission gate does not admit; do not restore it", len(violations)))
 }

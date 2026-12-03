@@ -40,6 +40,9 @@ web/data/deployed.json
 web/data/*.tmp
 web/content/stories/*.md
 !web/content/stories/_index.md
+# Issue #322: prepared image variants live only in the publication workspace
+# (dist/media), the site-snapshot artifact and the Pages artifact.
+web/static/media/
 web/.hugo_build.lock
 web/site-test-run-2.log
 

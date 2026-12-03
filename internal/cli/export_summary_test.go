@@ -88,3 +88,22 @@ func TestPublishReport_IncludesExportSummary(t *testing.T) {
 	assert.Equal(t, 1, rep.Export.SnapshotQuarantined)
 	assert.Equal(t, "bad", rep.Export.SnapshotQuarantinedStories[0].ID)
 }
+
+// TestBuildExportSummary_Media (issue #322): the summary reports the media
+// work (bandwidth, runtime, omissions) only when preparation was enabled.
+func TestBuildExportSummary_Media(t *testing.T) {
+	plain := buildExportSummary(&runner.RunExportResult{})
+	b, err := json.Marshal(plain)
+	require.NoError(t, err)
+	assert.NotContains(t, string(b), `"media"`)
+
+	res := &runner.RunExportResult{Media: domain.MediaReport{
+		Enabled: true, Requested: 3, Prepared: 2, Omitted: map[string]int{domain.MediaOmitBudget: 1},
+		Downloads: 2, DownloadedBytes: 400000, Variants: 6, GeneratedBytes: 300000, BudgetBytes: 16 << 20, DurationMS: 1200,
+	}}
+	b, err = json.Marshal(buildExportSummary(res))
+	require.NoError(t, err)
+	for _, want := range []string{`"media"`, `"prepared":2`, `"budget_exhausted":1`, `"downloaded_bytes":400000`, `"generated_bytes":300000`, `"duration_ms":1200`} {
+		assert.Contains(t, string(b), want)
+	}
+}

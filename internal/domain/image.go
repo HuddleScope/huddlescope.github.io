@@ -148,6 +148,78 @@ type ImagePolicy struct {
 	// PageMetadataLimit bounds article-page requests per fetch (default
 	// DefaultPageMetadataLimit, max MaxPageMetadataLimit).
 	PageMetadataLimit int
+	// Delivery is how an admitted image may reach the published site (issue
+	// #322). The default (none) publishes no photograph at all: an allowed
+	// image stays metadata until the publisher's terms are recorded as
+	// permitting either embedding (remote) or copying (copy).
+	Delivery ImageDelivery
+	// Cache permits reusing prepared copies between publication runs.
+	// Requires Delivery copy.
+	Cache bool
+}
+
+// ImageDelivery is how a source's images may be delivered on the published
+// site (issue #322).
+type ImageDelivery string
+
+const (
+	// ImageDeliveryNone is the default: no photograph is published, neither
+	// embedded nor copied.
+	ImageDeliveryNone ImageDelivery = "none"
+	// ImageDeliveryRemote embeds the publisher's own image URL directly
+	// (hotlinking). Readers' browsers then request the image from the
+	// publisher, which sees their IP address and user agent; it is opt-in
+	// and only for publishers that permit embedding.
+	ImageDeliveryRemote ImageDelivery = "remote"
+	// ImageDeliveryCopy downloads the image during publication, resizes it
+	// into responsive variants and serves them from the site itself.
+	// Requires the resize transformation.
+	ImageDeliveryCopy ImageDelivery = "copy"
+)
+
+// ParseImageDelivery parses a delivery mode; empty is none.
+func ParseImageDelivery(s string) (ImageDelivery, error) {
+	switch ImageDelivery(strings.TrimSpace(s)) {
+	case "", ImageDeliveryNone:
+		return ImageDeliveryNone, nil
+	case ImageDeliveryRemote:
+		return ImageDeliveryRemote, nil
+	case ImageDeliveryCopy:
+		return ImageDeliveryCopy, nil
+	}
+	return "", fmt.Errorf("images.delivery must be none, remote or copy, got %q", s)
+}
+
+// EffectiveDelivery returns the delivery mode, defaulting to none. A policy
+// that is not allowed never delivers anything.
+func (p ImagePolicy) EffectiveDelivery() ImageDelivery {
+	if !p.Allowed() || p.Delivery == "" {
+		return ImageDeliveryNone
+	}
+	return p.Delivery
+}
+
+// PermitsTransform reports whether the policy lists transformation t.
+func (p ImagePolicy) PermitsTransform(t string) bool {
+	for _, x := range p.Transformations {
+		if x == t {
+			return true
+		}
+	}
+	return false
+}
+
+// Deliverable reports whether an admitted image of this source can reach
+// the published site: by embedding, or by copying when the publication run
+// can prepare copies (canCopy).
+func (p ImagePolicy) Deliverable(canCopy bool) bool {
+	switch p.EffectiveDelivery() {
+	case ImageDeliveryRemote:
+		return true
+	case ImageDeliveryCopy:
+		return canCopy
+	}
+	return false
 }
 
 // EffectiveStatus returns the status, defaulting to unknown.
@@ -215,6 +287,16 @@ func (p ImagePolicy) Validate() error {
 			errs = append(errs, fmt.Errorf("images.transformations: unsupported %q (allowed: resize, crop, format)", t))
 		}
 	}
+	delivery, derr := ParseImageDelivery(string(p.Delivery))
+	if derr != nil {
+		errs = append(errs, derr)
+	}
+	if delivery == ImageDeliveryCopy && !p.PermitsTransform(ImageTransformResize) {
+		errs = append(errs, errors.New("images.delivery copy requires the resize transformation"))
+	}
+	if p.Cache && delivery != ImageDeliveryCopy {
+		errs = append(errs, errors.New("images.cache requires delivery copy"))
+	}
 	if p.PageMetadataLimit < 0 || p.PageMetadataLimit > MaxPageMetadataLimit {
 		errs = append(errs, fmt.Errorf("images.page_metadata_limit must be between 0 and %d, got %d", MaxPageMetadataLimit, p.PageMetadataLimit))
 	}
@@ -232,6 +314,9 @@ func (p ImagePolicy) Validate() error {
 			errs = append(errs, errors.New("images.page_metadata requires article_hosts"))
 		}
 	} else {
+		if d := p.Delivery; d != "" && d != ImageDeliveryNone {
+			errs = append(errs, fmt.Errorf("images.delivery %s requires status allowed (got %s)", d, status))
+		}
 		if p.DescriptionImages {
 			errs = append(errs, fmt.Errorf("images.description_images requires status allowed (got %s)", status))
 		}

@@ -168,6 +168,20 @@ func RenderMarkdown(page domain.StoryDetailPage, baseURL string) ([]byte, error)
 		fmt.Fprintf(&buf, "  source: %s\n", yamlString(img.SourceName))
 		fmt.Fprintf(&buf, "  articleURL: %s\n", yamlString(img.ArticleURL))
 		fmt.Fprintf(&buf, "  provenance: %s\n", yamlString(string(img.Provenance)))
+		// Issue #322: how the site may show it, and the prepared copies.
+		if img.Delivery != "" {
+			fmt.Fprintf(&buf, "  delivery: %s\n", yamlString(img.Delivery))
+		}
+		if len(img.Variants) > 0 {
+			fmt.Fprintf(&buf, "  variants:\n")
+			for _, v := range img.Variants {
+				fmt.Fprintf(&buf, "    - path: %s\n", yamlString(v.Path))
+				fmt.Fprintf(&buf, "      width: %d\n", v.Width)
+				fmt.Fprintf(&buf, "      height: %d\n", v.Height)
+				fmt.Fprintf(&buf, "      bytes: %d\n", v.Bytes)
+				fmt.Fprintf(&buf, "      mimeType: %s\n", yamlString(v.MIMEType))
+			}
+		}
 	}
 	fmt.Fprintf(&buf, "generator: %s\n", generatorValue)
 	fmt.Fprintf(&buf, "firstPublished: %s\n", formatTime(page.FirstPublishedAt))

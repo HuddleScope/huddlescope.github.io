@@ -130,6 +130,8 @@ func (y *yamlImages) UnmarshalYAML(node *yaml.Node) error {
 		PageMetadata      bool     `yaml:"page_metadata"`
 		ArticleHosts      []string `yaml:"article_hosts"`
 		PageMetadataLimit int      `yaml:"page_metadata_limit"`
+		Delivery          string   `yaml:"delivery"`
+		Cache             bool     `yaml:"cache"`
 	}
 	if node.Kind != yaml.MappingNode {
 		return fmt.Errorf("images: must be a mapping")
@@ -137,7 +139,7 @@ func (y *yamlImages) UnmarshalYAML(node *yaml.Node) error {
 	known := map[string]bool{
 		"status": true, "evidence": true, "attribution": true, "allowed_hosts": true,
 		"transformations": true, "description_images": true, "page_metadata": true,
-		"article_hosts": true, "page_metadata_limit": true,
+		"article_hosts": true, "page_metadata_limit": true, "delivery": true, "cache": true,
 	}
 	for i := 0; i+1 < len(node.Content); i += 2 {
 		if k := node.Content[i].Value; !known[k] {
@@ -151,7 +153,16 @@ func (y *yamlImages) UnmarshalYAML(node *yaml.Node) error {
 	if err != nil {
 		return err
 	}
+	// An absent key stays the zero value (delivery none).
+	var delivery domain.ImageDelivery
+	if strings.TrimSpace(raw.Delivery) != "" {
+		if delivery, err = domain.ParseImageDelivery(raw.Delivery); err != nil {
+			return err
+		}
+	}
 	y.policy = domain.ImagePolicy{
+		Delivery:          delivery,
+		Cache:             raw.Cache,
 		Status:            status,
 		Evidence:          strings.TrimSpace(raw.Evidence),
 		Attribution:       strings.TrimSpace(raw.Attribution),
@@ -359,6 +370,12 @@ type Config struct {
 	// ScoringFile holds the homepage ranking knobs (issue #28, default
 	// conf/scoring.yaml).
 	ScoringFile string
+	// MediaFile holds the image preparation tuning (issue #322, default
+	// conf/media.yaml).
+	MediaFile string
+	// Media is the tuning parsed from MediaFile; DefaultMediaPolicy without
+	// it.
+	Media domain.MediaPolicy
 	// Scoring is the policy parsed from ScoringFile; DefaultScorePolicy
 	// when the file is missing.
 	Scoring domain.ScorePolicy
@@ -469,6 +486,7 @@ const (
 	defaultRelevanceFile  = "conf/nfl_relevance.yaml"
 	defaultEvidenceFile   = "conf/evidence.yaml"
 	defaultScoringFile    = "conf/scoring.yaml"
+	defaultMediaFile      = "conf/media.yaml"
 	defaultEnv            = "dev"
 	defaultLookbackWindow = 24 * time.Hour
 	defaultHeartbeatFile  = "web/data/heartbeat.json"
@@ -523,6 +541,7 @@ func LoadWith(configFile string, o Overrides) (Config, error) {
 		RelevanceFile:  defaultRelevanceFile,
 		EvidenceFile:   defaultEvidenceFile,
 		ScoringFile:    defaultScoringFile,
+		MediaFile:      defaultMediaFile,
 		RequestTimeout: defaultRequestTimeout,
 		HugoBaseURL:    defaultHugoBaseURL,
 		StorageBackend: defaultStorageBackend,
@@ -581,6 +600,11 @@ func LoadWith(configFile string, o Overrides) (Config, error) {
 
 	// Parse the homepage ranking knobs (issue #28)
 	if err := cfg.parseScoring(); err != nil {
+		return cfg, err
+	}
+
+	// Parse the image preparation tuning (issue #322)
+	if err := cfg.parseMedia(); err != nil {
 		return cfg, err
 	}
 
@@ -666,6 +690,9 @@ func (c *Config) loadFromEnv() {
 	}
 	if v := os.Getenv("HSC_CLUSTERING_FILE"); v != "" {
 		c.ClusteringFile = v
+	}
+	if v := os.Getenv("HSC_MEDIA_FILE"); v != "" {
+		c.MediaFile = v
 	}
 	if v := os.Getenv("HSC_RELEVANCE_FILE"); v != "" {
 		c.RelevanceFile = v
@@ -1454,6 +1481,8 @@ func loadEnvFile(path string, cfg *Config) error {
 			cfg.EvidenceFile = value
 		case "HSC_SCORING_FILE":
 			cfg.ScoringFile = value
+		case "HSC_MEDIA_FILE":
+			cfg.MediaFile = value
 		case "HSC_PUBLISH_SITE_DATA":
 			cfg.PublishSiteData = strings.ToLower(value)
 		case "HSC_JSON_LOG":

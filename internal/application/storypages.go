@@ -114,7 +114,9 @@ func (a *Application) RunStoryPages(ctx context.Context, now time.Time, publishe
 			// Only teams configured in conf/teams.yaml get a team page (#266).
 			page.Teams = a.teamRegistry.Known(page.Teams)
 			// Same representative image as the homepage card (issue #321).
-			page.Image = domain.RepresentativeImage(group, resolver, priority)
+			// Copies are memoized by the preparer, so the page gets the
+			// same variants (issue #322).
+			page.Image = a.deliverImages([]*domain.StoryImage{domain.RepresentativeImage(group, resolver, priority)})[0]
 			// Same story-level evidence as the homepage card (issue #341).
 			if a.scorer != nil {
 				ev := a.scorer.WithTime(now).Score(group).Evidence

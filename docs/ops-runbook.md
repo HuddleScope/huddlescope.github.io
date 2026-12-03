@@ -751,6 +751,14 @@ separately bound to its snapshot and run identity in a
 sha256, run id/number, commit sha, rendered index hash). This run has no DB
 writes of any kind (issue #252: retention is isolated to retention.yml).
 
+When a source permits copying its images (issue #322), the archive also holds
+the prepared variants under `media/<sha256 prefix>.jpg|png`, each checksummed
+in the manifest. Validation fails on a variant that is missing, unreferenced,
+renamed, oversized or not the declared image. `export validate --admission`
+also refuses an artifact whose images the publisher's **current** policy no
+longer permits, so a manual recovery cannot republish revoked photographs.
+See [image-policy.md](image-policy.md#prepared-thumbnails).
+
 ### Inspecting / reproducing a deployment
 
 1. Find the run and its artifacts:
@@ -761,7 +769,7 @@ writes of any kind (issue #252: retention is isolated to retention.yml).
    ```
 2. Download `site-snapshot-<id>` and inspect:
    ```bash
-   tar -tzf site-snapshot-<id>.tar.gz            # manifest.json, data/*.json, content/stories/*.md
+   tar -tzf site-snapshot-<id>.tar.gz            # manifest.json, data/*.json, content/stories/*.md, media/*
    ./dist/huddlescope export validate --artifact site-snapshot-<id>.tar.gz
    ```
 3. The `pages-<runId>` artifact (`pages-binding.json`) records the exact

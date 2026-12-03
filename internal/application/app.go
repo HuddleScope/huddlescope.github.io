@@ -113,6 +113,25 @@ type Application struct {
 	// nil, the snapshot carries no trends and nothing is recorded.
 	rankHistory domain.RankHistoryStore
 	trendPolicy domain.TrendPolicy
+	// Issue #322: prepares local copies of images whose source permits
+	// copying. Nil: such images are omitted (only remote embedding works).
+	imagePreparer domain.ImagePreparer
+}
+
+// WithImagePreparer sets the preparer of copied images (issue #322).
+func WithImagePreparer(p domain.ImagePreparer) Option {
+	return func(a *Application) {
+		a.imagePreparer = p
+	}
+}
+
+// MediaReport returns the media work of this application's exports. Enabled
+// is false when no preparer is configured.
+func (a *Application) MediaReport() domain.MediaReport {
+	if a.imagePreparer == nil {
+		return domain.MediaReport{}
+	}
+	return a.imagePreparer.Report()
 }
 
 // Option configures the Application.

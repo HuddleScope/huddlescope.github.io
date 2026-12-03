@@ -34,6 +34,10 @@ type exportSummary struct {
 	// a current-gate re-evaluation (legacy rows), or withheld, with
 	// bounded samples of the withheld ones.
 	AdmissionEligibility domain.EligibilityReport `json:"admission_eligibility"`
+	// Media is the image preparation of the export (issue #322): images
+	// prepared and omitted (by reason), bandwidth and time. Omitted when
+	// preparation was not enabled.
+	Media *domain.MediaReport `json:"media,omitempty"`
 }
 
 // buildExportSummary derives the export summary from a runner result.
@@ -48,7 +52,15 @@ func buildExportSummary(res *runner.RunExportResult) exportSummary {
 		StoryPagesFailed:           res.StoryPagesResult.FailedStories,
 		StoryPageFailures:          capEntries(res.StoryPagesResult.Failures),
 		AdmissionEligibility:       res.SnapshotResult.Eligibility,
+		Media:                      mediaSummary(res.Media),
 	}
+}
+
+func mediaSummary(r domain.MediaReport) *domain.MediaReport {
+	if !r.Enabled {
+		return nil
+	}
+	return &r
 }
 
 func capEntries(in []application.QuarantinedStory) []application.QuarantinedStory {

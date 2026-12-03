@@ -105,6 +105,31 @@ func TestSourcesImagePolicy_Invalid(t *testing.T) {
       attribution: x
       allowed_hosts: [img.example.com]
       page_metadata: true`,
+		"unknown delivery": `
+    images:
+      status: allowed
+      evidence: terms
+      attribution: x
+      allowed_hosts: [img.example.com]
+      delivery: proxy`,
+		"copy without resize": `
+    images:
+      status: allowed
+      evidence: terms
+      attribution: x
+      allowed_hosts: [img.example.com]
+      delivery: copy`,
+		"cache without copy": `
+    images:
+      status: allowed
+      evidence: terms
+      attribution: x
+      allowed_hosts: [img.example.com]
+      delivery: remote
+      cache: true`,
+		"delivery on unknown policy": `
+    images:
+      delivery: remote`,
 		"page metadata on unknown policy": `
     images:
       page_metadata: true
