@@ -532,6 +532,7 @@ func (f *HTTPFetcher) fetchFeed(ctx context.Context) (*FeedResult, error) {
 			URL:         item.Link,
 			GUID:        item.GUID,
 			Categories:  item.Categories,
+			Author:      itemByline(item),
 		}
 		if entry.URL == "" && item.GUID != "" {
 			entry.URL = item.GUID
@@ -678,4 +679,25 @@ func decodeWithCharset(data []byte, charset string) ([]byte, error) {
 		return nil, fmt.Errorf("failed to decode with charset %s: %w", charset, err)
 	}
 	return decoded, nil
+}
+
+// itemByline returns the item's author names (RSS author, dc:creator, Atom
+// author), joined by commas. E-mail addresses are never kept (issue #340).
+func itemByline(item *gofeed.Item) string {
+	var names []string
+	seen := map[string]bool{}
+	add := func(p *gofeed.Person) {
+		if p == nil {
+			return
+		}
+		if n := domain.SanitizeByline(p.Name); n != "" && !seen[n] {
+			seen[n] = true
+			names = append(names, n)
+		}
+	}
+	for _, p := range item.Authors {
+		add(p)
+	}
+	add(item.Author)
+	return domain.SanitizeByline(strings.Join(names, ", "))
 }

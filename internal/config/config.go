@@ -265,6 +265,12 @@ type Config struct {
 	// Relevance is the ruleset parsed from RelevanceFile; nil when the file
 	// is missing (gated sources then fail closed).
 	Relevance *domain.RelevanceRules
+	// EvidenceFile holds the article evidence ruleset (issue #340, default
+	// conf/evidence.yaml).
+	EvidenceFile string
+	// Evidence is the ruleset parsed from EvidenceFile; nil when the file is
+	// missing (every story's evidence is then unknown).
+	Evidence *domain.EvidenceRules
 	// Clustering is the tuning parsed from ClusteringFile.
 	Clustering ClusteringTuning
 	// similarityThresholdSet records that HSC_SIMILARITY_THRESHOLD was set
@@ -364,6 +370,7 @@ const (
 	defaultEntitiesFile   = "conf/entities.yaml"
 	defaultClusteringFile = "conf/clustering.yaml"
 	defaultRelevanceFile  = "conf/nfl_relevance.yaml"
+	defaultEvidenceFile   = "conf/evidence.yaml"
 	defaultEnv            = "dev"
 	defaultLookbackWindow = 24 * time.Hour
 	defaultHeartbeatFile  = "web/data/heartbeat.json"
@@ -416,6 +423,7 @@ func LoadWith(configFile string, o Overrides) (Config, error) {
 		EntitiesFile:   defaultEntitiesFile,
 		ClusteringFile: defaultClusteringFile,
 		RelevanceFile:  defaultRelevanceFile,
+		EvidenceFile:   defaultEvidenceFile,
 		RequestTimeout: defaultRequestTimeout,
 		HugoBaseURL:    defaultHugoBaseURL,
 		StorageBackend: defaultStorageBackend,
@@ -474,6 +482,11 @@ func LoadWith(configFile string, o Overrides) (Config, error) {
 
 	// Parse the NFL relevance ruleset (issue #177)
 	if err := cfg.parseRelevance(); err != nil {
+		return cfg, err
+	}
+
+	// Parse the article evidence ruleset (issue #340)
+	if err := cfg.parseEvidence(); err != nil {
 		return cfg, err
 	}
 
@@ -552,6 +565,9 @@ func (c *Config) loadFromEnv() {
 	}
 	if v := os.Getenv("HSC_RELEVANCE_FILE"); v != "" {
 		c.RelevanceFile = v
+	}
+	if v := os.Getenv("HSC_EVIDENCE_FILE"); v != "" {
+		c.EvidenceFile = v
 	}
 	if v := os.Getenv("HSC_LOOKBACK"); v != "" {
 		if d, err := time.ParseDuration(v); err == nil {
@@ -1310,6 +1326,8 @@ func loadEnvFile(path string, cfg *Config) error {
 			cfg.ClusteringFile = value
 		case "HSC_RELEVANCE_FILE":
 			cfg.RelevanceFile = value
+		case "HSC_EVIDENCE_FILE":
+			cfg.EvidenceFile = value
 		case "HSC_PUBLISH_SITE_DATA":
 			cfg.PublishSiteData = strings.ToLower(value)
 		case "HSC_JSON_LOG":

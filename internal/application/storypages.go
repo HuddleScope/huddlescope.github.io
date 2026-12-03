@@ -93,6 +93,7 @@ func (a *Application) RunStoryPages(ctx context.Context, now time.Time, publishe
 			Teams:        story.Teams,
 			People:       story.People,
 			Tags:         story.Tags,
+			Author:       story.Author,
 		})
 	}
 

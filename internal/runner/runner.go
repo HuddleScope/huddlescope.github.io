@@ -289,7 +289,13 @@ func (r *Runner) RunIngest(ctx context.Context, mode string, staleAfter time.Dur
 
 	// Add clusterer and scorer (required for pipeline)
 	appOpts = append(appOpts, application.WithClusterer(cfg.ClustererSettings()))
-	appOpts = append(appOpts, application.WithScorer(domain.NewScorer()))
+	scorer, err := r.evidenceScorer(cfg, domain.NewScorer())
+	if err != nil {
+		result.ExitCode = 1
+		result.Error = err
+		return result
+	}
+	appOpts = append(appOpts, application.WithScorer(scorer))
 
 	// Wire the correction-rule repository (issue #25, AC-3b). A construction
 	// failure is non-fatal: rules are simply skipped and the engine stays
@@ -1044,7 +1050,12 @@ func (r *Runner) RunExport(ctx context.Context, dryRun bool, dataDir, dataFile, 
 
 	// Build clusterer and scorer (fixed time for determinism in tests)
 	clustering := cfg.ClustererSettings()
-	scorer := domain.NewScorer().WithTime(time.Date(2024, 1, 15, 12, 0, 0, 0, time.UTC))
+	scorer, err := r.evidenceScorer(cfg, domain.NewScorer().WithTime(time.Date(2024, 1, 15, 12, 0, 0, 0, time.UTC)))
+	if err != nil {
+		result.ExitCode = 1
+		result.Error = err
+		return result
+	}
 
 	// Build story page publisher (HS-061): writes into the Hugo content directory
 	storyPagePublisher := hugo.NewPublisher(resolvedContentDir, cfg.HugoBaseURL)
@@ -1357,4 +1368,18 @@ func orNone(v string) string {
 		return "none"
 	}
 	return v
+}
+
+// evidenceScorer attaches the article evidence classifier (issue #340,
+// conf/evidence.yaml) to the scorer. Without a ruleset every story's
+// evidence is unknown: nothing is labelled a rumor without rules.
+func (r *Runner) evidenceScorer(cfg config.Config, scorer *domain.Scorer) (*domain.Scorer, error) {
+	evidence, err := cfg.EvidenceClassifier()
+	if err != nil {
+		return nil, fmt.Errorf("failed to build evidence classifier: %w", err)
+	}
+	if evidence == nil {
+		_, _ = fmt.Fprintf(r.err, "Warning: no evidence ruleset is loaded (%s); every story's evidence is unknown\n", cfg.EvidenceFile)
+	}
+	return scorer.WithEvidence(evidence), nil
 }

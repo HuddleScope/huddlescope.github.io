@@ -7,20 +7,19 @@
 {{- $primary := dict }}
 {{- with $publishers }}{{ $primary = index . 0 }}{{ end }}
 {{- $maxTags := 4 }}
-{{- $elCSS := $story.evidenceLevelCSS }}
-{{- if not $elCSS }}
+{{- /* Evidence states (issue #340, docs/evidence.md): unverified, unknown,
+       reported, corroborated, confirmed. Anything else is unknown. */ -}}
+{{- $states := slice "unverified" "unknown" "reported" "corroborated" "confirmed" }}
+{{- $elCSS := $story.evidenceLevelCSS | default $story.evidenceLevel }}
+{{- if not (in $states $elCSS) }}
   {{- $elCSS = "unknown" }}
-  {{- if eq $story.evidenceLevel "confirmed" }}
-    {{- $elCSS = "confirmed" }}
-  {{- else if eq $story.evidenceLevel "unverified" }}
-    {{- $elCSS = "unverified" }}
-  {{- end }}
 {{- end }}
-<article class="story-card{{ if .featured }} story-card-featured{{ end }}{{ if eq $elCSS "unverified" }} story-card-unverified{{ end }}">
+<article class="story-card{{ if .featured }} story-card-featured{{ end }}{{ if eq $elCSS "unverified" }} story-card-unverified{{ end }}" data-evidence="{{ $elCSS }}">
   <div class="story-overline">
     <span class="story-overline-label">{{ if .featured }}Featured coverage{{ else }}Across the NFL{{ end }}</span>
-    {{- /* Unverified is always visible and cautionary; confirmed is a quiet
-           note; unknown evidence shows nothing. */}}
+    {{- /* Unverified (rumor or speculation only, never attributed
+           reporting) is always visible and cautionary; confirmed is a quiet
+           note; unknown, reported and corroborated show nothing. */}}
     {{- if eq $elCSS "unverified" }}
       <span class="story-evidence story-evidence-unverified">Unverified</span>
     {{- else if eq $elCSS "confirmed" }}

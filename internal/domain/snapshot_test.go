@@ -939,3 +939,86 @@ func TestSnapshotContentEqual_EntityFields(t *testing.T) {
 		t.Error("identical snapshots must be ContentEqual")
 	}
 }
+
+// TestSnapshotStory_ValidateEvidence (issue #340): the evidence fields are
+// validated; older exports carrying only evidenceLevel(CSS) stay valid.
+func TestSnapshotStory_ValidateEvidence(t *testing.T) {
+	base := SnapshotStory{ID: "s1", Title: "T", Summary: "S", EvidenceLevel: EvidenceReported, EvidenceLevelCSS: "reported",
+		EvidenceReasons: []string{"byline"}, EvidenceRuleset: "1",
+		EvidenceAttribution: []EvidenceAttribution{{Kind: AttributionByline, Name: "Jane Doe"}}}
+	if err := base.Validate(); err != nil {
+		t.Fatalf("valid story: %v", err)
+	}
+	legacy := SnapshotStory{ID: "s1", Title: "T", Summary: "S", EvidenceLevel: EvidenceUnverified, EvidenceLevelCSS: "unverified"}
+	if err := legacy.Validate(); err != nil {
+		t.Fatalf("legacy story: %v", err)
+	}
+	bad := []func(s *SnapshotStory){
+		func(s *SnapshotStory) { s.EvidenceLevelCSS = "rumor" },
+		func(s *SnapshotStory) { s.EvidenceLevelCSS = "confirmed" },
+		func(s *SnapshotStory) { s.EvidenceReasons = []string{""} },
+		func(s *SnapshotStory) { s.EvidenceReasons = []string{" byline"} },
+		func(s *SnapshotStory) { s.EvidenceReasons = make([]string, 17) },
+		func(s *SnapshotStory) {
+			s.EvidenceAttribution = []EvidenceAttribution{{Kind: "publisher", Name: "CBS"}}
+		},
+		func(s *SnapshotStory) {
+			s.EvidenceAttribution = []EvidenceAttribution{{Kind: AttributionNamed, Name: " "}}
+		},
+	}
+	for i, mutate := range bad {
+		s := base
+		mutate(&s)
+		if err := s.Validate(); err == nil {
+			t.Errorf("case %d: want error", i)
+		}
+	}
+	// A legacy JSON story decodes and validates.
+	var decoded SnapshotStory
+	if err := json.Unmarshal([]byte(`{"id":"s1","title":"T","summary":"S","evidenceLevel":"unverified","evidenceLevelCSS":"unverified","publishers":[]}`), &decoded); err != nil {
+		t.Fatal(err)
+	}
+	if err := decoded.Validate(); err != nil || decoded.EvidenceLevel != EvidenceUnverified {
+		t.Fatalf("legacy decode: %v %s", err, decoded.EvidenceLevel)
+	}
+}
+
+// TestBuildSnapshot_ShoughEvidence (issue #340): the CBS Sports Tyler Shough
+// injury update, attributed in its metadata, exports as "reported" with
+// its reasons and ruleset, not as an unverified rumor.
+func TestBuildSnapshot_ShoughEvidence(t *testing.T) {
+	scorer := NewScorer().WithEvidence(loadEvidenceTestClassifier(t))
+	resolver := NewStaticSourceResolver(map[string]string{"cbssports-nfl": "CBS Sports"})
+	pub := time.Date(2026, 12, 1, 10, 0, 0, 0, time.UTC)
+	art := Article{ID: "a1", SourceID: "cbssports-nfl",
+		Title:        "tyler shough injury update saints qb spencer rattler",
+		DisplayTitle: "Tyler Shough injury update: Saints QB expected to miss time, Spencer Rattler to start",
+		Summary:      "Shough reportedly suffered a high ankle sprain, according to NFL Network's Ian Rapoport.",
+		Author:       "Jonathan Jones",
+		URL:          "https://www.cbssports.com/nfl/news/tyler-shough-injury-update-saints-qb-spencer-rattler/",
+		PublishedAt:  pub.Format(time.RFC3339)}
+	groups := []StoryGroup{{ID: "g1", Headline: art.Title, DisplayHeadline: art.DisplayTitle, Articles: []Article{art},
+		FirstPublishedAt: pub, LastPublishedAt: pub}}
+	stories := []Story{{ID: "a1", Title: art.Title, Source: art.SourceID, Summary: art.Summary, URL: art.URL, PublishedAt: pub}}
+
+	snap, err := BuildSnapshot(stories, groups, scorer, pub.Add(time.Hour), resolver, NewTeamRegistry(), 10)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := snap.Validate(); err != nil {
+		t.Fatalf("snapshot invalid: %v", err)
+	}
+	s := snap.Stories[0]
+	if s.EvidenceLevel != EvidenceReported || s.EvidenceLevelCSS != "reported" {
+		t.Fatalf("evidence = %s/%s, want reported", s.EvidenceLevel, s.EvidenceLevelCSS)
+	}
+	if s.EvidenceRuleset == "" || len(s.EvidenceReasons) == 0 || len(s.EvidenceAttribution) == 0 {
+		t.Fatalf("evidence detail missing: %+v", s)
+	}
+	data, _ := json.Marshal(s)
+	for _, want := range []string{`"evidenceLevel":"reported"`, `"evidenceReasons":[`, `"evidenceRuleset":"` + scorer.Evidence.Version() + `"`, `"evidenceAttribution":[`} {
+		if !strings.Contains(string(data), want) {
+			t.Errorf("export missing %s: %s", want, data)
+		}
+	}
+}

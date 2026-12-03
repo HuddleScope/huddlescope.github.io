@@ -64,6 +64,10 @@ type FeedEntry struct {
 	// Categories are the feed item's own category/tag labels (issue #177).
 	// They are classification input only and are never stored.
 	Categories []string
+	// Author is the feed item's byline (RSS author / dc:creator name, never
+	// an email address), sanitized by SanitizeByline. Evidence input only
+	// (issue #340): a named journalist is attribution.
+	Author string
 	// Admission is the gate's decision for this entry, set by the admission
 	// gate and stored with the story (issue #337).
 	Admission *AdmissionRecord
@@ -367,6 +371,7 @@ func (s Story) Canonicalize(entry FeedEntry) Story {
 		GUID:         strings.TrimSpace(entry.GUID),
 		CanonicalURL: CanonicalURLEntry(entry.URL),
 		DedupeKey:    DedupeKey(entry.Source, entry.GUID, entry.URL),
+		Author:       SanitizeByline(entry.Author),
 	}
 
 	if entry.Admission != nil {
