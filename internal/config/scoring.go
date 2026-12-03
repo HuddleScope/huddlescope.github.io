@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"sort"
 	"time"
 
 	"gopkg.in/yaml.v3"
@@ -16,9 +17,12 @@ import (
 // parseScoring loads ScoringFile (default conf/scoring.yaml, issue #28) into
 // Scoring. A missing file keeps domain.DefaultScorePolicy; a malformed file,
 // an unknown key or an invalid policy is an error. Keys left out of the file
-// keep their default, so the file only needs the knobs it changes.
+// keep their default, so the file only needs the knobs it changes. The
+// content_types section (issue #131) goes to ContentTypes; it has no
+// built-in default, so without it every story is ordinary content.
 func (c *Config) parseScoring() error {
 	c.Scoring = domain.DefaultScorePolicy()
+	c.ContentTypes = nil
 	if c.ScoringFile == "" {
 		c.ScoringFile = defaultScoringFile
 	}
@@ -50,6 +54,11 @@ func (c *Config) parseScoring() error {
 			Unverified   *float64 `yaml:"unverified"`
 			Unknown      *float64 `yaml:"unknown"`
 		} `yaml:"evidence_multipliers"`
+		ContentTypes map[string]struct {
+			Multiplier   *float64 `yaml:"multiplier"`
+			TitlePhrases []string `yaml:"title_phrases"`
+			URLSegments  []string `yaml:"url_segments"`
+		} `yaml:"content_types"`
 	}
 	dec := yaml.NewDecoder(bytes.NewReader(data))
 	dec.KnownFields(true)
@@ -102,6 +111,31 @@ func (c *Config) parseScoring() error {
 	if err := p.Validate(); err != nil {
 		return fmt.Errorf("scoring file %q: %w", c.ScoringFile, err)
 	}
+
+	var rules []domain.ContentTypeRule
+	for name, ct := range raw.ContentTypes {
+		if ct.Multiplier == nil {
+			return fmt.Errorf("scoring file %q: content type %q needs a multiplier", c.ScoringFile, name)
+		}
+		rules = append(rules, domain.ContentTypeRule{
+			Name:         name,
+			Multiplier:   *ct.Multiplier,
+			TitlePhrases: ct.TitlePhrases,
+			URLSegments:  ct.URLSegments,
+		})
+	}
+	sort.Slice(rules, func(i, j int) bool { return rules[i].Name < rules[j].Name })
+	if _, err := domain.NewContentClassifier(rules); err != nil {
+		return fmt.Errorf("scoring file %q: %w", c.ScoringFile, err)
+	}
 	c.Scoring = p
+	c.ContentTypes = rules
 	return nil
+}
+
+// ContentClassifier builds the editorial content type classifier from the
+// content_types section of ScoringFile (issue #131). It is nil when the
+// section is absent: every story is then ordinary content.
+func (c Config) ContentClassifier() (*domain.ContentClassifier, error) {
+	return domain.NewContentClassifier(c.ContentTypes)
 }

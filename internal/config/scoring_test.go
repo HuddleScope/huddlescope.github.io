@@ -1,6 +1,7 @@
 package config
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -109,5 +110,178 @@ func TestLoadScoringFileEnv(t *testing.T) {
 	}
 	if cfg.ScoringFile != path || cfg.Scoring.TopicRepeatPenalty != 0.3 {
 		t.Errorf("ScoringFile = %q, TopicRepeatPenalty = %v", cfg.ScoringFile, cfg.Scoring.TopicRepeatPenalty)
+	}
+}
+
+// TestParseScoring_ContentTypes (#131): the content_types section becomes
+// ContentTypes (sorted by name); without it there are no rules and the
+// classifier is nil.
+func TestParseScoring_ContentTypes(t *testing.T) {
+	c := Config{ScoringFile: writeScoring(t, `
+content_types:
+  roster_move: {multiplier: 1.1, title_phrases: [released]}
+  betting_promo: {multiplier: 0.2, title_phrases: [promo code], url_segments: [promos]}
+`)}
+	if err := c.parseScoring(); err != nil {
+		t.Fatalf("parseScoring: %v", err)
+	}
+	want := []domain.ContentTypeRule{
+		{Name: "betting_promo", Multiplier: 0.2, TitlePhrases: []string{"promo code"}, URLSegments: []string{"promos"}},
+		{Name: "roster_move", Multiplier: 1.1, TitlePhrases: []string{"released"}},
+	}
+	if !reflect.DeepEqual(c.ContentTypes, want) {
+		t.Errorf("ContentTypes = %+v\nwant %+v", c.ContentTypes, want)
+	}
+	if cl, err := c.ContentClassifier(); err != nil || cl == nil {
+		t.Errorf("ContentClassifier() = %v, %v", cl, err)
+	}
+
+	none := Config{ScoringFile: writeScoring(t, "topic_repeat_penalty: 0.2\n")}
+	if err := none.parseScoring(); err != nil {
+		t.Fatal(err)
+	}
+	if cl, err := none.ContentClassifier(); none.ContentTypes != nil || cl != nil || err != nil {
+		t.Errorf("no section: ContentTypes = %v, classifier = %v, %v", none.ContentTypes, cl, err)
+	}
+
+	for name, body := range map[string]string{
+		"no multiplier": "content_types: {chat: {title_phrases: [chat]}}\n",
+		"no cues":       "content_types: {chat: {multiplier: 0.5}}\n",
+		"shared cue":    "content_types: {a: {multiplier: 0.5, title_phrases: [chat]}, b: {multiplier: 0.4, title_phrases: [Chat]}}\n",
+		"big boost":     "content_types: {a: {multiplier: 3, title_phrases: [x]}}\n",
+		"unknown key":   "content_types: {a: {multiplier: 0.5, phrases: [x]}}\n",
+		"bad name":      "content_types: {Bad Name: {multiplier: 0.5, title_phrases: [x]}}\n",
+	} {
+		c := Config{ScoringFile: writeScoring(t, body)}
+		if err := c.parseScoring(); err == nil || !strings.Contains(err.Error(), "scoring file") {
+			t.Errorf("%s: err = %v; want a scoring file error", name, err)
+		}
+	}
+}
+
+// repoContent loads the committed content types and teams.
+func repoContent(t *testing.T) (*domain.ContentClassifier, []domain.Team) {
+	t.Helper()
+	c := Config{
+		ScoringFile: filepath.Join("..", "..", "conf", "scoring.yaml"),
+		TeamsFile:   filepath.Join("..", "..", "conf", "teams.yaml"),
+	}
+	if err := c.parseTeams(); err != nil {
+		t.Fatal(err)
+	}
+	if err := c.parseScoring(); err != nil {
+		t.Fatal(err)
+	}
+	cl, err := c.ContentClassifier()
+	if err != nil || cl == nil {
+		t.Fatalf("committed content types must load: %v, %v", cl, err)
+	}
+	return cl, c.ToDomainTeams()
+}
+
+// TestRepoContentTypes (#131): the committed rules classify the formats
+// found in the production audit (generic headlines in their shape), leave
+// ordinary football news alone, and never demote news for a word inside
+// another word.
+func TestRepoContentTypes(t *testing.T) {
+	cl, _ := repoContent(t)
+	for _, tc := range []struct{ title, url, want string }{
+		// Demoted formats seen in the audit.
+		{"Best sportsbook promo code: claim $55 bonus for Sunday Night Football", "", "betting_promo"},
+		{"Use the promo code to get $200 in bonus bets for Monday Night Football", "", "betting_promo"},
+		{"Week 12 NFL betting promos: get bonuses from betting apps", "", "betting_promo"},
+		{"Holiday gift guide for every fan", "", "shop_promo"},
+		{"Team store holiday sale", "https://team.example/shop/holiday-sale", "shop_promo"},
+		{"Week 11 early games open thread", "", "chat_thread"},
+		{"Home team vs. visitors live discussion, chat", "", "chat_thread"},
+		{"Mailbag: can the defense play a complete game?", "", "mailbag"},
+		{"Asked and Answered: Dec. 3", "", "mailbag"},
+		{"Episode 112: the bye week", "https://team.example/podcasts/112", "podcast_media"},
+		{"✈️ Travel photos: team flies to the road game", "", "podcast_media"},
+		{"How to watch Sunday's game: TV, radio, streaming", "", "viewing_guide"},
+		{"Your Week 13 announcing schedule", "", "viewing_guide"},
+		{"How well do you know the rivalry's history?", "", "trivia_history"},
+		{"The 'first-overall draft picks' quiz", "", "trivia_history"},
+		{"Week 12 NFL odds, lines, totals and best bets", "", "betting_odds"},
+		{"5 things to know ahead of Week 13", "", "routine_digest"},
+		{"Quick hits | storylines for Monday night", "", "routine_digest"},
+		{"Team releases depth chart ahead of Week 12", "", "routine_digest"},
+		{"Wednesday injury report: four players held out", "", "injury_report"},
+		// A demotion wins over a boost in the same headline.
+		{"Falcons injury report: 5 players ruled out", "", "injury_report"},
+		{"Mailbag: was the veteran released too soon?", "", "mailbag"},
+		// Breaking football news is preferred.
+		{"Veteran quarterback released after being benched", "", "roster_move"},
+		{"Team signs veteran safety to the active roster", "", "roster_move"},
+		{"Receiver suffers torn ACL, out for the season", "", "injury_news"},
+		{"Running back suspended one game for conduct detrimental", "", "personnel"},
+		{"Team and running back part ways after suspension", "", "personnel"},
+		// Ordinary news and analysis keep their score.
+		{"Team promotes practice squad receiver to the active roster", "", ""},
+		{"Coach won't be fired, says owner", "", ""},
+		{"Can the defense make a Super Bowl run?", "", ""},
+		{"Playoff odds still high despite the loss", "", ""},
+		{"MVP primer: the top candidates after 12 weeks", "", ""},
+	} {
+		if got := cl.ClassifyArticle(domain.Article{Title: tc.title, URL: tc.url}); got.Type != tc.want {
+			t.Errorf("%q: content type %q (cue %q); want %q", tc.title, got.Type, got.Cue, tc.want)
+		}
+	}
+}
+
+// TestRepoContentTypes_TeamNeutral (#131): no rule names a team, and every
+// team's headlines get the same content type and multiplier, whichever
+// source publishes them.
+func TestRepoContentTypes_TeamNeutral(t *testing.T) {
+	cl, teams := repoContent(t)
+	if len(teams) < 32 {
+		t.Fatalf("expected the full team list, got %d", len(teams))
+	}
+	c := Config{ScoringFile: filepath.Join("..", "..", "conf", "scoring.yaml")}
+	if err := c.parseScoring(); err != nil {
+		t.Fatal(err)
+	}
+	names := map[string]string{}
+	for _, tm := range teams {
+		for _, n := range append([]string{tm.Name, tm.ShortName, tm.Abbreviation}, tm.Aliases...) {
+			if k := domain.NormalizeRelevanceText(n); k != "" {
+				names[k] = tm.Slug
+			}
+		}
+	}
+	for _, r := range c.ContentTypes {
+		for _, p := range r.TitlePhrases {
+			for _, w := range append([]string{domain.NormalizeRelevanceText(p)}, strings.Fields(domain.NormalizeRelevanceText(p))...) {
+				if slug, ok := names[w]; ok {
+					t.Errorf("content type %s cue %q names team %s", r.Name, p, slug)
+				}
+			}
+		}
+	}
+
+	templates := []string{
+		"%s mailbag: questions about the defense",
+		"Use the promo code for %s game bonus bets",
+		"%s release veteran; safety released after review",
+		"%s injury report: two ruled out",
+		"%s coordinator hired",
+		"Inside the %s locker room",
+	}
+	for _, tpl := range templates {
+		var first domain.ContentMatch
+		for i, tm := range teams {
+			src := "team-official-" + tm.Slug
+			if i%2 == 1 {
+				src = "national-outlet"
+			}
+			got := cl.ClassifyArticle(domain.Article{SourceID: src, Title: fmt.Sprintf(tpl, tm.ShortName)})
+			if i == 0 {
+				first = got
+				continue
+			}
+			if got.Type != first.Type || got.Multiplier != first.Multiplier {
+				t.Errorf("%q for %s = %+v; %s got %+v", tpl, tm.Slug, got, teams[0].Slug, first)
+			}
+		}
 	}
 }

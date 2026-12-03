@@ -1381,6 +1381,12 @@ func (r *Runner) evidenceScorer(cfg config.Config, scorer *domain.Scorer) (*doma
 	if evidence == nil {
 		_, _ = fmt.Fprintf(r.err, "Warning: no evidence ruleset is loaded (%s); every story's evidence is unknown\n", cfg.EvidenceFile)
 	}
+	// Editorial content types (issue #131) come from the content_types
+	// section of conf/scoring.yaml; without it every story is ordinary.
+	content, err := cfg.ContentClassifier()
+	if err != nil {
+		return nil, fmt.Errorf("failed to build content type classifier: %w", err)
+	}
 	// One outlet's feeds are one origin (issue #341): story evidence and
 	// ranking never count an outlet's own feeds as independent reports.
 	// The ranking knobs come from conf/scoring.yaml (issue #28). A Config
@@ -1388,5 +1394,5 @@ func (r *Runner) evidenceScorer(cfg config.Config, scorer *domain.Scorer) (*doma
 	if cfg.Scoring.Validate() == nil {
 		scorer = scorer.WithPolicy(cfg.Scoring)
 	}
-	return scorer.WithEvidence(evidence).WithOutlets(domain.NewOutletResolver(cfg.ToDomain())), nil
+	return scorer.WithEvidence(evidence).WithContent(content).WithOutlets(domain.NewOutletResolver(cfg.ToDomain())), nil
 }

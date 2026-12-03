@@ -100,6 +100,7 @@ scored by HS-012 (`internal/domain/scoring.go`). It powers the homepage display.
 - `evidenceReasons`, `evidenceRuleset`, `evidenceAttribution` (optional, issue #340): stable reason codes, the evidence ruleset version and attribution provenance (`{"kind": "byline"|"named", "name": ...}`).
 - `evidenceClaims`, `evidenceReports`, `evidenceOrigins` (optional, issue #341): story-level evidence diagnostics: per-claim `{"claim", "state", "reports", "origins", "reasons"}` sorted by claim, and the distinct report and origin counts. Codes and counts only, never article text.
 - `scoreBase`, `rankingReasons` (optional, issue #28): present only when the homepage diversity pass lowered `score` because higher-ranked stories share a subject team or the same single outlet. `scoreBase` is the story's own score before the adjustment; `rankingReasons` are codes `topic_repeat:<team>:<n>` and `outlet_repeat:<outlet>:<n>` (see [docs/scoring.md](../docs/scoring.md#homepage-diversity)).
+- `contentType` (optional, issue #131): the editorial content type whose multiplier shaped `score`, for example `betting_promo`, `mailbag` or `roster_move` (`[a-z][a-z0-9_]*`, configured in `conf/scoring.yaml`). Absent for ordinary content (see [docs/scoring.md](../docs/scoring.md#editorial-content-types)).
 - `publishers` (required, array): unique independent publishers deduplicated by `id`.
 
   - `id` (required, string): source identifier.
