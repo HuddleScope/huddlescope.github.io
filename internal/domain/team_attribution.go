@@ -45,6 +45,33 @@ const (
 	// TeamRoleBackground is a historical or background affiliation ("a
 	// former Atlanta Falcons head coach"): never attributed.
 	TeamRoleBackground TeamMentionRole = "background"
+	// TeamRoleOpponent is a team named as the other side of a game ("in
+	// Sunday's loss to the Bengals", "will start against the Packers",
+	// issue #342). It is part of the news only when the story is about the
+	// game itself (a recap or a preview) or, with no other event, when the
+	// headline names the matchup.
+	TeamRoleOpponent TeamMentionRole = "opponent"
+	// TeamRoleComparison is a team named only for comparison ("like the
+	// Bengals", "than the Chiefs", issue #342): never attributed.
+	TeamRoleComparison TeamMentionRole = "comparison"
+)
+
+// TeamEvent is the kind of news a story reports, read from cue phrases in
+// the headline (then the summary when the headline has none). It decides
+// whether an opponent is part of the news (issue #342).
+type TeamEvent string
+
+const (
+	// TeamEventGame is a game recap or preview: both sides are the news.
+	TeamEventGame TeamEvent = "game"
+	// TeamEventInjury is an injury or injury report: the opponent of the
+	// game the injury happened in, or of the next one, is context.
+	TeamEventInjury TeamEvent = "injury"
+	// TeamEventTransaction is a signing, release, trade, hire or firing:
+	// trade partners are named without opponent cues and stay attributed.
+	TeamEventTransaction TeamEvent = "transaction"
+	// TeamEventOther is any other story.
+	TeamEventOther TeamEvent = "other"
 )
 
 // Reasons a mention is not attributed.
@@ -54,6 +81,12 @@ const (
 	TeamReasonCityUncorroborated = "city_alias_uncorroborated"
 	TeamReasonAttributed         = "attributed"
 	TeamReasonNotAdmitted        = "entry_not_admitted"
+	TeamReasonContextualOpponent = "contextual_opponent"
+	TeamReasonComparison         = "comparison_mention"
+	TeamReasonGameParticipant    = "game_participant"
+	teamEventCueScore            = "score"
+	defaultContextCueGap         = 2
+	maxScoreValue                = 99
 	teamFieldTitle               = "title"
 	teamFieldSummary             = "summary"
 	teamContextWindow            = 4
@@ -75,6 +108,22 @@ type TeamAttributionRules struct {
 	// MaxClauseGap bounds the tokens between a clause and the team (0:
 	// default 3).
 	MaxClauseGap int
+	// OpponentCues make a following team mention the opponent of a game
+	// ("against", "vs", "loss to", issue #342).
+	OpponentCues []string
+	// ComparisonCues make a following team mention a comparison ("like",
+	// "than", "compared to"): never attributed.
+	ComparisonCues []string
+	// MaxCueGap bounds the tokens between an opponent or comparison cue and
+	// the team (0: default 2). No other team may sit in between.
+	MaxCueGap int
+	// GameEventCues, InjuryEventCues and TransactionEventCues name the
+	// event a story reports. Injury and transaction win over game: "Shough
+	// out indefinitely after injury in loss to Bengals" is an injury story.
+	// Two adjacent numbers ("24-17") are also a game cue.
+	GameEventCues        []string
+	InjuryEventCues      []string
+	TransactionEventCues []string
 }
 
 // TeamAttributionInput is the story text attribution reads.
@@ -106,8 +155,15 @@ type TeamAttribution struct {
 	Teams []string `json:"teams"`
 	// Background are teams mentioned only as background affiliations and
 	// not attributed (sorted): a clustering hint, never a team page.
-	Background []string      `json:"background,omitempty"`
-	Mentions   []TeamMention `json:"mentions,omitempty"`
+	Background []string `json:"background,omitempty"`
+	// Context are teams mentioned only as a contextual opponent or a
+	// comparison and not attributed (sorted, issue #342): a clustering
+	// hint, never a team page or team-based scoring.
+	Context []string `json:"context,omitempty"`
+	// Event is the kind of news the story reports, with the cue that set it.
+	Event    TeamEvent     `json:"event"`
+	EventCue string        `json:"event_cue,omitempty"`
+	Mentions []TeamMention `json:"mentions,omitempty"`
 }
 
 // teamPhrase is one alias as normalized tokens.
@@ -129,6 +185,16 @@ type teamAttributor struct {
 	prefixes      [][]string        // background prefixes
 	clauses       [][]string        // background clauses
 	maxGap        int               // tokens allowed between clause and team
+	opponents     [][]string        // opponent cues (#342)
+	comparisons   [][]string        // comparison cues (#342)
+	cueGap        int               // tokens allowed between cue and team
+	events        []eventCues       // event cues, in priority order
+}
+
+// eventCues are the cue phrases of one event kind.
+type eventCues struct {
+	event TeamEvent
+	cues  [][]string
 }
 
 // classifyAlias returns the kind of a normalized alias of t.
@@ -159,12 +225,18 @@ func classifyAlias(t *Team, alias string) TeamAliasKind {
 // order and the first team to claim a phrase keeps it, so the tables never
 // depend on input order.
 func newTeamAttributor(teams map[string]*Team, rules TeamAttributionRules) (*teamAttributor, error) {
-	a := &teamAttributor{abbreviations: map[string]string{}, maxGap: rules.MaxClauseGap}
+	a := &teamAttributor{abbreviations: map[string]string{}, maxGap: rules.MaxClauseGap, cueGap: rules.MaxCueGap}
 	if a.maxGap < 0 {
 		return nil, fmt.Errorf("team attribution: max_clause_gap must be >= 0")
 	}
 	if a.maxGap == 0 {
 		a.maxGap = defaultBackgroundClauseGap
+	}
+	if a.cueGap < 0 {
+		return nil, fmt.Errorf("team attribution: max_cue_gap must be >= 0")
+	}
+	if a.cueGap == 0 {
+		a.cueGap = defaultContextCueGap
 	}
 	slugs := make([]string, 0, len(teams))
 	for s := range teams {
@@ -227,6 +299,27 @@ func newTeamAttributor(teams map[string]*Team, rules TeamAttributionRules) (*tea
 	if a.clauses, err = tokenPhrases(rules.BackgroundClauses, "background_clauses"); err != nil {
 		return nil, err
 	}
+	if a.opponents, err = tokenPhrases(rules.OpponentCues, "opponent_cues"); err != nil {
+		return nil, err
+	}
+	if a.comparisons, err = tokenPhrases(rules.ComparisonCues, "comparison_cues"); err != nil {
+		return nil, err
+	}
+	for _, ev := range []struct {
+		event TeamEvent
+		raw   []string
+		field string
+	}{
+		{TeamEventInjury, rules.InjuryEventCues, "event_cues.injury"},
+		{TeamEventTransaction, rules.TransactionEventCues, "event_cues.transaction"},
+		{TeamEventGame, rules.GameEventCues, "event_cues.game"},
+	} {
+		cues, err := tokenPhrases(ev.raw, ev.field)
+		if err != nil {
+			return nil, err
+		}
+		a.events = append(a.events, eventCues{event: ev.event, cues: cues})
+	}
 	return a, nil
 }
 
@@ -264,9 +357,10 @@ type fieldMention struct {
 
 // attribute runs attribution over both fields.
 func (a *teamAttributor) attribute(in TeamAttributionInput) TeamAttribution {
+	event, eventCue := a.event(in.Title, in.Summary)
 	var mentions []TeamMention
 	for _, f := range []struct{ name, text string }{{teamFieldTitle, in.Title}, {teamFieldSummary, in.Summary}} {
-		for _, m := range a.scanField(f.name, f.text, in.NFLContext) {
+		for _, m := range a.scanField(f.name, f.text, in.NFLContext, event) {
 			mentions = append(mentions, m.TeamMention)
 		}
 	}
@@ -293,21 +387,85 @@ func (a *teamAttributor) attribute(in TeamAttributionInput) TeamAttribution {
 		teams = append(teams, s)
 	}
 	sort.Strings(teams)
-	var background []string
+	var background, context []string
 	seen := map[string]bool{}
 	for _, m := range mentions {
-		if m.Role == TeamRoleBackground && !attributed[m.Slug] && !seen[m.Slug] {
+		if attributed[m.Slug] || seen[m.Slug] {
+			continue
+		}
+		switch m.Role {
+		case TeamRoleBackground:
 			seen[m.Slug] = true
 			background = append(background, m.Slug)
+		case TeamRoleOpponent, TeamRoleComparison:
+			seen[m.Slug] = true
+			context = append(context, m.Slug)
 		}
 	}
 	sort.Strings(background)
-	return TeamAttribution{Teams: teams, Background: background, Mentions: mentions}
+	sort.Strings(context)
+	return TeamAttribution{Teams: teams, Background: background, Context: context,
+		Event: event, EventCue: eventCue, Mentions: mentions}
+}
+
+// event returns the kind of news a story reports and the cue that set it:
+// the headline decides, the summary only when the headline has no cue.
+// Within a field injury wins over transaction, and both over game.
+func (a *teamAttributor) event(title, summary string) (TeamEvent, string) {
+	for _, text := range []string{title, summary} {
+		toks := strings.Fields(NormalizeRelevanceText(text))
+		for _, ev := range a.events {
+			if cue := findPhrase(toks, ev.cues); cue != "" {
+				return ev.event, cue
+			}
+			if ev.event == TeamEventGame && len(ev.cues) > 0 && hasScore(toks) {
+				return TeamEventGame, teamEventCueScore
+			}
+		}
+	}
+	return TeamEventOther, ""
+}
+
+// findPhrase returns the first phrase (longest first) found anywhere in toks.
+func findPhrase(toks []string, phrases [][]string) string {
+	for _, p := range phrases {
+		for i := 0; i+len(p) <= len(toks); i++ {
+			if tokensEqual(toks[i:i+len(p)], p) {
+				return strings.Join(p, " ")
+			}
+		}
+	}
+	return ""
+}
+
+// hasScore reports two adjacent small numbers ("24-17" normalizes to "24
+// 17"): a game score.
+func hasScore(toks []string) bool {
+	for i := 0; i+1 < len(toks); i++ {
+		if isScoreValue(toks[i]) && isScoreValue(toks[i+1]) {
+			return true
+		}
+	}
+	return false
+}
+
+func isScoreValue(t string) bool {
+	if t == "" || len(t) > 2 {
+		return false
+	}
+	n := 0
+	for _, r := range t {
+		if r < '0' || r > '9' {
+			return false
+		}
+		n = n*10 + int(r-'0')
+	}
+	return n <= maxScoreValue
 }
 
 // scanField finds every team mention in one field and decides, for each,
 // its role and whether it is attributed.
-func (a *teamAttributor) scanField(field, text string, nflContext bool) []fieldMention {
+func (a *teamAttributor) scanField(field, text string, nflContext bool, event TeamEvent) []fieldMention {
 	lower := strings.Fields(normalizeRelevance(text, true))
 	orig := strings.Fields(normalizeRelevance(text, false))
 	if len(lower) == 0 || len(lower) != len(orig) {
@@ -359,12 +517,21 @@ func (a *teamAttributor) scanField(field, text string, nflContext bool) []fieldM
 	for k := range found {
 		m := &found[k]
 		m.Context = tokenWindow(lower, m.start, m.end)
+		prevEnd := 0
+		if k > 0 {
+			prevEnd = found[k-1].end
+		}
 		if cue := a.backgroundCue(toks, m.start); cue != "" {
 			m.Role, m.Cue = TeamRoleBackground, cue
-		} else if k > 0 && found[k-1].Role == TeamRoleBackground && coordinated(toks, found[k-1].end, m.start) {
-			// "a former Atlanta Falcons and Seattle Seahawks head coach":
-			// the background cue covers the whole list.
-			m.Role, m.Cue = TeamRoleBackground, found[k-1].Cue
+		} else if cue := a.contextCue(toks, prevEnd, m.start, a.comparisons); cue != "" {
+			m.Role, m.Cue = TeamRoleComparison, cue
+		} else if cue := a.contextCue(toks, prevEnd, m.start, a.opponents); cue != "" {
+			m.Role, m.Cue = TeamRoleOpponent, cue
+		} else if k > 0 && cuedRole(found[k-1].Role) && coordinated(toks, found[k-1].end, m.start) {
+			// "a former Atlanta Falcons and Seattle Seahawks head coach",
+			// "against the Bengals and the Steelers": the cue covers the
+			// whole list.
+			m.Role, m.Cue = found[k-1].Role, found[k-1].Cue
 		} else if field == teamFieldTitle {
 			m.Role = TeamRolePrimary
 		} else {
@@ -373,13 +540,47 @@ func (a *teamAttributor) scanField(field, text string, nflContext bool) []fieldM
 		switch {
 		case m.Role == TeamRoleBackground:
 			m.Reason = TeamReasonBackground
+		case m.Role == TeamRoleComparison:
+			m.Reason = TeamReasonComparison
+		case m.Role == TeamRoleOpponent && !opponentInNews(event, field):
+			m.Reason = TeamReasonContextualOpponent
 		case m.Kind != TeamAliasFullName && !nflContext:
 			m.Reason = TeamReasonNoNFLContext
+		case m.Role == TeamRoleOpponent && event == TeamEventGame:
+			m.Attributed, m.Reason = true, TeamReasonGameParticipant
 		default:
 			m.Attributed, m.Reason = true, TeamReasonAttributed
 		}
 	}
 	return found
+}
+
+// cuedRole reports a role set by a cue, which a coordinated list inherits.
+func cuedRole(r TeamMentionRole) bool {
+	return r == TeamRoleBackground || r == TeamRoleOpponent || r == TeamRoleComparison
+}
+
+// opponentInNews reports whether an opponent is part of the news: in a game
+// recap or preview always; in a story with no other event only when the
+// headline names the matchup ("Saints host Bengals"). The opponent of an
+// injury, a transaction or anything named only in the summary is context.
+func opponentInNews(event TeamEvent, field string) bool {
+	return event == TeamEventGame || (event == TeamEventOther && field == teamFieldTitle)
+}
+
+// contextCue returns the cue of cues that governs a mention starting at
+// token start, within cueGap tokens and after the previous mention (which
+// ends at from), or "".
+func (a *teamAttributor) contextCue(toks []string, from, start int, cues [][]string) string {
+	for gap := 0; gap <= a.cueGap && start-gap >= from; gap++ {
+		end := start - gap
+		for _, c := range cues {
+			if len(c) <= end-from && tokensEqual(toks[end-len(c):end], c) {
+				return strings.Join(c, " ")
+			}
+		}
+	}
+	return ""
 }
 
 // backgroundCue returns the background prefix or clause that governs a
@@ -451,7 +652,11 @@ type AttributionTrace struct {
 	Policy    AdmissionPolicy   `json:"policy"`
 	Admission RelevanceDecision `json:"admission"`
 	Teams     []string          `json:"teams"`
-	Mentions  []TeamMention     `json:"mentions,omitempty"`
+	// Event is the kind of news read from the text (issue #342), with the
+	// cue that set it.
+	Event    TeamEvent     `json:"event"`
+	EventCue string        `json:"event_cue,omitempty"`
+	Mentions []TeamMention `json:"mentions,omitempty"`
 }
 
 // TraceAttribution classifies an entry, admits it under policy and, when
@@ -463,6 +668,7 @@ func TraceAttribution(c *RelevanceClassifier, policy AdmissionPolicy, reg *TeamR
 	admitted := tr.Admission == RelevanceAcceptNFL
 	attr := reg.Attribute(TeamAttributionInput{Title: in.Title, Summary: SanitizeHTML(in.Summary, 1024), NFLContext: admitted})
 	tr.Mentions = attr.Mentions
+	tr.Event, tr.EventCue = attr.Event, attr.EventCue
 	if admitted {
 		tr.Teams = attr.Teams
 	} else {

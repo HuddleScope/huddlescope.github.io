@@ -326,21 +326,15 @@ func (s *Scorer) computeSourceDiversityScore(breakdown SourceBreakdown) float64 
 	return score
 }
 
-// computeImportanceScore returns a score based on entities (teams, players).
-// More entities indicate a higher-importance story.
+// computeImportanceScore returns a score based on the group's subject teams
+// (GroupTeams): more teams indicate a higher-importance story. A contextual
+// opponent, a comparison or a past affiliation never counts (issue #342).
 func (s *Scorer) computeImportanceScore(group StoryGroup) float64 {
 	if len(group.Articles) == 0 {
 		return 0
 	}
-	// Collect unique entities
-	entities := make(map[string]bool)
-	for _, a := range group.Articles {
-		for _, e := range a.EntityKeys() {
-			entities[e] = true
-		}
-	}
 	// More entities → higher importance, capped
-	count := len(entities)
+	count := len(GroupTeams(group))
 	if count <= 0 {
 		return 50.0 // neutral
 	}

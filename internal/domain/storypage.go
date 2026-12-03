@@ -155,7 +155,7 @@ func BuildStoryDetailPage(group StoryGroup, resolver SourceNameResolver, now tim
 		Status:           group.Status,
 		Aliases:          group.Aliases,
 		Headline:         displayHeadline,
-		Teams:            groupTeams(group),
+		Teams:            GroupTeams(group),
 		People:           groupRefs(group, func(a Article) []EntityRef { return a.People }),
 		Tags:             groupRefs(group, func(a Article) []EntityRef { return a.Tags }),
 		FirstPublishedAt: group.FirstPublishedAt,
@@ -165,15 +165,6 @@ func BuildStoryDetailPage(group StoryGroup, resolver SourceNameResolver, now tim
 	}
 
 	return page, nil
-}
-
-// groupTeams returns the sorted union of the group's article team slugs.
-func groupTeams(group StoryGroup) []string {
-	var teams []string
-	for _, a := range group.Articles {
-		teams = MergeTeamSlugs(teams, a.Teams)
-	}
-	return teams
 }
 
 // groupRefs returns the union (by slug) of an entity list over the group's

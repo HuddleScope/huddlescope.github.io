@@ -219,6 +219,34 @@ type YAMLTeamAttribution struct {
 	BackgroundPrefixes []string `yaml:"background_prefixes"`
 	BackgroundClauses  []string `yaml:"background_clauses"`
 	MaxClauseGap       int      `yaml:"max_clause_gap"`
+	// Contextual mentions (issue #342): opponents, comparisons and the
+	// event cues that decide whether an opponent is part of the news.
+	OpponentCues   []string          `yaml:"opponent_cues"`
+	ComparisonCues []string          `yaml:"comparison_cues"`
+	MaxCueGap      int               `yaml:"max_cue_gap"`
+	EventCues      YAMLTeamEventCues `yaml:"event_cues"`
+}
+
+// YAMLTeamEventCues are the cue phrases of each event kind (issue #342).
+type YAMLTeamEventCues struct {
+	Game        []string `yaml:"game"`
+	Injury      []string `yaml:"injury"`
+	Transaction []string `yaml:"transaction"`
+}
+
+// Rules converts the block to domain attribution rules.
+func (y YAMLTeamAttribution) Rules() domain.TeamAttributionRules {
+	return domain.TeamAttributionRules{
+		BackgroundPrefixes:   y.BackgroundPrefixes,
+		BackgroundClauses:    y.BackgroundClauses,
+		MaxClauseGap:         y.MaxClauseGap,
+		OpponentCues:         y.OpponentCues,
+		ComparisonCues:       y.ComparisonCues,
+		MaxCueGap:            y.MaxCueGap,
+		GameEventCues:        y.EventCues.Game,
+		InjuryEventCues:      y.EventCues.Injury,
+		TransactionEventCues: y.EventCues.Transaction,
+	}
 }
 
 // toConfigTeam converts YAMLTeam to config Team.
@@ -1199,12 +1227,7 @@ func (c *Config) loadTeamsFromYAML() ([]Team, domain.TeamAttributionRules, error
 		teams = append(teams, yt.toConfigTeam())
 	}
 
-	rules = domain.TeamAttributionRules{
-		BackgroundPrefixes: cfg.Attribution.BackgroundPrefixes,
-		BackgroundClauses:  cfg.Attribution.BackgroundClauses,
-		MaxClauseGap:       cfg.Attribution.MaxClauseGap,
-	}
-	return teams, rules, nil
+	return teams, cfg.Attribution.Rules(), nil
 }
 
 // loadEnvFile loads key=value pairs from a file.

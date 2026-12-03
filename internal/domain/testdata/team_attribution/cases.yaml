@@ -190,3 +190,105 @@ cases:
     summary: The Atlanta Falcons sent the edge rusher to the Detroit Lions for a pick.
     admitted: true
     teams: [atlanta-falcons, detroit-lions]
+
+  # --- contextual opponents (issue #342, EVID-03) ------------------------
+  # `context` lists matched aliases that must be traced as opponent or
+  # comparison mentions and never attributed; `event` is the event read
+  # from the text.
+  - name: reported cbs shough injury opponent and future opponent
+    title: "BREAKING: Saints QB Tyler Shough out indefinitely due to AC joint injury"
+    summary: Shough suffered the AC joint injury in Sunday's loss to the Cincinnati Bengals. Spencer Rattler will start against the Green Bay Packers next week.
+    url: https://www.cbssports.com/nfl/news/breaking-saints-qb-tyler-shough-out-indefinitely-due-to-ac-joint-injury/
+    admitted: true
+    event: injury
+    teams: [new-orleans-saints]
+    context: [cincinnati bengals, green bay packers]
+
+  - name: shough injury report with the next opponent in the headline
+    title: "Wednesday's Saints vs. Packers Injury Report: Tyler Shough, Quincy Riley Did Not Practice"
+    summary: Tyler Shough did not practice Wednesday as the Saints prepare to face the Packers.
+    url: https://www.cbssports.com/nfl/news/shough-injury-report-with-the-next-opponent-in-the-headline
+    admitted: true
+    event: injury
+    teams: [new-orleans-saints]
+    context: [packers]
+
+  - name: shough not on ir with the opponent it happened against
+    title: Saints won't place QB Tyler Shough on injured reserve
+    summary: Kellen Moore said Shough, hurt against the Bengals, is unsure whether he will return in 2026.
+    url: https://www.cbssports.com/nfl/news/shough-not-on-ir-with-the-opponent-it-happened-against
+    admitted: true
+    event: injury
+    teams: [new-orleans-saints]
+    context: [bengals]
+
+  - name: saints bengals game recap keeps both teams
+    title: Saints beat Bengals 24-17 behind Spencer Rattler
+    summary: Rattler threw two touchdowns as New Orleans held off Cincinnati.
+    url: https://www.cbssports.com/nfl/news/saints-bengals-game-recap-keeps-both-teams
+    admitted: true
+    event: game
+    teams: [cincinnati-bengals, new-orleans-saints]
+
+  - name: recap with the opponent only in the summary
+    title: "Saints takeaways: Spencer Rattler steadies the offense"
+    summary: Rattler threw two touchdowns in a 24-17 win over the Bengals.
+    url: https://www.cbssports.com/nfl/news/recap-with-the-opponent-only-in-the-summary
+    admitted: true
+    event: game
+    teams: [cincinnati-bengals, new-orleans-saints]
+
+  - name: matchup headline without an event keeps both teams
+    title: Saints host Bengals with playoff hopes on the line
+    url: https://www.cbssports.com/nfl/news/matchup-headline-without-an-event-keeps-both-teams
+    admitted: true
+    event: other
+    teams: [cincinnati-bengals, new-orleans-saints]
+
+  - name: game preview keeps both teams
+    title: "Saints vs. Packers preview: Rattler gets the start"
+    url: https://www.cbssports.com/nfl/news/game-preview-keeps-both-teams
+    admitted: true
+    event: game
+    teams: [green-bay-packers, new-orleans-saints]
+
+  - name: two-team trade keeps both teams
+    title: Saints trade WR Chris Olave to the Bengals for a second-round pick
+    summary: The Bengals acquired Olave from the Saints on Tuesday.
+    url: https://www.cbssports.com/nfl/news/two-team-trade-keeps-both-teams
+    admitted: true
+    event: transaction
+    teams: [cincinnati-bengals, new-orleans-saints]
+
+  - name: signing after a game against an opponent keeps the opponent out
+    title: Saints sign QB Jake Haener after Shough injury
+    summary: Shough was hurt in Sunday's game against the Bengals.
+    url: https://www.cbssports.com/nfl/news/signing-after-a-game-against-an-opponent-keeps-the-opponent-out
+    admitted: true
+    event: injury
+    teams: [new-orleans-saints]
+    context: [bengals]
+
+  - name: comparison mention is contextual
+    title: Saints want an offense built like the Chiefs
+    url: https://www.cbssports.com/nfl/news/comparison-mention-is-contextual
+    admitted: true
+    teams: [new-orleans-saints]
+    context: [chiefs]
+
+  - name: historical affiliation alone does not attach a team
+    title: Saints sign QB Jake Haener
+    summary: Haener, who spent three seasons with the Bengals, joins the practice squad.
+    url: https://www.cbssports.com/nfl/news/historical-affiliation-alone-does-not-attach-a-team
+    admitted: true
+    event: transaction
+    teams: [new-orleans-saints]
+    background: [bengals]
+
+  - name: ambiguous nickname alone does not attach a team
+    title: Saints sign QB Jake Haener
+    summary: Haener, who grew up in Cincinnati, threw out the first pitch at a San Francisco Giants game.
+    url: https://www.cbssports.com/nfl/news/ambiguous-nickname-alone-does-not-attach-a-team
+    admitted: true
+    event: transaction
+    teams: [new-orleans-saints]

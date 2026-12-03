@@ -55,8 +55,10 @@ Prevents a single source from dominating through repeated syndication: ten
 copies of one report score like the report alone.
 
 ### Importance Score
-Based on entity coverage: the unique `Article.EntityKeys()` of the group,
-which are team slugs (from `conf/teams.yaml`). People and tags (issue #263)
+Based on entity coverage: the group's subject teams (`GroupTeams`, issue
+#342), which are team slugs (from `conf/teams.yaml`). A team named only as a
+contextual opponent, a comparison or a past affiliation never counts; see
+[team-attribution.md](team-attribution.md). People and tags (issue #263)
 are not counted yet; including them is evaluated in NEWS-07 (#268).
 
 - 0 entities (group with articles) → 50 (neutral)

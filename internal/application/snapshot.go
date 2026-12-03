@@ -301,30 +301,31 @@ func (a *Application) sourceNameResolver() domain.SourceNameResolver {
 	return resolver
 }
 
-// storiesToArticles converts domain.Story to domain.Article. Stored stories
-// were admitted as NFL, so attribution runs with NFL context.
+// storiesToArticles converts stored stories to articles for clustering,
+// scoring and publishing. Every path builds its articles here, so all of
+// them resolve teams with the same rules (issue #342): stored stories were
+// admitted as NFL, and ResolveArticleTeams drops a stored team the current
+// attribution names only as context (an opponent, a comparison, a past
+// affiliation), keeping it as a clustering hint only.
 func (a *Application) storiesToArticles(stories []domain.Story) []domain.Article {
-	var articles []domain.Article
+	articles := make([]domain.Article, 0, len(stories))
 	for _, s := range stories {
+		teams := a.teamRegistry.ResolveArticleTeams(s.Teams, s.Display(), s.Summary)
 		articles = append(articles, domain.Article{
-			ID:           s.ID,
-			SourceID:     s.Source,
-			Title:        s.Title,
-			DisplayTitle: s.DisplayTitle,
-			Summary:      s.Summary,
-			URL:          s.URL,
-			PublishedAt:  s.PublishedAt.UTC().Format(time.RFC3339),
-			FirstSeenAt:  s.FirstSeenAt.UTC().Format(time.RFC3339),
-			Teams:        s.Teams,
-			People:       s.People,
-			Tags:         s.Tags,
-			Author:       s.Author,
-			// Issue #336: background affiliations are recomputed from the
-			// stored text as a clustering hint; they are never stored as
-			// teams, so they never reach a team page or scoring.
-			BackgroundTeams: a.teamRegistry.Attribute(domain.TeamAttributionInput{
-				Title: s.Display(), Summary: s.Summary, NFLContext: true,
-			}).Background,
+			ID:              s.ID,
+			SourceID:        s.Source,
+			Title:           s.Title,
+			DisplayTitle:    s.DisplayTitle,
+			Summary:         s.Summary,
+			URL:             s.URL,
+			PublishedAt:     s.PublishedAt.UTC().Format(time.RFC3339),
+			FirstSeenAt:     s.FirstSeenAt.UTC().Format(time.RFC3339),
+			Teams:           teams.Teams,
+			BackgroundTeams: teams.Background,
+			ContextTeams:    teams.Context,
+			People:          s.People,
+			Tags:            s.Tags,
+			Author:          s.Author,
 		})
 	}
 	return articles
