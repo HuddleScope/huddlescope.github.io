@@ -98,6 +98,7 @@ scored by HS-012 (`internal/domain/scoring.go`). It powers the homepage display.
 - `score` (required, number 0–100): HS-012 explainable score. Higher means more relevant.
 - `evidenceLevel` (required, one of: `unverified`, `unknown`, `reported`, `corroborated`, `confirmed`): mirrors `domain.EvidenceLevel` (see [docs/evidence.md](../docs/evidence.md)). Older exports only use `confirmed`, `unverified` and `unknown`.
 - `evidenceReasons`, `evidenceRuleset`, `evidenceAttribution` (optional, issue #340): stable reason codes, the evidence ruleset version and attribution provenance (`{"kind": "byline"|"named", "name": ...}`).
+- `evidenceClaims`, `evidenceReports`, `evidenceOrigins` (optional, issue #341): story-level evidence diagnostics: per-claim `{"claim", "state", "reports", "origins", "reasons"}` sorted by claim, and the distinct report and origin counts. Codes and counts only, never article text.
 - `publishers` (required, array): unique independent publishers deduplicated by `id`.
 
   - `id` (required, string): source identifier.
@@ -154,7 +155,7 @@ The export contract enforces:
 
 - The Go engine produces `web/data/homepage.json` via `huddlescope export run` when a refresh run executes.
 - This directory is the *only* contract between the engine and the rendering layer.
-- `internal/domain/evidence.go` (`EvidenceClassifier.Classify`, vocabulary in `conf/evidence.yaml`) maps to `evidenceLevel` one-to-one.
+- `internal/domain/group_evidence.go` (`EvidenceClassifier.ResolveGroup`, aggregating `EvidenceClassifier.Classify` across the story's articles; vocabulary in `conf/evidence.yaml`) maps to `evidenceLevel` one-to-one.
 - Score ordering (desc) is applied by the template; the JSON file itself can be unsorted.
 - `version` enables forward-compatible schema evolution.
 

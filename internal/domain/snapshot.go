@@ -54,7 +54,13 @@ type SnapshotStory struct {
 	EvidenceReasons     []string              `json:"evidenceReasons,omitempty"`
 	EvidenceRuleset     string                `json:"evidenceRuleset,omitempty"`
 	EvidenceAttribution []EvidenceAttribution `json:"evidenceAttribution,omitempty"`
-	Publishers          []PublisherRef        `json:"publishers"`
+	// Story-level evidence diagnostics (issue #341): per-claim states and
+	// the distinct report and origin counts. Codes and counts only, never
+	// article text. omitempty: older exports still load and validate.
+	EvidenceClaims  []ClaimEvidence `json:"evidenceClaims,omitempty"`
+	EvidenceReports int             `json:"evidenceReports,omitempty"`
+	EvidenceOrigins int             `json:"evidenceOrigins,omitempty"`
+	Publishers      []PublisherRef  `json:"publishers"`
 	// Structured entities (issue #263): team slugs from conf/teams.yaml and
 	// dynamically extracted people and tags, unioned across the story's
 	// articles. omitempty keeps a story without entities byte-identical to
@@ -129,7 +135,9 @@ func (story SnapshotStory) Validate() error {
 
 // Bounds on exported evidence detail.
 const (
-	maxSnapshotEvidenceReasons = 16
+	// 32 leaves room for the article reason codes of all of a story's
+	// articles plus the story-level codes (issue #341).
+	maxSnapshotEvidenceReasons = 32
 	maxSnapshotReasonLen       = 64
 )
 
@@ -161,6 +169,29 @@ func (story SnapshotStory) validateEvidence() error {
 		if (a.Kind != AttributionByline && a.Kind != AttributionNamed) ||
 			strings.TrimSpace(a.Name) == "" || len([]rune(a.Name)) > maxBylineRunes {
 			return fmt.Errorf("story %s has an invalid evidence attribution %+v", story.ID, a)
+		}
+	}
+	if story.EvidenceReports < 0 || story.EvidenceOrigins < 0 || story.EvidenceOrigins > story.EvidenceReports {
+		return fmt.Errorf("story %s has invalid evidence counts (reports %d, origins %d)",
+			story.ID, story.EvidenceReports, story.EvidenceOrigins)
+	}
+	if len(story.EvidenceClaims) > maxEvidenceClaims {
+		return fmt.Errorf("story %s has too many evidence claims (%d)", story.ID, len(story.EvidenceClaims))
+	}
+	for i, c := range story.EvidenceClaims {
+		if !claimKindPattern.MatchString(c.Claim) || len(c.Claim) > maxClaimKindRunes {
+			return fmt.Errorf("story %s has an invalid evidence claim %q", story.ID, c.Claim)
+		}
+		if i > 0 && story.EvidenceClaims[i-1].Claim >= c.Claim {
+			return fmt.Errorf("story %s evidence claims are not sorted and unique", story.ID)
+		}
+		if c.Reports < 0 || c.Origins < 0 || len(c.Reasons) > maxSnapshotEvidenceReasons {
+			return fmt.Errorf("story %s has an invalid evidence claim %q", story.ID, c.Claim)
+		}
+		for _, r := range c.Reasons {
+			if r == "" || len(r) > maxSnapshotReasonLen || strings.TrimSpace(r) != r {
+				return fmt.Errorf("story %s claim %q has an invalid reason %q", story.ID, c.Claim, r)
+			}
 		}
 	}
 	return nil
@@ -241,7 +272,7 @@ func buildStories(stories []Story, clusters []StoryGroup, scorer *Scorer, now ti
 		// Get score
 		var score float64
 		var evidence EvidenceLevel
-		var assessment EvidenceAssessment
+		var assessment GroupEvidence
 		if len(g.Articles) > 0 {
 			sb := scorer.WithTime(now).Score(g)
 			score = sb.TotalScore
@@ -268,6 +299,9 @@ func buildStories(stories []Story, clusters []StoryGroup, scorer *Scorer, now ti
 			EvidenceReasons:     assessment.Reasons,
 			EvidenceRuleset:     assessment.RulesetVersion,
 			EvidenceAttribution: assessment.Attribution,
+			EvidenceClaims:      assessment.Claims,
+			EvidenceReports:     assessment.Reports,
+			EvidenceOrigins:     assessment.Origins,
 			Publishers:          publishers,
 		})
 		ss[len(ss)-1].Teams, ss[len(ss)-1].People, ss[len(ss)-1].Tags = groupEntities(g, registry)
@@ -550,6 +584,9 @@ func (ss SnapshotStory) equal(other SnapshotStory) bool {
 		ss.EvidenceRuleset == other.EvidenceRuleset &&
 		sliceEqual(ss.EvidenceReasons, other.EvidenceReasons) &&
 		reflect.DeepEqual(ss.EvidenceAttribution, other.EvidenceAttribution) &&
+		reflect.DeepEqual(ss.EvidenceClaims, other.EvidenceClaims) &&
+		ss.EvidenceReports == other.EvidenceReports &&
+		ss.EvidenceOrigins == other.EvidenceOrigins &&
 		equalPublishers(ss.Publishers, other.Publishers) &&
 		sliceEqual(ss.Teams, other.Teams) &&
 		entityRefsEqual(ss.People, other.People) &&

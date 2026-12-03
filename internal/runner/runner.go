@@ -1381,5 +1381,7 @@ func (r *Runner) evidenceScorer(cfg config.Config, scorer *domain.Scorer) (*doma
 	if evidence == nil {
 		_, _ = fmt.Fprintf(r.err, "Warning: no evidence ruleset is loaded (%s); every story's evidence is unknown\n", cfg.EvidenceFile)
 	}
-	return scorer.WithEvidence(evidence), nil
+	// One outlet's feeds are one origin (issue #341): story evidence and
+	// ranking never count an outlet's own feeds as independent reports.
+	return scorer.WithEvidence(evidence).WithOutlets(domain.NewOutletResolver(cfg.ToDomain())), nil
 }

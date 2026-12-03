@@ -174,36 +174,41 @@ func (p *ScorePolicy) Validate() error {
 	return nil
 }
 
-// SourceBreakdown captures per-source counts for scoring.
+// SourceBreakdown captures the counts ranking uses (issue #341: copies and
+// one outlet's or one journalist's reports are never counted twice).
 type SourceBreakdown struct {
+	// TotalArticles is the number of distinct recent reports: syndicated
+	// copies and reprints (same canonical URL or headline) count once.
 	TotalArticles int
+	// UniqueSources is the number of distinct recent origins: reports from
+	// one outlet, or naming the same journalist or outlet, count once.
+	// Different feed IDs alone are not independent sources.
 	UniqueSources int
+	// RawArticles is the number of recent articles before de-duplication
+	// (explanation only; never scored).
+	RawArticles int
 }
 
-// ExtractSourceBreakdown analyzes a story group and returns per-source counts.
-// Only counts articles within the momentum window.
+// ExtractSourceBreakdown counts a group's recent reports and origins
+// without an evidence ruleset or outlet map. Only articles within the
+// momentum window are counted.
 func ExtractSourceBreakdown(group StoryGroup, now time.Time, window time.Duration) SourceBreakdown {
-	bySource := make(map[string]int)
-	nowMinusWindow := now.Add(-window)
+	return extractSourceBreakdown(nil, nil, group, now, window)
+}
 
+func extractSourceBreakdown(c *EvidenceClassifier, outlet OutletResolver, group StoryGroup, now time.Time, window time.Duration) SourceBreakdown {
+	nowMinusWindow := now.Add(-window)
+	recent := make([]Article, 0, len(group.Articles))
 	for _, a := range group.Articles {
-		pubTime := a.ParsePublishedAtOrZero()
-		// Count articles within momentum window
-		if pubTime.After(nowMinusWindow) {
-			sid := NormalizeSourceID(a.SourceID)
-			bySource[sid]++
+		if a.ParsePublishedAtOrZero().After(nowMinusWindow) {
+			recent = append(recent, a)
 		}
 	}
-
-	total := 0
-	for _, count := range bySource {
-		total += count
+	if len(recent) == 0 {
+		return SourceBreakdown{}
 	}
-
-	return SourceBreakdown{
-		TotalArticles: total,
-		UniqueSources: len(bySource),
-	}
+	reports, origins := countDistinct(analyzeGroup(c, recent, outlet))
+	return SourceBreakdown{TotalArticles: reports, UniqueSources: origins, RawArticles: len(recent)}
 }
 
 // ScoreBreakdown captures per-component values and total score (0-100).
@@ -214,9 +219,9 @@ type ScoreBreakdown struct {
 	ImportanceScore      float64 // 0-100
 	MomentumScore        float64 // 0-100
 	EvidenceLevel        EvidenceLevel
-	// Evidence is the full assessment behind EvidenceLevel: reasons,
-	// attribution and ruleset version (issue #340).
-	Evidence EvidenceAssessment
+	// Evidence is the story-level result behind EvidenceLevel (issue #341):
+	// per-claim states, reasons, attribution, report and origin counts.
+	Evidence GroupEvidence
 	Notes    []string // human-readable explanation
 }
 
@@ -227,6 +232,9 @@ type Scorer struct {
 	// Evidence classifies article evidence (conf/evidence.yaml). Nil
 	// classifies every story as unknown: without rules nothing is inferred.
 	Evidence *EvidenceClassifier
+	// Outlets maps a feed source to its owning outlet (configured
+	// publication), so one outlet's feeds are one origin (issue #341).
+	Outlets OutletResolver
 }
 
 // NewScorer creates a new Scorer with default policy and current time.
@@ -251,6 +259,14 @@ func (s *Scorer) WithPolicy(p ScorePolicy) *Scorer {
 func (s *Scorer) WithEvidence(c *EvidenceClassifier) *Scorer {
 	cp := *s
 	cp.Evidence = c
+	return &cp
+}
+
+// WithOutlets returns a copy of the scorer with the given outlet resolver.
+// The receiver is not mutated.
+func (s *Scorer) WithOutlets(o OutletResolver) *Scorer {
+	cp := *s
+	cp.Outlets = o
 	return &cp
 }
 
@@ -361,7 +377,7 @@ func (s *Scorer) computeMomentumScore(breakdown SourceBreakdown) float64 {
 
 // Score computes a full breakdown for a story group.
 func (s *Scorer) Score(group StoryGroup) ScoreBreakdown {
-	breakdown := ExtractSourceBreakdown(group, s.Now, s.Policy.MomentumWindow)
+	breakdown := extractSourceBreakdown(s.Evidence, s.Outlets, group, s.Now, s.Policy.MomentumWindow)
 
 	// Compute component scores
 	freshness := s.computeFreshnessScore(group.FirstPublishedAt)
@@ -369,14 +385,11 @@ func (s *Scorer) Score(group StoryGroup) ScoreBreakdown {
 	importance := s.computeImportanceScore(group)
 	momentum := s.computeMomentumScore(breakdown)
 
-	// Evidence (issue #340): article-level assessment of the first
-	// article as the story's representative. Aggregating evidence across
-	// the story's independent reports is EVID-02 (#341).
-	assessment := EvidenceAssessment{State: EvidenceUnknown, Scope: EvidenceScopeArticle,
-		Reasons: []string{EvidenceReasonNoMetadata}}
-	if len(group.Articles) > 0 {
-		assessment = s.Evidence.Classify(ArticleEvidenceInput(group.Articles[0]))
-	}
+	// Evidence (issue #341): resolved from all of the story's articles,
+	// claim by claim, counting independent origins rather than copies.
+	// Confidence only scales the score down for unverified stories; it is
+	// never a bonus for volume.
+	assessment := s.Evidence.ResolveGroup(group.Articles, s.Outlets)
 	evidence := assessment.State
 
 	// Apply evidence multiplier
@@ -411,9 +424,12 @@ func (s *Scorer) Score(group StoryGroup) ScoreBreakdown {
 	}
 
 	if breakdown.TotalArticles > s.Policy.MomentumCap {
-		notes = append(notes, fmt.Sprintf("momentum saturated: %d articles (cap %d)", breakdown.TotalArticles, s.Policy.MomentumCap))
+		notes = append(notes, fmt.Sprintf("momentum saturated: %d reports (cap %d)", breakdown.TotalArticles, s.Policy.MomentumCap))
 	} else {
-		notes = append(notes, fmt.Sprintf("momentum: %d recent articles", breakdown.TotalArticles))
+		notes = append(notes, fmt.Sprintf("momentum: %d recent reports", breakdown.TotalArticles))
+	}
+	if breakdown.RawArticles > breakdown.TotalArticles {
+		notes = append(notes, fmt.Sprintf("copies collapsed: %d recent articles are %d distinct reports", breakdown.RawArticles, breakdown.TotalArticles))
 	}
 
 	notes = append(notes, fmt.Sprintf("evidence level: %s", evidence))

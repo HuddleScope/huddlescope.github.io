@@ -21,6 +21,15 @@
       <p class="story-detail-archived">This story is archived. Reporting on it is no longer being tracked.</p>
       {{ end }}
       <p class="eyebrow">Story{{ with $names }} · {{ len . }} {{ if eq (len .) 1 }}publisher{{ else }}publishers{{ end }}{{ end }}</p>
+      {{/* Story-level evidence (issue #341): the same state the homepage
+           card shows. Unverified is cautionary, confirmed a quiet note;
+           other states show nothing. */}}
+      {{ $evidence := .Params.evidence | default "unknown" }}
+      {{ if eq $evidence "unverified" }}
+      <p class="story-evidence story-evidence-unverified" data-evidence="unverified">Unverified</p>
+      {{ else if eq $evidence "confirmed" }}
+      <p class="story-evidence story-evidence-confirmed" data-evidence="confirmed">Confirmed</p>
+      {{ end }}
       <h1 class="content-title" id="story-heading">{{ .Title }}</h1>
       {{ if not .Params.articles }}{{ with .Description }}<p class="content-intro">{{ . }}</p>{{ end }}{{ end }}
       <p class="story-detail-meta">

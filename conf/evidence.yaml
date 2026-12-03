@@ -29,7 +29,9 @@
 #
 # Changelog
 #   1  initial ruleset (issue #340, EVID-01)
-version: "1"
+#   2  retraction_terms and claim_kinds for story-level evidence
+#      (issue #341, EVID-02)
+version: "2"
 
 # Rumor or speculation. Never "report", "claims", "sources" or "alleged":
 # those are attribution (or, for "claims", a waiver transaction).
@@ -283,3 +285,100 @@ byline_non_person_terms:
   - newsroom
   - associated
   - reuters
+
+# A correction, retraction or denial of earlier reporting. It never changes
+# the article's own state: the story-level resolver treats it as a dispute
+# of what an earlier article in the story said (issue #341).
+retraction_terms:
+  - retracted
+  - retracts
+  - retraction
+  - walked back
+  - walks back
+  - backtracked
+  - backtracks
+  - correction
+  - erroneously reported
+  - incorrectly reported
+  - misreported
+  - denied the report
+  - denies the report
+  - denied reports
+  - denies reports
+  - not true
+
+# Claim kinds (issue #341). A story's evidence is resolved claim by claim:
+# an official confirming an injury never confirms a season-ending absence,
+# and "multiple weeks" never corroborates "out for the season". An article
+# carries every kind whose phrase it contains; one without any carries the
+# generic "event" claim (reserved). Kind names are lower-case slugs; a
+# phrase belongs to one kind only.
+claim_kinds:
+  injury:
+    - injury
+    - injuries
+    - injured
+    - injures
+    - hurt
+    - sprain
+    - sprained
+    - torn
+    - tears
+    - fracture
+    - fractured
+    - concussion
+    - surgery
+  absence_weeks:
+    - weeks
+    - week to week
+    - multiple games
+    - several games
+  absence_season:
+    - season ending
+    - out for the season
+    - out for season
+    - rest of the season
+    - remainder of the season
+    - out for the year
+    - miss the season
+    - season is over
+  replacement_starter:
+    - will start
+    - to start
+    - starter
+    - starting quarterback
+    - benched
+    - takes over
+    - take over
+    - replace
+    - replaces
+    - replacing
+  prognosis:
+    - expected to return
+    - could return
+    - will return
+    - return timeline
+    - recovery timeline
+    - day to day
+    - questionable
+    - doubtful
+    - cleared
+  trade:
+    - trade
+    - traded
+    - trades
+    - acquire
+    - acquires
+    - acquired
+  signing:
+    - signs
+    - signed
+    - signing
+    - extension
+    - re sign
+    - re signs
+  release:
+    - released
+    - releases
+    - waived
+    - waives

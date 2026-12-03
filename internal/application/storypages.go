@@ -75,27 +75,13 @@ func (a *Application) RunStoryPages(ctx context.Context, now time.Time, publishe
 	}
 	// Same people/topic assignment as the snapshot (#264, #265), so story
 	// pages carry the people and tags taxonomies.
+	// Same preparation and conversion as the snapshot (issue #341), so a
+	// story page and its homepage card resolve the same group and the same
+	// evidence.
+	stories = withTitle(stories)
 	stories = a.withEntities(stories)
 	stories = a.withDisplayTitles(stories)
-
-	// Convert stories to articles
-	articles := make([]domain.Article, 0, len(stories))
-	for _, story := range stories {
-		articles = append(articles, domain.Article{
-			ID:           story.ID,
-			SourceID:     story.Source,
-			Title:        story.Title,
-			DisplayTitle: story.DisplayTitle,
-			Summary:      story.Summary,
-			URL:          story.URL,
-			PublishedAt:  story.PublishedAt.UTC().Format("2006-01-02T15:04:05Z"),
-			FirstSeenAt:  story.FirstSeenAt.UTC().Format("2006-01-02T15:04:05Z"),
-			Teams:        story.Teams,
-			People:       story.People,
-			Tags:         story.Tags,
-			Author:       story.Author,
-		})
-	}
+	articles := a.storiesToArticles(stories)
 
 	// Cluster to form story groups
 	groups := a.clusteringEngine.Cluster(articles)
@@ -126,6 +112,11 @@ func (a *Application) RunStoryPages(ctx context.Context, now time.Time, publishe
 		if err == nil {
 			// Only teams configured in conf/teams.yaml get a team page (#266).
 			page.Teams = a.teamRegistry.Known(page.Teams)
+			// Same story-level evidence as the homepage card (issue #341).
+			if a.scorer != nil {
+				ev := a.scorer.WithTime(now).Score(group).Evidence
+				page.Evidence = &ev
+			}
 		}
 		if err != nil {
 			result.Errors = append(result.Errors, fmt.Errorf("build failed for story group %s: %w", group.ID, err))

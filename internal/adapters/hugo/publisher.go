@@ -128,6 +128,17 @@ func RenderMarkdown(page domain.StoryDetailPage, baseURL string) ([]byte, error)
 			fmt.Fprintf(&buf, "  - %s\n", yamlString(r.Slug))
 		}
 	}
+	// Story-level evidence (issue #341): the state and stable reason codes
+	// the homepage card uses, rendered only when resolved.
+	if page.Evidence != nil {
+		fmt.Fprintf(&buf, "evidence: %s\n", yamlString(page.Evidence.State.String()))
+		if len(page.Evidence.Reasons) > 0 {
+			fmt.Fprintf(&buf, "evidenceReasons:\n")
+			for _, r := range page.Evidence.Reasons {
+				fmt.Fprintf(&buf, "  - %s\n", yamlString(r))
+			}
+		}
+	}
 	fmt.Fprintf(&buf, "generator: %s\n", generatorValue)
 	fmt.Fprintf(&buf, "firstPublished: %s\n", formatTime(page.FirstPublishedAt))
 	fmt.Fprintf(&buf, "lastPublished: %s\n", formatTime(page.LastPublishedAt))

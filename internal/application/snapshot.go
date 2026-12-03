@@ -163,6 +163,14 @@ func (a *Application) buildSnapshot(now time.Time) (domain.Snapshot, []Quarantin
 		return domain.Snapshot{}, nil, eligibility, fmt.Errorf("clustering produced no groups from %d stories", len(stories))
 	}
 
+	// Stored correction rules (split/merge, lifecycle) apply to the homepage
+	// as they do to story pages, so a card and its page show the same group
+	// and the same evidence after an editorial merge or split (issue #341).
+	groups, err = a.applyCorrections(groups)
+	if err != nil {
+		return domain.Snapshot{}, nil, eligibility, fmt.Errorf("apply correction rules: %w", err)
+	}
+
 	// Build the snapshot
 	snapshot, err := domain.BuildSnapshot(
 		stories,

@@ -1,4 +1,4 @@
-# Article evidence (issue #340, EVID-01)
+# Article and story evidence (issues #340 EVID-01, #341 EVID-02)
 
 HuddleScope labels each story with an **evidence state** that describes how
 well the news is supported. It replaces the old substring heuristics: words
@@ -25,13 +25,15 @@ story's `story_data` JSON as `author`. Rows stored before this change have
 no byline and are classified from their text only. A later fetch that omits
 the byline keeps the stored one.
 
-## Scope: article-level
+## Scope: article, then story
 
-An assessment describes **one article's own metadata**. It is not
-claim-level: one article can carry several claims, and the classifier does
-not split them. It is not story-level either: a story is represented by its
-first article, as before. EVID-02 (#341) will aggregate evidence across a
-story's independent reports.
+An article assessment describes **one article's own metadata**. One article
+can carry several claims; its state applies to all of them.
+
+What the site shows is the **story-level** result (see
+[Story evidence](#story-evidence-issue-341)): every article of the story is
+assessed, and the states are aggregated claim by claim across independent
+reports. The first article no longer decides the story's label.
 
 ## States
 
@@ -83,6 +85,7 @@ renamed.
 | `report_prefix` | A "Report:" or "Sources:" headline prefix |
 | `quoted_statement` | A verb of saying with a quote or a named speaker |
 | `byline` | The feed byline names a person (not "CBS Sports Staff") |
+| `retraction` | The article corrects or retracts earlier reporting ("retracted", "walked back", "denied the report"). It never changes the article's own state |
 
 The export also carries `evidenceRuleset` and up to four
 `evidenceAttribution` entries (`{"kind": "byline"|"named", "name": …}`) as
@@ -117,14 +120,112 @@ produce fewer signals, never an error. Each assessment depends only on the
 metadata and the ruleset version. Phrase lists are sorted at load time, so
 YAML order never changes a result.
 
+
+## Story evidence (issue #341)
+
+`internal/domain/group_evidence.go` resolves a story's evidence from all of
+its articles. It is deterministic: articles are sorted by publication time
+and stable identifiers before anything is computed, and every output is
+sorted, so the same article set always gives the same state, reasons and
+score, whatever the insertion order or host.
+
+### Claims
+
+Each article carries the claim kinds whose phrases it contains
+(`claim_kinds` in `conf/evidence.yaml`: `injury`, `absence_weeks`,
+`absence_season`, `replacement_starter`, `prognosis`, `trade`, `signing`,
+`release`). An article without one carries the generic `event` claim.
+Evidence is resolved **per claim**: an official confirming an injury does
+not confirm a season-ending absence, and "multiple weeks" never corroborates
+"out for the season". Quoted words never carry a claim.
+
+The story's state is the **most cautious** state of its *lead claims*, the
+claims of its earliest article (order: unverified, unknown, reported,
+corroborated, confirmed). `claims_differ` says the lead claims disagree.
+
+### Reports and origins
+
+- **Reports.** Articles that share a canonical URL (`CanonicalURL`, so
+  tracking parameters don't matter) or an identical headline of four or more
+  words are one report: syndicated copies and reprints count once
+  (`copies_collapsed`).
+- **Origins.** Reports are joined when they come from one outlet (the
+  configured `publication` of their feed, or the feed ID) or name the same
+  journalist or outlet (byline or "per …"; "ESPN's Adam Schefter" and "Adam
+  Schefter" are one). Different feed IDs or domains alone never make reports
+  independent.
+- An origin is **identified** only when someone is named (a person byline,
+  a named attribution) or an official confirms. Reports that name nobody are
+  `unknown_origin` and never count as independent.
+
+### Claim states
+
+For each claim, in order:
+
+| State | When |
+| --- | --- |
+| `unverified` (`claim_disputed`) | A retraction or denial came after the latest official confirmation. It disputes only what an earlier article said: a story that starts with a denial is reporting the denial |
+| `confirmed` (`official_confirmation`) | An official confirmed this claim; `dispute_superseded` if it came after a dispute |
+| `corroborated` (`independent_corroboration`) | Two or more identified, independent origins report it |
+| `corroborated` (`explicit_corroboration`) | An article itself cites independent corroboration |
+| `reported` | At least one attributed, non-rumor report (`single_origin` when several reports share one origin) |
+| `unverified` (`speculation`) | Only rumor or speculation |
+| `unknown` (`no_evidence_signal`) | Nothing says where it comes from |
+
+So a rumor followed by two independent attributed reports escalates to
+`corroborated`; one attributed report plus any number of reprints stays
+`reported`.
+
+### Story reason codes
+
+| Code | Meaning |
+| --- | --- |
+| `independent_corroboration` | Two or more identified independent origins report a lead claim |
+| `single_origin` | Several reports of a claim trace back to one origin |
+| `copies_collapsed` | Syndicated copies or reprints were counted once |
+| `unknown_origin` | A report names nobody, so it is not counted as independent |
+| `claim_disputed` | The latest word on a claim is a retraction or denial |
+| `dispute_superseded` | An official confirmed a claim after a dispute |
+| `claims_differ` | The lead claims have different states |
+
+The story's `evidenceReasons` are these codes plus the article reason codes
+of the articles bearing on the lead claims.
+
+### Recomputation
+
+Nothing is stored: story evidence is recomputed on every export from the
+current article set, after clustering and after stored correction rules
+(split, merge, lifecycle) are applied. A new article, a merge or split, or
+a later correction changes the result on the next export, upward or
+downward. The homepage snapshot and the story pages use the same groups and
+the same result.
+
+### Export
+
+`homepage.json` stories carry, all optional:
+
+- `evidenceLevel` / `evidenceLevelCSS`: the story state.
+- `evidenceReasons`, `evidenceRuleset`, `evidenceAttribution`: as above.
+- `evidenceClaims`: `[{"claim", "state", "reports", "origins", "reasons"}]`
+  sorted by claim (at most 16).
+- `evidenceReports`, `evidenceOrigins`: distinct reports and origins.
+
+Only codes, counts and the attribution names already in feed metadata are
+exported, never article text. Story pages carry `evidence` (the state) and
+`evidenceReasons` in their front matter and show the same badge as the card.
+
 ## Scoring
 
-Only `unverified` is demoted (multiplier 0.80). `reported`, `corroborated`,
-`confirmed` and `unknown` keep full weight (see [scoring.md](scoring.md)).
+Only `unverified` (including a disputed claim) is demoted (multiplier
+0.80). `reported`, `corroborated`, `confirmed` and `unknown` keep full
+weight: attributed reporting is not a rumor, and confidence is not a ranking
+bonus, so corroboration never raises a score. Source diversity and momentum
+count origins and reports, not articles (see [scoring.md](scoring.md)), so
+copies gain neither confidence nor rank.
 
 ## Site
 
-The homepage card shows the cautionary *Unverified* badge and disclaimer
+The homepage card and the story page show the cautionary *Unverified* badge and disclaimer
 only for `unverified`, and a quiet *Confirmed* note for `confirmed`. Other
 states show nothing. Every card carries `data-evidence="<state>"`.
 
@@ -141,6 +242,9 @@ states show nothing. Every card carries `data-evidence="<state>"`.
   oversized reasons and malformed attribution.
 - Stored stories are re-assessed on every export. EVID-04 (#343) covers
   recomputing and republishing existing snapshots.
+- The story-level fields (`evidenceClaims`, `evidenceReports`,
+  `evidenceOrigins`) are omitted when empty; validation rejects unsorted or
+  invalid claims and more origins than reports.
 
 ## Changing the ruleset
 
@@ -150,3 +254,6 @@ states show nothing. Every card carries `data-evidence="<state>"`.
    `go test ./internal/domain/ -run Evidence`.
 3. Configuration loading rejects a phrase that appears in two lists, an
    empty entry, a multi-word entry in a one-word list, and unknown keys.
+   Claim kinds must be lower-case slugs (not `event`), each with at least
+   one phrase, and a phrase may belong to one claim kind only. Story-level
+   tests are in `internal/domain/group_evidence_test.go`.
