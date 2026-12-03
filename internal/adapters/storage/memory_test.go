@@ -334,3 +334,38 @@ func TestMemoryRepositoryListDeterministicOrder(t *testing.T) {
 		}
 	}
 }
+
+// TestMemoryRepository_ImageMetadata (issue #321): same image semantics as
+// the SQL backends: image-only updates, transient misses keep the stored
+// images, an authoritative empty copy (revoked policy) removes them.
+func TestMemoryRepository_ImageMetadata(t *testing.T) {
+	repo := NewMemoryRepository()
+	img := func(name string) []domain.ImageCandidate {
+		return []domain.ImageCandidate{{
+			URL: "https://img.example.com/" + name + ".jpg", ArticleURL: "https://example.com/m1",
+			SourceID: "pub", Width: 800, Height: 450, Provenance: domain.ImageFromMediaContent,
+		}}
+	}
+	story := domain.Story{ID: "m1", Title: "t", Source: "pub", URL: "https://example.com/m1", Images: img("a")}
+	if st, _ := repo.Upsert(story); st != domain.UpsertCreated {
+		t.Fatalf("insert status %v", st)
+	}
+	get := func() []domain.ImageCandidate {
+		list, _ := repo.List()
+		return list[0].Images
+	}
+
+	story.Images = img("b")
+	if st, _ := repo.Upsert(story); st != domain.UpsertUpdated || get()[0].URL != story.Images[0].URL {
+		t.Fatalf("image-only update: status %v images %+v", st, get())
+	}
+	miss := story
+	miss.Images = nil
+	if st, _ := repo.Upsert(miss); st != domain.UpsertUnchanged || len(get()) != 1 {
+		t.Fatalf("transient miss: status %v images %+v", st, get())
+	}
+	miss.ImagesAuthoritative = true
+	if st, _ := repo.Upsert(miss); st != domain.UpsertUpdated || get() != nil {
+		t.Fatalf("revocation: status %v images %+v", st, get())
+	}
+}

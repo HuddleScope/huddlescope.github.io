@@ -130,6 +130,10 @@ type Article struct {
 	ContextTeams []string
 	People       []EntityRef
 	Tags         []EntityRef
+	// Images are the article's eligible images (issue #321), used only to
+	// select a story's representative image after clustering and scoring;
+	// nothing that groups or ranks articles reads them.
+	Images []ImageCandidate
 }
 
 // EntityKeys returns the article's subject team slugs. Importance scoring
@@ -176,6 +180,7 @@ func NewArticle(feedEntry FeedEntry, id string, firstSeenAt string) Article {
 		FirstSeenAt:  firstSeenAt,
 		Author:       SanitizeByline(feedEntry.Author),
 		Teams:        feedEntry.Teams,
+		Images:       SanitizeStoredImages(feedEntry.Images),
 	}
 }
 

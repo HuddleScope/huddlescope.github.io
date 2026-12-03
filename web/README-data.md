@@ -114,6 +114,15 @@ scored by HS-012 (`internal/domain/scoring.go`). It powers the homepage display.
 
   The three fields are omitted when empty (so a story without entities is byte-identical to version 1 and old artifacts keep their content hash); templates must treat a missing field as an empty list.
 
+- `image` (object, optional, issue #321): the story's representative image, selected from the story's own articles under the publishers' image policies (see [docs/image-policy.md](../docs/image-policy.md#storage-and-story-selection)). Omitted when no article has an eligible image; there is never a placeholder, and templates must render nothing for a missing image. Snapshots produced before it have no `image` and keep their content hash. Fields:
+  - `url` (required): absolute `https` image URL (metadata only; the image is never copied).
+  - `width`, `height` (optional): declared size in pixels, omitted when unknown.
+  - `credit`, `license` (optional): photographer/agency credit and licence the feed declared.
+  - `attribution` (required): the credit the publisher's image policy requires.
+  - `transformations` (optional): permitted transformations (`resize`, `crop`, `format`); absent means embed unchanged.
+  - `sourceId`, `sourceName`, `articleUrl` (required): the publisher and the article the image belongs to, which may differ from the headline's publisher.
+  - `provenance` (required): where the image was found (`media_content`, `rss_enclosure`, `atom_enclosure`, `media_thumbnail`, `description_img`, `og_image`, `twitter_image`).
+
 #### Entity indexes and tag cloud (top level, issue #265)
 
 - `people`, `tags` (arrays of `{slug, name}`, optional): every person and topic used by at least one story; the site creates one page per entry.

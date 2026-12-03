@@ -385,6 +385,7 @@ func (s Story) Canonicalize(entry FeedEntry) Story {
 		CanonicalURL: CanonicalURLEntry(entry.URL),
 		DedupeKey:    DedupeKey(entry.Source, entry.GUID, entry.URL),
 		Author:       SanitizeByline(entry.Author),
+		Images:       SanitizeStoredImages(entry.Images),
 	}
 
 	if entry.Admission != nil {
@@ -402,7 +403,8 @@ func (s Story) Canonicalize(entry FeedEntry) Story {
 
 // MeaningfulFieldsChanged returns true if some meaningful fields changed.
 // Compares title, display title, summary, canonical URL, publishedAt, GUID, and
-// teams/people/tags (order-insensitive). Ignores FirstSeenAt, UpdatedAt, and ID (identity fields).
+// teams/people/tags (order-insensitive) and image metadata (issue #321).
+// Ignores FirstSeenAt, UpdatedAt, and ID (identity fields).
 func (s Story) MeaningfulFieldsChanged(other Story) bool {
 	if s.Title != other.Title {
 		return true
@@ -432,6 +434,10 @@ func (s Story) MeaningfulFieldsChanged(other Story) bool {
 		return true
 	}
 	if !entityRefsEqual(s.People, other.People) || !entityRefsEqual(s.Tags, other.Tags) {
+		return true
+	}
+	// Image metadata (issue #321): an image-only change is an update.
+	if !ImagesEqual(s.Images, other.Images) {
 		return true
 	}
 	return false

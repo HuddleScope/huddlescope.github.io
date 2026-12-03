@@ -2,8 +2,10 @@
 
 Issue #320 (BRAND-08). This page covers how HuddleScope finds images that
 publishers attached to their articles, and how each source's image policy
-decides whether one may be used. Persisting images, choosing one per story
-and rendering it are BRAND-09 (#321) and later.
+decides whether one may be used. Persisting images and choosing one per
+story (BRAND-09, #321) are described in
+[Storage and story selection](#storage-and-story-selection). Rendering them
+on the site is later work.
 
 ## Principles
 
@@ -112,7 +114,8 @@ later stages know how to credit them and what they may do with them.
    hosts.
 3. Run `huddlescope ingest sources check --source <id>` and confirm the
    `images` line shows the expected eligible count.
-4. To roll back, set `status: unknown` or `status: denied`.
+4. To roll back, set `status: unknown` or `status: denied`. The next export
+   drops the source's images everywhere, without a backfill (see below).
 
 ## Optional article-page lookups
 
@@ -135,6 +138,71 @@ lookups are hardened:
   cooling down stops the lookups.
 - Failures are counted and logged, never fatal. The entry is ingested
   without an image.
+
+## Storage and story selection
+
+Issue #321 (BRAND-09).
+
+### What is stored
+
+- An entry's admitted images are stored in its story row (`story_data`
+  JSON, key `images`). This is bounded metadata only: URL, article URL,
+  source ID, credit, licence, declared size, media type, provenance, and the
+  policy's attribution and transformations. At most 4 images per entry.
+  Image bytes are never fetched or stored.
+- No schema migration is needed. Rows written before #321 have no `images`
+  key and load without images. Stored metadata is checked again when it is
+  read, and invalid entries are dropped.
+- A fetch that brings images replaces the stored ones. This is an update,
+  even when only the images changed.
+- When the source's policy is not `allowed`, the fetch clears the entry's
+  stored images.
+- When the policy is `allowed` but the fetch brings no image, the stored
+  images are kept. This covers transient misses, such as a failed page
+  lookup or a feed that briefly drops its media element.
+- Retention export and import move `story_data` unchanged, so archived rows
+  keep their image metadata.
+
+### Checks at every export
+
+Every stored image is admitted again under the **current** policy of its
+source. An image is kept only if all of these hold:
+
+- it still passes the safety checks;
+- it belongs to the same source and the same canonical article URL as its
+  story row;
+- the source is configured and its policy is `allowed`;
+- the provenance is permitted and the host is listed.
+
+So revoking a permission, or removing a host, takes effect at the next
+export, even for entries that are never fetched again.
+
+### Choosing one image per story
+
+At most one representative image is chosen per story group, and only from
+the group's own articles. The ordering is total, so the choice does not
+depend on article order:
+
+1. Suitable size first. Declared size of at least 320×160, or an unknown
+   size, comes before feed thumbnails.
+2. An image of the headline article first.
+3. Provenance: `media:content`, then the RSS and Atom enclosures, then
+   `media:thumbnail`, then description images, then `og:image` /
+   `twitter:image`.
+4. Larger declared area.
+5. Configured source `priority`, lower first.
+6. Article ID, then image URL.
+
+Images are attached after clustering and scoring. Nothing that admits,
+groups or ranks articles reads them. A story without an eligible image is
+published without an `image` field. There is never a placeholder, an image
+from another story, or a team or player image used as a substitute.
+
+The image keeps its own provenance: credit, licence, required attribution,
+publisher, and the article it came from. This holds even when the story
+headline links to another publisher. The homepage data carries it as
+`stories[].image` (see [web/README-data.md](../web/README-data.md)). Story
+pages carry the same image in their `image:` front matter.
 
 ## Coverage evidence (2026-12-03)
 

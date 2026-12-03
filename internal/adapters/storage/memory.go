@@ -56,6 +56,7 @@ func (r *MemoryRepository) Upsert(story domain.Story) (domain.UpsertStatus, erro
 
 				// Merge: preserve ID and FirstSeenAt, take meaningful fields
 				story.FirstSeenAt = existing.FirstSeenAt
+				story.Images = domain.MergeStoredImages(existing.Images, story)
 				story.UpdatedAt = time.Now().UTC()
 				r.stories[existingID] = story
 				return domain.UpsertUpdated, nil
@@ -64,6 +65,7 @@ func (r *MemoryRepository) Upsert(story domain.Story) (domain.UpsertStatus, erro
 
 		// New story: set FirstSeenAt to now
 		story.FirstSeenAt = time.Now().UTC()
+		story.Images = domain.SanitizeStoredImages(story.Images)
 		r.stories[story.ID] = story
 
 		// Index by dedupe key if available
@@ -74,7 +76,9 @@ func (r *MemoryRepository) Upsert(story domain.Story) (domain.UpsertStatus, erro
 		return domain.UpsertCreated, nil
 	}
 
-	// Existing story: check if meaningful fields changed
+	// Existing story: check if meaningful fields changed. Image metadata
+	// follows the same merge as the SQL backends (issue #321).
+	story.Images = domain.MergeStoredImages(existing.Images, story)
 	if existing.MeaningfulFieldsChanged(story) {
 		// Update fields but preserve FirstSeenAt
 		story.FirstSeenAt = existing.FirstSeenAt

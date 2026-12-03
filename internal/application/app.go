@@ -439,7 +439,7 @@ func (a *Application) runIngestWithRegistry(ctx context.Context, result domain.I
 		}
 
 		for _, entry := range entries {
-			story := domain.Story{}.Canonicalize(entry)
+			story := withSourceImagePolicy(domain.Story{}.Canonicalize(entry), src)
 
 			// If a custom team registry is configured, re-extract teams
 			story = extractTeams(story, a.teamRegistry)
@@ -822,7 +822,7 @@ func (a *Application) runIngestPipeline(ctx context.Context, record domain.RunRe
 		// Upsert entries
 		storiesCreated, storiesUpdated, storiesSkipped := 0, 0, 0
 		for _, entry := range admitted {
-			story := domain.Story{}.Canonicalize(entry)
+			story := withSourceImagePolicy(domain.Story{}.Canonicalize(entry), src)
 
 			// Re-extract teams if custom registry configured
 			story = extractTeams(story, a.teamRegistry)
@@ -1032,4 +1032,18 @@ func (a *Application) RebuildRanking(ctx context.Context, now time.Time) domain.
 	result.EndedAt = &endedAt
 
 	return result
+}
+
+// withSourceImagePolicy marks a freshly fetched story's images as
+// authoritative when its source's image policy no longer allows images
+// (issue #321): the story is stored without images and any stored image
+// metadata of the entry is removed. Under an allowing policy an entry
+// without an image keeps what is stored (a transient miss); export checks
+// it against the current policy again.
+func withSourceImagePolicy(story domain.Story, src domain.FeedSource) domain.Story {
+	if !src.Images.Allowed() {
+		story.Images = nil
+		story.ImagesAuthoritative = true
+	}
+	return story
 }

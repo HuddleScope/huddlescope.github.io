@@ -139,6 +139,36 @@ func RenderMarkdown(page domain.StoryDetailPage, baseURL string) ([]byte, error)
 			}
 		}
 	}
+	// Representative image (issue #321): rendered only when the story has
+	// an eligible image, so a page without one is byte-identical to earlier
+	// output. Metadata and provenance only; the image itself is never copied.
+	if img := page.Image; img != nil {
+		fmt.Fprintf(&buf, "image:\n")
+		fmt.Fprintf(&buf, "  url: %s\n", yamlString(img.URL))
+		if img.Width > 0 {
+			fmt.Fprintf(&buf, "  width: %d\n", img.Width)
+		}
+		if img.Height > 0 {
+			fmt.Fprintf(&buf, "  height: %d\n", img.Height)
+		}
+		if img.Credit != "" {
+			fmt.Fprintf(&buf, "  credit: %s\n", yamlString(img.Credit))
+		}
+		if img.License != "" {
+			fmt.Fprintf(&buf, "  license: %s\n", yamlString(img.License))
+		}
+		fmt.Fprintf(&buf, "  attribution: %s\n", yamlString(img.Attribution))
+		if len(img.Transformations) > 0 {
+			fmt.Fprintf(&buf, "  transformations:\n")
+			for _, t := range img.Transformations {
+				fmt.Fprintf(&buf, "    - %s\n", yamlString(t))
+			}
+		}
+		fmt.Fprintf(&buf, "  sourceId: %s\n", yamlString(img.SourceID))
+		fmt.Fprintf(&buf, "  source: %s\n", yamlString(img.SourceName))
+		fmt.Fprintf(&buf, "  articleURL: %s\n", yamlString(img.ArticleURL))
+		fmt.Fprintf(&buf, "  provenance: %s\n", yamlString(string(img.Provenance)))
+	}
 	fmt.Fprintf(&buf, "generator: %s\n", generatorValue)
 	fmt.Fprintf(&buf, "firstPublished: %s\n", formatTime(page.FirstPublishedAt))
 	fmt.Fprintf(&buf, "lastPublished: %s\n", formatTime(page.LastPublishedAt))

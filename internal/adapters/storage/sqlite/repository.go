@@ -142,10 +142,15 @@ func Upsert(db *sql.DB, story domain.Story) (domain.UpsertStatus, error) {
 			Tags:         existing.Tags,
 			FirstSeenAt:  parseTimestamp(firstSeenAt),
 			UpdatedAt:    parseTimestamp(updatedAt),
+			Images:       storedImages(storyData),
 		}
 
 		// Check if merged entities differ from existing (normalized comparison)
 		entitiesChanged := existing.changedBy(merged)
+
+		// Image metadata (issue #321): incoming images replace the stored
+		// ones; an image-less copy keeps them unless it is authoritative.
+		story.Images = domain.MergeStoredImages(otherStory.Images, story)
 
 		// Compare against the merged story: entities are a union, so an
 		// incoming story with fewer entities than the row is not a change (#263).
@@ -203,6 +208,8 @@ func Upsert(db *sql.DB, story domain.Story) (domain.UpsertStatus, error) {
 			return domain.UpsertUnchanged, fmt.Errorf("read existing entities: %w", err)
 		}
 		existing := parseStoredEntities(existingData)
+		existingImages := storedImages(existingData)
+		story.Images = domain.MergeStoredImages(existingImages, story)
 
 		result, err := db.Exec(`UPDATE stories 
 			SET title = ?, summary = ?, canonical_url = ?, published_at = ?, 
@@ -241,7 +248,7 @@ func Upsert(db *sql.DB, story domain.Story) (domain.UpsertStatus, error) {
 			}
 
 			// If only entities changed (same entities, different order), return unchanged
-			if !entitiesChanged {
+			if !entitiesChanged && domain.ImagesEqual(existingImages, story.Images) {
 				return domain.UpsertUnchanged, nil
 			}
 			return domain.UpsertUpdated, nil
@@ -249,6 +256,7 @@ func Upsert(db *sql.DB, story domain.Story) (domain.UpsertStatus, error) {
 	}
 
 	// Insert new story
+	story.Images = domain.SanitizeStoredImages(story.Images)
 	uuid := uuid.New().String()
 	nowStr := timestampToString(time.Now().UTC())
 	data, _ := story.MarshalJSON()
@@ -658,6 +666,21 @@ func withStoredByline(story domain.Story, storyData []byte) domain.Story {
 		story.Author = domain.SanitizeByline(tmp.Author)
 	}
 	return story
+}
+
+// storedImages reads the image metadata stored in a story_data payload
+// (issue #321). Rows written before it, and malformed payloads, have none.
+func storedImages(storyData []byte) []domain.ImageCandidate {
+	if len(storyData) == 0 {
+		return nil
+	}
+	var tmp struct {
+		Images []domain.ImageCandidate `json:"images"`
+	}
+	if err := json.Unmarshal(storyData, &tmp); err != nil {
+		return nil
+	}
+	return domain.SanitizeStoredImages(tmp.Images)
 }
 
 func storyDataDisplayTitle(storyData []byte, columnValue string) string {
