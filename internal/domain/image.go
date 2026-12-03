@@ -59,22 +59,23 @@ const (
 )
 
 // ImageCandidate is an image explicitly associated with one article. It
-// carries references and bounded metadata only, never image bytes.
+// carries references and bounded metadata only, never image bytes. The JSON
+// form is how an admitted image is persisted with its story (issue #321).
 type ImageCandidate struct {
-	URL        string          // absolute https URL of the image
-	ArticleURL string          // the article the image belongs to
-	SourceID   string          // publisher/source ID from conf/sources.yaml
-	Credit     string          // photographer or agency credit, when provided
-	License    string          // licence or copyright notice, when provided
-	Width      int             // declared width in pixels, 0 when unknown
-	Height     int             // declared height in pixels, 0 when unknown
-	MIMEType   string          // declared media type, when provided
-	Provenance ImageProvenance // where the candidate was found
+	URL        string          `json:"url"`                  // absolute https URL of the image
+	ArticleURL string          `json:"articleUrl,omitempty"` // the article the image belongs to
+	SourceID   string          `json:"sourceId,omitempty"`   // publisher/source ID from conf/sources.yaml
+	Credit     string          `json:"credit,omitempty"`     // photographer or agency credit, when provided
+	License    string          `json:"license,omitempty"`    // licence or copyright notice, when provided
+	Width      int             `json:"width,omitempty"`      // declared width in pixels, 0 when unknown
+	Height     int             `json:"height,omitempty"`     // declared height in pixels, 0 when unknown
+	MIMEType   string          `json:"mimeType,omitempty"`   // declared media type, when provided
+	Provenance ImageProvenance `json:"provenance,omitempty"` // where the candidate was found
 	// Attribution and Transformations are copied from the source's image
 	// policy when the candidate is admitted: how the image must be credited
 	// and which transformations the publisher permits.
-	Attribution     string
-	Transformations []string
+	Attribution     string   `json:"attribution,omitempty"`
+	Transformations []string `json:"transformations,omitempty"`
 }
 
 // ImagePolicyStatus is a source's documented image permission.

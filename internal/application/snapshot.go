@@ -3,6 +3,7 @@ package application
 import (
 	"context"
 	"fmt"
+	"math"
 	"strings"
 	"time"
 
@@ -245,6 +246,7 @@ func (a *Application) buildSnapshot(now time.Time) (domain.Snapshot, []Quarantin
 	if err != nil {
 		return domain.Snapshot{}, nil, eligibility, fmt.Errorf("build snapshot domain: %w", err)
 	}
+	a.withStoryImages(&snapshot, groups)
 
 	// Quarantine individually invalid stories (issue #262).
 	var quarantined []QuarantinedStory
@@ -370,8 +372,12 @@ func (a *Application) sourceNameResolver() domain.SourceNameResolver {
 // admitted as NFL, and ResolveArticleTeams drops a stored team the current
 // attribution names only as context (an opponent, a comparison, a past
 // affiliation), keeping it as a clustering hint only.
+//
+// Stored images are re-admitted under the current source image policies
+// (issue #321), so a revoked permission takes effect on the next export.
 func (a *Application) storiesToArticles(stories []domain.Story) []domain.Article {
 	articles := make([]domain.Article, 0, len(stories))
+	policies := a.imagePolicyLookup()
 	for _, s := range stories {
 		teams := a.teamRegistry.ResolveArticleTeams(s.Teams, s.Display(), s.Summary)
 		articles = append(articles, domain.Article{
@@ -389,7 +395,60 @@ func (a *Application) storiesToArticles(stories []domain.Story) []domain.Article
 			People:          s.People,
 			Tags:            s.Tags,
 			Author:          s.Author,
+			Images:          domain.EligibleArticleImages(s.Images, s.Source, s.URL, policies),
 		})
 	}
 	return articles
+}
+
+// imagePolicyLookup returns the current image policy of every configured
+// source, including disabled ones (stored stories may come from a source
+// disabled since). Without a registry no source is configured, so no image
+// is eligible.
+func (a *Application) imagePolicyLookup() domain.ImagePolicyLookup {
+	policies := map[string]domain.ImagePolicy{}
+	if a.registry != nil {
+		for _, src := range a.registry.All() {
+			policies[domain.NormalizeSourceID(src.ID)] = src.Images
+		}
+	}
+	return func(sourceID string) (domain.ImagePolicy, bool) {
+		p, ok := policies[domain.NormalizeSourceID(sourceID)]
+		return p, ok
+	}
+}
+
+// sourcePriority returns the configured priority of a source (lower first),
+// the image selection tie-break (issue #321). Unknown sources rank last.
+func (a *Application) sourcePriority() func(sourceID string) int {
+	priorities := map[string]int{}
+	if a.registry != nil {
+		for _, src := range a.registry.All() {
+			priorities[domain.NormalizeSourceID(src.ID)] = src.Priority
+		}
+	}
+	return func(sourceID string) int {
+		if p, ok := priorities[domain.NormalizeSourceID(sourceID)]; ok {
+			return p
+		}
+		return math.MaxInt32
+	}
+}
+
+// withStoryImages sets each snapshot story's representative image (issue
+// #321), selected from its own group's articles. It runs after clustering
+// and scoring, so image availability cannot change grouping or ranking; a
+// story without an eligible image keeps no image field.
+func (a *Application) withStoryImages(snapshot *domain.Snapshot, groups []domain.StoryGroup) {
+	resolver := a.sourceNameResolver()
+	priority := a.sourcePriority()
+	byID := make(map[string]domain.StoryGroup, len(groups))
+	for _, g := range groups {
+		byID[g.ID] = g
+	}
+	for i := range snapshot.Stories {
+		if g, ok := byID[snapshot.Stories[i].ID]; ok {
+			snapshot.Stories[i].Image = domain.RepresentativeImage(g, resolver, priority)
+		}
+	}
 }

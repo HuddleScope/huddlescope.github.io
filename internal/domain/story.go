@@ -70,6 +70,16 @@ type Story struct {
 	// categories, so a later reclassification sees the gate's evidence.
 	// Persisted as "admission"; nil for rows stored before it existed.
 	Admission *AdmissionRecord
+	// Images are the images the source's policy admitted for this entry at
+	// ingest (issue #321): bounded metadata only, never image bytes.
+	// Persisted as "images" (omitted when empty); older rows have none.
+	// Export re-checks them against the current policy.
+	Images []ImageCandidate
+	// ImagesAuthoritative marks Images as the complete current image set of
+	// this entry, so storage replaces the stored images even when Images is
+	// empty (the source's policy no longer allows images). Otherwise an
+	// empty Images keeps the stored ones (a transient miss). Not persisted.
+	ImagesAuthoritative bool
 }
 
 // Display returns the display headline for the story: the original feed
@@ -106,6 +116,7 @@ func (s Story) MarshalJSON() ([]byte, error) {
 		JoinReasons  []JoinDecision   `json:"joinReasons"`
 		Admission    *AdmissionRecord `json:"admission,omitempty"`
 		Author       string           `json:"author,omitempty"`
+		Images       []ImageCandidate `json:"images,omitempty"`
 	}{
 		ID:           s.ID,
 		Title:        s.Title,
@@ -127,6 +138,7 @@ func (s Story) MarshalJSON() ([]byte, error) {
 		JoinReasons:  s.JoinReasons,
 		Admission:    s.Admission,
 		Author:       s.Author,
+		Images:       s.Images,
 	})
 }
 
@@ -158,6 +170,7 @@ func (s *Story) UnmarshalJSON(data []byte) error {
 		JoinReasons []JoinDecision   `json:"joinReasons"`
 		Admission   *AdmissionRecord `json:"admission"`
 		Author      string           `json:"author"`
+		Images      []ImageCandidate `json:"images"`
 	}
 	if err := json.Unmarshal(data, &tmp); err != nil {
 		return err
@@ -199,5 +212,8 @@ func (s *Story) UnmarshalJSON(data []byte) error {
 	s.JoinReasons = tmp.JoinReasons
 	s.Admission = tmp.Admission
 	s.Author = SanitizeByline(tmp.Author)
+	// Images are optional; rows stored before issue #321 have none. Stored
+	// metadata is bounded again on read.
+	s.Images = SanitizeStoredImages(tmp.Images)
 	return nil
 }

@@ -87,6 +87,12 @@ type SnapshotStory struct {
 	Teams  []string    `json:"teams,omitempty"`
 	People []EntityRef `json:"people,omitempty"`
 	Tags   []EntityRef `json:"tags,omitempty"`
+	// Image is the story's representative image (issue #321), selected
+	// from its own articles under the publishers' image policies, with its
+	// credit and the article it belongs to. omitempty: a story without an
+	// eligible image, and every snapshot produced before it, marshals as
+	// before (content hash stability).
+	Image *StoryImage `json:"image,omitempty"`
 }
 
 // SnapshotArticle represents a single article (no body, no full content).
@@ -159,6 +165,11 @@ func (story SnapshotStory) Validate() error {
 		}
 		if pub.URL == "" {
 			return fmt.Errorf("story %s publisher %d has empty URL", story.ID, j)
+		}
+	}
+	if story.Image != nil {
+		if err := story.Image.Validate(); err != nil {
+			return fmt.Errorf("story %s: %w", story.ID, err)
 		}
 	}
 	for kind, refs := range map[string][]EntityRef{"person": story.People, "tag": story.Tags} {
@@ -630,7 +641,8 @@ func (ss SnapshotStory) equal(other SnapshotStory) bool {
 		equalPublishers(ss.Publishers, other.Publishers) &&
 		sliceEqual(ss.Teams, other.Teams) &&
 		entityRefsEqual(ss.People, other.People) &&
-		entityRefsEqual(ss.Tags, other.Tags)
+		entityRefsEqual(ss.Tags, other.Tags) &&
+		reflect.DeepEqual(ss.Image, other.Image)
 }
 
 func equalPublishers(a, b []PublisherRef) bool {

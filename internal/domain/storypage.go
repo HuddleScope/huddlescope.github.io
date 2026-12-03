@@ -51,6 +51,9 @@ type StoryDetailPage struct {
 	// the homepage card shows. Nil when no scorer is configured; the page
 	// then renders without evidence.
 	Evidence *GroupEvidence
+	// Image is the story's representative image (issue #321), the same one
+	// the homepage card carries. Nil when no article has an eligible image.
+	Image *StoryImage
 }
 
 // PublisherArticle is a metadata-only representation of a source article.

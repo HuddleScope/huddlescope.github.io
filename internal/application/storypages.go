@@ -105,6 +105,7 @@ func (a *Application) RunStoryPages(ctx context.Context, now time.Time, publishe
 	// every source in a multi-publisher story resolves to its display name
 	// (issue #26, D5), not just the first article's source.
 	resolver := a.sourceNameResolver()
+	priority := a.sourcePriority()
 	published := make([]domain.StoryDetailPage, 0, len(groups))
 	for _, group := range groups {
 		// Build the story detail page
@@ -112,6 +113,8 @@ func (a *Application) RunStoryPages(ctx context.Context, now time.Time, publishe
 		if err == nil {
 			// Only teams configured in conf/teams.yaml get a team page (#266).
 			page.Teams = a.teamRegistry.Known(page.Teams)
+			// Same representative image as the homepage card (issue #321).
+			page.Image = domain.RepresentativeImage(group, resolver, priority)
 			// Same story-level evidence as the homepage card (issue #341).
 			if a.scorer != nil {
 				ev := a.scorer.WithTime(now).Score(group).Evidence
