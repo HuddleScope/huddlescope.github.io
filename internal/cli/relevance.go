@@ -213,6 +213,11 @@ func writeTraceText(w io.Writer, tr domain.AttributionTrace) error {
 		teams = strings.Join(tr.Teams, " ")
 	}
 	_, _ = fmt.Fprintf(w, "teams      %s\n", teams)
+	event := string(tr.Event)
+	if tr.EventCue != "" {
+		event += " (cue " + tr.EventCue + ")"
+	}
+	_, _ = fmt.Fprintf(w, "event      %s\n", event)
 	if len(tr.Mentions) == 0 {
 		_, _ = fmt.Fprintln(w, "\nno team mentions")
 		return nil

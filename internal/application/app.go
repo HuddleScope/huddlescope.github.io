@@ -464,23 +464,7 @@ func (a *Application) RunGrouping(ctx context.Context) domain.GroupingResult {
 		return result
 	}
 
-	articles := make([]domain.Article, 0, len(stories))
-	for _, story := range stories {
-		articles = append(articles, domain.Article{
-			ID:           story.ID,
-			SourceID:     story.Source,
-			Title:        story.Title,
-			DisplayTitle: story.DisplayTitle,
-			Summary:      story.Summary,
-			URL:          story.URL,
-			PublishedAt:  story.PublishedAt.UTC().Format("2006-01-02T15:04:05Z"),
-			FirstSeenAt:  story.FirstSeenAt.UTC().Format("2006-01-02T15:04:05Z"),
-			Teams:        story.Teams,
-			People:       story.People,
-			Tags:         story.Tags,
-			Author:       story.Author,
-		})
-	}
+	articles := a.storiesToArticles(stories)
 
 	groups := a.clusteringEngine.Cluster(articles)
 
@@ -627,23 +611,7 @@ func (a *Application) RunScoring(ctx context.Context, now time.Time) ScoringResu
 	}
 
 	// Rebuild story groups and score them
-	articles := make([]domain.Article, 0, len(stories))
-	for _, story := range stories {
-		articles = append(articles, domain.Article{
-			ID:           story.ID,
-			SourceID:     story.Source,
-			Title:        story.Title,
-			DisplayTitle: story.DisplayTitle,
-			Summary:      story.Summary,
-			URL:          story.URL,
-			PublishedAt:  story.PublishedAt.UTC().Format("2006-01-02T15:04:05Z"),
-			FirstSeenAt:  story.FirstSeenAt.UTC().Format("2006-01-02T15:04:05Z"),
-			Teams:        story.Teams,
-			People:       story.People,
-			Tags:         story.Tags,
-			Author:       story.Author,
-		})
-	}
+	articles := a.storiesToArticles(stories)
 
 	groups := a.clusteringEngine.Cluster(articles)
 
@@ -914,23 +882,7 @@ func (a *Application) runGroupAndScorePipeline(ctx context.Context, record domai
 	}
 
 	// Convert to Articles
-	articles := make([]domain.Article, 0, len(stories))
-	for _, story := range stories {
-		articles = append(articles, domain.Article{
-			ID:           story.ID,
-			SourceID:     story.Source,
-			Title:        story.Title,
-			DisplayTitle: story.DisplayTitle,
-			Summary:      story.Summary,
-			URL:          story.URL,
-			PublishedAt:  story.PublishedAt.UTC().Format("2006-01-02T15:04:05Z"),
-			FirstSeenAt:  story.FirstSeenAt.UTC().Format("2006-01-02T15:04:05Z"),
-			Teams:        story.Teams,
-			People:       story.People,
-			Tags:         story.Tags,
-			Author:       story.Author,
-		})
-	}
+	articles := a.storiesToArticles(stories)
 
 	// Cluster
 	groups := a.clusteringEngine.Cluster(articles)
@@ -1006,23 +958,7 @@ func (a *Application) RebuildRanking(ctx context.Context, now time.Time) domain.
 	}
 
 	// Convert to Articles
-	articles := make([]domain.Article, 0, len(stories))
-	for _, story := range stories {
-		articles = append(articles, domain.Article{
-			ID:           story.ID,
-			SourceID:     story.Source,
-			Title:        story.Title,
-			DisplayTitle: story.DisplayTitle,
-			Summary:      story.Summary,
-			URL:          story.URL,
-			PublishedAt:  story.PublishedAt.UTC().Format("2006-01-02T15:04:05Z"),
-			FirstSeenAt:  story.FirstSeenAt.UTC().Format("2006-01-02T15:04:05Z"),
-			Teams:        story.Teams,
-			People:       story.People,
-			Tags:         story.Tags,
-			Author:       story.Author,
-		})
-	}
+	articles := a.storiesToArticles(stories)
 
 	// Re-cluster and score
 	groups := a.clusteringEngine.Cluster(articles)

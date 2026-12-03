@@ -118,15 +118,16 @@ func (e Enricher) Articles(c Corpus) [][]domain.Article {
 				Summary:     a.Summary,
 				URL:         a.URL,
 			}
-			var background []string
+			var background, context []string
 			if e.Teams != nil {
 				attr := e.Teams.Attribute(domain.TeamAttributionInput{
 					Title: a.Title, Summary: a.Summary, NFLContext: true,
 				})
-				entry.Teams, background = attr.Teams, attr.Background
+				entry.Teams, background, context = attr.Teams, attr.Background, attr.Context
 			}
 			art := domain.NewArticle(entry, a.ID, a.PublishedAt)
 			art.BackgroundTeams = background
+			art.ContextTeams = context
 			out[ci] = append(out[ci], art)
 			stories = append(stories, domain.Story{
 				ID:           a.ID,

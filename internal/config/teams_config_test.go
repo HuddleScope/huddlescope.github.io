@@ -610,3 +610,58 @@ func TestConfigToDomainTeamsDivision(t *testing.T) {
 		t.Errorf("ToDomainTeams() = %+v; want division afc east", got)
 	}
 }
+
+// TestLoadTeamsFromYAMLContextRules (issue #342): the contextual cue lists of
+// the `attribution:` block reach the domain rules, and the committed file
+// loads them.
+func TestLoadTeamsFromYAMLContextRules(t *testing.T) {
+	path := writeTeamsYAML(t, `attribution:
+  opponent_cues: [against, loss to]
+  comparison_cues: [like]
+  max_cue_gap: 3
+  event_cues:
+    game: [recap]
+    injury: [injury]
+    transaction: [signs]
+teams:
+  - slug: ny-giants
+    name: New York Giants
+    short_name: Giants
+    abbreviation: NYG`)
+	cfg := Config{TeamsFile: path}
+	if err := cfg.parseTeams(); err != nil {
+		t.Fatalf("parseTeams() error = %v", err)
+	}
+	want := domain.TeamAttributionRules{
+		OpponentCues: []string{"against", "loss to"}, ComparisonCues: []string{"like"}, MaxCueGap: 3,
+		GameEventCues: []string{"recap"}, InjuryEventCues: []string{"injury"}, TransactionEventCues: []string{"signs"},
+	}
+	if !reflect.DeepEqual(cfg.TeamAttribution, want) {
+		t.Errorf("TeamAttribution = %+v; want %+v", cfg.TeamAttribution, want)
+	}
+
+	committed := Config{TeamsFile: filepath.Join("..", "..", "conf", "teams.yaml")}
+	if err := committed.parseTeams(); err != nil {
+		t.Fatalf("committed teams.yaml: %v", err)
+	}
+	r := committed.TeamAttribution
+	if len(r.OpponentCues) == 0 || len(r.ComparisonCues) == 0 || len(r.GameEventCues) == 0 ||
+		len(r.InjuryEventCues) == 0 || len(r.TransactionEventCues) == 0 {
+		t.Errorf("committed contextual rules incomplete: %+v", r)
+	}
+}
+
+// TestLoadTeamsFromYAMLInvalidContextRules: an empty cue is rejected at load.
+func TestLoadTeamsFromYAMLInvalidContextRules(t *testing.T) {
+	path := writeTeamsYAML(t, `attribution:
+  opponent_cues: ["  "]
+teams:
+  - slug: ny-giants
+    name: New York Giants
+    short_name: Giants
+    abbreviation: NYG`)
+	cfg := Config{TeamsFile: path}
+	if err := cfg.parseTeams(); err == nil {
+		t.Error("parseTeams() accepted an empty opponent cue")
+	}
+}

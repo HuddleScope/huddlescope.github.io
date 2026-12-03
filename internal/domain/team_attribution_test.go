@@ -31,6 +31,14 @@ func loadAttributionTestRegistry(t *testing.T) *TeamRegistry {
 			BackgroundPrefixes []string `yaml:"background_prefixes"`
 			BackgroundClauses  []string `yaml:"background_clauses"`
 			MaxClauseGap       int      `yaml:"max_clause_gap"`
+			OpponentCues       []string `yaml:"opponent_cues"`
+			ComparisonCues     []string `yaml:"comparison_cues"`
+			MaxCueGap          int      `yaml:"max_cue_gap"`
+			EventCues          struct {
+				Game        []string `yaml:"game"`
+				Injury      []string `yaml:"injury"`
+				Transaction []string `yaml:"transaction"`
+			} `yaml:"event_cues"`
 		} `yaml:"attribution"`
 	}
 	if err := yaml.Unmarshal(data, &tf); err != nil {
@@ -42,9 +50,15 @@ func loadAttributionTestRegistry(t *testing.T) *TeamRegistry {
 			Aliases: tt.Aliases, OtherSportNames: tt.OtherSportNames})
 	}
 	reg, err := NewTeamRegistryWithRules(TeamAttributionRules{
-		BackgroundPrefixes: tf.Attribution.BackgroundPrefixes,
-		BackgroundClauses:  tf.Attribution.BackgroundClauses,
-		MaxClauseGap:       tf.Attribution.MaxClauseGap,
+		BackgroundPrefixes:   tf.Attribution.BackgroundPrefixes,
+		BackgroundClauses:    tf.Attribution.BackgroundClauses,
+		MaxClauseGap:         tf.Attribution.MaxClauseGap,
+		OpponentCues:         tf.Attribution.OpponentCues,
+		ComparisonCues:       tf.Attribution.ComparisonCues,
+		MaxCueGap:            tf.Attribution.MaxCueGap,
+		GameEventCues:        tf.Attribution.EventCues.Game,
+		InjuryEventCues:      tf.Attribution.EventCues.Injury,
+		TransactionEventCues: tf.Attribution.EventCues.Transaction,
 	}, teams...)
 	if err != nil {
 		t.Fatal(err)
@@ -72,6 +86,8 @@ func TestTeamAttribution_Fixtures(t *testing.T) {
 			Admitted   bool     `yaml:"admitted"`
 			Teams      []string `yaml:"teams"`
 			Background []string `yaml:"background"`
+			Context    []string `yaml:"context"`
+			Event      string   `yaml:"event"`
 		} `yaml:"cases"`
 	}
 	if err := yaml.Unmarshal(data, &fx); err != nil {
@@ -113,6 +129,23 @@ func TestTeamAttribution_Fixtures(t *testing.T) {
 				}
 				if !found {
 					t.Errorf("background mention %q not traced: %+v", bg, tr.Mentions)
+				}
+			}
+			if tc.Event != "" && string(tr.Event) != tc.Event {
+				t.Errorf("event = %s (cue %q), want %s", tr.Event, tr.EventCue, tc.Event)
+			}
+			for _, cx := range tc.Context {
+				found := false
+				for _, m := range tr.Mentions {
+					if m.Matched == cx {
+						found = true
+						if (m.Role != TeamRoleOpponent && m.Role != TeamRoleComparison) || m.Attributed {
+							t.Errorf("%q: role %s attributed %v reason %s, want contextual", cx, m.Role, m.Attributed, m.Reason)
+						}
+					}
+				}
+				if !found {
+					t.Errorf("contextual mention %q not traced: %+v", cx, tr.Mentions)
 				}
 			}
 		})

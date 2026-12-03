@@ -333,19 +333,17 @@ func snapshotStorySummary(g StoryGroup) string {
 	return g.Headline
 }
 
-// groupEntities returns the union of the group's article teams, people and
-// tags (issue #263). Teams not present in the registry (conf/teams.yaml) are
-// dropped, so only configured teams reach the site. Empty lists are nil and
-// omitted from the JSON.
+// groupEntities returns the group's subject teams (GroupTeams, issue #342)
+// and the union of its article people and tags (issue #263). Teams not
+// present in the registry (conf/teams.yaml) are dropped, so only configured
+// teams reach the site. Empty lists are nil and omitted from the JSON.
 func groupEntities(g StoryGroup, registry *TeamRegistry) ([]string, []EntityRef, []EntityRef) {
-	var teams []string
 	var people, tags []EntityRef
 	for _, a := range g.Articles {
-		teams = MergeTeamSlugs(teams, a.Teams)
 		people = MergeEntityRefs(people, a.People)
 		tags = MergeEntityRefs(tags, a.Tags)
 	}
-	return registry.Known(teams), people, tags
+	return registry.Known(GroupTeams(g)), people, tags
 }
 
 func buildPublishers(articles []Article, resolver SourceNameResolver) []PublisherRef {

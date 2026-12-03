@@ -124,12 +124,17 @@ type Article struct {
 	// clustering similarity hint only: never attributed, never on a team
 	// page, never in team-based scoring.
 	BackgroundTeams []string
-	People          []EntityRef
-	Tags            []EntityRef
+	// ContextTeams are teams the article names only as a contextual
+	// opponent or a comparison ("in Sunday's loss to the Bengals", issue
+	// #342). Like BackgroundTeams they are a clustering hint only.
+	ContextTeams []string
+	People       []EntityRef
+	Tags         []EntityRef
 }
 
-// EntityKeys returns the entity keys used by clustering affinity and
-// importance scoring: team slugs only. People influence clustering through
+// EntityKeys returns the article's subject team slugs. Importance scoring
+// reads them through GroupTeams (issue #342); clustering compares
+// ClusterKeys. People influence clustering through
 // Clusterer.PersonBoost instead (a shared person raises the title score);
 // measured in NEWS-07 (#268), see docs/clustering.md. Tags do not.
 func (a Article) EntityKeys() []string {
@@ -137,14 +142,15 @@ func (a Article) EntityKeys() []string {
 }
 
 // ClusterKeys returns the entity keys clustering compares: the attributed
-// teams plus the background team mentions (issue #336). Two reports of the
-// same story share the background ("former 49ers WR Brandon Aiyuk") even
-// though that team is not their subject.
+// teams plus the background (issue #336) and contextual (issue #342) team
+// mentions. Two reports of the same story share the background ("former
+// 49ers WR Brandon Aiyuk") or the opponent ("hurt against the Bengals")
+// even though that team is not their subject.
 func (a Article) ClusterKeys() []string {
-	if len(a.BackgroundTeams) == 0 {
+	if len(a.BackgroundTeams) == 0 && len(a.ContextTeams) == 0 {
 		return a.Teams
 	}
-	return MergeTeamSlugs(a.Teams, a.BackgroundTeams)
+	return MergeTeamSlugs(MergeTeamSlugs(a.Teams, a.BackgroundTeams), a.ContextTeams)
 }
 
 // Display returns the display title for the article: the original feed

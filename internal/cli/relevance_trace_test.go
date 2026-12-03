@@ -70,7 +70,31 @@ func TestRelevanceTrace_TextOnTeamFeed(t *testing.T) {
 	out, err = runTrace(t, traceDeps(rules, traceTeams), "--title", "Weather report")
 	require.NoError(t, err)
 	assert.Contains(t, out, "teams      (none)")
+	assert.Contains(t, out, "event      other")
 	assert.Contains(t, out, "no team mentions")
+}
+
+// TestRelevanceTrace_ContextualOpponent (issue #342): the trace shows the
+// event, its cue and the opponent the rules keep as context.
+func TestRelevanceTrace_ContextualOpponent(t *testing.T) {
+	rules := &domain.RelevanceRules{Version: "t1", NFLTerms: []string{"nfl"}}
+	d := NewDeps(WithLoadConfig(func(string, config.Overrides) (config.Config, error) {
+		return config.Config{
+			RelevanceFile: "conf/nfl_relevance.yaml",
+			Relevance:     rules,
+			Teams:         traceTeams,
+			TeamAttribution: domain.TeamAttributionRules{OpponentCues: []string{"loss to"},
+				InjuryEventCues: []string{"injury"}},
+			Sources: []config.Source{{ID: "team", URL: "https://team.example/rss", Category: "team-official",
+				Admission: domain.AdmissionTeamDedicated, AdmissionReason: "team site"}},
+		}, nil
+	}))
+	out, err := runTrace(t, d, "--source", "team", "--title", "Falcons QB out with injury",
+		"--summary", "He was hurt in the loss to the Seahawks.")
+	require.NoError(t, err)
+	assert.Contains(t, out, "teams      atlanta-falcons\n")
+	assert.Contains(t, out, "event      injury (cue injury)")
+	assert.Contains(t, out, "contextual_opponent")
 }
 
 func TestRelevanceTrace_Errors(t *testing.T) {

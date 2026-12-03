@@ -36,6 +36,20 @@
 # is a historical affiliation: it is traced but never attributed. A list joined
 # by "and"/"or" after such a cue is background as a whole. Inspect a story with
 #   huddlescope relevance trace --title ... --summary ... --url ...
+#
+# Contextual mentions (issue #342, EVID-03)
+#
+# A team named after an opponent cue ("in Sunday's loss to the Bengals", "will
+# start against the Packers") is the opponent of a game. It is part of the
+# news only when the story is about the game: a recap or preview (an
+# event_cues.game phrase or a score such as "24-17"), or, when the story names
+# no event at all, a headline matchup ("Saints host Bengals"). The opponent of
+# an injury or a transaction, or one named only in a summary, is contextual:
+# traced, never on a team page, never in team-based scoring. A team named after
+# a comparison cue ("like the Chiefs") is always contextual. Trade partners and
+# teams named without a cue keep their role. The headline sets the event; the
+# summary only when the headline has none. Injury wins over transaction, and
+# both over game.
 attribution:
   # Words immediately before a team that make it a past affiliation.
   background_prefixes:
@@ -60,6 +74,170 @@ attribution:
     - was drafted by
     - began his career with
   max_clause_gap: 4
+  # Phrases followed (within max_cue_gap tokens, no other team in between) by
+  # the opponent of a game.
+  opponent_cues:
+    - against
+    - vs
+    - versus
+    - loss to
+    - losses to
+    - lost to
+    - losing to
+    - fell to
+    - fall to
+    - falls to
+    - loss at
+    - win over
+    - wins over
+    - win against
+    - win at
+    - victory over
+    - upset of
+    - beat
+    - beats
+    - beating
+    - defeat
+    - defeats
+    - defeated
+    - face
+    - faces
+    - facing
+    - host
+    - hosts
+    - hosting
+    - game with
+    - game at
+    - matchup with
+    - rematch with
+    - showdown with
+  # Phrases followed (within max_cue_gap tokens) by a team named only for
+  # comparison.
+  comparison_cues:
+    - like
+    - unlike
+    - than
+    - compared to
+    - compared with
+    - similar to
+  max_cue_gap: 2
+  # The event a story reports.
+  event_cues:
+    game:
+      - recap
+      - takeaways
+      - takeaway
+      - final score
+      - grades
+      - report card
+      - instant analysis
+      - postgame
+      - post game
+      - preview
+      - prediction
+      - predictions
+      - picks
+      - odds
+      - how to watch
+      - what to watch
+      - things to watch
+      - keys to the game
+      - live updates
+      - game day
+      - gameday
+      - snap counts
+      - beat
+      - beats
+      - defeat
+      - defeats
+      - defeated
+      - win over
+      - victory over
+      - loss to
+      - lost to
+      - fall to
+      - falls to
+      - fell to
+      - rout
+      - routs
+      - routed
+      - edge
+      - edges
+      - edged
+      - stun
+      - stuns
+      - rally past
+      - rallies past
+      - hold off
+      - holds off
+      - outlast
+      - outlasts
+      - blowout
+      - shutout
+    injury:
+      - injury
+      - injuries
+      - injured
+      - injury report
+      - injured reserve
+      - on ir
+      - concussion
+      - sprain
+      - sprained
+      - strain
+      - torn
+      - fracture
+      - fractured
+      - surgery
+      - out indefinitely
+      - out for the season
+      - season ending
+      - ruled out
+      - week to week
+      - day to day
+      - questionable
+      - doubtful
+      - did not practice
+      - limited practice
+      - hamstring
+      - ankle
+      - knee
+      - ac joint
+    transaction:
+      - sign
+      - signs
+      - signed
+      - signing
+      - re sign
+      - re signs
+      - release
+      - releases
+      - released
+      - waive
+      - waives
+      - waived
+      - trade
+      - trades
+      - traded
+      - acquire
+      - acquires
+      - acquired
+      - extension
+      - extends
+      - practice squad
+      - hire
+      - hires
+      - hired
+      - fire
+      - fires
+      - fired
+      - agree to terms
+      - agrees to terms
+      - promote
+      - promotes
+      - promoted
+      - restructure
+      - restructures
 
 teams:
   # === AFC East ===
