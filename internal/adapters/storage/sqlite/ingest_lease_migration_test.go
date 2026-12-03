@@ -18,8 +18,8 @@ func TestMigrate009CreatesIngestLease(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Migrate: %v", err)
 	}
-	if len(versions) != 16 {
-		t.Fatalf("expected 16 migrations, got %d: %v", len(versions), versions)
+	if len(versions) != 17 {
+		t.Fatalf("expected 17 migrations, got %d: %v", len(versions), versions)
 	}
 
 	db, err := sql.Open("sqlite", dbPath)
@@ -148,11 +148,11 @@ func TestMigrate009CarryOver(t *testing.T) {
 	if err != nil {
 		t.Fatalf("MigrateDB: %v", err)
 	}
-	// We expect migrations 9-16 applied (009 is under test; 010-016 are additive).
-	if len(versions) != 8 {
-		t.Errorf("expected migrations [9 10 11 12 13 14 15 16] applied, got %d: %v", len(versions), versions)
+	// We expect migrations 9-17 applied (009 is under test; 010-017 are additive).
+	if len(versions) != 9 {
+		t.Errorf("expected migrations [9 10 11 12 13 14 15 16 17] applied, got %d: %v", len(versions), versions)
 	}
-	wantVersions := map[int]bool{9: true, 10: true, 11: true, 12: true, 13: true, 14: true, 15: true, 16: true}
+	wantVersions := map[int]bool{9: true, 10: true, 11: true, 12: true, 13: true, 14: true, 15: true, 16: true, 17: true}
 	for _, v := range versions {
 		if !wantVersions[v] {
 			t.Errorf("unexpected migration version applied: %d", v)

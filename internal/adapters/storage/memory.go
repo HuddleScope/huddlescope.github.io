@@ -22,12 +22,16 @@ type MemoryRepository struct {
 	mu      sync.RWMutex
 	stories map[string]domain.Story
 	dedupe  map[string]string // dedupeKey -> storyID
+	// MemoryRankHistory keeps the ranking history (issue #29) for the life
+	// of the process, like the stories.
+	*MemoryRankHistory
 }
 
 func NewMemoryRepository() *MemoryRepository {
 	return &MemoryRepository{
-		stories: make(map[string]domain.Story),
-		dedupe:  make(map[string]string),
+		stories:           make(map[string]domain.Story),
+		dedupe:            make(map[string]string),
+		MemoryRankHistory: NewMemoryRankHistory(),
 	}
 }
 

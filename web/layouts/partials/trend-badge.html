@@ -1,0 +1,23 @@
+{{- /* Ranking trend badge (issue #29, docs/scoring.md#ranking-trends).
+       Input: one homepage.json story. The exporter sets `trend` (rising,
+       falling or stable) only when enough recent earlier rankings exist, so
+       a missing or unknown trend renders nothing. The visible word carries
+       the meaning; the arrow and colour only reinforce it. */ -}}
+{{- $trend := .trend | default "" }}
+{{- $labels := dict "rising" "Rising" "falling" "Falling" "stable" "Stable" }}
+{{- $arrows := dict "rising" "▲" "falling" "▼" "stable" "▬" }}
+{{- with index $labels $trend }}
+  {{- $delta := int ($.trendDelta | default 0) }}
+  {{- $n := int ($.trendObservations | default 0) }}
+  {{- $moved := cond (lt $delta 0) (sub 0 $delta) $delta }}
+  {{- $title := "Holding its place in the ranking" }}
+  {{- if eq $trend "rising" }}
+    {{- $title = printf "Up %d %s in the ranking" $moved (cond (eq $moved 1) "place" "places") }}
+  {{- else if eq $trend "falling" }}
+    {{- $title = printf "Down %d %s in the ranking" $moved (cond (eq $moved 1) "place" "places") }}
+  {{- end }}
+  {{- if gt $n 0 }}
+    {{- $title = printf "%s, compared with %d earlier %s" $title $n (cond (eq $n 1) "update" "updates") }}
+  {{- end }}
+<span class="story-trend story-trend-{{ $trend }}" data-trend="{{ $trend }}" title="{{ $title }}"><span aria-hidden="true">{{ index $arrows $trend }}</span> {{ . }}</span>
+{{- end }}

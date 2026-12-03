@@ -1082,6 +1082,10 @@ func (r *Runner) RunExport(ctx context.Context, dryRun bool, dataDir, dataFile, 
 		application.WithSnapshotPublisher(snapshotPublisher),
 		application.WithMaxStoryFailureRatio(cfg.MaxStoryFailureRatio),
 		application.WithStoryPagePublisher(storyPagePublisher),
+		// Ranking history and trends (issue #29): the SQLite, Turso and
+		// memory repositories keep the history in the story database;
+		// any other repository exports without trends.
+		application.WithRankHistory(rankHistoryOf(repo), cfg.Trends),
 	)
 
 	// Issue #163 (HS-PORT-07 / AC-8): re-publish site-data files (heartbeat.json
@@ -1131,6 +1135,11 @@ func (r *Runner) RunExport(ctx context.Context, dryRun bool, dataDir, dataFile, 
 		snapshotResult := app.RunSnapshot(ctx, time.Now())
 		result.SnapshotResult = snapshotResult
 
+		// Issue #29: ranking history problems never fail the export; the
+		// snapshot is published without trends or without being recorded.
+		for _, w := range snapshotResult.Trends.Warnings {
+			_, _ = fmt.Fprintf(r.err, "Warning: %v\n", w)
+		}
 		if q := snapshotResult.Quarantined; len(q) > 0 {
 			_, _ = fmt.Fprintf(r.err, "Warning: %d snapshot stories quarantined: %v\n", len(q), q)
 		}
@@ -1214,6 +1223,15 @@ func (r *Runner) RunExport(ctx context.Context, dryRun bool, dataDir, dataFile, 
 	}
 
 	return result
+}
+
+// rankHistoryOf returns the ranking history store of repo (issue #29), or
+// nil when the repository does not keep one.
+func rankHistoryOf(repo domain.Repository) domain.RankHistoryStore {
+	if rh, ok := repo.(domain.RankHistoryStore); ok {
+		return rh
+	}
+	return nil
 }
 
 // CheckHeartbeatResult represents the result of checking heartbeat status.

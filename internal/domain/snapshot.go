@@ -52,8 +52,16 @@ type SnapshotStory struct {
 	// ContentType is the editorial content type whose multiplier shaped
 	// Score (issue #131, e.g. "betting_promo" or "roster_move"). omitempty:
 	// ordinary content marshals as before.
-	ContentType   string        `json:"contentType,omitempty"`
-	EvidenceLevel EvidenceLevel `json:"evidenceLevel"`
+	ContentType string `json:"contentType,omitempty"`
+	// Trend is the story's movement in the homepage ranking since earlier
+	// exports (issue #29): rising, falling or stable, set only when enough
+	// recent earlier rankings exist. TrendDelta is the positions gained
+	// (negative: lost) and TrendObservations the earlier rankings compared.
+	// omitempty: a story without a trend marshals as before.
+	Trend             Trend         `json:"trend,omitempty"`
+	TrendDelta        int           `json:"trendDelta,omitempty"`
+	TrendObservations int           `json:"trendObservations,omitempty"`
+	EvidenceLevel     EvidenceLevel `json:"evidenceLevel"`
 	// EvidenceLevelCSS is the string representation for Hugo template use
 	// (CSS classes, data attributes). Hugo unmarshals EvidenceLevel back to
 	// an int, so we provide a dedicated string field for template comparisons.
@@ -127,6 +135,12 @@ func (story SnapshotStory) Validate() error {
 	}
 	if story.ContentType != "" && !contentTypeName.MatchString(story.ContentType) {
 		return fmt.Errorf("story %s has an invalid content type %q", story.ID, story.ContentType)
+	}
+	if story.Trend != "" && !story.Trend.Valid() {
+		return fmt.Errorf("story %s has an invalid trend %q", story.ID, story.Trend)
+	}
+	if story.TrendObservations < 0 || (story.Trend == "" && (story.TrendDelta != 0 || story.TrendObservations != 0)) {
+		return fmt.Errorf("story %s has trend detail without a trend", story.ID)
 	}
 	if len(story.RankingReasons) > maxSnapshotRankingReasons {
 		return fmt.Errorf("story %s has too many ranking reasons (%d)", story.ID, len(story.RankingReasons))
@@ -606,6 +620,7 @@ func (ss SnapshotStory) equal(other SnapshotStory) bool {
 		ss.FirstPublishedAt == other.FirstPublishedAt &&
 		ss.LastPublishedAt == other.LastPublishedAt &&
 		ss.EvidenceLevel == other.EvidenceLevel &&
+		ss.Trend == other.Trend &&
 		ss.EvidenceRuleset == other.EvidenceRuleset &&
 		sliceEqual(ss.EvidenceReasons, other.EvidenceReasons) &&
 		reflect.DeepEqual(ss.EvidenceAttribution, other.EvidenceAttribution) &&

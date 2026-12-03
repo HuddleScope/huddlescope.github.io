@@ -75,9 +75,16 @@
       {{- $t := (time.AsTime .).UTC }}
     <time class="story-date" datetime="{{ $t.Format "2006-01-02T15:04:05Z07:00" }}">{{ $t.Format "Jan 2 · 15:04 UTC" }}</time>
     {{- end }}
-    {{- /* A quiet ranking hint, never the dominant element (#148). */}}
-    {{- if $story.score }}
-    <span class="story-score" data-score="{{ $story.score }}" title="HuddleScope relevance score, 0–100">Relevance {{ math.Round $story.score }}</span>
+    {{- /* Movement in the ranking since earlier exports (issue #29) and a
+           quiet ranking hint, never the dominant element (#148). */}}
+    {{- $trend := partial "trend-badge.html" $story }}
+    {{- if or $trend $story.score }}
+    <span class="story-rank">
+      {{- $trend }}
+      {{- if $story.score }}
+      <span class="story-score" data-score="{{ $story.score }}" title="HuddleScope relevance score, 0–100">Relevance {{ math.Round $story.score }}</span>
+      {{- end }}
+    </span>
     {{- end }}
   </div>
 

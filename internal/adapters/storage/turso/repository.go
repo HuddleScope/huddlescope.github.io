@@ -1,7 +1,9 @@
 package turso
 
 import (
+	"context"
 	"database/sql"
+	"time"
 
 	"github.com/HuddleScope/huddlescope.github.io/internal/adapters/storage/sqlite"
 	"github.com/HuddleScope/huddlescope.github.io/internal/domain"
@@ -82,4 +84,18 @@ func (r *Repository) Close() error {
 // correction-rule repository) can share the connection.
 func (r *Repository) DB() *sql.DB {
 	return r.db
+}
+
+// Issue #29: the Turso repository keeps the ranking history in the same
+// database, sharing the SQLite implementation.
+var _ domain.RankHistoryStore = (*Repository)(nil)
+
+// SaveRankObservation implements domain.RankHistoryStore.
+func (r *Repository) SaveRankObservation(ctx context.Context, obs domain.RankObservation, pruneBefore time.Time) error {
+	return sqlite.SaveRankObservation(ctx, r.db, obs, pruneBefore)
+}
+
+// LoadRankObservations implements domain.RankHistoryStore.
+func (r *Repository) LoadRankObservations(ctx context.Context, from, to time.Time) ([]domain.RankObservation, error) {
+	return sqlite.LoadRankObservations(ctx, r.db, from, to)
 }

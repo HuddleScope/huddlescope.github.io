@@ -767,6 +767,29 @@ main > .breadcrumbs + * {
   font-variant-numeric: tabular-nums;
 }
 
+.story-rank {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--hs-space-2);
+}
+
+/* Ranking trend (issue #29): a quiet note beside the score. The word
+   carries the meaning; the arrow and colour only reinforce it. */
+.story-trend {
+  color: var(--hs-muted);
+  font-size: var(--hs-text-xs);
+  font-weight: 650;
+}
+
+.story-trend-rising {
+  color: var(--hs-success-ink);
+}
+
+.story-trend-falling {
+  color: var(--hs-neutral-ink);
+}
+
 /* Evidence: the visible word carries the meaning; colour only reinforces
    it. Reported, corroborated and confirmed are quiet notes, unverified a
    cautionary badge; unknown renders nothing. */
