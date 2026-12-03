@@ -31,7 +31,14 @@
 #   1  initial ruleset (issue #340, EVID-01)
 #   2  retraction_terms and claim_kinds for story-level evidence
 #      (issue #341, EVID-02)
-version: "2"
+#   3  Tyler Shough golden regressions (issue #344, EVID-05): a named
+#      attribution never runs across a comma, colon or dash ("loss to the
+#      Bengals, NFL Network's Tom Pelissero reported" names Pelissero);
+#      single_origin also when unnamed copies are present; an unconfirmed
+#      claim is no longer explained as speculation; "sign" is a signing
+#      claim ("Saints sign QB"); "shut down" / "shuts down" rebut a rumor
+#      ("Russini shuts down rumors")
+version: "3"
 
 # Rumor or speculation. Never "report", "claims", "sources" or "alleged":
 # those are attribution (or, for "claims", a waiver transaction).
@@ -68,6 +75,8 @@ rebuttal_terms:
   - debunks
   - shot down
   - shoots down
+  - shut down
+  - shuts down
   - quashed
   - quashes
   - squashed
@@ -371,6 +380,7 @@ claim_kinds:
     - acquires
     - acquired
   signing:
+    - sign
     - signs
     - signed
     - signing

@@ -330,6 +330,7 @@ func TestEvidenceClaims_Detection(t *testing.T) {
 		{"Shough to miss multiple weeks", []string{"absence_weeks"}},
 		{"Spencer Rattler will start Sunday as Saints bench Shough", []string{"replacement_starter"}},
 		{"Shough expected to return next week", []string{"prognosis"}},
+		{"Saints sign QB Evan Cole", []string{"signing"}},
 		{"Saints beat Falcons 24-17", []string{ClaimEvent}},
 		// Quoted words are someone else's words.
 		{`Moore: "He's out for the season" was a joke`, []string{ClaimEvent}},
@@ -338,6 +339,50 @@ func TestEvidenceClaims_Detection(t *testing.T) {
 		if got := c.Claims(EvidenceInput{Title: tc.title}); !reflect.DeepEqual(got, tc.want) {
 			t.Errorf("%q claims = %v, want %v", tc.title, got, tc.want)
 		}
+	}
+}
+
+// TestGroupEvidence_OneReporterManyOutlets (issue #344, the Tyler Shough
+// incident): many outlets repeat one journalist's report and some name
+// nobody. The story is reported, explained as single_origin (every named
+// report traces back to Pelissero) and unknown_origin, never corroborated.
+func TestGroupEvidence_OneReporterManyOutlets(t *testing.T) {
+	c := loadEvidenceTestClassifier(t)
+	arts := []Article{
+		ev("a", "nfltraderrumors", "Saints QB Tyler Shough out indefinitely", "Tom Pelissero reports Shough has an AC joint injury.", "", "https://nfltr.example/a", 0),
+		ev("b", "pft-nbc", "Report: Tyler Shough out indefinitely with AC joint sprain", "Per NFL Network's Tom Pelissero.", "", "https://pft.example/b", 4),
+		ev("c", "sportsnet", "Report: Saints quarterback Tyler Shough out indefinitely", "Shough was hurt against the Bengals, NFL Network's Tom Pelissero reported.", "", "https://sn.example/c", 45),
+		ev("d", "yahoo", "Saints QB Tyler Shough reportedly out indefinitely due to shoulder injury", "", "", "https://yahoo.example/d", 2),
+	}
+	g := c.ResolveGroup(arts, nil)
+	injury := claimState(t, g, "injury")
+	if g.State != EvidenceReported || injury.Origins != 1 {
+		t.Fatalf("state %s, injury %+v; want reported from one identified origin", g.State, injury)
+	}
+	for _, r := range []string{EvidenceReasonSingleOrigin, EvidenceReasonUnknownOrigin} {
+		if !hasReason(injury.Reasons, r) {
+			t.Errorf("injury reasons %v lack %s", injury.Reasons, r)
+		}
+	}
+	for _, r := range []string{EvidenceReasonIndependentCorroboration, EvidenceReasonSpeculation} {
+		if hasReason(g.Reasons, r) {
+			t.Errorf("story reasons %v must not contain %s", g.Reasons, r)
+		}
+	}
+}
+
+// TestGroupEvidence_UnconfirmedIsNotSpeculation (issue #344): a claim that
+// is unverified only because nobody confirmed it is unverified, but never
+// explained as speculation; a real rumor still is.
+func TestGroupEvidence_UnconfirmedIsNotSpeculation(t *testing.T) {
+	c := loadEvidenceTestClassifier(t)
+	g := c.ResolveGroup([]Article{ev("a", "cbs", "Bears have not confirmed Andre Wills' hamstring injury", "", "", "https://cbs.example/a", 0)}, nil)
+	if g.State != EvidenceUnverified || hasReason(g.Reasons, EvidenceReasonSpeculation) || !hasReason(g.Reasons, EvidenceReasonNegatedConfirmation) {
+		t.Errorf("not confirmed: state %s reasons %v; want unverified, negated_confirmation, no speculation", g.State, g.Reasons)
+	}
+	g = c.ResolveGroup([]Article{ev("b", "nfltr", "Trade rumors: Saints linked to Cole Brennan", "", "", "https://nfltr.example/b", 0)}, nil)
+	if g.State != EvidenceUnverified || !hasReason(g.Reasons, EvidenceReasonSpeculation) {
+		t.Errorf("rumor: state %s reasons %v; want unverified with speculation", g.State, g.Reasons)
 	}
 }
 

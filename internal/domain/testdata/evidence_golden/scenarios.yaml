@@ -1,0 +1,221 @@
+# Evidence and team-role scenarios around the Tyler Shough incident (issue
+# #344, EVID-05). Same format and rules as shough.yaml. Every article here is
+# synthetic and uses fictional players; teams and outlets are real because
+# the rules read them from the committed configuration.
+
+cases:
+  # Two journalists at different outlets report the same claim: two
+  # identified, independent origins corroborate it.
+  - name: independent-reporters
+    covers: [independent_reporters]
+    articles:
+      - id: espn
+        provenance: synthetic
+        source: espn-nfl
+        published_at: 2026-12-01T15:00:00Z
+        url: https://www.espn.com/nfl/story/_/id/1/steelers-marcus-bell-torn-acl
+        title: Steelers LB Marcus Bell tears ACL
+        summary: Pittsburgh Steelers linebacker Marcus Bell tore his ACL in practice, ESPN's Adam Schefter reported.
+        author: Adam Schefter
+      - id: cbs
+        provenance: synthetic
+        source: cbs-nfl
+        published_at: 2026-12-01T15:40:00Z
+        url: https://www.cbssports.com/nfl/news/steelers-marcus-bell-torn-acl-rapoport/
+        title: Steelers linebacker Marcus Bell suffers torn ACL in practice
+        summary: Bell is done after tearing his ACL, according to NFL Network's Ian Rapoport.
+    stories:
+      - members: [espn, cbs]
+        evidence: corroborated
+        reasons: [byline, independent_corroboration, named_attribution]
+        claims: {injury: corroborated}
+        reports: 2
+        origins: 2
+        teams: [pittsburgh-steelers]
+        demoted: false
+
+  # The team itself confirms the news: confirmed, and only the claim the
+  # team confirmed.
+  - name: official-statement
+    covers: [official_statement]
+    articles:
+      - id: report
+        provenance: synthetic
+        source: espn-nfl
+        published_at: 2026-12-01T12:00:00Z
+        url: https://www.espn.com/nfl/story/_/id/2/chiefs-devin-price-ankle
+        title: Chiefs QB Devin Price has high ankle sprain, per Adam Schefter
+        summary: Kansas City Chiefs quarterback Devin Price is dealing with a high ankle sprain.
+      - id: official
+        provenance: synthetic
+        source: official-kc
+        published_at: 2026-12-01T16:00:00Z
+        url: https://www.chiefs.com/news/devin-price-ankle-sprain-update
+        title: Chiefs confirm Devin Price has a high ankle sprain
+        summary: The team confirmed the quarterback's ankle sprain after an MRI on Monday.
+    stories:
+      - members: [report, official]
+        evidence: confirmed
+        reasons: [named_attribution, official_confirmation]
+        claims: {injury: confirmed}
+        reports: 2
+        origins: 2
+        teams: [kansas-city-chiefs]
+        demoted: false
+
+  # Independent reporters disagree on how long the player is out. The
+  # injury itself is corroborated; each duration has one origin and stays
+  # reported, so the disagreement is visible (claims_differ) instead of
+  # being promoted to corroboration.
+  - name: conflicting-duration
+    covers: [mixed_duration]
+    articles:
+      - id: weeks
+        provenance: synthetic
+        source: espn-nfl
+        published_at: 2026-12-01T13:00:00Z
+        url: https://www.espn.com/nfl/story/_/id/3/ravens-tyrell-moss-knee-weeks
+        title: Ravens WR Tyrell Moss out multiple weeks with knee injury
+        summary: Baltimore Ravens receiver Tyrell Moss will miss multiple weeks, ESPN's Adam Schefter reported.
+      - id: season
+        provenance: synthetic
+        source: cbs-nfl
+        published_at: 2026-12-01T14:00:00Z
+        url: https://www.cbssports.com/nfl/news/ravens-tyrell-moss-knee-season/
+        title: Ravens WR Tyrell Moss out for the season with knee injury
+        summary: Moss suffered a season-ending knee injury, according to NFL Network's Ian Rapoport.
+    stories:
+      - members: [weeks, season]
+        evidence: reported
+        reasons: [claims_differ, independent_corroboration, named_attribution]
+        claims: {injury: corroborated, absence_weeks: reported, absence_season: reported}
+        reports: 2
+        origins: 2
+        teams: [baltimore-ravens]
+        demoted: false
+
+  # A genuine rumor: speculation, nobody named. Unverified, labelled and
+  # demoted by the unverified multiplier.
+  - name: genuine-rumor
+    covers: [genuine_rumor]
+    articles:
+      - id: rumor
+        provenance: synthetic
+        source: nfltraderrumors
+        published_at: 2026-12-01T18:00:00Z
+        url: https://nfltraderumors.co/rumors-saints-linked-to-veteran-qb-cole-brennan/
+        title: "Trade rumors: Saints linked to veteran QB Cole Brennan"
+        summary: There is speculation New Orleans could pursue Brennan before the deadline.
+    stories:
+      - members: [rumor]
+        evidence: unverified
+        reasons: [speculation]
+        claims: {trade: unverified}
+        reports: 1
+        origins: 1
+        teams: [new-orleans-saints]
+        demoted: true
+
+  # Negation: the team has not confirmed anything and nobody is named.
+  # "not confirmed" never counts as a confirmation; the article is
+  # unverified, which is real uncertainty, not a rumor label for reporting.
+  - name: negation
+    covers: [negation]
+    articles:
+      - id: negated
+        provenance: synthetic
+        source: cbs-nfl
+        published_at: 2026-12-01T17:00:00Z
+        url: https://www.cbssports.com/nfl/news/bears-have-not-confirmed-andre-wills-injury/
+        title: Bears have not confirmed severity of Andre Wills' hamstring injury
+        summary: Chicago Bears running back Andre Wills left practice early on Wednesday.
+    stories:
+      - members: [negated]
+        evidence: unverified
+        reasons: [negated_confirmation]
+        claims: {injury: unverified}
+        reports: 1
+        origins: 1
+        teams: [chicago-bears]
+        demoted: true
+
+  # Substring collisions: "Ramsay" is not "say", "resources" is not
+  # "sources", "designed" is not "signed", "unannounced" is not
+  # "announced". No evidence signal, no label, no demotion.
+  - name: substring-collision
+    covers: [substring_collision]
+    articles:
+      - id: collide
+        provenance: synthetic
+        source: cbs-nfl
+        published_at: 2026-12-01T11:00:00Z
+        url: https://www.cbssports.com/nfl/news/saints-ramsay-resources-designed/
+        title: Saints add resources for rookie Kyle Ramsay in redesigned offense
+        summary: New Orleans designed new packages for Ramsay during an unannounced walkthrough.
+    stories:
+      - members: [collide]
+        evidence: unknown
+        reasons: [no_evidence_signal]
+        claims: {event: unknown}
+        reports: 1
+        origins: 1
+        teams: [new-orleans-saints]
+        demoted: false
+
+  # A past affiliation is background: the Steelers never become a subject
+  # team of a Saints signing.
+  - name: historical-team
+    covers: [historical_team]
+    articles:
+      - id: signing
+        provenance: synthetic
+        source: espn-nfl
+        published_at: 2026-12-01T10:00:00Z
+        url: https://www.espn.com/nfl/story/_/id/4/saints-sign-qb-evan-cole
+        title: Saints sign QB Evan Cole, a former Pittsburgh Steelers backup
+        summary: New Orleans adds quarterback depth, the team announced.
+    stories:
+      - members: [signing]
+        evidence: confirmed
+        reasons: [official_confirmation]
+        claims: {signing: confirmed}
+        reports: 1
+        origins: 1
+        teams: [new-orleans-saints]
+        demoted: false
+
+  # A game names both teams as subjects; so does a trade between them.
+  - name: multi-team-game-and-trade
+    covers: [multi_team_game, trade]
+    articles:
+      - id: game
+        provenance: synthetic
+        source: cbs-nfl
+        published_at: 2026-12-01T03:00:00Z
+        url: https://www.cbssports.com/nfl/news/packers-beat-bears-recap/
+        title: "Packers beat Bears 27-20: recap and takeaways"
+        summary: Green Bay rallied in the fourth quarter against Chicago.
+      - id: trade
+        provenance: synthetic
+        source: espn-nfl
+        published_at: 2026-12-01T20:00:00Z
+        url: https://www.espn.com/nfl/story/_/id/5/jets-trade-wr-luis-ortega-to-bills
+        title: Jets trade WR Luis Ortega to the Bills for a fifth-round pick
+        summary: New York sends the receiver to Buffalo, Adam Schefter reported.
+    stories:
+      - members: [game]
+        evidence: unknown
+        reasons: [no_evidence_signal]
+        claims: {event: unknown}
+        reports: 1
+        origins: 1
+        teams: [chicago-bears, green-bay-packers]
+        demoted: false
+      - members: [trade]
+        evidence: reported
+        reasons: [named_attribution]
+        claims: {trade: reported}
+        reports: 1
+        origins: 1
+        teams: [buffalo-bills, new-york-jets]
+        demoted: false

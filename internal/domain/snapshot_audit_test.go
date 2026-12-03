@@ -143,3 +143,49 @@ func TestAuditSnapshots_PageConsistency(t *testing.T) {
 		t.Errorf("mismatches = %+v, want %v", a.PageMismatches, want)
 	}
 }
+
+// TestAuditSnapshots_DiagnosticReview (issue #344): every change carries
+// the members, before/after scores and claims, the review counts rumor
+// labels and team links on both sides, the remaining unverified stories are
+// listed for review, and --limit bounds the lists but never the counts.
+func TestAuditSnapshots_DiagnosticReview(t *testing.T) {
+	var base Snapshot
+	if err := json.Unmarshal([]byte(legacyBaseline), &base); err != nil {
+		t.Fatal(err)
+	}
+	cand := auditCandidate()
+	cand.Stories[0].Score = 75
+	cand.Stories[0].EvidenceReasons = []string{"unknown_origin", "single_origin"}
+	cand.Stories[0].EvidenceClaims = []ClaimEvidence{{Claim: "injury", State: EvidenceReported, Reports: 2, Origins: 1}}
+	cand.Stories[0].EvidenceReports, cand.Stories[0].EvidenceOrigins = 2, 1
+	rumor := SnapshotStory{ID: "n-rumor", Title: "Trade rumors: Saints linked to QB", LastPublishedAt: "2026-12-02T11:00:00Z",
+		EvidenceLevel: EvidenceUnverified, EvidenceLevelCSS: "unverified", EvidenceReasons: []string{"speculation"},
+		Publishers: []PublisherRef{{ID: "nfltr", URL: "https://c.example/rumor"}}}
+	cand.Stories = append(cand.Stories, rumor)
+
+	a := AuditSnapshots(base, cand, SnapshotAuditOptions{})
+	ch := a.Changes[0]
+	if ch.ScoreBefore != 80 || ch.ScoreAfter != 75 || ch.ReportsAfter != 2 || ch.OriginsAfter != 1 {
+		t.Errorf("scores/counts = %+v", ch)
+	}
+	if !reflect.DeepEqual(ch.ClaimsAfter, []string{"injury=reported"}) || ch.ClaimsBefore != nil ||
+		!reflect.DeepEqual(ch.ReasonsAfter, []string{"single_origin", "unknown_origin"}) {
+		t.Errorf("claims %v -> %v reasons %v", ch.ClaimsBefore, ch.ClaimsAfter, ch.ReasonsAfter)
+	}
+	want := AuditReview{RumorLabelsBefore: 1, RumorLabelsAfter: 1, RumorLabelsRemoved: 1, TeamLinksRemoved: 1, Splits: 1}
+	if a.Review != want {
+		t.Errorf("review = %+v, want %+v", a.Review, want)
+	}
+	if len(a.Unverified) != 1 || a.Unverified[0].StoryID != "n-rumor" ||
+		!reflect.DeepEqual(a.Unverified[0].SourceIDs, []string{"nfltr"}) || a.Unverified[0].URLs[0] != "https://c.example/rumor" {
+		t.Errorf("unverified = %+v", a.Unverified)
+	}
+	if a.Truncated {
+		t.Error("no limit, nothing truncated")
+	}
+
+	limited := AuditSnapshots(base, cand, SnapshotAuditOptions{Limit: 1})
+	if !limited.Truncated || len(limited.Added) != 1 || limited.Counts[AuditAdded] != 2 || limited.Review != want {
+		t.Errorf("limit 1: truncated %v added %d (count %d) review %+v", limited.Truncated, len(limited.Added), limited.Counts[AuditAdded], limited.Review)
+	}
+}

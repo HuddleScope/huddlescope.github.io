@@ -119,7 +119,14 @@ The audit reads two documents and writes nothing. It reports:
   disappear or appear (`removed`, `added`);
 - with `--candidate-content`, every candidate homepage story whose story page
   is missing or disagrees on teams (the team listings) or evidence
-  (`page_mismatches`).
+  (`page_mismatches`);
+- for each side of a story, its members (source IDs and article URLs), score,
+  evidence reasons, claims and distinct reports and origins; the `review`
+  counts (rumor labels and team links removed or added, merges, splits); and
+  the candidate stories still labelled unverified (`unverified`), to review
+  for false rumor labels (EVID-05, #344). `--limit N` bounds every list; the
+  counts cover every story. See [evidence-golden.md](evidence-golden.md) for
+  a reviewed production sample.
 
 It exits 1 on a page mismatch, or when a `--check-url` story is missing from
 the candidate or fails `--expect-evidence` or `--expect-teams`. Baselines

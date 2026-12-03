@@ -85,6 +85,16 @@ func TestExportAudit_ShoughPasses(t *testing.T) {
 	assert.Contains(t, text, "evidence unverified -> reported")
 	assert.Contains(t, text, "teams cincinnati-bengals,new-orleans-saints -> new-orleans-saints")
 	assert.Contains(t, text, "read-only: nothing was written")
+	// Issue #344: the diagnostic review and before/after scores.
+	assert.Contains(t, text, "review: rumor labels 1 -> 0 (removed 1, added 0), team links removed 1, added 0, merges 0, splits 0")
+	assert.Contains(t, text, "score 80.00 -> 80.00  reports 0, origins 0")
+	assert.Contains(t, text, "after:  reported, teams new-orleans-saints, score 80.00")
+	assert.Equal(t, 1, a.Review.RumorLabelsRemoved)
+	assert.Equal(t, 1, a.Review.TeamLinksRemoved)
+
+	limited, err := runAudit(t, "--baseline", base, "--candidate", cand, "--limit", "1")
+	require.NoError(t, err)
+	assert.NotContains(t, limited, "truncated", "one change fits a limit of one")
 }
 
 func TestExportAudit_Failures(t *testing.T) {
@@ -107,6 +117,7 @@ func TestExportAudit_Failures(t *testing.T) {
 		{"--baseline", base, "--candidate", cand, "-o", "yaml"},
 		{"--baseline", base, "--candidate", cand, "--expect-evidence", "reported"},
 		{"--baseline", base, "--candidate", cand, "--check-url", "x", "--expect-evidence", "rumor"},
+		{"--baseline", base, "--candidate", cand, "--limit", "-1"},
 	} {
 		_, err := runAudit(t, args...)
 		assert.Error(t, err, args)

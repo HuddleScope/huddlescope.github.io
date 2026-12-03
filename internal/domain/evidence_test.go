@@ -245,6 +245,11 @@ func TestEvidence_AttributedStatements(t *testing.T) {
 		{name: "rebutted rumor", title: "Saints shot down rumors that Shough would be traded", want: EvidenceReported,
 			reasons: []string{EvidenceReasonRefutedSpeculation}, absent: []string{EvidenceReasonSpeculation}},
 		{name: "addresses speculation", title: "Allen addresses trade speculation", want: EvidenceReported},
+		// Production 2026-12-03 (issue #344): rebuttals labelled Unverified.
+		{name: "shuts down rumors", title: "'There Is No Plan' — Dianna Russini Shuts Down Rumors Linking Aaron Rodgers to the Broncos",
+			author: "Jane Doe", want: EvidenceReported, reasons: []string{EvidenceReasonRefutedSpeculation}, absent: []string{EvidenceReasonSpeculation}},
+		{name: "shut down speculation", title: "Erin Andrews, Charissa Thompson shut down Tom Brady speculation", want: EvidenceReported,
+			reasons: []string{EvidenceReasonRefutedSpeculation}, absent: []string{EvidenceReasonSpeculation}},
 		{name: "multiple reports", title: "Shough injury update", summary: "Multiple reports say Shough will miss two weeks.",
 			want: EvidenceCorroborated, reasons: []string{EvidenceReasonCorroboration}},
 		{name: "independently confirmed", title: "Shough injury update",
@@ -302,6 +307,37 @@ func TestEvidence_Attribution(t *testing.T) {
 		if len([]rune(a.Name)) > maxAttributionRunes || len(strings.Fields(a.Name)) > maxAttributionWords {
 			t.Fatalf("attribution not bounded: %q", a.Name)
 		}
+	}
+}
+
+// TestEvidence_AttributionStopsAtClauseBoundary (issue #344): a named
+// attribution never runs across a comma, colon or dash into the previous
+// clause. The tokens are unchanged, so every other rule is unaffected.
+func TestEvidence_AttributionStopsAtClauseBoundary(t *testing.T) {
+	c := loadEvidenceTestClassifier(t)
+	cases := []struct {
+		summary string
+		want    string
+	}{
+		{"Shough hurt his right shoulder in Sunday's loss to the Bengals, NFL Network's Tom Pelissero reported.", "NFL Network Tom Pelissero"},
+		{"Out indefinitely: Tom Pelissero reported the AC joint injury.", "Tom Pelissero"},
+		{"Shough is out — per Tom Pelissero, Saints Coach Kellen Moore agreed.", "Tom Pelissero"},
+		{"Saints QB Shough is out (Ian Rapoport reported)", "Ian Rapoport"},
+	}
+	for _, tc := range cases {
+		got := c.Classify(EvidenceInput{Title: "Tyler Shough update", Summary: tc.summary})
+		var names []string
+		for _, a := range got.Attribution {
+			names = append(names, a.Name)
+		}
+		if len(names) != 1 || names[0] != tc.want {
+			t.Errorf("%q: attribution = %v, want [%s]", tc.summary, names, tc.want)
+		}
+	}
+	// Without punctuation the run is unchanged.
+	got := c.Classify(EvidenceInput{Title: "Shough out per NFL Network Tom Pelissero"})
+	if len(got.Attribution) != 1 || got.Attribution[0].Name != "NFL Network Tom Pelissero" {
+		t.Errorf("attribution = %+v", got.Attribution)
 	}
 }
 

@@ -472,7 +472,10 @@ backed up and reversible. See [docs/reclassify.md](docs/reclassify.md).
 `huddlescope export audit` compares a recomputed export with the deployed
 snapshot, read-only. It reports evidence and team changes, cluster splits,
 and story pages that disagree with the homepage. See
-[docs/evidence-recompute.md](docs/evidence-recompute.md).
+[docs/evidence-recompute.md](docs/evidence-recompute.md). The evidence and
+team-role golden regressions from the Tyler Shough incident, a reviewed
+production sample and the known limitations are in
+[docs/evidence-golden.md](docs/evidence-golden.md).
 `huddlescope relevance explain` says, offline and from metadata only, why one
 article of a source would be admitted or withheld. The export publishes only
 stories with a valid admission decision, or legacy rows the current gate

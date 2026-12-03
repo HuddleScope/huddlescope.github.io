@@ -50,14 +50,28 @@ type SnapshotAuditOptions struct {
 	// Pages are the candidate's story pages; when set, every candidate
 	// homepage story is checked against its page.
 	Pages []StoryPageView
+	// Limit bounds every listed section (changes, cluster changes,
+	// removed, added, unverified) to its first Limit entries; counts and
+	// the review always cover every story (issue #344). Zero lists all.
+	Limit int
 }
 
-// AuditStoryState is one side of a story in the audit.
+// AuditStoryState is one side of a story in the audit. Issue #344 adds
+// what a reviewer needs to judge it without opening the site: its members
+// (sources and article URLs), score, evidence reasons, claims and the
+// distinct reports and origins behind them.
 type AuditStoryState struct {
-	StoryID  string   `json:"story_id"`
-	Title    string   `json:"title"`
-	Evidence string   `json:"evidence"`
-	Teams    []string `json:"teams,omitempty"`
+	StoryID   string   `json:"story_id"`
+	Title     string   `json:"title"`
+	Evidence  string   `json:"evidence"`
+	Teams     []string `json:"teams,omitempty"`
+	Score     float64  `json:"score"`
+	Reasons   []string `json:"reasons,omitempty"`
+	Claims    []string `json:"claims,omitempty"` // "claim=state", sorted
+	Reports   int      `json:"reports,omitempty"`
+	Origins   int      `json:"origins,omitempty"`
+	SourceIDs []string `json:"source_ids,omitempty"`
+	URLs      []string `json:"urls,omitempty"`
 }
 
 // StoryAuditChange is a story present on both sides whose evidence or
@@ -75,6 +89,36 @@ type StoryAuditChange struct {
 	TeamsAfter     []string `json:"teams_after,omitempty"`
 	TeamsRemoved   []string `json:"teams_removed,omitempty"`
 	TeamsAdded     []string `json:"teams_added,omitempty"`
+	// Before and after scores and evidence detail (issue #344).
+	ScoreBefore  float64  `json:"score_before"`
+	ScoreAfter   float64  `json:"score_after"`
+	ClaimsBefore []string `json:"claims_before,omitempty"`
+	ClaimsAfter  []string `json:"claims_after,omitempty"`
+	ReasonsAfter []string `json:"reasons_after,omitempty"`
+	ReportsAfter int      `json:"reports_after,omitempty"`
+	OriginsAfter int      `json:"origins_after,omitempty"`
+}
+
+// AuditReview is the measurement a reviewer starts from (issue #344): how
+// many rumor labels and team links the candidate removes or adds, and how
+// many stories merge or split. Whether each removal fixed a false label or
+// link, and whether a merge is genuine, is decided by reviewing the listed
+// stories; docs/evidence-golden.md records the reviewed results.
+type AuditReview struct {
+	// RumorLabelsBefore/After count in-window stories labelled unverified
+	// on each side.
+	RumorLabelsBefore int `json:"rumor_labels_before"`
+	RumorLabelsAfter  int `json:"rumor_labels_after"`
+	// RumorLabelsRemoved/Added count matched stories leaving or entering
+	// unverified.
+	RumorLabelsRemoved int `json:"rumor_labels_removed"`
+	RumorLabelsAdded   int `json:"rumor_labels_added"`
+	// TeamLinksRemoved/Added count story-team links across matched
+	// stories.
+	TeamLinksRemoved int `json:"team_links_removed"`
+	TeamLinksAdded   int `json:"team_links_added"`
+	Merges           int `json:"merges"`
+	Splits           int `json:"splits"`
 }
 
 // ClusterChange is a story that splits into several candidate stories, or
@@ -120,6 +164,13 @@ type SnapshotAudit struct {
 	PagesChecked         int                `json:"pages_checked"`
 	PageMismatches       []PageMismatch     `json:"page_mismatches"`
 	URLChecks            []AuditURLCheck    `json:"url_checks,omitempty"`
+	// Review and Unverified (issue #344): the measurement and the
+	// candidate stories still labelled unverified, to review for false
+	// rumor labels.
+	Review     AuditReview       `json:"review"`
+	Unverified []AuditStoryState `json:"unverified"`
+	// Truncated is set when Limit cut a listed section.
+	Truncated bool `json:"truncated,omitempty"`
 }
 
 // StoryEvidenceState is the stable evidence string of a snapshot story:
@@ -146,6 +197,7 @@ func AuditSnapshots(baseline, candidate Snapshot, opts SnapshotAuditOptions) Sna
 		Removed:              []AuditStoryState{},
 		Added:                []AuditStoryState{},
 		PageMismatches:       []PageMismatch{},
+		Unverified:           []AuditStoryState{},
 	}
 	if !opts.Since.IsZero() {
 		a.Since = opts.Since.UTC().Format(time.RFC3339)
@@ -198,7 +250,15 @@ func AuditSnapshots(baseline, candidate Snapshot, opts SnapshotAuditOptions) Sna
 			}
 			if ch.EvidenceBefore != ch.EvidenceAfter {
 				a.EvidenceTransitions[ch.EvidenceBefore+"->"+ch.EvidenceAfter]++
+				switch {
+				case ch.EvidenceBefore == EvidenceUnverified.String():
+					a.Review.RumorLabelsRemoved++
+				case ch.EvidenceAfter == EvidenceUnverified.String():
+					a.Review.RumorLabelsAdded++
+				}
 			}
+			a.Review.TeamLinksRemoved += len(ch.TeamsRemoved)
+			a.Review.TeamLinksAdded += len(ch.TeamsAdded)
 			a.Changes = append(a.Changes, ch)
 		}
 	}
@@ -226,6 +286,18 @@ func AuditSnapshots(baseline, candidate Snapshot, opts SnapshotAuditOptions) Sna
 			a.Counts[AuditMerge]++
 		}
 	}
+	for _, s := range old {
+		if inWindow(s) && StoryEvidenceState(s) == EvidenceUnverified.String() {
+			a.Review.RumorLabelsBefore++
+		}
+	}
+	for _, s := range cur {
+		if inWindow(s) && StoryEvidenceState(s) == EvidenceUnverified.String() {
+			a.Review.RumorLabelsAfter++
+			a.Unverified = append(a.Unverified, auditState(s))
+		}
+	}
+	a.Review.Merges, a.Review.Splits = a.Counts[AuditMerge], a.Counts[AuditSplit]
 	if opts.Pages != nil {
 		a.PageMismatches, a.PagesChecked = checkPages(cur, opts.Pages, inWindow)
 	}
@@ -241,7 +313,22 @@ func AuditSnapshots(baseline, candidate Snapshot, opts SnapshotAuditOptions) Sna
 		}
 		a.URLChecks = append(a.URLChecks, chk)
 	}
+	if opts.Limit > 0 {
+		a.Changes, a.Truncated = limitList(a.Changes, opts.Limit, a.Truncated)
+		a.ClusterChanges, a.Truncated = limitList(a.ClusterChanges, opts.Limit, a.Truncated)
+		a.Removed, a.Truncated = limitList(a.Removed, opts.Limit, a.Truncated)
+		a.Added, a.Truncated = limitList(a.Added, opts.Limit, a.Truncated)
+		a.Unverified, a.Truncated = limitList(a.Unverified, opts.Limit, a.Truncated)
+	}
 	return a
+}
+
+// limitList keeps the first n entries of a listed section.
+func limitList[T any](in []T, n int, truncated bool) ([]T, bool) {
+	if len(in) <= n {
+		return in, truncated
+	}
+	return in[:n], true
 }
 
 func compareStories(before, after SnapshotStory) StoryAuditChange {
@@ -258,6 +345,13 @@ func compareStories(before, after SnapshotStory) StoryAuditChange {
 		TeamsAfter:     ta,
 		TeamsRemoved:   setMinus(tb, ta),
 		TeamsAdded:     setMinus(ta, tb),
+		ScoreBefore:    before.Score,
+		ScoreAfter:     after.Score,
+		ClaimsBefore:   storyClaims(before),
+		ClaimsAfter:    storyClaims(after),
+		ReasonsAfter:   sortedSet(after.EvidenceReasons),
+		ReportsAfter:   after.EvidenceReports,
+		OriginsAfter:   after.EvidenceOrigins,
 	}
 	if ch.EvidenceBefore != ch.EvidenceAfter {
 		ch.Kinds = append(ch.Kinds, AuditEvidenceChanged)
@@ -313,7 +407,18 @@ func checkPages(stories []SnapshotStory, pages []StoryPageView, inWindow func(Sn
 }
 
 func auditState(s SnapshotStory) AuditStoryState {
-	return AuditStoryState{StoryID: s.ID, Title: s.Title, Evidence: StoryEvidenceState(s), Teams: sortedSet(s.Teams)}
+	return AuditStoryState{StoryID: s.ID, Title: s.Title, Evidence: StoryEvidenceState(s), Teams: sortedSet(s.Teams),
+		Score: s.Score, Reasons: sortedSet(s.EvidenceReasons), Claims: storyClaims(s),
+		Reports: s.EvidenceReports, Origins: s.EvidenceOrigins, SourceIDs: storySources(s), URLs: publisherURLs(s)}
+}
+
+// storyClaims renders a story's claims as sorted "claim=state" strings.
+func storyClaims(s SnapshotStory) []string {
+	var out []string
+	for _, c := range s.EvidenceClaims {
+		out = append(out, c.Claim+"="+c.State.String())
+	}
+	return sortedSet(out)
 }
 
 func storyInWindow(s SnapshotStory, since time.Time) bool {
