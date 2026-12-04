@@ -154,3 +154,40 @@ func NewAdmissionStore(cfg config.StorageConfig) (domain.AdmissionStore, error) 
 		return nil, fmt.Errorf("unknown backend %q; use memory, sqlite-file, or turso", cfg.Backend)
 	}
 }
+
+// ErrMembershipStoreUnavailable is returned by NewMembershipStore for the
+// memory backend: the league-membership backfill (issue #307) migrates
+// durable storage only.
+var ErrMembershipStoreUnavailable = errors.New("membership store unavailable: the league-membership migration requires the sqlite-file or turso backend")
+
+// NewMembershipStore returns the league-membership backfill/validation store
+// (issue #307) for the given backend. It opens the database (applying the
+// expand migration) and owns the handle; memory returns
+// ErrMembershipStoreUnavailable.
+func NewMembershipStore(cfg config.StorageConfig) (domain.MembershipStore, error) {
+	switch cfg.Backend {
+	case "memory":
+		return nil, ErrMembershipStoreUnavailable
+	case "sqlite-file":
+		if cfg.Path == "" {
+			cfg.Path = "data/huddlescope.db"
+		}
+		repo, err := sqlite.NewRepository(cfg.Path)
+		if err != nil {
+			return nil, err
+		}
+		return sqlite.NewOwnedMembershipStore(repo.DB()), nil
+	case "turso":
+		repo, err := turso.NewRepository(cfg.TursoURL, cfg.TursoToken)
+		if err != nil {
+			return nil, err
+		}
+		r, ok := repo.(*turso.Repository)
+		if !ok {
+			return nil, fmt.Errorf("turso.NewRepository returned unexpected type")
+		}
+		return sqlite.NewOwnedMembershipStore(r.DB()), nil
+	default:
+		return nil, fmt.Errorf("unknown backend %q; use memory, sqlite-file, or turso", cfg.Backend)
+	}
+}

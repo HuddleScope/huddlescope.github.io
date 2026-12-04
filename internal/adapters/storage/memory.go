@@ -2,6 +2,7 @@
 package storage
 
 import (
+	"context"
 	"sort"
 	"sync"
 	"time"
@@ -57,6 +58,9 @@ func (r *MemoryRepository) Upsert(story domain.Story) (domain.UpsertStatus, erro
 				// Merge: preserve ID and FirstSeenAt, take meaningful fields
 				story.FirstSeenAt = existing.FirstSeenAt
 				story.Images = domain.MergeStoredImages(existing.Images, story)
+				if story.Competitions == nil {
+					story.Competitions = existing.Competitions // issue #307
+				}
 				story.UpdatedAt = time.Now().UTC()
 				r.stories[existingID] = story
 				return domain.UpsertUpdated, nil
@@ -79,6 +83,10 @@ func (r *MemoryRepository) Upsert(story domain.Story) (domain.UpsertStatus, erro
 	// Existing story: check if meaningful fields changed. Image metadata
 	// follows the same merge as the SQL backends (issue #321).
 	story.Images = domain.MergeStoredImages(existing.Images, story)
+	if story.Competitions == nil {
+		// A copy without a membership keeps the stored one (issue #307).
+		story.Competitions = existing.Competitions
+	}
 	if existing.MeaningfulFieldsChanged(story) {
 		// Update fields but preserve FirstSeenAt
 		story.FirstSeenAt = existing.FirstSeenAt
@@ -102,6 +110,88 @@ func (r *MemoryRepository) List() ([]domain.Story, error) {
 	// deterministic order (downstream snapshot/cluster tie-breaks depend on it).
 	sort.Slice(result, func(i, j int) bool { return result[i].ID < result[j].ID })
 	return result, nil
+}
+
+// ListScoped implements domain.ScopedStoryLister (issue #307) with the same
+// semantics as the SQL backends: one story per URL identity (feed entries
+// sharing a canonical URL; the earliest seen, carrying their merged
+// membership), in scope when any of them concerns a listed competition.
+func (r *MemoryRepository) ListScoped(_ context.Context, scope domain.StoryScope) ([]domain.Story, error) {
+	all, err := r.List()
+	if err != nil {
+		return nil, err
+	}
+	urlKey := func(s domain.Story) string {
+		if s.DedupeKey == "" {
+			return ""
+		}
+		u := s.CanonicalURL
+		if u == "" {
+			u = s.URL
+		}
+		return domain.URLKey(u)
+	}
+	groups := map[string][]int{}
+	for i, s := range all {
+		if k := urlKey(s); k != "" {
+			groups[k] = append(groups[k], i)
+		}
+	}
+	inScope := func(m *domain.CompetitionMembership) bool {
+		if scope.IsGlobal() {
+			return true
+		}
+		if m == nil {
+			return false
+		}
+		for _, c := range scope.Competitions {
+			if m.Concerns(c) {
+				return true
+			}
+		}
+		return false
+	}
+	var out []domain.Story
+	for i, s := range all {
+		k := urlKey(s)
+		if k == "" {
+			if inScope(s.Competitions) {
+				out = append(out, s)
+			}
+			continue
+		}
+		idx := groups[k]
+		best := idx[0]
+		for _, j := range idx[1:] {
+			if all[j].FirstSeenAt.Before(all[best].FirstSeenAt) ||
+				(all[j].FirstSeenAt.Equal(all[best].FirstSeenAt) && all[j].ID < all[best].ID) {
+				best = j
+			}
+		}
+		if best != i {
+			continue
+		}
+		var ms []domain.CompetitionMembership
+		for _, j := range idx {
+			if c := all[j].Competitions; c != nil {
+				ms = append(ms, *c)
+			}
+		}
+		if len(ms) > 0 {
+			merged := domain.MergeMemberships(ms)
+			s.Competitions = &merged
+		}
+		if inScope(s.Competitions) {
+			out = append(out, s)
+		}
+	}
+	sort.SliceStable(out, func(i, j int) bool {
+		if !out[i].PublishedAt.Equal(out[j].PublishedAt) {
+			return out[i].PublishedAt.After(out[j].PublishedAt)
+		}
+		return out[i].ID < out[j].ID
+	})
+	return out, nil
 }
 
 func (r *MemoryRepository) Count() (int, error) {
@@ -141,6 +231,22 @@ func (r *MemoryRuleRepository) SaveRule(rule domain.CorrectionRule) error {
 	defer r.mu.Unlock()
 	r.rules[rule.ID] = rule
 	return nil
+}
+
+// ListRulesFor implements domain.ScopedRuleLister (issue #307): the global
+// rules and those scoped to competition, in ID order.
+func (r *MemoryRuleRepository) ListRulesFor(competition string) ([]domain.CorrectionRule, error) {
+	all, err := r.ListRules()
+	if err != nil {
+		return nil, err
+	}
+	var out []domain.CorrectionRule
+	for _, rule := range all {
+		if rule.Competition == "" || rule.Competition == competition {
+			out = append(out, rule)
+		}
+	}
+	return out, nil
 }
 
 // ListRules implements domain.CorrectionRuleRepository.ListRules. It returns

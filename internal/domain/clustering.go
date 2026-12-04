@@ -798,7 +798,22 @@ func NewStoryFromGroup(group StoryGroup) Story {
 	}
 	sort.Strings(articleIDs)
 
+	// The group's competition membership is the merge of its articles'
+	// (issue #306/#307): one story, never one copy per competition.
+	var competitions *CompetitionMembership
+	ms := make([]CompetitionMembership, 0, len(group.Articles))
+	for _, a := range group.Articles {
+		if !a.Competitions.IsZero() {
+			ms = append(ms, a.Competitions)
+		}
+	}
+	if len(ms) > 0 {
+		merged := MergeMemberships(ms)
+		competitions = &merged
+	}
+
 	return Story{
+		Competitions: competitions,
 		ID:           group.ID,
 		Title:        group.Headline,
 		DisplayTitle: group.DisplayHeadline,

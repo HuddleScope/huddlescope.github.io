@@ -559,6 +559,13 @@ func ImportPackageDB(db *sql.DB, pkgPath string) (map[string]int64, manifest, er
 		}
 		rowsPerTable[table] = int64(countInserts(stmts))
 	}
+	// Issue #307: packages carry the rows (and so their memberships), never
+	// the league index; rebuild it from the restored rows in the same
+	// transaction so filtered reads see the imported records.
+	if err := rebuildIndex(txn); err != nil {
+		_ = txn.Rollback()
+		return nil, manifest{}, err
+	}
 	if err := txn.Commit(); err != nil {
 		_ = txn.Rollback()
 		return nil, manifest{}, fmt.Errorf("commit import: %w", err)

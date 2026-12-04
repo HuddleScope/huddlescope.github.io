@@ -478,6 +478,9 @@ covers monitoring and the per-source rollback.
 attribution over stories already stored. It quarantines what is no longer
 admitted and rewrites stale team associations: dry run by default, bounded,
 backed up and reversible. See [docs/reclassify.md](docs/reclassify.md).
+`huddlescope storage memberships` migrates stored news to league-aware
+records (plan, backed-up apply, validate, rollback). See
+[docs/league-storage.md](docs/league-storage.md).
 `huddlescope export audit` compares a recomputed export with the deployed
 snapshot, read-only. It reports evidence and team changes, cluster splits,
 and story pages that disagree with the homepage. See

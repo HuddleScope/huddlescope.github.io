@@ -64,6 +64,11 @@ func (r *Repository) List() ([]domain.Story, error) {
 	return sqlite.List(r.db)
 }
 
+// ListScoped implements domain.ScopedStoryLister (issue #307).
+func (r *Repository) ListScoped(ctx context.Context, scope domain.StoryScope) ([]domain.Story, error) {
+	return sqlite.ListScopedDB(ctx, r.db, scope)
+}
+
 // Count implements domain.Repository.Count.
 func (r *Repository) Count() (int, error) {
 	return sqlite.Count(r.db)

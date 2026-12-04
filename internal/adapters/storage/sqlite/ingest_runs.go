@@ -3,6 +3,7 @@ package sqlite
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"fmt"
 	"time"
 
@@ -45,7 +46,21 @@ func parseTime(s string) (time.Time, error) {
 }
 
 var ingestRunColumns = `run_id, origin, started_at, finished_at, status,
-	sources_checked, sources_succeeded, entries_fetched, stories_created, stories_updated, error_summary`
+	sources_checked, sources_succeeded, entries_fetched, stories_created, stories_updated, error_summary,
+	league_outcomes`
+
+// marshalLeagueOutcomes encodes a run's per-league outcomes (issue #307);
+// none is stored as "".
+func marshalLeagueOutcomes(o []domain.LeagueRunOutcome) string {
+	if len(o) == 0 {
+		return ""
+	}
+	b, err := json.Marshal(o)
+	if err != nil {
+		return ""
+	}
+	return string(b)
+}
 
 // scanIngestRun scans one row of ingest_runs (column order = ingestRunColumns).
 func scanIngestRun(row interface{ Scan(...any) error }) (domain.IngestRun, error) {
@@ -60,9 +75,10 @@ func scanIngestRun(row interface{ Scan(...any) error }) (domain.IngestRun, error
 		created    int
 		updated    int
 		errSummary string
+		leagues    string
 	)
 	err := row.Scan(&run.RunID, &run.Origin, &startedAt, &finishedAt, &status,
-		&checked, &succeeded, &fetched, &created, &updated, &errSummary)
+		&checked, &succeeded, &fetched, &created, &updated, &errSummary, &leagues)
 	if err != nil {
 		return domain.IngestRun{}, err
 	}
@@ -82,6 +98,11 @@ func scanIngestRun(row interface{ Scan(...any) error }) (domain.IngestRun, error
 	run.StoriesCreated = created
 	run.StoriesUpdated = updated
 	run.ErrorSummary = errSummary
+	if leagues != "" {
+		if err := json.Unmarshal([]byte(leagues), &run.Leagues); err != nil {
+			return domain.IngestRun{}, fmt.Errorf("parse league_outcomes: %w", err)
+		}
+	}
 	if finishedAt.Valid && finishedAt.String != "" {
 		ft, err := parseTime(finishedAt.String)
 		if err != nil {
@@ -101,7 +122,7 @@ func (r *IngestRunRepository) Create(ctx context.Context, run domain.IngestRun) 
 
 	_, err := r.db.ExecContext(ctx, `
 		INSERT OR REPLACE INTO ingest_runs (`+ingestRunColumns+`)
-		VALUES (?, ?, ?, NULL, 'running', ?, ?, ?, ?, ?, '')`,
+		VALUES (?, ?, ?, NULL, 'running', ?, ?, ?, ?, ?, '', '')`,
 		run.RunID, run.Origin, formatTime(run.StartedAt),
 		run.SourcesChecked, run.SourcesSucceeded, run.EntriesFetched,
 		run.StoriesCreated, run.StoriesUpdated)
@@ -127,11 +148,12 @@ func (r *IngestRunRepository) Finish(ctx context.Context, run domain.IngestRun) 
 	res, err := r.db.ExecContext(ctx, `
 		UPDATE ingest_runs
 		SET status = ?, finished_at = ?, sources_checked = ?, sources_succeeded = ?,
-			entries_fetched = ?, stories_created = ?, stories_updated = ?, error_summary = ?
+			entries_fetched = ?, stories_created = ?, stories_updated = ?, error_summary = ?,
+			league_outcomes = ?
 		WHERE run_id = ?`,
 		run.Status.String(), finishedAt, run.SourcesChecked, run.SourcesSucceeded,
 		run.EntriesFetched, run.StoriesCreated, run.StoriesUpdated, run.ErrorSummary,
-		run.RunID)
+		marshalLeagueOutcomes(run.Leagues), run.RunID)
 	if err != nil {
 		return fmt.Errorf("finish ingest run %s: %w", run.RunID, err)
 	}
@@ -143,10 +165,10 @@ func (r *IngestRunRepository) Finish(ctx context.Context, run domain.IngestRun) 
 		// No row to update: record the finished run instead of losing it.
 		_, err = r.db.ExecContext(ctx, `
 			INSERT OR REPLACE INTO ingest_runs (`+ingestRunColumns+`)
-			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 			run.RunID, run.Origin, formatTime(run.StartedAt), finishedAt, run.Status.String(),
 			run.SourcesChecked, run.SourcesSucceeded, run.EntriesFetched,
-			run.StoriesCreated, run.StoriesUpdated, run.ErrorSummary)
+			run.StoriesCreated, run.StoriesUpdated, run.ErrorSummary, marshalLeagueOutcomes(run.Leagues))
 		if err != nil {
 			return fmt.Errorf("finish ingest run %s (insert): %w", run.RunID, err)
 		}

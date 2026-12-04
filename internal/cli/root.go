@@ -103,6 +103,7 @@ For more information, visit https://huddlescope.github.io/
 	rootCmd.AddCommand(NewClusterCommand(d))
 	rootCmd.AddCommand(NewRankCommand(d))
 	rootCmd.AddCommand(NewRelevanceCommand(d))
+	rootCmd.AddCommand(NewStorageCommand(d))
 	rootCmd.AddCommand(NewVersionCommand(d))
 
 	return rootCmd

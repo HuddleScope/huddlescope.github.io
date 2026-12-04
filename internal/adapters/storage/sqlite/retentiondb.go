@@ -36,6 +36,10 @@ func ArchiveOldDB(db *sql.DB, maxAgeDays, batchLimit int) (map[string]int64, err
 		}
 		results[t.hot] = archived
 	}
+	// Issue #307: archived rows take their league index rows with them.
+	if err := pruneOrphanIndex(db); err != nil {
+		return nil, err
+	}
 	return results, nil
 }
 

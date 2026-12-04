@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"sort"
 	"strings"
 	"time"
 )
@@ -111,6 +112,87 @@ type IngestRun struct {
 	StoriesCreated   int
 	StoriesUpdated   int
 	ErrorSummary     string // sanitized; never raw error text
+	// Leagues are the per-league outcomes of the run (issue #307), in
+	// league order; empty when not recorded (legacy single-league mode).
+	// Status and freshness are run-level and do not depend on them.
+	Leagues []LeagueRunOutcome
+}
+
+// LeagueRunOutcome is one league's share of an ingest run (issue #307): the
+// sources configured for the league that the run checked, and what they
+// produced. A source covering several leagues counts towards each, so a
+// selective run (only some leagues' sources) reports each league it touched.
+type LeagueRunOutcome struct {
+	League           string          `json:"league"`
+	Status           IngestRunStatus `json:"status"`
+	SourcesChecked   int             `json:"sourcesChecked"`
+	SourcesSucceeded int             `json:"sourcesSucceeded"`
+	EntriesFetched   int             `json:"entriesFetched"`
+	StoriesCreated   int             `json:"storiesCreated"`
+	StoriesUpdated   int             `json:"storiesUpdated"`
+}
+
+// LeagueRunOutcomes derives the per-league outcomes of a run from its
+// per-source outcomes. leaguesOf returns the leagues a source covers;
+// sources it returns none for are not counted. Skipped sources were not
+// checked and count nowhere. A league's status follows the run rule: every
+// checked source failed -> failed, some failed -> partial, none -> ok.
+// Leagues are ordered by first appearance in leagueOrder, then by ID.
+func LeagueRunOutcomes(rec RunRecord, leaguesOf func(sourceID string) []string, leagueOrder []string) []LeagueRunOutcome {
+	if leaguesOf == nil {
+		return nil
+	}
+	byLeague := map[string]*LeagueRunOutcome{}
+	for _, s := range rec.Sources {
+		if s.Skipped() {
+			continue
+		}
+		for _, l := range leaguesOf(s.SourceID) {
+			o := byLeague[l]
+			if o == nil {
+				o = &LeagueRunOutcome{League: l}
+				byLeague[l] = o
+			}
+			o.SourcesChecked++
+			if len(s.Errors) == 0 {
+				o.SourcesSucceeded++
+			}
+			o.EntriesFetched += s.EntriesFetched
+			o.StoriesCreated += s.StoriesCreated
+			o.StoriesUpdated += s.StoriesUpdated
+		}
+	}
+	rank := map[string]int{}
+	for i, l := range leagueOrder {
+		rank[l] = i + 1
+	}
+	out := make([]LeagueRunOutcome, 0, len(byLeague))
+	for _, o := range byLeague {
+		failed := o.SourcesChecked - o.SourcesSucceeded
+		switch failed {
+		case 0:
+			o.Status = IngestRunOK
+		case o.SourcesChecked:
+			o.Status = IngestRunFailed
+		default:
+			o.Status = IngestRunPartial
+		}
+		out = append(out, *o)
+	}
+	sort.Slice(out, func(i, j int) bool {
+		ri, rj := rank[out[i].League], rank[out[j].League]
+		if ri == 0 {
+			ri = len(leagueOrder) + 1
+		}
+		if rj == 0 {
+			rj = len(leagueOrder) + 1
+		}
+		if ri != rj {
+			return ri < rj
+		}
+		return out[i].League < out[j].League
+	})
+	return out
 }
 
 // IsSuccess reports whether this run updates last_successful_ingest_at.
