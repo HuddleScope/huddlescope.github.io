@@ -38,6 +38,10 @@ type exportSummary struct {
 	// prepared and omitted (by reason), bandwidth and time. Omitted when
 	// preparation was not enabled.
 	Media *domain.MediaReport `json:"media,omitempty"`
+	// ImageCoverage is the per-source image discovery, eligibility,
+	// selection and delivery of the published stories (issue #324). It is
+	// evidence for rolling out sources, never a gate: zero is valid.
+	ImageCoverage domain.ImageCoverageReport `json:"image_coverage"`
 }
 
 // buildExportSummary derives the export summary from a runner result.
@@ -53,6 +57,7 @@ func buildExportSummary(res *runner.RunExportResult) exportSummary {
 		StoryPageFailures:          capEntries(res.StoryPagesResult.Failures),
 		AdmissionEligibility:       res.SnapshotResult.Eligibility,
 		Media:                      mediaSummary(res.Media),
+		ImageCoverage:              res.SnapshotResult.Images,
 	}
 }
 

@@ -85,6 +85,42 @@ For home, both story layouts, sources, About and feed status:
 
 No external or paid service is involved; everything runs in the CI runner.
 
+## Story photographs: performance and accessibility budgets
+
+Issue #324 (BRAND-12). The fixture home mixes a featured story with a
+photograph, a ranked story with a thumbnail and a text-only story; one story
+page has a photograph and one is text only. `tests/visual/media.spec.mjs`
+checks, on top of the suites above (which already run axe, keyboard and
+200% zoom on the pages with photographs):
+
+- **Measured page weight.** Each page in `tests/visual/budgets.json` is
+  loaded at 375 px as published and again with every photograph unavailable
+  (the text-only baseline). Bytes, requests, photograph requests and bytes,
+  what the photographs add over the baseline and the cumulative layout
+  shift (after scrolling, so lazy photographs load) must stay within the
+  budgets; CLS within `maxCLS` (0.1) both with photographs and when they
+  fail and are removed. Results go to `tests/visual/perf-results/*.json`,
+  to the job summary of every CI run and to the `site-perf-<run>` artifact
+  (14 days), passing or not.
+- **Lead photograph first.** The featured photograph is `loading="eager"`
+  with `fetchpriority="high"`, loaded at the load event without scrolling,
+  and requested before every lazy one.
+- **No reserved blank space.** At 320, 768 and 1440 px each figure wraps its
+  photograph and credit exactly; text-only cards hold no figure or image.
+- **Alt, credit and links.** Photographs have empty alt (the feeds carry no
+  description, so none is invented), every one is credited, and each credit
+  link is `https`, `noopener` and names its target ("image source article").
+- **Keyboard.** Every credit link is a Tab stop with a visible focus ring.
+- **Media-host outage.** With every photograph request failing, home, story
+  and archive pages show every story, no figure or media marker remains and
+  nothing scrolls sideways.
+
+Change a budget only with the measurement that justifies it in the PR. The
+offline Hugo checks in `scripts/site-test.sh` cover the templates with
+all-image, mixed, text-only, invalid (plain http, `javascript:`, no variants,
+unknown delivery), revoked (`delivery: none`) and legacy (no delivery mode,
+no image key) data.
+
 ## Public smoke check after a deploy
 
 `publish-site.yml` runs, after `deploy-pages` succeeds:
@@ -97,7 +133,11 @@ bash scripts/live-smoke.sh --url "$PAGE_URL" --build "$SOURCE_SHA" \
 It logs the deployment URL and commit, fetches the homepage with a
 cache-busting query and retries with exponential backoff (10, 20, 40, 80,
 120… s, about 9 minutes in total) until the page passes; it never relies on a
-fixed sleep. When the budget runs out the run **fails**: a deploy that is not
+fixed sleep. It also checks the homepage's story photographs: no empty or
+broken frame, every photograph the site serves (`/media/...`) answers with an
+image, embedded publisher photographs are `https` (they are not fetched, so a
+publisher outage never fails a release) and every credit links to its
+original article over `https`. A homepage without photographs passes. When the budget runs out the run **fails**: a deploy that is not
 live is not a successful release. The deployed manifest is recorded before
 this step, so re-running the job after Pages catches up only repeats the
 check.

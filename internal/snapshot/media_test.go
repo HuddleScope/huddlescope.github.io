@@ -251,3 +251,41 @@ func TestValidate_MediaTampering(t *testing.T) {
 		assert.Error(t, err)
 	})
 }
+
+// TestPackage_LegacyAndTextOnlySnapshots (#324): snapshots without any image
+// (text-only, or written before #321) and with an image from before #322
+// (no delivery mode, no variants) package, validate and restore without a
+// media directory and without any variant. Images are optional: they never
+// make an otherwise valid snapshot unpublishable.
+func TestPackage_LegacyAndTextOnlySnapshots(t *testing.T) {
+	legacyImage := &domain.StoryImage{
+		URL: "https://img.publisher.test/legacy.jpg", Attribution: "Photo: Publisher",
+		SourceID: "p1", SourceName: "P", ArticleURL: "https://news.example.org/a", Provenance: domain.ImageFromMediaContent,
+	}
+	for name, image := range map[string]*domain.StoryImage{"text only": nil, "pre-delivery image": legacyImage} {
+		t.Run(name, func(t *testing.T) {
+			root := t.TempDir()
+			dataDir, storiesDir := writeWorkspace(t, root, "2026-12-03T10:00:00Z", nil)
+			var snap domain.Snapshot
+			require.NoError(t, json.Unmarshal(validSnapshotJSON(t, "2026-12-03T10:00:00Z"), &snap))
+			for i := range snap.Stories {
+				snap.Stories[i].Image = image
+			}
+			b, err := snap.Render()
+			require.NoError(t, err)
+			require.NoError(t, os.WriteFile(filepath.Join(dataDir, "homepage.json"), b, 0o644))
+
+			out := filepath.Join(root, "dist", "site-snapshot")
+			manifest, _, err := Package(dataDir, storiesDir, out, PackageMeta{})
+			require.NoError(t, err)
+			for _, f := range manifest.Files {
+				assert.False(t, strings.HasPrefix(f.Path, "media/"), "no variant expected, got %s", f.Path)
+			}
+			restoreMedia := filepath.Join(root, "site", "static", "media")
+			_, _, err = RestoreWithMedia(out+".tar.gz", filepath.Join(root, "site", "data"), filepath.Join(root, "site", "content", "stories"), restoreMedia)
+			require.NoError(t, err)
+			entries, _ := os.ReadDir(restoreMedia)
+			assert.Empty(t, entries)
+		})
+	}
+}

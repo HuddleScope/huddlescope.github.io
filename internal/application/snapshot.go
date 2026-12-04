@@ -25,6 +25,9 @@ type SnapshotResult struct {
 	Eligibility domain.EligibilityReport
 	// Trends reports the ranking history step (issue #29).
 	Trends TrendReport
+	// Images is the per-source image coverage of the published stories
+	// (issue #324): evidence only, never a reason to fail.
+	Images domain.ImageCoverageReport
 }
 
 // TrendReport describes the ranking history step of a snapshot run (issue
@@ -69,9 +72,10 @@ func (a *Application) runSnapshot(ctx context.Context, now time.Time, dryRun boo
 	}
 
 	// Build the snapshot
-	snapshot, quarantined, eligibility, err := a.buildSnapshot(now)
+	snapshot, quarantined, eligibility, images, err := a.buildSnapshot(now)
 	result.Quarantined = quarantined
 	result.Eligibility = eligibility
+	result.Images = images
 	if err == nil && a.ExceedsStoryFailureRatio(len(quarantined), len(quarantined)+len(snapshot.Stories)) {
 		err = fmt.Errorf("%d of %d stories quarantined, above the allowed ratio %.2f",
 			len(quarantined), len(quarantined)+len(snapshot.Stories), a.maxStoryFailureRatio)
@@ -189,12 +193,12 @@ func (a *Application) RunSnapshotPreview(ctx context.Context, now time.Time) Sna
 // buildSnapshot constructs the domain.Snapshot from stories and scoring.
 // Stories that fail per-story validation are removed and returned as
 // quarantined (issue #262) instead of invalidating the whole snapshot.
-func (a *Application) buildSnapshot(now time.Time) (domain.Snapshot, []QuarantinedStory, domain.EligibilityReport, error) {
+func (a *Application) buildSnapshot(now time.Time) (domain.Snapshot, []QuarantinedStory, domain.EligibilityReport, domain.ImageCoverageReport, error) {
 	// List the publishable stories: the admission eligibility invariant
 	// (issue #339) runs before clustering and scoring.
 	stories, eligibility, err := a.publishableStories()
 	if err != nil {
-		return domain.Snapshot{}, nil, eligibility, fmt.Errorf("list stories: %w", err)
+		return domain.Snapshot{}, nil, eligibility, domain.ImageCoverageReport{}, fmt.Errorf("list stories: %w", err)
 	}
 
 	// Exclude stored rows without a usable title (#270): ingest now rejects
@@ -212,7 +216,7 @@ func (a *Application) buildSnapshot(now time.Time) (domain.Snapshot, []Quarantin
 			Stories:     []domain.SnapshotStory{},
 			Latest:      []domain.SnapshotArticle{},
 			Teams:       []domain.SnapshotTeam{},
-		}, nil, eligibility, nil
+		}, nil, eligibility, domain.ImageCoverageReport{}, nil
 	}
 
 	// Convert to Articles for clustering
@@ -222,7 +226,7 @@ func (a *Application) buildSnapshot(now time.Time) (domain.Snapshot, []Quarantin
 	groups := a.clusteringEngine.Cluster(articles)
 
 	if len(groups) == 0 {
-		return domain.Snapshot{}, nil, eligibility, fmt.Errorf("clustering produced no groups from %d stories", len(stories))
+		return domain.Snapshot{}, nil, eligibility, domain.ImageCoverageReport{}, fmt.Errorf("clustering produced no groups from %d stories", len(stories))
 	}
 
 	// Stored correction rules (split/merge, lifecycle) apply to the homepage
@@ -230,7 +234,7 @@ func (a *Application) buildSnapshot(now time.Time) (domain.Snapshot, []Quarantin
 	// and the same evidence after an editorial merge or split (issue #341).
 	groups, err = a.applyCorrections(groups)
 	if err != nil {
-		return domain.Snapshot{}, nil, eligibility, fmt.Errorf("apply correction rules: %w", err)
+		return domain.Snapshot{}, nil, eligibility, domain.ImageCoverageReport{}, fmt.Errorf("apply correction rules: %w", err)
 	}
 
 	// Build the snapshot
@@ -244,9 +248,9 @@ func (a *Application) buildSnapshot(now time.Time) (domain.Snapshot, []Quarantin
 		10, // latest limit
 	)
 	if err != nil {
-		return domain.Snapshot{}, nil, eligibility, fmt.Errorf("build snapshot domain: %w", err)
+		return domain.Snapshot{}, nil, eligibility, domain.ImageCoverageReport{}, fmt.Errorf("build snapshot domain: %w", err)
 	}
-	a.withStoryImages(&snapshot, groups)
+	selectedImages := a.withStoryImages(&snapshot, groups)
 
 	// Quarantine individually invalid stories (issue #262).
 	var quarantined []QuarantinedStory
@@ -264,12 +268,12 @@ func (a *Application) buildSnapshot(now time.Time) (domain.Snapshot, []Quarantin
 
 	// Validate the remaining snapshot as a whole
 	if err := snapshot.Validate(); err != nil {
-		return domain.Snapshot{}, quarantined, eligibility, fmt.Errorf("snapshot validation failed (stories=%d latest=%d teams=%d): %w",
+		return domain.Snapshot{}, quarantined, eligibility, domain.ImageCoverageReport{}, fmt.Errorf("snapshot validation failed (stories=%d latest=%d teams=%d): %w",
 			len(snapshot.Stories), len(snapshot.Latest), len(snapshot.Teams), err)
 	}
 
 	a.indexEntities(&snapshot, now)
-	return snapshot, quarantined, eligibility, nil
+	return snapshot, quarantined, eligibility, imageCoverage(snapshot.Stories, stories, groups, selectedImages), nil
 }
 
 // withEntities attaches dynamically extracted people (#264) and topic tags
@@ -438,8 +442,9 @@ func (a *Application) sourcePriority() func(sourceID string) int {
 // withStoryImages sets each snapshot story's representative image (issue
 // #321), selected from its own group's articles. It runs after clustering
 // and scoring, so image availability cannot change grouping or ranking; a
-// story without an eligible image keeps no image field.
-func (a *Application) withStoryImages(snapshot *domain.Snapshot, groups []domain.StoryGroup) {
+// story without an eligible image keeps no image field. It returns the
+// source ID of each story's selected image (before delivery), by story ID.
+func (a *Application) withStoryImages(snapshot *domain.Snapshot, groups []domain.StoryGroup) map[string]string {
 	resolver := a.sourceNameResolver()
 	priority := a.sourcePriority()
 	byID := make(map[string]domain.StoryGroup, len(groups))
@@ -447,9 +452,13 @@ func (a *Application) withStoryImages(snapshot *domain.Snapshot, groups []domain
 		byID[g.ID] = g
 	}
 	selected := make([]*domain.StoryImage, len(snapshot.Stories))
+	sources := map[string]string{}
 	for i := range snapshot.Stories {
 		if g, ok := byID[snapshot.Stories[i].ID]; ok {
 			selected[i] = domain.RepresentativeImage(g, resolver, priority)
+			if selected[i] != nil {
+				sources[snapshot.Stories[i].ID] = selected[i].SourceID
+			}
 		}
 	}
 	// Prepared in homepage order, so the media budget goes to the
@@ -458,6 +467,23 @@ func (a *Application) withStoryImages(snapshot *domain.Snapshot, groups []domain
 	for i := range snapshot.Stories {
 		snapshot.Stories[i].Image = delivered[i]
 	}
+	return sources
+}
+
+// imageCoverage reports, per source, the image discovery, eligibility,
+// selection and delivery of the published stories (issue #324).
+func imageCoverage(published []domain.SnapshotStory, stored []domain.Story, groups []domain.StoryGroup, selected map[string]string) domain.ImageCoverageReport {
+	withImages := make(map[string]bool, len(stored))
+	for _, s := range stored {
+		if len(s.Images) > 0 {
+			withImages[s.ID] = true
+		}
+	}
+	byID := make(map[string]domain.StoryGroup, len(groups))
+	for _, g := range groups {
+		byID[g.ID] = g
+	}
+	return domain.NewImageCoverage(published, byID, func(id string) bool { return withImages[id] }, selected)
 }
 
 // deliverableImages keeps the images that can reach the published site

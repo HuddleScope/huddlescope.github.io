@@ -367,6 +367,100 @@ A story without a deliverable image is laid out as text, with no reserved
 space, and image availability never changes the featured story or the
 order of stories.
 
+## Rollout, verification and disablement
+
+Issue #324 (BRAND-12). Photographs are an optional enhancement. A story,
+an export and a publication never depend on them, and image coverage may be
+zero.
+
+### What CI checks on every change
+
+| Layer | Check |
+|---|---|
+| Go (`make test`) | Mixed, all-text and failed-preparation exports publish the same stories in the same order. A revoked or unknown policy gives zero images, not a failure. The per-source coverage report is tested (`internal/application/imagecoverage_test.go`). |
+| Snapshot | Variants are packaged, checksummed and validated (`internal/snapshot/media_test.go`). A legacy snapshot without images or delivery still restores and builds. |
+| Hugo (`scripts/site-test.sh`) | Pages with no images, mixed images and all images. Invalid images (plain `http`, `javascript:`, local without variants, unknown delivery), revoked images (`delivery: none`) and legacy images (no delivery) render as text-only cards, and the order never changes. |
+| Browser (`tests/visual`) | Screenshots at 320 to 1440 px, axe WCAG 2.2 AA, keyboard and 200% zoom. Also measured page weight and CLS against `tests/visual/budgets.json`, the eager lead photograph, no reserved blank space, alt, credit and links, and a simulated media-host outage. See [visual-testing.md](visual-testing.md#story-photographs-performance-and-accessibility-budgets). |
+| Release smoke (`scripts/live-smoke.sh`) | No broken frames, photographs served by the site resolve, credits link to the original article over `https`, and a text-only release passes. |
+
+### Coverage per source
+
+Every export records `image_coverage` in the export summary (and in
+`publish report`). `publish-site.yml` also prints it as an *Image coverage*
+notice. It holds counts per source ID only, with no URLs or secrets:
+
+| Field | Meaning |
+|---|---|
+| `stories`, `stories_with_image` | Published homepage stories, and how many show a photograph |
+| `sources.<id>.articles` | The source's articles in published stories |
+| `discovered` | Those articles carrying at least one image candidate, before any policy |
+| `eligible` | Those articles with an image the current policy admits and the export can deliver |
+| `selected` | Stories whose representative image came from the source |
+| `delivered` | Stories published with the source's image |
+| `failed` | Selected images that could not be prepared, whose stories were published as text (the reasons are in `media.omitted`) |
+
+Coverage is evidence for rollout decisions. It is **never a release gate**:
+no minimum percentage is required, and zero is a valid result.
+
+### Enabling sources
+
+1. Start with a small set of sources whose terms permit the use, ideally
+   ones with high `discovered` counts and a `media:credit`. Record the
+   publisher's terms in `evidence:`. A public image URL is not permission.
+2. Enable each source in its own reviewed change to `conf/sources.yaml`
+   (`status: allowed`, `allowed_hosts`, `attribution`, `delivery`).
+3. After the next publication, read the *Prepared images* and *Image
+   coverage* notices. Expand to more sources only when `failed` and
+   `media.omitted` stay low and the production checks below pass.
+
+### Verifying production
+
+After the first publication with an enabled source:
+
+1. The *Verify live site serves this release* step passed. It reports how
+   many photographs it checked, for example `2 story photograph(s) (2
+   served, 0 embedded)`.
+2. Open the homepage and one story page with a photograph and one without.
+   Check that each credit names the publisher and links to the original
+   article, that cards without a photograph keep a text-only layout with no
+   empty frame, and that the featured story is the same as the ranking says.
+3. Simulate a media-host outage in the browser: DevTools → Network →
+   *Block request URL* with `*/media/*` (and the publisher image host for
+   embedded photographs), then reload. Every headline and link stays
+   visible and the photographs disappear without leaving frames. CI runs
+   the same simulation on every change.
+4. A media outage during **publication** omits the affected images
+   (`media.omitted.download_failed` / `timeout`) and still publishes. The
+   last-known-good Pages protection is unchanged, because media problems
+   never fail an export. Only an inconsistent snapshot (for example a
+   referenced variant missing from the archive) fails `export validate`,
+   and that keeps the current deployment.
+
+### Disabling photographs
+
+- **One source:** set its `delivery: none`. Its images stay metadata only
+  and disappear at the next publication.
+- **Every source:** set `delivery: none` on every source with an `images:`
+  block. This needs no code or template change. The site then renders
+  text-only cards, which CI tests on every change.
+- **Immediately:** after merging the change, run
+  `gh workflow run publish-site.yml -f publish=true` instead of waiting for
+  the next scheduled run.
+
+### Publisher opt-out or removal request
+
+1. Set the source's `status: denied`. Add the date and the request
+   reference in `evidence:`, but not personal data.
+2. Merge, then run `gh workflow run publish-site.yml -f publish=true`. The
+   export stops selecting the source's images. Its variants are no longer
+   packaged or served, and its cache entries are deleted (see
+   [Revoking a permission](#revoking-a-permission)).
+3. Confirm that the *Image coverage* notice shows `selected: 0` for the
+   source. Also confirm that `curl -s https://huddlescope.github.io/ | grep -c
+   '<publisher image host>'` prints 0 for embedded images.
+4. Older artifacts that still hold the images are refused by `export
+   validate --admission`, so a manual recovery cannot bring them back.
+
 ## Coverage evidence (2026-12-03)
 
 These are representative enabled sources, measured with `huddlescope ingest
