@@ -139,6 +139,11 @@ Every export reports the pass in its summary (`export run --summary <file>`):
 stories withheld from export without a valid admission decision`. A sudden
 rise in `withheld` after a configuration change means a policy was tightened
 or a ruleset is missing. Check it with `relevance explain` on a sample.
+Export loads the same ruleset as ingest (`HSC_RELEVANCE_FILE`, default
+`conf/nfl_relevance.yaml`). When it is missing, export logs `no NFL relevance
+ruleset is loaded` and withholds every story without a valid recorded decision
+(reason `gate_unavailable`). An invalid ruleset fails the export, so the
+last-known-good site stays live.
 
 ## Production rollout
 

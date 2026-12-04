@@ -412,7 +412,8 @@ func upsertStoryArticles(db *sql.DB, storyID string, articleIDs []string) error 
 func List(db *sql.DB) ([]domain.Story, error) {
 	rows, err := db.Query(`SELECT story_data, display_title FROM stories WHERE ` + visibleStoriesWhere + ` ORDER BY published_at DESC, story_id ASC`)
 	if err != nil {
-		_ = rows.Close()
+		// Issue #369: a failed query returns no rows to close; closing the
+		// nil *sql.Rows panicked and masked the underlying Turso error.
 		return nil, fmt.Errorf("list: %w", err)
 	}
 	defer func() { _ = rows.Close() }()

@@ -1105,8 +1105,25 @@ func (r *Runner) RunExportWithMedia(ctx context.Context, dryRun bool, dataDir, d
 		imagePreparer = preparer
 	}
 
+	// Issue #369: export reevaluates legacy stories (stored without a valid
+	// admission decision) with the same NFL relevance gate ingest uses, from
+	// the stored metadata and the source's admission policy. An invalid
+	// ruleset already failed loadConfig above (the export writes nothing and
+	// the last known good site stays); a missing ruleset leaves the gate nil
+	// so legacy stories stay withheld (fail closed).
+	relevance, err := cfg.RelevanceClassifier()
+	if err != nil {
+		result.ExitCode = 1
+		result.Error = fmt.Errorf("failed to build NFL relevance gate: %w", err)
+		return result
+	}
+	if relevance == nil {
+		_, _ = fmt.Fprintf(r.err, "Warning: no NFL relevance ruleset is loaded (%s); stories without a valid admission decision are withheld\n", cfg.RelevanceFile)
+	}
+
 	// Build application
 	app := application.New(
+		application.WithRelevanceClassifier(relevance),
 		application.WithRepository(repo),
 		application.WithTeamRegistry(teamRegistry),
 		// Source registry (issue #281): only used by export to resolve
