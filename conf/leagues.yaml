@@ -1,0 +1,86 @@
+# HuddleScope competition registry (issue #306, ML-01)
+#
+# The football competitions the engine knows. Nothing in code names a
+# competition: adding one is a new entry here, never a code or schema change.
+# `huddlescope config check` validates this file; an invalid file fails
+# configuration loading. Set HSC_LEAGUES_FILE to read it from elsewhere. A
+# missing file keeps the legacy single-league mode (behaviour before #306).
+#
+# Top-level fields:
+#   default: competitions (leagues or groupings) a source covers when its
+#            `leagues:` field in conf/sources.yaml is omitted.
+#   competitions: the registry nodes, in display order.
+#
+# Competition fields:
+#   id:          stable ID, lowercase words joined by hyphens (max 32 chars).
+#                Never rename an ID: stories and URLs refer to it.
+#   name:        display name.
+#   short_name:  short display label (optional).
+#   kind:        league    a competition news is about; only leagues are
+#                          assigned to articles and stories.
+#                grouping  a parent that only groups competitions (NCAA is a
+#                          grouping of FBS and FCS, never a competition).
+#   parent:      ID of the grouping this node belongs to (optional).
+#   enabled:     required, true or false. A league is active only when it and
+#                every ancestor grouping are enabled. Sources whose leagues
+#                are all inactive are not polled, so a competition is switched
+#                on or off here without editing its sources.
+#   seasons:     covered season labels, "2026" or "2026-27" (optional).
+#   conferences: optional conferences of a league, each with optional
+#                divisions (id + name). IDs are unique within the league.
+#
+# Rejected by `config check`: unknown or malformed IDs, duplicate IDs, an
+# unknown parent, a league used as a parent, parent cycles, a grouping without
+# leagues, conferences on a grouping, unknown keys, and a registry where no
+# league is active.
+
+default: [nfl]
+
+competitions:
+  - id: nfl
+    name: National Football League
+    short_name: NFL
+    kind: league
+    enabled: true
+    seasons: ["2026"]
+    conferences:
+      - id: afc
+        name: American Football Conference
+        divisions:
+          - { id: afc-east, name: AFC East }
+          - { id: afc-north, name: AFC North }
+          - { id: afc-south, name: AFC South }
+          - { id: afc-west, name: AFC West }
+      - id: nfc
+        name: National Football Conference
+        divisions:
+          - { id: nfc-east, name: NFC East }
+          - { id: nfc-north, name: NFC North }
+          - { id: nfc-south, name: NFC South }
+          - { id: nfc-west, name: NFC West }
+
+  - id: cfl
+    name: Canadian Football League
+    short_name: CFL
+    kind: league
+    enabled: false
+
+  - id: ncaa
+    name: NCAA Division I Football
+    short_name: NCAA
+    kind: grouping
+    enabled: true
+
+  - id: ncaa-fbs
+    name: NCAA Division I Football Bowl Subdivision
+    short_name: FBS
+    kind: league
+    parent: ncaa
+    enabled: false
+
+  - id: ncaa-fcs
+    name: NCAA Division I Football Championship Subdivision
+    short_name: FCS
+    kind: league
+    parent: ncaa
+    enabled: false

@@ -359,6 +359,7 @@ detailed guide.
 | `HSC_RELEVANCE_FILE` | `conf/nfl_relevance.yaml` | No | NFL relevance ruleset every entry passes before storage ([docs/nfl-relevance.md](docs/nfl-relevance.md)); a missing file withholds every entry |
 | `HSC_EVIDENCE_FILE` | `conf/evidence.yaml` | No | Article evidence ruleset (rumor, reported, corroborated, confirmed; [docs/evidence.md](docs/evidence.md)); a missing file makes every story's evidence `unknown` |
 | `HSC_MEDIA_FILE` | `conf/media.yaml` | No | Image preparation limits: responsive widths, per-variant size targets, download/pixel/time limits and the per-export media budget ([docs/image-policy.md](docs/image-policy.md#prepared-thumbnails)); a missing file keeps the built-in defaults |
+| `HSC_LEAGUES_FILE` | `conf/leagues.yaml` | No | Competition registry: NFL, CFL, NCAA FBS/FCS, hierarchy, enabled state, seasons, conferences ([docs/leagues.md](docs/leagues.md)); a missing file keeps the legacy NFL-only mode |
 | `HSC_SCORING_FILE` | `conf/scoring.yaml` | No | Homepage ranking knobs: time decay, source independence, outlet flooding, topic diversity, rumor confidence ([docs/scoring.md](docs/scoring.md)); a missing file keeps the built-in defaults |
 | `HSC_LOOKBACK` | `24h` | No | Lookback window for incremental ingestion (e.g., `6h`) |
 | `HSC_ENV` | `dev` | Yes | Environment: dev, production |

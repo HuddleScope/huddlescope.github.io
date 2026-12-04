@@ -87,10 +87,11 @@ sudo install -m 0640 conf/clustering.yaml /etc/huddlescope/clustering.yaml
 sudo install -m 0640 conf/nfl_relevance.yaml /etc/huddlescope/nfl_relevance.yaml
 sudo install -m 0640 conf/evidence.yaml /etc/huddlescope/evidence.yaml
 sudo install -m 0640 conf/scoring.yaml /etc/huddlescope/scoring.yaml
+sudo install -m 0640 conf/leagues.yaml /etc/huddlescope/leagues.yaml
 sudo chown huddlescope:huddlescope /etc/huddlescope/sources.yaml /etc/huddlescope/teams.yaml \
   /etc/huddlescope/entities.yaml /etc/huddlescope/clustering.yaml \
   /etc/huddlescope/nfl_relevance.yaml /etc/huddlescope/evidence.yaml \
-  /etc/huddlescope/scoring.yaml
+  /etc/huddlescope/scoring.yaml /etc/huddlescope/leagues.yaml
 ```
 
 The env file sets `HSC_SOURCES_FILE=/etc/huddlescope/sources.yaml`,
