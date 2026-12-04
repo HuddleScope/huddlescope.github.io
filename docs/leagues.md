@@ -48,6 +48,8 @@ story with one primary and several related competitions. It is never copied per 
 are never duplicated. Stories persist it as `competitions` (omitted when empty). Rows stored before #306 have none.
 How memberships are stored, indexed, backfilled for existing records and queried by league is described in
 [league-storage.md](league-storage.md) (ML-02).
+Teams carry league-namespaced identities and seasonal affiliations, and aliases shared across competitions are resolved
+per story: see [team-identity.md](team-identity.md) (ML-03).
 
 ## Compatibility
 

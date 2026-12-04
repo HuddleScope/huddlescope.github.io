@@ -15,6 +15,29 @@
 #   other_sport_names: other leagues' or colleges' teams that share the
 #     nickname ("Florida Panthers"); they never attribute this team (optional)
 #
+#   id: stable league-namespaced identity (optional, default
+#     "<league>:<slug>", e.g. "nfl:detroit-lions"). The namespace is the league
+#     or one of its groupings in conf/leagues.yaml: an NCAA team is
+#     "ncaa:<key>" in FBS or FCS, so a subdivision or conference move never
+#     changes its identity. Never rename an id.
+#   league: the league the team plays in (optional, default: the top-level
+#     `league:` below)
+#   affiliations: per-season membership, recorded separately from identity
+#     (optional): [{season: "2026", league: ncaa-fbs, conference: sec,
+#     division: ...}]; conference/division IDs come from conf/leagues.yaml
+#
+# Shared names (issue #308, ML-03)
+#
+# Teams of different competitions may share a nickname, city or abbreviation
+# (Lions, Tigers, Bears, Wildcats). An alias maps to every team that declares
+# it, never to the last one listed. A story resolves a shared alias from its
+# leagues (source hints and classification), then from evidence in the text:
+# the team also named unambiguously, its city, or the league of the other
+# teams it names. Without enough evidence the mention stays unresolved
+# (reason ambiguous_alias in `huddlescope relevance trace`). Slugs stay
+# globally unique URL keys: give a team of another league a slug that does
+# not collide (e.g. "bc-lions").
+#
 # Note: This file is read at startup. Changes require application restart.
 #
 # Team attribution (issue #336, GATE-03)
@@ -238,6 +261,9 @@ attribution:
       - promoted
       - restructure
       - restructures
+
+# Default league of the teams below (issue #308): their ids are nfl:<slug>.
+league: nfl
 
 teams:
   # === AFC East ===

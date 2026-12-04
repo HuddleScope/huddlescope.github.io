@@ -334,12 +334,34 @@ func extractTeams(story domain.Story, registry *domain.TeamRegistry) domain.Stor
 		Title:      story.Display(),
 		Summary:    story.Summary,
 		NFLContext: true,
+		Leagues:    storyLeagues(story),
 	})
 	story.Teams = domain.MergeTeamSlugs(registry.Known(story.Teams), attributed.Teams)
 	// The attribution is complete for this text: storage replaces the
 	// stored teams with it instead of unioning stale ones (issue #343).
 	story.TeamsAttributed = true
 	return story
+}
+
+// storyLeagues returns the competitions a story belongs to (its membership
+// hints and classification, issue #307), which resolve team aliases shared
+// across leagues (issue #308). It is nil when the story has no membership.
+func storyLeagues(story domain.Story) []string {
+	if story.Competitions == nil {
+		return nil
+	}
+	m := story.Competitions
+	var leagues []string
+	seen := map[string]bool{}
+	for _, list := range [][]string{m.Competitions(), m.Hints, m.Classified} {
+		for _, l := range list {
+			if l != "" && !seen[l] {
+				seen[l] = true
+				leagues = append(leagues, l)
+			}
+		}
+	}
+	return leagues
 }
 
 // WithTeamRegistry sets the team registry for entity extraction (HS-011).

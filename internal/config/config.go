@@ -284,6 +284,21 @@ type YAMLTeam struct {
 	// OtherSportNames are other leagues' teams sharing this nickname
 	// (issue #336); they never attribute this team.
 	OtherSportNames []string `yaml:"other_sport_names,omitempty"`
+	// Issue #308 (ML-03): league-aware identity. ID is the stable
+	// namespaced identity ("nfl:detroit-lions"; default <league>:<slug>),
+	// League the competition the team plays in (default: the file's
+	// `league:`), Affiliations its per-season league/conference/division.
+	ID           string                `yaml:"id,omitempty"`
+	League       string                `yaml:"league,omitempty"`
+	Affiliations []YAMLTeamAffiliation `yaml:"affiliations,omitempty"`
+}
+
+// YAMLTeamAffiliation is one season of a team's competition membership.
+type YAMLTeamAffiliation struct {
+	Season     string `yaml:"season"`
+	League     string `yaml:"league"`
+	Conference string `yaml:"conference,omitempty"`
+	Division   string `yaml:"division,omitempty"`
 }
 
 // YAMLTeamAttribution is the `attribution:` block of the teams file (issue
@@ -335,7 +350,26 @@ func (yt YAMLTeam) toConfigTeam() Team {
 		Division:     yt.Division,
 
 		OtherSportNames: yt.OtherSportNames,
+		ID:              strings.TrimSpace(yt.ID),
+		League:          strings.TrimSpace(yt.League),
+		Affiliations:    yamlAffiliations(yt.Affiliations),
 	}
+}
+
+func yamlAffiliations(in []YAMLTeamAffiliation) []domain.TeamAffiliation {
+	if len(in) == 0 {
+		return nil
+	}
+	out := make([]domain.TeamAffiliation, 0, len(in))
+	for _, a := range in {
+		out = append(out, domain.TeamAffiliation{
+			Season:     strings.TrimSpace(a.Season),
+			League:     strings.TrimSpace(a.League),
+			Conference: strings.TrimSpace(a.Conference),
+			Division:   strings.TrimSpace(a.Division),
+		})
+	}
+	return out
 }
 
 // Team represents an NFL team with all its identifying information.
@@ -348,6 +382,10 @@ type Team struct {
 	Division     string   // NFL division (optional)
 	// OtherSportNames are other leagues' teams sharing the nickname (#336).
 	OtherSportNames []string
+	// ID, League and Affiliations are the league-aware identity (#308).
+	ID           string
+	League       string
+	Affiliations []domain.TeamAffiliation
 }
 
 // Config holds the application configuration.
@@ -991,6 +1029,9 @@ func (c *Config) parseTeams() error {
 		if _, err := domain.NewTeamRegistryWithRules(rules, c.ToDomainTeams()...); err != nil {
 			return fmt.Errorf("teams file %q: %w", c.TeamsFile, err)
 		}
+		if err := domain.ValidateTeamCompetitions(c.Competitions, c.ToDomainTeams()); err != nil {
+			return fmt.Errorf("teams file %q: %w", c.TeamsFile, err)
+		}
 		return nil
 	}
 	// missing or empty file → no error, callers must handle empty teams
@@ -1331,6 +1372,22 @@ func validateAdmission(raw, reason, category, verification, team string) (domain
 	return policy, nil
 }
 
+// defaultTeamLeague is the league of a team entry that names none: the
+// teams file's `league:`, else the registry's single default league, else
+// "" (single-league legacy mode, issue #308).
+func (c *Config) defaultTeamLeague(fileLeague string) string {
+	if fileLeague != "" {
+		return fileLeague
+	}
+	if c.Competitions == nil {
+		return ""
+	}
+	if leagues, err := c.Competitions.Expand(c.Competitions.Defaults()); err == nil && len(leagues) == 1 {
+		return leagues[0]
+	}
+	return ""
+}
+
 // loadTeamsFromYAML loads teams from a YAML file.
 // Returns empty slice if file doesn't exist or is empty.
 func (c *Config) loadTeamsFromYAML() ([]Team, domain.TeamAttributionRules, error) {
@@ -1345,6 +1402,8 @@ func (c *Config) loadTeamsFromYAML() ([]Team, domain.TeamAttributionRules, error
 	}
 
 	type YAMLConfig struct {
+		// League is the default league of teams that name none (#308).
+		League      string              `yaml:"league"`
 		Teams       []YAMLTeam          `yaml:"teams"`
 		Attribution YAMLTeamAttribution `yaml:"attribution"`
 	}
@@ -1381,7 +1440,11 @@ func (c *Config) loadTeamsFromYAML() ([]Team, domain.TeamAttributionRules, error
 		}
 		seenSlugs[yt.Slug] = true
 
-		teams = append(teams, yt.toConfigTeam())
+		team := yt.toConfigTeam()
+		if team.League == "" {
+			team.League = c.defaultTeamLeague(strings.TrimSpace(cfg.League))
+		}
+		teams = append(teams, team)
 	}
 
 	return teams, cfg.Attribution.Rules(), nil
@@ -1988,6 +2051,9 @@ func (c Config) ToDomainTeams() []domain.Team {
 			Division:     t.Division,
 
 			OtherSportNames: t.OtherSportNames,
+			ID:              t.ID,
+			League:          t.League,
+			Affiliations:    t.Affiliations,
 		}
 		teams = append(teams, dt)
 	}
