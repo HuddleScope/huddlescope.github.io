@@ -890,3 +890,74 @@ func TestRunSnapshot_CleansDisplayTitles(t *testing.T) {
 		}
 	}
 }
+
+// Issue #345: the homepage storyPath of every story names a page that the
+// same export publishes, because story pages are written from the groups of
+// the published snapshot rather than from a second clustering run.
+func TestRunStoryPages_PublishesThePagesTheSnapshotReferences(t *testing.T) {
+	repo := storage.NewMemoryRepository()
+	now := time.Date(2026, 11, 19, 8, 0, 0, 0, time.UTC)
+	for _, s := range []domain.Story{
+		{ID: "a", Title: "Chiefs re-sign star edge rusher", Source: "espn-nfl", Summary: "Kansas City keeps its pass rusher.", URL: "https://espn.example.org/a", PublishedAt: now.Add(-3 * time.Hour)},
+		{ID: "b", Title: "Chiefs re-sign star edge rusher", Source: "nfl-com", Summary: "A new deal for the edge rusher.", URL: "https://nfl.example.org/b", PublishedAt: now.Add(-2 * time.Hour)},
+		{ID: "c", Title: "Bears hire new offensive coordinator", Source: "cbs-nfl", Summary: "Chicago fills its OC vacancy.", URL: "https://cbs.example.org/c", PublishedAt: now.Add(-time.Hour)},
+	} {
+		if _, err := repo.Upsert(s); err != nil {
+			t.Fatalf("Upsert: %v", err)
+		}
+	}
+	app := New(withRecordedRepo(repo), WithClusterer(domain.NewClusterer()), WithScorer(domain.NewScorer()), WithTeamRegistry(domain.DefaultTeamRegistry()))
+	res := app.RunSnapshot(context.Background(), now)
+	if len(res.Errors) > 0 {
+		t.Fatalf("RunSnapshot: %v", res.Errors)
+	}
+	if len(res.MissingStoryRoutes) != 0 {
+		t.Errorf("MissingStoryRoutes = %v", res.MissingStoryRoutes)
+	}
+	want := map[string]bool{}
+	for _, st := range res.Snapshot.Stories {
+		if !domain.ValidStoryPath(st.StoryPath) {
+			t.Fatalf("story %s has no valid storyPath: %q", st.ID, st.StoryPath)
+		}
+		if strings.Contains(st.StoryPath, st.ID) {
+			t.Errorf("storyPath %q must not be derived from the group ID %s", st.StoryPath, st.ID)
+		}
+		want[strings.TrimSuffix(strings.TrimPrefix(st.StoryPath, "/stories/"), "/")] = true
+	}
+
+	// An article stored after the snapshot must not change the pages of
+	// this export: they come from the snapshot's groups.
+	if _, err := repo.Upsert(domain.Story{ID: "d", Title: "Late story after the snapshot", Source: "pft", Summary: "Arrives late.", URL: "https://pft.example.org/d", PublishedAt: now}); err != nil {
+		t.Fatalf("Upsert: %v", err)
+	}
+	outDir := filepath.Join(t.TempDir(), "content")
+	pages := app.RunStoryPages(context.Background(), now, hugo.NewPublisher(outDir, ""))
+	if len(pages.Errors) > 0 {
+		t.Fatalf("RunStoryPages: %v", pages.Errors)
+	}
+	got := map[string]bool{}
+	for name := range readAllStoryFiles(t, outDir) {
+		got[strings.TrimSuffix(filepath.Base(name), ".md")] = true
+	}
+	if len(got) != len(want) {
+		t.Errorf("pages %v, want exactly the referenced %v", got, want)
+	}
+	for slug := range want {
+		if !got[slug] {
+			t.Errorf("storyPath /stories/%s/ has no published page (pages %v)", slug, got)
+		}
+	}
+}
+
+func TestMissingStoryRoutes(t *testing.T) {
+	two := []domain.PublisherRef{{ID: "a", URL: "https://a.example/1"}, {ID: "b", URL: "https://b.example/1"}}
+	dup := []domain.PublisherRef{{ID: "a", URL: "https://a.example/1"}, {ID: "a", URL: "https://a.example/2"}}
+	got := missingStoryRoutes([]domain.SnapshotStory{
+		{ID: "routed", Publishers: two, StoryPath: "/stories/x/"},
+		{ID: "missing", Publishers: two},
+		{ID: "single", Publishers: dup},
+	})
+	if len(got) != 1 || got[0].ID != "missing" {
+		t.Errorf("missingStoryRoutes = %v, want only the multi-publisher story without a path", got)
+	}
+}

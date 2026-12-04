@@ -116,6 +116,13 @@ type Application struct {
 	// Issue #322: prepares local copies of images whose source permits
 	// copying. Nil: such images are omitted (only remote embedding works).
 	imagePreparer domain.ImagePreparer
+	// Issue #345: the corrected story groups of the last published
+	// snapshot. RunStoryPages publishes the pages from these same groups,
+	// so every homepage storyPath names a page this export writes. Nil
+	// until a snapshot is published; RunStoryPages then clusters itself.
+	publishedGroups []domain.StoryGroup
+	// builtGroups are the groups of the last buildSnapshot call.
+	builtGroups []domain.StoryGroup
 }
 
 // WithImagePreparer sets the preparer of copied images (issue #322).

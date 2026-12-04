@@ -28,6 +28,10 @@ type SnapshotResult struct {
 	// Images is the per-source image coverage of the published stories
 	// (issue #324): evidence only, never a reason to fail.
 	Images domain.ImageCoverageReport
+	// MissingStoryRoutes lists stories with two or more distinct
+	// publishers that have no story page reference (issue #345): the
+	// homepage links them to an original article instead of their page.
+	MissingStoryRoutes []QuarantinedStory
 }
 
 // TrendReport describes the ranking history step of a snapshot run (issue
@@ -94,6 +98,7 @@ func (a *Application) runSnapshot(ctx context.Context, now time.Time, dryRun boo
 	}
 	snapshot, result.Trends = a.applyTrends(ctx, snapshot, now)
 	result.Snapshot = snapshot
+	result.MissingStoryRoutes = missingStoryRoutes(snapshot.Stories)
 	result.StoriesBuilt = len(snapshot.Stories)
 
 	if dryRun {
@@ -128,6 +133,9 @@ func (a *Application) runSnapshot(ctx context.Context, now time.Time, dryRun boo
 		}
 	}
 	result.PubResult = pubResult
+	// Story pages are published from the groups of this snapshot (issue
+	// #345), so its storyPath references and the pages agree.
+	a.publishedGroups = a.builtGroups
 
 	// Record the published ranking (issue #29) only once the snapshot is
 	// committed, so a failed publish never becomes trend history.
@@ -141,6 +149,19 @@ func (a *Application) runSnapshot(ctx context.Context, now time.Time, dryRun boo
 	}
 
 	return result
+}
+
+// missingStoryRoutes returns the stories with two or more distinct
+// publishers but no story page reference (issue #345): a slug collision
+// lost to another story, or a group that publishes no page.
+func missingStoryRoutes(stories []domain.SnapshotStory) []QuarantinedStory {
+	var out []QuarantinedStory
+	for _, st := range stories {
+		if st.StoryPath == "" && st.DistinctPublishers() >= 2 {
+			out = append(out, QuarantinedStory{ID: st.ID, Reason: "multi-publisher story without a story page reference"})
+		}
+	}
+	return out
 }
 
 // applyTrends sets each story's ranking trend from the recorded history
@@ -236,6 +257,7 @@ func (a *Application) buildSnapshot(now time.Time) (domain.Snapshot, []Quarantin
 	if err != nil {
 		return domain.Snapshot{}, nil, eligibility, domain.ImageCoverageReport{}, fmt.Errorf("apply correction rules: %w", err)
 	}
+	a.builtGroups = groups
 
 	// Build the snapshot
 	snapshot, err := domain.BuildSnapshot(

@@ -31,7 +31,8 @@ WEB_DIGEST_BEFORE="$(site_tree_digest "$SRC_WEB_DIR")"
 # copy of the Hugo source plus the committed fixture data. Without CASE it is
 # the full sample (web/fixtures/homepage.json and every fixture story page);
 # with CASE it uses web/fixtures/cases/CASE/homepage.json and only the fixture
-# story pages whose IDs that homepage lists (none for a malformed file).
+# story pages whose IDs or storyPath slugs (issue #345) that homepage lists
+# (none for a malformed file).
 fixture_workspace() {
   local dest="$1" case_name="${2:-}" homepage id
   site_workspace_prepare "$SRC_WEB_DIR" "$dest"
@@ -43,7 +44,7 @@ fixture_workspace() {
   fi
   homepage="$FIXTURES_DIR/cases/$case_name/homepage.json"
   cp "$homepage" "$dest/data/homepage.json"
-  for id in $(jq -r '.stories[].id' "$homepage" 2>/dev/null || true); do
+  for id in $(jq -r '.stories[] | .id, (.storyPath // empty | ltrimstr("/stories/") | rtrimstr("/"))' "$homepage" 2>/dev/null | sort -u || true); do
     if [[ -f "$FIXTURES_DIR/content/stories/$id.md" ]]; then
       cp "$FIXTURES_DIR/content/stories/$id.md" "$dest/content/stories/"
     fi
@@ -716,13 +717,15 @@ if [[ "$story_ids" != "$unique_ids" ]]; then
 fi
 log "PASS: homepage.json is valid with unique story IDs"
 
-# HS-023g: Homepage story IDs match content pages (WARN if missing, don't fail)
+# HS-023g: Homepage stories match content pages (WARN if missing, don't fail).
+# Since issue #345 the page is named by storyPath; the story ID is an
+# internal group hash and is used only for snapshots without storyPath.
 content_pages=$(find "$WEB_DIR/content/stories" -type f -name '*.md' -exec basename {} .md \;)
-json_ids=$(jq -r '.stories[].id' "$WEB_DIR/public/../data/homepage.json")
+json_ids=$(jq -r '.stories[] | (.storyPath // "" | ltrimstr("/stories/") | rtrimstr("/")) as $slug | if $slug != "" then $slug else .id end' "$WEB_DIR/public/../data/homepage.json")
 missing=0
 for id in $json_ids; do
   if ! echo "$content_pages" | grep -q "^${id}$"; then
-    log "WARN: homepage story ID '$id' has no matching content/stories/$id.md (production may emit fresh IDs)"
+    log "WARN: homepage story '$id' has no matching content/stories/$id.md (production may emit fresh IDs)"
     missing=$((missing+1))
   fi
 done
@@ -990,6 +993,108 @@ fi
 [[ "$(card_order "$BAD_HOME")" == "$ORDER_TEXT" ]] || img_fail "invalid images must not change the story order"
 log "PASS: BRAND-12 image regressions (all-image, invalid/revoked/legacy images render as text, order unchanged)"
 
+# Issue #345 (HOME-LINK-01): a story with two or more distinct publishers
+# links to its story page from every homepage section; a single publisher
+# (even with several entries) links straight to the article. The links case
+# (web/fixtures/cases/links) covers 0/1/2/5 publishers, duplicate and
+# unsafe publisher entries, group IDs that differ from the page slug, a
+# missing story page (falls back to the article) and a legacy snapshot
+# without storyPath. Built at the root and under a base path; every
+# internal story link must resolve to a rendered page.
+link_fail() { log "FAIL: HOME-LINK-01: $*"; exit 1; }
+# story_links PAGE: "title<TAB>href" of every homepage headline link.
+headline_href() { # PAGE TITLE -> the href of the headline link with that text
+  tr '\n' ' ' < "$1" | grep -oE "<a [^>]*href=\"[^\"]*\"[^>]*>$2</a>" | head -1 | sed 's/.*href="//; s/".*//'
+}
+# check_story_links PAGE PUBLIC BASE: every href="BASEstories/<slug>/" on
+# PAGE has a rendered PUBLIC/stories/<slug>/index.html.
+check_story_links() {
+  local page="$1" pub="$2" base="$3" href slug
+  while IFS= read -r href; do
+    slug="${href#"${base}stories/"}"; slug="${slug%/}"
+    [[ -z "$slug" || "$slug" == page/* ]] && continue
+    [[ -f "$pub/stories/$slug/index.html" ]] || link_fail "$href on $(basename "$(dirname "$page")")/index.html has no rendered page"
+  done < <(grep -oE "href=\"${base}stories/[^\"]*\"" "$page" | sed 's/^href="//; s/"$//' | sort -u)
+}
+LINKS_WS="$WORK_DIR/case-links"
+fixture_workspace "$LINKS_WS" links
+if ! hugo -s "$LINKS_WS" > "$WORK_DIR/links-build.log" 2>&1; then
+  cat "$WORK_DIR/links-build.log" >> "$LOG_FILE"
+  link_fail "the links snapshot must build"
+fi
+cat "$WORK_DIR/links-build.log" >> "$LOG_FILE"
+LINKS="$LINKS_WS/public/index.html"
+links_expect() { # TITLE WANT-HREF [SECTION-HTML]
+  local got
+  got="$(headline_href "${3:-$LINKS}" "$1")"
+  [[ "$got" == "$2" ]] || link_fail "'$1' must link to $2 (got '${got:-no link}')"
+}
+# Featured + ranked cards (default limits put every story in them).
+links_expect 'Five outlets track the free agent market' '/stories/top-free-agents-2024/'
+links_expect 'Two outlets report the Pro Bowl format change' '/stories/pro-bowl-2025-format/'
+links_expect 'One outlet files two preseason entries' 'https://espn.example.com/nfl/preseason-1'
+links_expect 'A single outlet breaks a coaching hire' 'https://cbs.example.com/nfl/coaching-hire'
+links_expect 'Two outlets cover a story whose page is missing' 'https://nfl.example.com/news/missing-page'
+links_expect 'A legacy snapshot story without a storyPath' '/stories/2023-draft-mock/'
+links_expect 'Two entries but only one safe publisher link' 'https://pft.example.com/unsafe-sibling'
+tr '\n' ' ' < "$LINKS" | grep -qE '<h3 class="story-title">[[:space:]]*A story whose publishers have no link[[:space:]]*</h3>' || link_fail "a story without a valid publisher URL must render an unlinked headline"
+grep -q 'story 58c2e7f1a3b9d046: 2 publishers but no story page' "$WORK_DIR/links-build.log" || link_fail "a missing story page must be reported by the build"
+# Internal links carry no external rel; publisher chips stay external.
+if grep -qE 'href="/stories/[^"]*" rel=' "$LINKS"; then link_fail "an internal story link carries external link attributes"; fi
+grep -q '<li class="story-coverage-item"><a href="https://espn.example.com/nfl/fa-tracker" rel="noopener nofollow">ESPN</a></li>' "$LINKS" || link_fail "publisher chips must keep opening the original article"
+# Coverage affordance: "+N more" with more than four publishers, else the
+# count; both open the story page. Single-publisher duplicates count once.
+grep -q '<a href="/stories/top-free-agents-2024/">+1 more<span class="visually-hidden">: see all 5 sources</span></a>' "$LINKS" || link_fail "'+1 more' must open the canonical story page"
+grep -q '<p class="story-publishers-count">Covered by 5 sources</p>' "$LINKS" || link_fail "with '+N more' the count stays plain text (one coverage link per card)"
+grep -q '<p class="story-publishers-count"><a href="/stories/pro-bowl-2025-format/">Covered by 2 sources<span class="visually-hidden">: see all coverage</span></a></p>' "$LINKS" || link_fail "the coverage count must open the story page"
+grep -q '<p class="story-publishers-count">Covered by 2 sources</p>' "$LINKS" || link_fail "without a story page the coverage count must not be a link"
+tr '\n' ' ' < "$LINKS" | sed 's/<article /\n<article /g; s/<\/article>/<\/article>\n/g' > "$WORK_DIR/links-cards.html"
+DUP_CARD="$(grep '^<article ' "$WORK_DIR/links-cards.html" | grep 'One outlet files two preseason entries' || true)"
+[[ -n "$DUP_CARD" ]] || link_fail "the duplicate-publisher card is missing"
+if echo "$DUP_CARD" | grep -qE 'Covered by|class="story-coverage"'; then
+  link_fail "duplicate entries of one publisher must not count as two sources"
+fi
+echo "$DUP_CARD" | grep -q '<p class="story-source-single">From <a href="https://espn.example.com/nfl/preseason-1" rel="noopener nofollow">ESPN</a></p>' || link_fail "a single publisher with duplicate entries must read 'From ESPN'"
+# No nested anchors, no empty links, no full-card click handlers.
+if tr '\n' ' ' < "$LINKS" | grep -qE '<a [^>]*>([^<]|<(span|img)[^>]*>|</span>)*<a '; then link_fail "nested anchors"; fi
+if grep -q '<a href=""' "$LINKS" || grep -qE '<article[^>]* onclick=' "$LINKS"; then link_fail "an empty link or a card click handler was rendered"; fi
+check_story_links "$LINKS" "$LINKS_WS/public" "/"
+# By team and Latest updates: ranked=0 leaves the featured card only;
+# latestmin=0 lets the team section pick first.
+LINKS_SEC="$WORK_DIR/case-links-sections"
+if ! HUGO_PARAMS_HOMEPAGE_RANKED=0 HUGO_PARAMS_HOMEPAGE_LATESTMIN=0 hugo -s "$LINKS_WS" --destination "$LINKS_SEC" >> "$LOG_FILE" 2>&1; then
+  link_fail "the links snapshot must build with section overrides"
+fi
+TEAMS_HTML="$WORK_DIR/links-teams.html"; LATEST_HTML="$WORK_DIR/links-latest.html"
+sed -n '/id="teams-heading"/,/id="latest-heading"/p' "$LINKS_SEC/index.html" > "$TEAMS_HTML"
+sed -n '/id="latest-heading"/,/class="sidebar-about"/p' "$LINKS_SEC/index.html" > "$LATEST_HTML"
+grep -q '<a class="team-headline-title" href="/stories/pro-bowl-2025-format/">Two outlets report the Pro Bowl format change</a>' "$TEAMS_HTML" || link_fail "a multi-publisher By team headline must open the story page"
+grep -q '<a class="team-headline-title" href="https://espn.example.com/nfl/preseason-1" rel="noopener nofollow">One outlet files two preseason entries</a>' "$TEAMS_HTML" || link_fail "a single-publisher By team headline must open the article"
+grep -q 'class="team-headline-team" href="/teams/49ers/"' "$TEAMS_HTML" || link_fail "team navigation must stay separate"
+links_expect 'A legacy snapshot story without a storyPath' '/stories/2023-draft-mock/' "$LATEST_HTML"
+links_expect 'A single outlet breaks a coaching hire' 'https://cbs.example.com/nfl/coaching-hire' "$LATEST_HTML"
+links_expect 'Two outlets cover a story whose page is missing' 'https://nfl.example.com/news/missing-page' "$LATEST_HTML"
+check_story_links "$LINKS_SEC/index.html" "$LINKS_SEC" "/"
+# Base path: RelPermalink carries it, and the links still resolve.
+LINKS_SUB="$WORK_DIR/case-links-subpath"
+if ! hugo -s "$LINKS_WS" --baseURL "https://example.org/hs/" --destination "$LINKS_SUB" >> "$LOG_FILE" 2>&1; then
+  link_fail "the links snapshot must build under a base path"
+fi
+links_expect 'Five outlets track the free agent market' '/hs/stories/top-free-agents-2024/' "$LINKS_SUB/index.html"
+links_expect 'A legacy snapshot story without a storyPath' '/hs/stories/2023-draft-mock/' "$LINKS_SUB/index.html"
+if grep -qE 'href="/stories/[a-z0-9-]+/"' "$LINKS_SUB/index.html"; then link_fail "a story link ignores the base path"; fi
+check_story_links "$LINKS_SUB/index.html" "$LINKS_SUB" "/hs/"
+# The full sample and the single-story case: canonical slug == old ID, and
+# the four-publisher story now opens its page.
+links_expect 'Top free agents 2024: Complete player movement tracker' '/stories/top-free-agents-2024/' "$WEB_DIR/public/index.html"
+check_story_links "$WEB_DIR/public/index.html" "$WEB_DIR/public" "/"
+# Photos follow the headline (images case above): the featured
+# multi-publisher hero opens the story page, a single-publisher thumbnail
+# the article; both stay out of the tab order and the accessibility tree.
+grep -q '<a class="story-media-link" href="/stories/top-free-agents-2024/" tabindex="-1" aria-hidden="true"><img' "$IMG_HOME" || link_fail "a multi-publisher photo must link to the story page"
+grep -q '<a class="story-media-link" href="https://www.wbns.com/sports/pro-bowl-format-changes" tabindex="-1" aria-hidden="true" rel="noopener nofollow"><img' "$IMG_HOME" || link_fail "a single-publisher photo must link to the article"
+log "PASS: HOME-LINK-01 multi-publisher stories open their story page (cards, by team, latest, coverage links, fallbacks, base path)"
+
 # Issue #149 (BRAND-06): archive, story detail, sources, feed status and
 # About share the design system: breadcrumbs, one readable column, labelled
 # statuses and an accessible status table. Checked on the full sample build.
@@ -1056,7 +1161,7 @@ if grep -qi 'real-time' "$STATUS"; then b6_fail "status must not claim to be rea
 
 # About: how HuddleScope works and its independence.
 ABOUT="$PUB/about/index.html"
-for phrase in 'RSS' 'relevance score' '30 minutes' 'links directly to the' 'not affiliated with'; do
+for phrase in 'RSS' 'relevance score' '30 minutes' 'links directly to the' 'opens its HuddleScope story page' 'not affiliated with'; do
   sed -n '/<article/,/<\/article>/p' "$ABOUT" | tr '\n' ' ' | grep -q "$phrase" || b6_fail "About must explain: $phrase"
 done
 if grep -q 'Read original article' "$ABOUT"; then b6_fail "About must not render story-only links"; fi

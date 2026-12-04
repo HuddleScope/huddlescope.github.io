@@ -306,3 +306,67 @@ func TestValidateRenderedSite_DeclaredCapacity(t *testing.T) {
 		})
 	}
 }
+
+// Issue #345: every homepage link to a story page must resolve to a
+// rendered page, under the site's base path.
+func TestValidateRenderedSite_StoryLinks(t *testing.T) {
+	cand := makeSnapshot(t, 1, "2026-01-01T00:00:00Z", "dal")
+	page := func(base string, hrefs ...string) string {
+		html := `<link rel="canonical" href="https://example.org` + base + `">` +
+			`<p class="update-note">Data as of <time datetime="2026-01-01T00:00:00Z">x</time></p><article class="story-card">`
+		for _, h := range hrefs {
+			html += `<a class="x" href="` + h + `">story</a>`
+		}
+		return html + `</article>`
+	}
+	cases := []struct {
+		name  string
+		base  string
+		hrefs []string
+		pass  bool
+	}{
+		{"rendered page", "/", []string{"/stories/chiefs-win/", "/stories/", "/stories/page/2/", "https://espn.example/a"}, true},
+		{"missing page", "/", []string{"/stories/chiefs-win/", "/stories/no-such-page/"}, false},
+		{"base path", "/hs/", []string{"/hs/stories/chiefs-win/#coverage"}, true},
+		{"missing page under a base path", "/hs/", []string{"/hs/stories/gone/"}, false},
+		{"traversal", "/", []string{"/stories/../../etc/"}, false},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			dir := t.TempDir()
+			if err := os.MkdirAll(filepath.Join(dir, "stories", "chiefs-win"), 0o755); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(filepath.Join(dir, "stories", "chiefs-win", "index.html"), []byte("ok"), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(filepath.Join(dir, "index.html"), []byte(page(c.base, c.hrefs...)), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			res, err := ValidateRenderedSite(dir, cand, nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if res.Pass != c.pass {
+				t.Errorf("pass = %v (reason %q), want %v", res.Pass, res.Reason, c.pass)
+			}
+			if !c.pass && !strings.Contains(res.Reason, "missing story pages") {
+				t.Errorf("reason = %q", res.Reason)
+			}
+		})
+	}
+}
+
+func TestSitePath(t *testing.T) {
+	for html, want := range map[string]string{
+		``: "/",
+		`<link rel="canonical" href="https://huddlescope.github.io/">`: "/",
+		`<link rel="canonical" href="https://example.org/hs/">`:        "/hs/",
+		`<link rel="canonical" href="https://example.org/hs">`:         "/hs/",
+		`<link rel="canonical" href="https://example.org">`:            "/",
+	} {
+		if got := sitePath(html); got != want {
+			t.Errorf("sitePath(%q) = %q, want %q", html, got, want)
+		}
+	}
+}

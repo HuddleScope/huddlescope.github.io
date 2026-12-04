@@ -866,6 +866,11 @@ main > .breadcrumbs + * {
   object-position: left top;
 }
 
+/* A photo linked to its story (issue #345) keeps the same box. */
+.story-media-link {
+  display: block;
+}
+
 .story-media-crop img {
   object-fit: cover;
   object-position: center;

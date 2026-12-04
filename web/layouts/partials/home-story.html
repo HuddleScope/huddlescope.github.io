@@ -3,9 +3,11 @@
        the template never maps slugs itself. Every field is optional: a story
        without publishers, summary or date still renders a readable card. */ -}}
 {{- $story := .story }}
-{{- $publishers := $story.publishers | default slice }}
-{{- $primary := dict }}
-{{- with $publishers }}{{ $primary = index . 0 }}{{ end }}
+{{- /* Where the headline and its photo link (issue #345): the story page
+       for two or more distinct publishers, else the publisher's article. */}}
+{{- $link := partial "story-link.html" $story }}
+{{- $publishers := $link.publishers }}
+{{- $primary := $link.primary }}
 {{- $maxTags := 4 }}
 {{- /* Evidence states (issue #340, docs/evidence.md): unverified, unknown,
        reported, corroborated, confirmed. Anything else is unknown. */ -}}
@@ -18,7 +20,7 @@
        headline, a compact thumbnail beside a ranked one. Empty when the
        story has no image it may show; the card is then text only and no
        space is reserved. Image availability never changes the order. */}}
-{{- $media := partial "story-media.html" (dict "image" $story.image "role" (cond .featured "hero" "thumb") "eager" (and .featured .lead)) | strings.TrimSpace | safeHTML }}
+{{- $media := partial "story-media.html" (dict "image" $story.image "role" (cond .featured "hero" "thumb") "eager" (and .featured .lead) "href" $link.href "internal" $link.internal) | strings.TrimSpace | safeHTML }}
 <article class="story-card{{ if .featured }} story-card-featured{{ end }}{{ if eq $elCSS "unverified" }} story-card-unverified{{ end }}" data-evidence="{{ $elCSS }}"{{ if $media }} data-has-media{{ end }}>
   {{- if .featured }}{{ $media }}{{ end }}
   <div class="story-body">
@@ -31,8 +33,8 @@
   </div>
   <header class="story-header">
     <h3 class="story-title{{ if .featured }} story-title-featured{{ end }}">
-      {{- with $primary.url }}
-      <a href="{{ . }}" rel="noopener nofollow">{{ $story.title }}</a>
+      {{- with $link.href }}
+      <a href="{{ . }}"{{ if not $link.internal }} rel="noopener nofollow"{{ end }}>{{ $story.title }}</a>
       {{- else }}
       {{ $story.title }}
       {{- end }}
@@ -50,11 +52,20 @@
 
   {{ partial "team-chips.html" $story.teams }}
 
-  {{- $len := len $publishers }}
+  {{- /* Publisher chips always open the original articles. The coverage
+         affordance opens the story page: the "+N more" link when more
+         publishers exist than chips, else the coverage count, so a card
+         has one coverage link besides its headline (issue #345). */}}
+  {{- $len := $link.count }}
+  {{- $page := $link.page }}
   {{- if gt $len 0 }}
   <div class="story-source">
     {{- if gt $len 1 }}
+      {{- if and $page (le $len $maxTags) }}
+      <p class="story-publishers-count"><a href="{{ $page.RelPermalink }}">Covered by {{ $len }} sources<span class="visually-hidden">: see all coverage</span></a></p>
+      {{- else }}
       <p class="story-publishers-count">Covered by {{ $len }} sources</p>
+      {{- end }}
       <ul class="story-coverage" aria-label="Publishers covering this story">
         {{- range first $maxTags $publishers }}
           <li class="story-coverage-item"><a href="{{ .url }}" rel="noopener nofollow">{{ .name | default "Original source" }}</a></li>
@@ -62,7 +73,7 @@
         {{- if gt $len $maxTags }}
           {{- $more := sub $len $maxTags }}
           <li class="story-coverage-more">
-            {{- with site.GetPage (printf "/stories/%s" $story.id) }}
+            {{- with $page }}
             {{- /* WCAG 2.5.3 (issue #150): the accessible name starts with the
                visible text, so speech users can say what they see. */}}
             <a href="{{ .RelPermalink }}">+{{ $more }} more<span class="visually-hidden">: see all {{ $len }} sources</span></a>

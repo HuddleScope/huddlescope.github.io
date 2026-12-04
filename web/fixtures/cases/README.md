@@ -8,6 +8,7 @@ own temporary workspace, alongside the full sample in `web/fixtures/`:
 | `empty/` | no stories, no latest articles | site builds, no story cards or story pages, freshness note shown |
 | `single-story/` | one story (`top-free-agents-2024`) | one story card, one story page |
 | `malformed/` | truncated JSON | Hugo build fails |
+| `links/` | homepage links (issue #345): 0, 1, 2 and 5 publishers, duplicate entries of one publisher, an unsafe publisher URL, group IDs that differ from the page slug, a `storyPath` without a page and a legacy story without `storyPath` | multi-publisher headlines, coverage links, By team and Latest entries open the story page (also under a base path); single publishers open the article; a missing page falls back to the article with a build warning; no broken internal links |
 | `cards/` | card edge cases (issue #148): six publishers, a very long headline/URL/publisher name, a summary equal to the headline, an empty summary, no publishers, an unverified claim with an unnamed publisher; ranking trends (issue #29): rising, falling, stable and an unknown value | readable cards: `Covered by 6 sources` with four tags and `+2 more`, no repeated or empty summary, an unlinked title without publishers, `Original source` for a missing name, a cautionary unverified card, `Nov 18 · 23:00 UTC` dates, no feed slug, worded trend badges and none for an unknown trend |
 
 `latest.jq` (issue #132) generates synthetic snapshots of any size from the main

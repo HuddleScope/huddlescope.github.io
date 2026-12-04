@@ -141,7 +141,14 @@ func ValidateRenderedSite(publicDir string, candidate *domain.Snapshot, m *Deplo
 		return fail("rendered index has no 'Data as of' freshness label (snapshot data not rendered)")
 	}
 
-	// 4. Demo/fixture leakage: no rendered HTML may carry a demo marker.
+	// 4. Story links (issue #345): every homepage link to a story page
+	// resolves to a rendered page, under the site's base path.
+	if broken := brokenStoryLinks(publicDir, indexHTML); len(broken) > 0 {
+		return fail("rendered index.html links to %d missing story pages: %s", len(broken), strings.Join(broken, ", "))
+	}
+	checks = append(checks, "homepage story links resolve")
+
+	// 5. Demo/fixture leakage: no rendered HTML may carry a demo marker.
 	if hit := scanDemoMarkers(indexHTML); hit != "" {
 		return fail("rendered index.html contains demo marker %q", hit)
 	}
@@ -151,6 +158,67 @@ func ValidateRenderedSite(publicDir string, candidate *domain.Snapshot, m *Deplo
 	checks = append(checks, "no demo markers")
 
 	return VerifyResult{Pass: true, Reason: "rendered site validated", StoryCards: storyCards, Checks: checks}, nil
+}
+
+// canonicalRe extracts the canonical URL of a rendered page; anchorHrefRe
+// the href of each anchor.
+var (
+	canonicalRe  = regexp.MustCompile(`<link rel="canonical" href="([^"]+)"`)
+	anchorHrefRe = regexp.MustCompile(`<a\s[^>]*?href="([^"]*)"`)
+)
+
+// sitePath returns the base path of the rendered site ("/" or "/sub/"),
+// read from the homepage's canonical URL.
+func sitePath(indexHTML string) string {
+	m := canonicalRe.FindStringSubmatch(indexHTML)
+	if m == nil {
+		return "/"
+	}
+	p := m[1]
+	if i := strings.Index(p, "://"); i >= 0 {
+		p = p[i+3:]
+		if j := strings.IndexByte(p, '/'); j >= 0 {
+			p = p[j:]
+		} else {
+			p = "/"
+		}
+	}
+	if !strings.HasSuffix(p, "/") {
+		p += "/"
+	}
+	return p
+}
+
+// brokenStoryLinks returns the homepage's site-relative links to story
+// pages ("<base>stories/<slug>/") that have no rendered index.html.
+func brokenStoryLinks(publicDir, indexHTML string) []string {
+	prefix := sitePath(indexHTML) + "stories/"
+	seen := map[string]bool{}
+	var broken []string
+	for _, m := range anchorHrefRe.FindAllStringSubmatch(indexHTML, -1) {
+		href := m[1]
+		if i := strings.IndexAny(href, "?#"); i >= 0 {
+			href = href[:i]
+		}
+		slug, ok := strings.CutPrefix(href, prefix)
+		if !ok || seen[href] {
+			continue
+		}
+		seen[href] = true
+		slug = strings.TrimSuffix(slug, "/")
+		if slug == "" || strings.HasPrefix(slug, "page/") {
+			continue // the story archive and its pagination
+		}
+		if !domain.ValidStoryPath("/stories/" + slug + "/") {
+			broken = append(broken, href) // never a page the publisher writes
+			continue
+		}
+		// #nosec G703 -- slug is validated above ([a-z0-9-] only, no separators), publicDir is operator-provided
+		if _, err := os.Stat(filepath.Join(publicDir, "stories", slug, "index.html")); err != nil {
+			broken = append(broken, href)
+		}
+	}
+	return broken
 }
 
 // firstDatetime returns the value of the first datetime="..." attribute that
