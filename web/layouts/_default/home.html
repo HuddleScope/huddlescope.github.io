@@ -3,7 +3,7 @@
     <header class="home-intro">
       <p class="eyebrow">NFL NEWS · ONE DESTINATION</p>
       <h1 class="content-title" id="home-heading">Around the league. <span>All in one place.</span></h1>
-      <p class="content-intro">The latest NFL headlines, gathered from across the league and linked to their original publishers.</p>
+      <p class="content-intro">The latest NFL headlines, gathered from across the league and credited to their original publishers.</p>
       {{ with hugo.Data.homepage }}
         <p class="update-note">
           <span class="update-indicator" aria-hidden="true"></span>
@@ -149,13 +149,15 @@
                 <ul class="team-headlines">
                   {{ range . }}
                     {{ $story := .story }}
-                    {{ $primary := index $story.publishers 0 }}
+                    {{/* Same link rule as the story cards (issue #345). */}}
+                    {{ $link := partial "story-link.html" $story }}
+                    {{ $primary := $link.primary }}
                     <li class="team-headline">
                       <a class="team-headline-team" href="{{ .team.RelPermalink }}">
                         {{ with .team.Params.abbreviation }}<span class="team-headline-mark" aria-hidden="true">{{ . }}</span>{{ end }}
                         <span>{{ .team.Title }}</span>
                       </a>
-                      <a class="team-headline-title" href="{{ $primary.url }}" rel="noopener nofollow">{{ $story.title }}</a>
+                      {{ with $link.href }}<a class="team-headline-title" href="{{ . }}"{{ if not $link.internal }} rel="noopener nofollow"{{ end }}>{{ $story.title }}</a>{{ else }}<span class="team-headline-title">{{ $story.title }}</span>{{ end }}
                       <p class="latest-meta"><span>{{ $primary.name | default "Original source" }}</span><span aria-hidden="true">·</span><time datetime="{{ $story.lastPublishedAt }}">{{ time.Format "Jan 2 · 15:04 UTC" $story.lastPublishedAt }}</time></p>
                     </li>
                   {{ end }}
@@ -172,9 +174,11 @@
               {{ if $latestFallback }}<p class="latest-note">Every current story is shown on this page. Newest first:</p>{{ end }}
               <ol class="latest-list"{{ if $latestFallback }} data-latest-fallback{{ end }}>
                 {{ range . }}
-                  {{ $primary := index .publishers 0 }}
+                  {{ $story := . }}
+                  {{ $link := partial "story-link.html" $story }}
+                  {{ $primary := $link.primary }}
                   <li class="latest-item">
-                    <a href="{{ $primary.url }}" rel="noopener nofollow">{{ .title }}</a>
+                    {{ with $link.href }}<a href="{{ . }}"{{ if not $link.internal }} rel="noopener nofollow"{{ end }}>{{ $story.title }}</a>{{ else }}<span>{{ $story.title }}</span>{{ end }}
                     <p class="latest-meta"><span>{{ $primary.name | default "Original source" }}</span><span aria-hidden="true">·</span><time datetime="{{ .lastPublishedAt }}">{{ time.Format "Jan 2 · 15:04 UTC" .lastPublishedAt }}</time></p>
                   </li>
                 {{ end }}
@@ -192,7 +196,7 @@
             {{ end }}
             <div class="sidebar-about">
               <span class="sidebar-about-label">Independent by design</span>
-              <p>Headlines link directly to their original publishers. Free to browse, with no tracking scripts.</p>
+              <p>Single-source headlines link to the original publisher; stories covered by several outlets open a page listing every source. Free to browse, with no tracking scripts.</p>
               <a href="{{ "about/" | relURL }}">How HuddleScope works <span aria-hidden="true">↗</span></a>
             </div>
           </aside>

@@ -554,8 +554,9 @@ web/public/index.html so a skeleton/zero-story render from a valid JSON export
 
 Checks (all fail closed): rendered index.html exists; story-card count is at
 least the candidate story count and the last validated manifest minimum; the
-"Data as of" freshness label equals the candidate generatedAt; no demo/fixture
-leakage in any rendered HTML.
+"Data as of" freshness label equals the candidate generatedAt; every homepage
+link to a story page resolves to a rendered page; no demo/fixture leakage in
+any rendered HTML.
 
 Exit codes:
   0  pass (rendered output may be uploaded to Pages)

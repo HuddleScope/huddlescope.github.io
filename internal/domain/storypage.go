@@ -110,6 +110,7 @@ func BuildStoryDetailPage(group StoryGroup, resolver SourceNameResolver, now tim
 
 	// Pick representative: earliest PublishedAt, ties on smallest canonical URL
 	rep := pickRepresentative(group.Articles)
+	ref := storyPageRefFor(rep)
 
 	// Display headline (original casing where available, normalized fallback)
 	// (#201). The slug/page key below remain computed from the normalized
@@ -147,14 +148,11 @@ func BuildStoryDetailPage(group StoryGroup, resolver SourceNameResolver, now tim
 		return articles[i].URL < articles[j].URL
 	})
 
-	// Compute stable slug from the representative's normalized headline
-	slug := StorySlug(ComputeStorySlugFromHeadline(rep.Title))
-
 	page := StoryDetailPage{
-		Slug:             slug,
-		Path:             StoryPath("/stories/" + string(slug) + "/"),
+		Slug:             ref.Slug,
+		Path:             ref.Path,
 		StoryID:          group.ID,
-		PageKey:          ComputeStoryPageKey(rep),
+		PageKey:          ref.PageKey,
 		Status:           group.Status,
 		Aliases:          group.Aliases,
 		Headline:         displayHeadline,
@@ -168,6 +166,62 @@ func BuildStoryDetailPage(group StoryGroup, resolver SourceNameResolver, now tim
 	}
 
 	return page, nil
+}
+
+// StoryPageRef is the public identity of a story's detail page (issue
+// #345): the slug the page file is written under, its site-relative path
+// (without the Hugo base path) and its stable page key.
+type StoryPageRef struct {
+	Slug    StorySlug
+	Path    StoryPath
+	PageKey StoryPageKey
+}
+
+// storyPageRefFor derives the page identity from the representative article,
+// exactly as BuildStoryDetailPage names the page.
+func storyPageRefFor(rep Article) StoryPageRef {
+	slug := StorySlug(ComputeStorySlugFromHeadline(rep.Title))
+	return StoryPageRef{Slug: slug, Path: StoryPath("/stories/" + string(slug) + "/"), PageKey: ComputeStoryPageKey(rep)}
+}
+
+// StoryPageRefOf returns the identity of the page BuildStoryDetailPage
+// publishes for the group, and false when it publishes none (an empty
+// group, or no article with a URL).
+func StoryPageRefOf(group StoryGroup) (StoryPageRef, bool) {
+	hasURL := false
+	for _, a := range group.Articles {
+		if strings.TrimSpace(a.URL) != "" {
+			hasURL = true
+			break
+		}
+	}
+	if !hasURL {
+		return StoryPageRef{}, false
+	}
+	return storyPageRefFor(pickRepresentative(group.Articles)), true
+}
+
+// StoryPageRefs maps each group ID to the page the story pages publish for
+// it (issue #345), following the page publishing contract: pages are
+// written in group order to "stories/<slug>.md", so when two groups resolve
+// to the same slug the later one owns the page and the earlier one gets no
+// reference (its homepage card then links to an original article). Groups
+// that publish no page are absent.
+func StoryPageRefs(groups []StoryGroup) map[string]StoryPageRef {
+	owner := map[StorySlug]string{}
+	refs := make(map[string]StoryPageRef, len(groups))
+	for _, g := range groups {
+		ref, ok := StoryPageRefOf(g)
+		if !ok {
+			continue
+		}
+		if prev, taken := owner[ref.Slug]; taken {
+			delete(refs, prev)
+		}
+		owner[ref.Slug] = g.ID
+		refs[g.ID] = ref
+	}
+	return refs
 }
 
 // groupRefs returns the union (by slug) of an entity list over the group's

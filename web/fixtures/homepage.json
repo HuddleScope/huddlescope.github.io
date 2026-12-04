@@ -10,6 +10,7 @@
       "lastPublishedAt": "2024-03-15T14:00:00Z",
       "score": 90.5,
       "evidenceLevel": "confirmed",
+      "storyPath": "/stories/top-free-agents-2024/",
       "publishers": [
         { "id": "espn-nfl", "name": "ESPN", "url": "https://www.espn.com/nfl/story/_/id/40000001" },
         { "id": "nfl-com", "name": "NFL.com", "url": "https://www.nfl.com/news/top-free-agents-2024" },
@@ -26,6 +27,7 @@
       "lastPublishedAt": "2024-07-20T09:15:00Z",
       "score": 67.2,
       "evidenceLevel": "confirmed",
+      "storyPath": "/stories/pro-bowl-2025-format/",
       "publishers": [
         { "id": "wbns", "name": "WBNS", "url": "https://www.wbns.com/sports/pro-bowl-format-changes" }
       ]
@@ -38,6 +40,7 @@
       "lastPublishedAt": "2024-08-01T10:00:00Z",
       "score": 78.4,
       "evidenceLevel": "confirmed",
+      "storyPath": "/stories/preseason-week-1-overview/",
       "publishers": [
         { "id": "espn-nfl", "name": "ESPN", "url": "https://www.espn.com/nfl/story/_/id/40000002" }
       ],

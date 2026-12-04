@@ -9,7 +9,15 @@
      role    "hero" (featured story), "thumb" (compact card) or "detail"
              (story page): picks `sizes` and the default `src` variant;
      eager   true for at most the page's lead image; every other image is
-             lazy-loaded.
+             lazy-loaded;
+     href    optional: the photo links where the story headline links
+             (issue #345, partials/story-link.html), "" for no link;
+     internal true when href is a page of this site (no external rel);
+     title   the story headline, the linked photo's accessible name.
+
+   A linked photo repeats its headline link, so it is kept out of the tab
+   order and the accessibility tree (tabindex="-1", aria-hidden): keyboard
+   and screen reader users reach the story through the headline, once.
 
    Eligibility (web/README-data.md, docs/image-policy.md):
      delivery local:  only the prepared `variants`, served by the site;
@@ -52,10 +60,12 @@
     {{- $credit := trim ($img.credit | default "") " " }}
     {{- $crop := in ($img.transformations | default slice) "crop" }}
 <figure class="story-media story-media-{{ $role }}{{ if $crop }} story-media-crop{{ end }}" data-story-media>
+  {{- with $.href }}<a class="story-media-link" href="{{ . }}" tabindex="-1" aria-hidden="true"{{ with $.title }} aria-label="{{ . }}"{{ end }}{{ if not $.internal }} rel="noopener nofollow"{{ end }}>{{ end -}}
   <img src="{{ $src }}"
     {{- with $srcset }} srcset="{{ delimit . ", " }}" sizes="{{ index $sizes $role }}"{{ end }}
     {{- if and (gt $w 0) (gt $h 0) }} width="{{ $w }}" height="{{ $h }}"{{ end }}
     alt="" decoding="async"{{ if $.eager }} loading="eager" fetchpriority="high"{{ else }} loading="lazy"{{ end }}>
+  {{- with $.href }}</a>{{ end }}
     {{- if or $attribution $credit $source }}
   <figcaption class="story-media-credit">
     {{- /* The required attribution links to the image's own article; when

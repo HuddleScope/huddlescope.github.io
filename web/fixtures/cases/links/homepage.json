@@ -1,0 +1,220 @@
+{
+  "version": "2",
+  "generatedAt": "2026-11-19T08:00:00Z",
+  "stories": [
+    {
+      "id": "9f2c4e1a7b3d5f60",
+      "title": "Five outlets track the free agent market",
+      "summary": "Five outlets track the free agent market — summary.",
+      "firstPublishedAt": "2026-11-19T07:00:00Z",
+      "lastPublishedAt": "2026-11-19T07:00:00Z",
+      "score": 95,
+      "evidenceLevel": "confirmed",
+      "evidenceLevelCSS": "confirmed",
+      "publishers": [
+        {
+          "id": "espn-nfl",
+          "name": "ESPN",
+          "url": "https://espn.example.com/nfl/fa-tracker"
+        },
+        {
+          "id": "nfl-com",
+          "name": "NFL.com",
+          "url": "https://nfl.example.com/news/fa-tracker"
+        },
+        {
+          "id": "cbs-nfl",
+          "name": "CBS Sports",
+          "url": "https://cbs.example.com/nfl/fa-tracker"
+        },
+        {
+          "id": "yahoo-nfl",
+          "name": "Yahoo Sports",
+          "url": "https://yahoo.example.com/nfl/fa-tracker"
+        },
+        {
+          "id": "pft",
+          "name": "ProFootballTalk",
+          "url": "https://pft.example.com/fa-tracker"
+        }
+      ],
+      "teams": [
+        "chiefs"
+      ],
+      "storyPath": "/stories/top-free-agents-2024/"
+    },
+    {
+      "id": "4b81d07e2a9c3f15",
+      "title": "Two outlets report the Pro Bowl format change",
+      "summary": "Two outlets report the Pro Bowl format change — summary.",
+      "firstPublishedAt": "2026-11-19T06:00:00Z",
+      "lastPublishedAt": "2026-11-19T06:00:00Z",
+      "score": 80,
+      "evidenceLevel": "confirmed",
+      "evidenceLevelCSS": "confirmed",
+      "publishers": [
+        {
+          "id": "espn-nfl",
+          "name": "ESPN",
+          "url": "https://espn.example.com/nfl/pro-bowl"
+        },
+        {
+          "id": "nfl-com",
+          "name": "NFL.com",
+          "url": "https://nfl.example.com/news/pro-bowl"
+        }
+      ],
+      "teams": [
+        "49ers"
+      ],
+      "storyPath": "/stories/pro-bowl-2025-format/"
+    },
+    {
+      "id": "c3a9e5b17d2f8064",
+      "title": "One outlet files two preseason entries",
+      "summary": "One outlet files two preseason entries — summary.",
+      "firstPublishedAt": "2026-11-19T05:00:00Z",
+      "lastPublishedAt": "2026-11-19T05:00:00Z",
+      "score": 70,
+      "evidenceLevel": "confirmed",
+      "evidenceLevelCSS": "confirmed",
+      "publishers": [
+        {
+          "id": "espn-nfl",
+          "name": "ESPN",
+          "url": "https://espn.example.com/nfl/preseason-1"
+        },
+        {
+          "id": "ESPN-NFL",
+          "name": "ESPN",
+          "url": "https://espn.example.com/nfl/preseason-1-update"
+        }
+      ],
+      "teams": [
+        "cowboys"
+      ],
+      "storyPath": "/stories/preseason-week-1-overview/"
+    },
+    {
+      "id": "71d6b2c8e4a09f3b",
+      "title": "A single outlet breaks a coaching hire",
+      "summary": "A single outlet breaks a coaching hire — summary.",
+      "firstPublishedAt": "2026-11-19T04:00:00Z",
+      "lastPublishedAt": "2026-11-19T04:00:00Z",
+      "score": 60,
+      "evidenceLevel": "confirmed",
+      "evidenceLevelCSS": "confirmed",
+      "publishers": [
+        {
+          "id": "cbs-nfl",
+          "name": "CBS Sports",
+          "url": "https://cbs.example.com/nfl/coaching-hire"
+        }
+      ],
+      "storyPath": "/stories/a-single-outlet-breaks-a-coaching-hire/"
+    },
+    {
+      "id": "0e5f9a3c6b1d7428",
+      "title": "A story whose publishers have no link",
+      "summary": "A story whose publishers have no link — summary.",
+      "firstPublishedAt": "2026-11-19T03:00:00Z",
+      "lastPublishedAt": "2026-11-19T03:00:00Z",
+      "score": 50,
+      "evidenceLevel": "confirmed",
+      "evidenceLevelCSS": "confirmed",
+      "publishers": []
+    },
+    {
+      "id": "58c2e7f1a3b9d046",
+      "title": "Two outlets cover a story whose page is missing",
+      "summary": "Two outlets cover a story whose page is missing — summary.",
+      "firstPublishedAt": "2026-11-19T02:00:00Z",
+      "lastPublishedAt": "2026-11-19T02:00:00Z",
+      "score": 40,
+      "evidenceLevel": "confirmed",
+      "evidenceLevelCSS": "confirmed",
+      "publishers": [
+        {
+          "id": "nfl-com",
+          "name": "NFL.com",
+          "url": "https://nfl.example.com/news/missing-page"
+        },
+        {
+          "id": "cbs-nfl",
+          "name": "CBS Sports",
+          "url": "https://cbs.example.com/nfl/missing-page"
+        }
+      ],
+      "storyPath": "/stories/no-such-story-page/"
+    },
+    {
+      "id": "archived-2023-draft-mock",
+      "title": "A legacy snapshot story without a storyPath",
+      "summary": "A legacy snapshot story without a storyPath — summary.",
+      "firstPublishedAt": "2026-11-19T01:00:00Z",
+      "lastPublishedAt": "2026-11-19T01:00:00Z",
+      "score": 30,
+      "evidenceLevel": "confirmed",
+      "evidenceLevelCSS": "confirmed",
+      "publishers": [
+        {
+          "id": "espn-nfl",
+          "name": "ESPN",
+          "url": "https://espn.example.com/nfl/draft-mock"
+        },
+        {
+          "id": "nfl-com",
+          "name": "NFL.com",
+          "url": "https://nfl.example.com/news/draft-mock"
+        }
+      ]
+    },
+    {
+      "id": "d2b4f6a8c0e1357a",
+      "title": "Two entries but only one safe publisher link",
+      "summary": "Two entries but only one safe publisher link — summary.",
+      "firstPublishedAt": "2026-11-19T00:00:00Z",
+      "lastPublishedAt": "2026-11-19T00:00:00Z",
+      "score": 20,
+      "evidenceLevel": "confirmed",
+      "evidenceLevelCSS": "confirmed",
+      "publishers": [
+        {
+          "id": "yahoo-nfl",
+          "name": "Yahoo Sports",
+          "url": "javascript:alert(1)"
+        },
+        {
+          "id": "pft",
+          "name": "ProFootballTalk",
+          "url": "https://pft.example.com/unsafe-sibling"
+        }
+      ],
+      "storyPath": "/stories/top-free-agents-2024/"
+    }
+  ],
+  "latest": [],
+  "teams": [
+    {
+      "slug": "49ers",
+      "name": "San Francisco 49ers",
+      "short_name": "49ers",
+      "abbreviation": "SF",
+      "division": "nfc west"
+    },
+    {
+      "slug": "chiefs",
+      "name": "Kansas City Chiefs",
+      "short_name": "Chiefs",
+      "abbreviation": "KC",
+      "division": "afc west"
+    },
+    {
+      "slug": "cowboys",
+      "name": "Dallas Cowboys",
+      "short_name": "Cowboys",
+      "abbreviation": "DAL",
+      "division": "nfc east"
+    }
+  ]
+}

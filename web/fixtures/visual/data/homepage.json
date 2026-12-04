@@ -83,7 +83,8 @@
             "mimeType": "image/jpeg"
           }
         ]
-      }
+      },
+      "storyPath": "/stories/visual-multi-source-trade/"
     },
     {
       "id": "visual-long-headline",
@@ -108,7 +109,8 @@
       ],
       "teams": [
         "chiefs"
-      ]
+      ],
+      "storyPath": "/stories/visual-long-headline/"
     },
     {
       "id": "visual-short-story",
@@ -159,7 +161,8 @@
             "mimeType": "image/jpeg"
           }
         ]
-      }
+      },
+      "storyPath": "/stories/visual-short-story/"
     }
   ],
   "latest": [

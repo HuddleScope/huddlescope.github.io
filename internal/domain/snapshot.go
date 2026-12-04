@@ -93,6 +93,14 @@ type SnapshotStory struct {
 	// eligible image, and every snapshot produced before it, marshals as
 	// before (content hash stability).
 	Image *StoryImage `json:"image,omitempty"`
+	// StoryPath is the site-relative path of the story's detail page
+	// (issue #345), "/stories/<slug>/" without the Hugo base path, resolved
+	// from the same groups the story pages are published from
+	// (StoryPageRefs). Empty when the export publishes no page for the
+	// story (or lost a slug collision) and in snapshots produced before
+	// it: the homepage then links to an original article. omitempty keeps
+	// older snapshots byte-identical (content hash stability).
+	StoryPath string `json:"storyPath,omitempty"`
 }
 
 // SnapshotArticle represents a single article (no body, no full content).
@@ -166,6 +174,9 @@ func (story SnapshotStory) Validate() error {
 		if pub.URL == "" {
 			return fmt.Errorf("story %s publisher %d has empty URL", story.ID, j)
 		}
+	}
+	if story.StoryPath != "" && !ValidStoryPath(story.StoryPath) {
+		return fmt.Errorf("story %s has an invalid story path %q", story.ID, story.StoryPath)
 	}
 	if story.Image != nil {
 		if err := story.Image.Validate(); err != nil {
@@ -307,6 +318,9 @@ func buildStories(stories []Story, clusters []StoryGroup, scorer *Scorer, now ti
 		return nil, fmt.Errorf("cannot build stories: no stories provided")
 	}
 
+	// Story page identities from the same groups (issue #345).
+	pageRefs := StoryPageRefs(clusters)
+
 	// Build snapshot stories from clusters
 	ss := make([]SnapshotStory, 0)
 	for _, g := range clusters {
@@ -355,6 +369,7 @@ func buildStories(stories []Story, clusters []StoryGroup, scorer *Scorer, now ti
 			EvidenceOrigins:     assessment.Origins,
 			ContentType:         content.Type,
 			Publishers:          publishers,
+			StoryPath:           string(pageRefs[g.ID].Path),
 		})
 		ss[len(ss)-1].Teams, ss[len(ss)-1].People, ss[len(ss)-1].Tags = groupEntities(g, registry)
 	}
@@ -396,6 +411,46 @@ func groupEntities(g StoryGroup, registry *TeamRegistry) ([]string, []EntityRef,
 		tags = MergeEntityRefs(tags, a.Tags)
 	}
 	return registry.Known(GroupTeams(g)), people, tags
+}
+
+// ValidStoryPath reports whether p is a story page path as the story page
+// publisher writes it: "/stories/<slug>/" with a non-empty slug of
+// lowercase ASCII letters, digits and single inner hyphens, at most
+// MaxStorySlugLength long.
+func ValidStoryPath(p string) bool {
+	slug, ok := strings.CutPrefix(p, "/stories/")
+	if !ok {
+		return false
+	}
+	slug, ok = strings.CutSuffix(slug, "/")
+	if !ok || slug == "" || len(slug) > MaxStorySlugLength || slug[0] == '-' || slug[len(slug)-1] == '-' || strings.Contains(slug, "--") {
+		return false
+	}
+	for _, r := range slug {
+		if (r < 'a' || r > 'z') && (r < '0' || r > '9') && r != '-' {
+			return false
+		}
+	}
+	return true
+}
+
+// DistinctPublishers counts the story's distinct publishers with an http(s)
+// article URL (issue #345), by publisher identity (normalized source ID),
+// so duplicate entries of one publisher count once.
+func (story SnapshotStory) DistinctPublishers() int {
+	seen := map[string]bool{}
+	for _, p := range story.Publishers {
+		u := strings.ToLower(strings.TrimSpace(p.URL))
+		if !strings.HasPrefix(u, "https://") && !strings.HasPrefix(u, "http://") {
+			continue
+		}
+		key := NormalizeSourceID(p.ID)
+		if key == "" {
+			key = strings.ToLower(strings.TrimSpace(p.Name))
+		}
+		seen[key] = true
+	}
+	return len(seen)
 }
 
 func buildPublishers(articles []Article, resolver SourceNameResolver) []PublisherRef {

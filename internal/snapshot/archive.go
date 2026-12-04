@@ -300,6 +300,11 @@ func Validate(archivePath string) (domain.SnapshotManifest, []string, error) {
 		return domain.SnapshotManifest{}, warnings, fmt.Errorf("manifest declares %d stories but data file has none", manifest.Stories)
 	}
 
+	// Story page references (issue #345). The homepage resolves each
+	// storyPath against the rendered pages and falls back to an original
+	// article, so a missing page never breaks a link; it is reported.
+	warnings = append(warnings, storyRouteWarnings(snap, members)...)
+
 	// Image variants (issue #322): exactly the referenced set, each a
 	// well-formed raster file of the declared size and dimensions.
 	if err := validateMedia(snap, members); err != nil {
@@ -608,6 +613,38 @@ func isWhitelistedMember(name string) bool {
 		return strings.HasSuffix(base, ".md") && !strings.Contains(base, "/")
 	}
 	return domain.ValidVariantPath(name)
+}
+
+// storyRouteWarnings reports story page references without a story page in
+// the archive and, in snapshots that carry references (issue #345),
+// stories with two or more distinct publishers that have none.
+func storyRouteWarnings(snap domain.Snapshot, members []member) []string {
+	pages := map[string]bool{}
+	for _, m := range members {
+		if name, ok := strings.CutPrefix(m.path, storiesPrefix); ok {
+			pages[strings.TrimSuffix(name, ".md")] = true
+		}
+	}
+	routed := false
+	for _, st := range snap.Stories {
+		if st.StoryPath != "" {
+			routed = true
+			break
+		}
+	}
+	var out []string
+	for _, st := range snap.Stories {
+		switch {
+		case st.StoryPath != "":
+			slug := strings.TrimSuffix(strings.TrimPrefix(st.StoryPath, "/stories/"), "/")
+			if !pages[slug] {
+				out = append(out, fmt.Sprintf("story %s: story page %s is not in the archive; the homepage links to an original article", st.ID, st.StoryPath))
+			}
+		case routed && st.DistinctPublishers() >= 2:
+			out = append(out, fmt.Sprintf("story %s: %d publishers but no story page reference; the homepage links to an original article", st.ID, st.DistinctPublishers()))
+		}
+	}
+	return out
 }
 
 func countStoryPages(members []member) int {

@@ -1,0 +1,71 @@
+{{- /* Homepage story link resolver (issue #345). Input: one homepage.json
+   story. Returns a dict:
+
+     href        where the headline (and its photo) link; "" when the story
+                 has no valid link (render the headline as plain text);
+     internal    true when href is the story's own page on this site;
+     page        the story page (nil when none was resolved);
+     publishers  the story's distinct publishers with an http(s) URL, in
+                 export order, one per publisher identity (`id`, else name);
+     count       len publishers;
+     primary     the first of them (the existing deterministic choice), or
+                 an empty dict.
+
+   Rule: a story covered by two or more distinct publishers links to its
+   story page, which lists every original article; a story from a single
+   publisher (even with several entries from it) links straight to that
+   publisher's article. The page is resolved from the exported `storyPath`
+   (the page the export published for the story), never reconstructed from
+   the story ID. Snapshots from before `storyPath` try the legacy page
+   lookup by ID. When no page exists, the headline falls back to the
+   primary publisher's article and a warning is logged, so no internal link
+   can be broken. RelPermalink carries the site's base path. */ -}}
+{{- $story := . }}
+{{- $publishers := slice }}
+{{- $seen := slice }}
+{{- range $story.publishers | default slice }}
+  {{- $url := trim (.url | default "") " " }}
+  {{- $lower := lower $url }}
+  {{- if or (hasPrefix $lower "https://") (hasPrefix $lower "http://") }}
+    {{- $key := lower (trim (.id | default .name | default $url) " ") }}
+    {{- if not (in $seen $key) }}
+      {{- $seen = $seen | append $key }}
+      {{- $publishers = $publishers | append (merge . (dict "url" $url)) }}
+    {{- end }}
+  {{- end }}
+{{- end }}
+{{- $count := len $publishers }}
+{{- $primary := dict }}
+{{- with $publishers }}{{ $primary = index . 0 }}{{ end }}
+
+{{- $page := false }}
+{{- if ge $count 2 }}
+  {{- $path := $story.storyPath | default "" }}
+  {{- if $path }}
+    {{- $slug := strings.TrimSuffix "/" (strings.TrimPrefix "/stories/" $path) }}
+    {{- if and (hasPrefix $path "/stories/") $slug (not (strings.Contains $slug "/")) }}
+      {{- with site.GetPage (printf "/stories/%s" $slug) }}
+        {{- if and (eq .Section "stories") .IsPage }}{{ $page = . }}{{ end }}
+      {{- end }}
+    {{- end }}
+  {{- else if $story.id }}
+    {{- /* Legacy snapshot (no storyPath): only an existing page whose file
+           is named after the story ID; never a guessed route. */}}
+    {{- with site.GetPage (printf "/stories/%s" (string $story.id)) }}
+      {{- if and (eq .Section "stories") .IsPage }}{{ $page = . }}{{ end }}
+    {{- end }}
+  {{- end }}
+  {{- if not $page }}
+    {{- warnf "story %s: %d publishers but no story page (storyPath %q); linking the original article" $story.id $count ($story.storyPath | default "") }}
+  {{- end }}
+{{- end }}
+
+{{- $href := "" }}
+{{- $internal := false }}
+{{- if $page }}
+  {{- $href = $page.RelPermalink }}
+  {{- $internal = true }}
+{{- else if $primary.url }}
+  {{- $href = $primary.url }}
+{{- end }}
+{{- return dict "href" $href "internal" $internal "page" $page "publishers" $publishers "count" $count "primary" $primary }}

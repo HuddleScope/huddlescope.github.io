@@ -66,12 +66,26 @@ func (a *Application) RunStoryPages(ctx context.Context, now time.Time, publishe
 		publisher = &DefaultStoryPagePublisher{}
 	}
 
-	// List stories
-	stories, _, err := a.publishableStories()
+	groups, err := a.storyPageGroups()
 	if err != nil {
-		result.Errors = append(result.Errors, fmt.Errorf("failed to list stories: %w", err))
+		result.Errors = append(result.Errors, err)
 		result.FailedStories = 1
 		return result
+	}
+	return a.publishStoryPages(ctx, now, publisher, groups, result)
+}
+
+// storyPageGroups returns the groups to publish pages for: those of the
+// last published snapshot (issue #345), so each homepage storyPath names a
+// page written here, or, without one, a fresh clustering of the same
+// prepared stories with the stored corrections applied.
+func (a *Application) storyPageGroups() ([]domain.StoryGroup, error) {
+	if a.publishedGroups != nil {
+		return a.publishedGroups, nil
+	}
+	stories, _, err := a.publishableStories()
+	if err != nil {
+		return nil, fmt.Errorf("failed to list stories: %w", err)
 	}
 	// Same people/topic assignment as the snapshot (#264, #265), so story
 	// pages carry the people and tags taxonomies.
@@ -91,14 +105,16 @@ func (a *Application) RunStoryPages(ctx context.Context, now time.Time, publishe
 	// reactivate/alias). When no rule repository is configured the partition is
 	// unchanged (engine independence). On error the run reports the failure but
 	// the original partition is used (fail-soft, matching RunGrouping).
-	if corrected, err := a.applyCorrections(groups); err != nil {
-		result.Errors = append(result.Errors, fmt.Errorf("failed to apply correction rules: %w", err))
-		result.FailedStories = 1
-		return result
-	} else {
-		groups = corrected
+	corrected, err := a.applyCorrections(groups)
+	if err != nil {
+		return nil, fmt.Errorf("failed to apply correction rules: %w", err)
 	}
+	return corrected, nil
+}
 
+// publishStoryPages builds and publishes one page per group, in group order
+// (the order domain.StoryPageRefs assumes for slug collisions).
+func (a *Application) publishStoryPages(ctx context.Context, now time.Time, publisher StoryPagePublisher, groups []domain.StoryGroup, result StoryPageResult) StoryPageResult {
 	result.PagesBuilt = len(groups)
 
 	// Build and publish each story page. Use the application-level resolver so

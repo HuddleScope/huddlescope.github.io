@@ -1201,6 +1201,11 @@ func (r *Runner) RunExportWithMedia(ctx context.Context, dryRun bool, dataDir, d
 		if q := snapshotResult.Quarantined; len(q) > 0 {
 			_, _ = fmt.Fprintf(r.err, "Warning: %d snapshot stories quarantined: %v\n", len(q), q)
 		}
+		// Issue #345: a multi-publisher story without a story page
+		// reference links to an original article on the homepage.
+		if m := snapshotResult.MissingStoryRoutes; len(m) > 0 {
+			_, _ = fmt.Fprintf(r.err, "Warning: %d multi-publisher stories have no story page reference: %v\n", len(m), m)
+		}
 		// Issue #339: stories without a valid admission decision that the
 		// current gate does not admit never reach the snapshot.
 		if el := snapshotResult.Eligibility; el.Withheld > 0 {
