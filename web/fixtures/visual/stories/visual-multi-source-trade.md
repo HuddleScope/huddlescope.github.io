@@ -12,6 +12,40 @@ teams = ["cowboys"]
 people = []
 tags = ["trades"]
 
+[image]
+  url = "https://a.espncdn.com/photo/2026/1120/visual-cowboys-trade.jpg"
+  width = 1280
+  height = 720
+  credit = "Staff photographer"
+  attribution = "Photo: ESPN"
+  transformations = ["resize"]
+  sourceId = "espn-nfl"
+  source = "ESPN"
+  articleURL = "https://www.espn.com/nfl/story/_/id/visual-1"
+  provenance = "media_content"
+  delivery = "local"
+
+  [[image.variants]]
+    path = "media/67ef76a85480dcef6c3b1424a245bcaa.jpg"
+    width = 320
+    height = 180
+    bytes = 7450
+    mimeType = "image/jpeg"
+
+  [[image.variants]]
+    path = "media/76e7f931e76444c1db700377f2ab53dd.jpg"
+    width = 640
+    height = 360
+    bytes = 17922
+    mimeType = "image/jpeg"
+
+  [[image.variants]]
+    path = "media/d21c78efa0479000ed74d1147e59de22.jpg"
+    width = 960
+    height = 540
+    bytes = 30030
+    mimeType = "image/jpeg"
+
 [[articles]]
   source = "ESPN"
   sourceURL = "https://www.espn.com/nfl/story/_/id/visual-1"

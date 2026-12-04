@@ -877,6 +877,77 @@ grep -q 'title="Holding its place in the ranking, compared with 6 earlier update
 if grep -qi 'soaring' "$CARDS"; then card_fail "an unknown trend value must render nothing"; fi
 log "PASS: BRAND-05 readable cards (publisher labels, coverage tags, dates, quiet score, trends, evidence, empty and long fields)"
 
+# Issue #323 (BRAND-11): optional article photography. The main sample has no
+# images: no figure, no image element and no media marker on any page (no
+# placeholders, logos or empty frames). The images workspace adds a local
+# image (prepared variants) to a ranked story, a remote image to another, and
+# an image without a delivery mode (never shown, older snapshots) to the
+# top-scored story, which must stay featured, text only, without an eager
+# image.
+for page in "$WEB_DIR/public/index.html" "$WEB_DIR/public/stories/index.html" "$WEB_DIR/public/stories/preseason-week-1-overview/index.html"; do
+  if grep -qE 'data-story-media|data-has-media|<img [^>]*(story|media)' "$page"; then
+    log "FAIL: images: a page without story images renders a media element ($page)"
+    exit 1
+  fi
+done
+IMG_WS="$WORK_DIR/case-images"
+fixture_workspace "$IMG_WS"
+IMG_V1='{"path":"media/0123456789abcdef0123456789abcdef.jpg","width":320,"height":180,"bytes":9000,"mimeType":"image/jpeg"}'
+IMG_V2='{"path":"media/fedcba9876543210fedcba9876543210.jpg","width":640,"height":360,"bytes":21000,"mimeType":"image/jpeg"}'
+jq --argjson v1 "$IMG_V1" --argjson v2 "$IMG_V2" '
+  def img($d): {url: "https://images.espn.test/photo/\(.id).jpg", attribution: "Photo: ESPN", sourceId: "espn-nfl", sourceName: "ESPN",
+    articleUrl: .publishers[0].url, provenance: "media_content"} + $d;
+  .stories |= map(
+    if .id == "top-free-agents-2024" then .image = img({})
+    elif .id == "preseason-week-1-overview" then .image = img({delivery: "local", credit: "Jane Doe", transformations: ["resize"], variants: [$v1, $v2]})
+    elif .id == "pro-bowl-2025-format" then .image = img({delivery: "remote", width: 1200, height: 675})
+    else . end)' "$FIXTURES_DIR/homepage.json" > "$IMG_WS/data/homepage.json"
+# Story page front matter (TOML) for the local image.
+awk -v v1="$IMG_V1" 'BEGIN { n = 0 } /^\+\+\+$/ { n++; if (n == 2) {
+    print "[image]"; print "  url = \"https://images.espn.test/photo/preseason-week-1-overview.jpg\""
+    print "  attribution = \"Photo: ESPN\""; print "  credit = \"Jane Doe\""; print "  sourceId = \"espn-nfl\""; print "  source = \"ESPN\""
+    print "  articleURL = \"https://www.espn.com/nfl/story/_/id/40000002\""; print "  provenance = \"media_content\""; print "  delivery = \"local\""
+    print "  [[image.variants]]"; print "    path = \"media/0123456789abcdef0123456789abcdef.jpg\""; print "    width = 320"; print "    height = 180"
+    print "    bytes = 9000"; print "    mimeType = \"image/jpeg\"" } } { print }' \
+  "$FIXTURES_DIR/content/stories/preseason-week-1-overview.md" > "$IMG_WS/content/stories/preseason-week-1-overview.md"
+if ! hugo -s "$IMG_WS" >> "$LOG_FILE" 2>&1; then
+  log "FAIL: the images snapshot must build"
+  exit 1
+fi
+IMG_HOME="$IMG_WS/public/index.html"
+img_fail() { log "FAIL: images: $*"; exit 1; }
+tr '\n' ' ' < "$IMG_HOME" | sed 's/<article /\n<article /g; s/<\/article>/<\/article>\n/g' > "$WORK_DIR/image-cards.html"
+FEATURED_CARD="$(grep '^<article class="story-card story-card-featured' "$WORK_DIR/image-cards.html")"
+LOCAL_CARD="$(grep '^<article ' "$WORK_DIR/image-cards.html" | grep 'NFL preseason Week 1 outlook' || true)"
+REMOTE_CARD="$(grep '^<article ' "$WORK_DIR/image-cards.html" | grep 'Pro Bowl Game 2025 format' || true)"
+echo "$FEATURED_CARD" | grep -q 'Top free agents 2024' || img_fail "image availability must not change the featured (top-scored) story"
+if echo "$FEATURED_CARD" | grep -qE 'data-has-media|<figure|<img'; then img_fail "an image without delivery must never be shown"; fi
+if grep -q 'images.espn.test/photo/top-free-agents' "$IMG_HOME"; then img_fail "an undeliverable image URL leaked into the page"; fi
+echo "$LOCAL_CARD" | grep -q 'data-has-media' || img_fail "a card with a local image must be marked data-has-media"
+echo "$LOCAL_CARD" | grep -q 'src="/media/0123456789abcdef0123456789abcdef.jpg" srcset="/media/0123456789abcdef0123456789abcdef.jpg 320w, /media/fedcba9876543210fedcba9876543210.jpg 640w" sizes="' || img_fail "a local image must use its variants with srcset and sizes"
+echo "$LOCAL_CARD" | grep -q 'width="320" height="180"' || img_fail "a local thumbnail must declare its size"
+if echo "$LOCAL_CARD" | grep -q 'images.espn.test'; then img_fail "a local image must never show the publisher URL"; fi
+echo "$LOCAL_CARD" | grep -q 'alt="" decoding="async" loading="lazy"' || img_fail "a card thumbnail must be lazy with empty alt (no invented description)"
+echo "$LOCAL_CARD" | grep -q '<a href="https://www.espn.com/nfl/story/_/id/40000002" rel="noopener nofollow">Photo: ESPN' || img_fail "the credit must link to the image's article"
+echo "$LOCAL_CARD" | grep -q '<span>Jane Doe</span>' || img_fail "the photographer credit must be shown"
+echo "$REMOTE_CARD" | grep -q 'src="https://images.espn.test/photo/pro-bowl-2025-format.jpg" width="1200" height="675"' || img_fail "a remote image must embed the publisher URL with its size"
+if echo "$REMOTE_CARD" | grep -q 'srcset'; then img_fail "a remote image has no prepared variants"; fi
+if grep -q 'loading="eager"' "$IMG_HOME"; then img_fail "only the lead image may load eagerly (the lead has none here)"; fi
+if sed -n '/class="home-sidebar"/,$p' "$IMG_HOME" | grep -q 'data-story-media'; then img_fail "latest updates stay text only"; fi
+[[ "$(grep -c '<article class="story-card' "$IMG_HOME")" == "3" ]] || img_fail "every story must still render one card"
+grep -q '<script src="/js/media\.[^"]*\.js" integrity="sha256-' "$IMG_HOME" || img_fail "the image fallback script must be fingerprinted with integrity"
+IMG_STORY="$IMG_WS/public/stories/preseason-week-1-overview/index.html"
+grep -q 'class="story-media story-media-detail"' "$IMG_STORY" || img_fail "the story page must show its image"
+tr '\n' ' ' < "$IMG_STORY" | grep -q 'width="320" height="180" *alt="" decoding="async" loading="eager"' || img_fail "the story page image is its lead image (eager)"
+grep -q 'src="/media/0123456789abcdef0123456789abcdef.jpg"' "$IMG_WS/public/stories/index.html" || img_fail "archive cards must show the thumbnail"
+# Featured story with an eligible image: hero, the only eager image.
+jq '.stories |= map(if .id == "top-free-agents-2024" then .image.delivery = "remote" else . end)' "$IMG_WS/data/homepage.json" > "$IMG_WS/data/homepage.tmp" && mv "$IMG_WS/data/homepage.tmp" "$IMG_WS/data/homepage.json"
+rm -rf "$IMG_WS/public"
+hugo -s "$IMG_WS" >> "$LOG_FILE" 2>&1 || img_fail "the featured-image snapshot must build"
+grep -q 'class="story-media story-media-hero"' "$IMG_HOME" || img_fail "a featured image must render as the hero"
+[[ "$(grep -c 'loading="eager"' "$IMG_HOME")" == "1" ]] || img_fail "exactly the lead image loads eagerly"
+log "PASS: BRAND-11 optional photography (no-image pages, local/remote/undeliverable images, ranking unchanged, credits, loading)"
+
 # Issue #149 (BRAND-06): archive, story detail, sources, feed status and
 # About share the design system: breadcrumbs, one readable column, labelled
 # statuses and an accessible status table. Checked on the full sample build.

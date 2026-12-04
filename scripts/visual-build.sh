@@ -6,7 +6,8 @@
 #   scripts/visual-build.sh [--out <dir>] [--build <marker>]
 #
 # Packages the committed visual fixture (web/fixtures/visual: short, long and
-# multi-source stories, no demo markers) into a site-snapshot archive with
+# multi-source stories, prepared photo variants (issue #323), no demo
+# markers) into a site-snapshot archive with
 # `huddlescope export package` and renders it with scripts/site-build.sh, the
 # same validate -> restore -> clean Hugo build -> verify-html path that
 # publish-site.yml uses in production. The build marker
@@ -51,6 +52,7 @@ trap 'rm -rf "$WORK"' EXIT
 "$HUDDLESCOPE" export package \
   --data-dir "$FIXTURE/data" \
   --content-dir "$FIXTURE/stories" \
+  --media-dir "$FIXTURE/media" \
   --out "$WORK/visual-snapshot" \
   --last-ingest "$LAST_INGEST" \
   --source-commit "$BUILD" \

@@ -14,7 +14,14 @@
 {{- if not (in $states $elCSS) }}
   {{- $elCSS = "unknown" }}
 {{- end }}
-<article class="story-card{{ if .featured }} story-card-featured{{ end }}{{ if eq $elCSS "unverified" }} story-card-unverified{{ end }}" data-evidence="{{ $elCSS }}">
+{{- /* Optional photograph (issue #323): a hero beside the featured
+       headline, a compact thumbnail beside a ranked one. Empty when the
+       story has no image it may show; the card is then text only and no
+       space is reserved. Image availability never changes the order. */}}
+{{- $media := partial "story-media.html" (dict "image" $story.image "role" (cond .featured "hero" "thumb") "eager" (and .featured .lead)) | strings.TrimSpace | safeHTML }}
+<article class="story-card{{ if .featured }} story-card-featured{{ end }}{{ if eq $elCSS "unverified" }} story-card-unverified{{ end }}" data-evidence="{{ $elCSS }}"{{ if $media }} data-has-media{{ end }}>
+  {{- if .featured }}{{ $media }}{{ end }}
+  <div class="story-body">
   <div class="story-overline">
     <span class="story-overline-label">{{ if .featured }}Featured coverage{{ else }}Across the NFL{{ end }}</span>
     {{- /* Unverified (rumor or speculation only, never attributed
@@ -31,6 +38,7 @@
       {{- end }}
     </h3>
   </header>
+  {{- if not .featured }}{{ $media }}{{ end }}
 
   {{- /* The exporter falls back to the headline when a feed has no
          description; repeating the headline as a summary adds nothing. */}}
@@ -91,4 +99,5 @@
   {{- if eq $elCSS "unverified" }}
     <p class="story-disclaimer">Rumor/speculation: This story contains unverified claims. Information should be treated with caution.</p>
   {{- end }}
+  </div>
 </article>
