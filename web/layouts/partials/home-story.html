@@ -20,7 +20,7 @@
        headline, a compact thumbnail beside a ranked one. Empty when the
        story has no image it may show; the card is then text only and no
        space is reserved. Image availability never changes the order. */}}
-{{- $media := partial "story-media.html" (dict "image" $story.image "role" (cond .featured "hero" "thumb") "eager" (and .featured .lead) "href" $link.href "internal" $link.internal) | strings.TrimSpace | safeHTML }}
+{{- $media := partial "story-media.html" (dict "image" $story.image "role" (cond .featured "hero" "thumb") "eager" (and .featured .lead) "href" $link.href "internal" $link.internal "title" $story.title) | strings.TrimSpace | safeHTML }}
 <article class="story-card{{ if .featured }} story-card-featured{{ end }}{{ if eq $elCSS "unverified" }} story-card-unverified{{ end }}" data-evidence="{{ $elCSS }}"{{ if $media }} data-has-media{{ end }}>
   {{- if .featured }}{{ $media }}{{ end }}
   <div class="story-body">

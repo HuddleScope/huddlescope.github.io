@@ -100,8 +100,9 @@ rm "$WORK/site$PHOTO"
 expect_fail "missing story photograph" "is not served"
 restore
 
-# An empty frame: the figure is rendered but its image is gone.
-perl -0pi -e 's/(<figure [^>]*data-story-media>)\s*<img [^>]*>/$1/' "$INDEX"
+# An empty frame: the figure is rendered but its image is gone (inside the
+# optional story link of issue #345, or directly in the figure).
+perl -0pi -e 's/(<figure [^>]*data-story-media>\s*(?:<a [^>]*>)?)\s*<img [^>]*>/$1/' "$INDEX"
 expect_fail "empty photograph frame" "broken frame"
 restore
 

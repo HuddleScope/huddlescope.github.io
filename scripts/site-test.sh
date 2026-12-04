@@ -1091,8 +1091,8 @@ check_story_links "$WEB_DIR/public/index.html" "$WEB_DIR/public" "/"
 # Photos follow the headline (images case above): the featured
 # multi-publisher hero opens the story page, a single-publisher thumbnail
 # the article; both stay out of the tab order and the accessibility tree.
-grep -q '<a class="story-media-link" href="/stories/top-free-agents-2024/" tabindex="-1" aria-hidden="true"><img' "$IMG_HOME" || link_fail "a multi-publisher photo must link to the story page"
-grep -q '<a class="story-media-link" href="https://www.wbns.com/sports/pro-bowl-format-changes" tabindex="-1" aria-hidden="true" rel="noopener nofollow"><img' "$IMG_HOME" || link_fail "a single-publisher photo must link to the article"
+grep -q '<a class="story-media-link" href="/stories/top-free-agents-2024/" tabindex="-1" aria-hidden="true" aria-label="Top free agents 2024: Complete player movement tracker"><img' "$IMG_HOME" || link_fail "a multi-publisher photo must link to the story page"
+grep -q '<a class="story-media-link" href="https://www.wbns.com/sports/pro-bowl-format-changes" tabindex="-1" aria-hidden="true" aria-label="Pro Bowl Game 2025 format changes" rel="noopener nofollow"><img' "$IMG_HOME" || link_fail "a single-publisher photo must link to the article"
 log "PASS: HOME-LINK-01 multi-publisher stories open their story page (cards, by team, latest, coverage links, fallbacks, base path)"
 
 # Issue #149 (BRAND-06): archive, story detail, sources, feed status and
