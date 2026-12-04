@@ -1,5 +1,40 @@
 {{ define "main" }}
+  {{/* Team page (issue #266 / NEWS-05, issue #31 / HS-031): the team's
+       ranked active stories, then its recent coverage. Sizes come from
+       [params.teampage] in hugo.toml; the template holds no limits.
+
+       Ranked: the snapshot's (homepage.json) stories that list this team,
+       by score. A story naming two teams is ranked on both pages; it is
+       stored once (one story page, one snapshot entry) and only linked here.
+       Recent: every story page tagged with this team, newest first and
+       paginated, minus the ranked ones so a page never repeats a story. The
+       ranked block is computed on every pager page (so pagination stays
+       stable) and shown on the first only. */}}
+  {{ $cfg := site.Params.teampage | default dict }}
+  {{ $rankedN := 5 }}{{ if isset $cfg "ranked" }}{{ $rankedN = int $cfg.ranked }}{{ end }}
+  {{ $pageSize := 20 }}{{ if isset $cfg "pagesize" }}{{ $pageSize = int $cfg.pagesize }}{{ end }}
+  {{ if lt $pageSize 1 }}{{ $pageSize = 1 }}{{ end }}
+
+  {{ $slug := path.Base .RelPermalink }}
+  {{ $ranked := slice }}
+  {{ $rankedLinks := slice }}
+  {{ if gt $rankedN 0 }}
+    {{ with hugo.Data.homepage }}
+      {{ $teamStories := slice }}
+      {{ range .stories }}{{ if in (.teams | default slice) $slug }}{{ $teamStories = $teamStories | append . }}{{ end }}{{ end }}
+      {{ $ranked = first $rankedN (sort $teamStories "score" "desc") }}
+      {{ range $ranked }}
+        {{ with (partial "story-link.html" .).page }}{{ $rankedLinks = $rankedLinks | append .RelPermalink }}{{ end }}
+      {{ end }}
+    {{ end }}
+  {{ end }}
+
   {{ $total := len .Pages }}
+  {{ $recent := .Pages }}
+  {{ with $rankedLinks }}{{ $recent = where $recent "RelPermalink" "not in" . }}{{ end }}
+  {{ $pager := .Paginate ($recent.ByDate.Reverse) $pageSize }}
+  {{ $name := .Params.shortName | default .Title }}
+
   <section class="content-list team-page" aria-labelledby="team-heading">
     <header class="team-hero">
       {{ with .Params.abbreviation }}<span class="team-mark" aria-hidden="true">{{ . }}</span>{{ end }}
@@ -13,23 +48,38 @@
       </div>
     </header>
 
-    {{ if gt $total 0 }}
-      {{ $pager := .Paginate (.Pages.ByDate.Reverse) 20 }}
-      <div class="list-grid">
-        {{ range $pager.Pages }}
-          {{ partial "story.html" . }}
+    {{ if or $ranked (gt $total 0) }}
+      {{ if and $ranked (eq $pager.PageNumber 1) }}
+      <section class="team-ranked" aria-labelledby="team-ranked-heading">
+        <div class="section-heading"><h2 id="team-ranked-heading">Top {{ $name }} stories</h2><span class="section-line" aria-hidden="true"></span></div>
+        <div class="story-grid">
+          {{ range $ranked }}
+            {{ partial "home-story.html" (dict "featured" false "story" .) }}
+          {{ end }}
+        </div>
+      </section>
+      {{ end }}
+
+      {{ if $pager.Pages }}
+      <section class="team-recent" aria-labelledby="team-recent-heading">
+        <div class="section-heading"><h2 id="team-recent-heading">{{ if $ranked }}More {{ $name }} coverage{{ else }}Recent {{ $name }} coverage{{ end }}</h2><span class="section-line" aria-hidden="true"></span></div>
+        <div class="list-grid">
+          {{ range $pager.Pages }}
+            {{ partial "story.html" . }}
+          {{ end }}
+        </div>
+        {{ if gt $pager.TotalPages 1 }}
+        <nav class="pager" aria-label="{{ .Title }} stories pages">
+          {{ with $pager.Prev }}<a class="pager-link" href="{{ .URL }}" rel="prev">Newer stories</a>{{ end }}
+          <span class="pager-status">Page {{ $pager.PageNumber }} of {{ $pager.TotalPages }}</span>
+          {{ with $pager.Next }}<a class="pager-link" href="{{ .URL }}" rel="next">Older stories</a>{{ end }}
+        </nav>
         {{ end }}
-      </div>
-      {{ if gt $pager.TotalPages 1 }}
-      <nav class="pager" aria-label="{{ .Title }} stories pages">
-        {{ with $pager.Prev }}<a class="pager-link" href="{{ .URL }}" rel="prev">Newer stories</a>{{ end }}
-        <span class="pager-status">Page {{ $pager.PageNumber }} of {{ $pager.TotalPages }}</span>
-        {{ with $pager.Next }}<a class="pager-link" href="{{ .URL }}" rel="next">Older stories</a>{{ end }}
-      </nav>
+      </section>
       {{ end }}
     {{ else }}
       <div class="no-content">
-        <p>No stories mention the {{ .Params.shortName | default .Title }} right now. Stories appear here as soon as a publisher covers them.</p>
+        <p>No stories mention the {{ $name }} right now. Stories appear here as soon as a publisher covers them.</p>
         <p><a href="{{ "stories/" | relURL }}">Browse all stories</a> or <a href="{{ "teams/" | relURL }}">pick another team</a>.</p>
       </div>
     {{ end }}

@@ -1,0 +1,135 @@
+{
+ "version": "2",
+ "generatedAt": "2026-11-19T08:00:00Z",
+ "stories": [
+  {
+   "id": "teams-case-shared-trade",
+   "title": "Chiefs and 49ers agree on a draft-day trade",
+   "summary": "Chiefs and 49ers agree on a draft-day trade — summary.",
+   "firstPublishedAt": "2026-11-10T12:00:00Z",
+   "lastPublishedAt": "2026-11-10T12:00:00Z",
+   "score": 80,
+   "evidenceLevel": "reported",
+   "evidenceLevelCSS": "reported",
+   "publishers": [
+    {
+     "id": "espn-nfl",
+     "name": "ESPN",
+     "url": "https://espn.example.com/nfl/teams-case-shared-trade"
+    },
+    {
+     "id": "nfl-com",
+     "name": "NFL.com",
+     "url": "https://nfl.example.com/news/teams-case-shared-trade"
+    }
+   ],
+   "teams": [
+    "chiefs",
+    "49ers"
+   ],
+   "storyPath": "/stories/teams-case-shared-trade/"
+  },
+  {
+   "id": "teams-case-chiefs-top",
+   "title": "Chiefs extend their franchise quarterback",
+   "summary": "Chiefs extend their franchise quarterback — summary.",
+   "firstPublishedAt": "2026-11-01T12:00:00Z",
+   "lastPublishedAt": "2026-11-01T12:00:00Z",
+   "score": 95,
+   "evidenceLevel": "reported",
+   "evidenceLevelCSS": "reported",
+   "publishers": [
+    {
+     "id": "espn-nfl",
+     "name": "ESPN",
+     "url": "https://espn.example.com/nfl/teams-case-chiefs-top"
+    },
+    {
+     "id": "nfl-com",
+     "name": "NFL.com",
+     "url": "https://nfl.example.com/news/teams-case-chiefs-top"
+    }
+   ],
+   "teams": [
+    "chiefs"
+   ],
+   "storyPath": "/stories/teams-case-chiefs-top/"
+  },
+  {
+   "id": "teams-case-chiefs-newest",
+   "title": "Chiefs open the practice window for a returning tackle",
+   "summary": "Chiefs open the practice window for a returning tackle — summary.",
+   "firstPublishedAt": "2026-11-12T12:00:00Z",
+   "lastPublishedAt": "2026-11-12T12:00:00Z",
+   "score": 50,
+   "evidenceLevel": "reported",
+   "evidenceLevelCSS": "reported",
+   "publishers": [
+    {
+     "id": "espn-nfl",
+     "name": "ESPN",
+     "url": "https://espn.example.com/nfl/teams-case-chiefs-newest"
+    },
+    {
+     "id": "nfl-com",
+     "name": "NFL.com",
+     "url": "https://nfl.example.com/news/teams-case-chiefs-newest"
+    }
+   ],
+   "teams": [
+    "chiefs"
+   ],
+   "storyPath": "/stories/teams-case-chiefs-newest/"
+  },
+  {
+   "id": "teams-case-chiefs-middle",
+   "title": "Chiefs sign a veteran kicker to the practice squad",
+   "summary": "Chiefs sign a veteran kicker to the practice squad — summary.",
+   "firstPublishedAt": "2026-11-11T12:00:00Z",
+   "lastPublishedAt": "2026-11-11T12:00:00Z",
+   "score": 70,
+   "evidenceLevel": "reported",
+   "evidenceLevelCSS": "reported",
+   "publishers": [
+    {
+     "id": "espn-nfl",
+     "name": "ESPN",
+     "url": "https://espn.example.com/nfl/teams-case-chiefs-middle"
+    },
+    {
+     "id": "nfl-com",
+     "name": "NFL.com",
+     "url": "https://nfl.example.com/news/teams-case-chiefs-middle"
+    }
+   ],
+   "teams": [
+    "chiefs"
+   ],
+   "storyPath": "/stories/teams-case-chiefs-middle/"
+  }
+ ],
+ "latest": [],
+ "teams": [
+  {
+   "slug": "49ers",
+   "name": "San Francisco 49ers",
+   "short_name": "49ers",
+   "abbreviation": "SF",
+   "division": "nfc west"
+  },
+  {
+   "slug": "chiefs",
+   "name": "Kansas City Chiefs",
+   "short_name": "Chiefs",
+   "abbreviation": "KC",
+   "division": "afc west"
+  },
+  {
+   "slug": "cowboys",
+   "name": "Dallas Cowboys",
+   "short_name": "Cowboys",
+   "abbreviation": "DAL",
+   "division": "nfc east"
+  }
+ ]
+}
