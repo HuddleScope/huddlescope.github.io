@@ -114,7 +114,6 @@ func MigrateDB(db *sql.DB) ([]int, error) {
 func getAppliedMigrations(db *sql.DB) (map[int]bool, error) {
 	rows, err := db.Query(fmt.Sprintf("SELECT version FROM %s ORDER BY version", schemaMigrationsTable))
 	if err != nil {
-		_ = rows.Close()
 		return nil, fmt.Errorf("query schema_migrations: %w", err)
 	}
 	defer func() { _ = rows.Close() }()
