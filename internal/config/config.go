@@ -404,6 +404,13 @@ type Config struct {
 	// Relevance is the ruleset parsed from RelevanceFile; nil when the file
 	// is missing (gated sources then fail closed).
 	Relevance *domain.RelevanceRules
+	// CompetitionRulesFile holds the competition classifier ruleset (issue
+	// #309, default conf/competition_rules.yaml).
+	CompetitionRulesFile string
+	// CompetitionRules is the ruleset parsed from CompetitionRulesFile; nil
+	// when the file, the competition registry or the relevance ruleset is
+	// missing (the NFL relevance gate then decides alone, as before #309).
+	CompetitionRules *domain.CompetitionRules
 	// EvidenceFile holds the article evidence ruleset (issue #340, default
 	// conf/evidence.yaml).
 	EvidenceFile string
@@ -523,27 +530,28 @@ func (c Config) Storage() StorageConfig {
 }
 
 const (
-	defaultLogLevel       = "info"
-	defaultUserAgent      = domain.DefaultFeedUserAgent
-	defaultRequestTimeout = 30 * time.Second
-	defaultHugoBaseURL    = "https://huddlescope.github.io/"
-	defaultStorageBackend = "memory"
-	defaultStoragePath    = "data/huddlescope.db"
-	defaultTeamsFile      = "conf/teams.yaml"
-	defaultEntitiesFile   = "conf/entities.yaml"
-	defaultClusteringFile = "conf/clustering.yaml"
-	defaultRelevanceFile  = "conf/nfl_relevance.yaml"
-	defaultEvidenceFile   = "conf/evidence.yaml"
-	defaultScoringFile    = "conf/scoring.yaml"
-	defaultMediaFile      = "conf/media.yaml"
-	defaultLeaguesFile    = "conf/leagues.yaml"
-	defaultEnv            = "dev"
-	defaultLookbackWindow = 24 * time.Hour
-	defaultHeartbeatFile  = "web/data/heartbeat.json"
-	defaultFeedsFile      = "web/data/feeds.json"
-	defaultDataDir        = "web/data"
-	defaultDataFile       = "homepage.json"
-	defaultHugoContentDir = "web/content"
+	defaultLogLevel             = "info"
+	defaultUserAgent            = domain.DefaultFeedUserAgent
+	defaultRequestTimeout       = 30 * time.Second
+	defaultHugoBaseURL          = "https://huddlescope.github.io/"
+	defaultStorageBackend       = "memory"
+	defaultStoragePath          = "data/huddlescope.db"
+	defaultTeamsFile            = "conf/teams.yaml"
+	defaultEntitiesFile         = "conf/entities.yaml"
+	defaultClusteringFile       = "conf/clustering.yaml"
+	defaultRelevanceFile        = "conf/nfl_relevance.yaml"
+	defaultCompetitionRulesFile = "conf/competition_rules.yaml"
+	defaultEvidenceFile         = "conf/evidence.yaml"
+	defaultScoringFile          = "conf/scoring.yaml"
+	defaultMediaFile            = "conf/media.yaml"
+	defaultLeaguesFile          = "conf/leagues.yaml"
+	defaultEnv                  = "dev"
+	defaultLookbackWindow       = 24 * time.Hour
+	defaultHeartbeatFile        = "web/data/heartbeat.json"
+	defaultFeedsFile            = "web/data/feeds.json"
+	defaultDataDir              = "web/data"
+	defaultDataFile             = "homepage.json"
+	defaultHugoContentDir       = "web/content"
 	// New for HS-024: clustering defaults
 	defaultSimilarityThreshold = 0.50
 	defaultTemporalWindow      = 48 * time.Hour
@@ -583,27 +591,28 @@ func Load(configFile string) (Config, error) {
 // the runner's `loadConfig("")` call shape.
 func LoadWith(configFile string, o Overrides) (Config, error) {
 	cfg := Config{
-		LogLevel:       defaultLogLevel,
-		UserAgent:      defaultUserAgent,
-		TeamsFile:      defaultTeamsFile,
-		EntitiesFile:   defaultEntitiesFile,
-		ClusteringFile: defaultClusteringFile,
-		RelevanceFile:  defaultRelevanceFile,
-		EvidenceFile:   defaultEvidenceFile,
-		ScoringFile:    defaultScoringFile,
-		MediaFile:      defaultMediaFile,
-		LeaguesFile:    defaultLeaguesFile,
-		RequestTimeout: defaultRequestTimeout,
-		HugoBaseURL:    defaultHugoBaseURL,
-		StorageBackend: defaultStorageBackend,
-		StoragePath:    defaultStoragePath,
-		Env:            defaultEnv,
-		LookbackWindow: defaultLookbackWindow,
-		HeartbeatFile:  defaultHeartbeatFile,
-		FeedsFile:      defaultFeedsFile,
-		DataDir:        defaultDataDir,
-		DataFile:       defaultDataFile,
-		HugoContentDir: defaultHugoContentDir,
+		LogLevel:             defaultLogLevel,
+		UserAgent:            defaultUserAgent,
+		TeamsFile:            defaultTeamsFile,
+		EntitiesFile:         defaultEntitiesFile,
+		ClusteringFile:       defaultClusteringFile,
+		RelevanceFile:        defaultRelevanceFile,
+		CompetitionRulesFile: defaultCompetitionRulesFile,
+		EvidenceFile:         defaultEvidenceFile,
+		ScoringFile:          defaultScoringFile,
+		MediaFile:            defaultMediaFile,
+		LeaguesFile:          defaultLeaguesFile,
+		RequestTimeout:       defaultRequestTimeout,
+		HugoBaseURL:          defaultHugoBaseURL,
+		StorageBackend:       defaultStorageBackend,
+		StoragePath:          defaultStoragePath,
+		Env:                  defaultEnv,
+		LookbackWindow:       defaultLookbackWindow,
+		HeartbeatFile:        defaultHeartbeatFile,
+		FeedsFile:            defaultFeedsFile,
+		DataDir:              defaultDataDir,
+		DataFile:             defaultDataFile,
+		HugoContentDir:       defaultHugoContentDir,
 		// New for HS-024
 		SimilarityThreshold: defaultSimilarityThreshold,
 		TemporalWindow:      defaultTemporalWindow,
@@ -672,6 +681,11 @@ func LoadWith(configFile string, o Overrides) (Config, error) {
 
 	// Parse the NFL relevance ruleset (issue #177)
 	if err := cfg.parseRelevance(); err != nil {
+		return cfg, err
+	}
+
+	// Parse the competition classifier ruleset (issue #309)
+	if err := cfg.parseCompetitionRules(); err != nil {
 		return cfg, err
 	}
 
@@ -761,6 +775,9 @@ func (c *Config) loadFromEnv() {
 	}
 	if v := os.Getenv("HSC_RELEVANCE_FILE"); v != "" {
 		c.RelevanceFile = v
+	}
+	if v := os.Getenv("HSC_COMPETITION_RULES_FILE"); v != "" {
+		c.CompetitionRulesFile = v
 	}
 	if v := os.Getenv("HSC_EVIDENCE_FILE"); v != "" {
 		c.EvidenceFile = v
@@ -1569,6 +1586,8 @@ func loadEnvFile(path string, cfg *Config) error {
 			cfg.ClusteringFile = value
 		case "HSC_RELEVANCE_FILE":
 			cfg.RelevanceFile = value
+		case "HSC_COMPETITION_RULES_FILE":
+			cfg.CompetitionRulesFile = value
 		case "HSC_EVIDENCE_FILE":
 			cfg.EvidenceFile = value
 		case "HSC_SCORING_FILE":

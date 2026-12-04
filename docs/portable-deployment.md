@@ -53,6 +53,7 @@ value.
 | `HSC_LEAGUES_FILE` | Competition registry (issue #306, [leagues.md](leagues.md)); a missing file keeps the legacy NFL-only mode | `conf/leagues.yaml` |
 | `HSC_SCORING_FILE` | Homepage ranking knobs, used by export (issue #28, [scoring.md](scoring.md)); a missing file keeps the built-in defaults | `conf/scoring.yaml` |
 | `HSC_RELEVANCE_FILE` | NFL relevance ruleset for mixed-sport feeds (issue #177, [nfl-relevance.md](nfl-relevance.md)); a missing file withholds every entry of a gated source | `conf/nfl_relevance.yaml` |
+| `HSC_COMPETITION_RULES_FILE` | Competition classifier ruleset (issue #309, [competition-classifier.md](competition-classifier.md)); needs the competition registry; a missing file leaves the NFL relevance gate alone | `conf/competition_rules.yaml` |
 | `HSC_PUBLISH_SITE_DATA` | `auto`, `true`, or `false` (site-data writes) | `auto` |
 | `HSC_JSON_LOG` | `true`/`false` (opt-in single-line JSON run log) | `false` |
 | `HSC_RUNNER_ORIGIN` | Execution origin label (issue #159) | `local` |

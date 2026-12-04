@@ -238,13 +238,26 @@ const (
 )
 
 // ValidAdmissionRecord reports whether rec is a valid admission: an accept
-// under a known policy and a named ruleset.
+// under a known policy and a named ruleset. An entry admitted by the
+// competition classifier (issue #309) for another league than the relevance
+// league is valid when its competition decision is an accept with leagues
+// under a named competition ruleset.
 func ValidAdmissionRecord(rec *AdmissionRecord) bool {
-	if rec == nil || rec.Decision != RelevanceAcceptNFL || strings.TrimSpace(rec.RulesetVersion) == "" {
+	if rec == nil || strings.TrimSpace(rec.RulesetVersion) == "" {
+		return false
+	}
+	if rec.Decision != RelevanceAcceptNFL && !rec.Competition.valid() {
 		return false
 	}
 	_, err := ParseAdmissionPolicy(string(rec.Policy))
 	return err == nil
+}
+
+// valid reports whether a competition record is an accept with leagues
+// under a named ruleset.
+func (r *CompetitionRecord) valid() bool {
+	return r != nil && r.Outcome == CompetitionAccepted && len(r.Leagues) > 0 &&
+		strings.TrimSpace(r.RulesetVersion) != ""
 }
 
 // CompareAdmissionRecord returns the history code of a stored record against

@@ -64,6 +64,38 @@ type AdmissionRecord struct {
 	Decision       RelevanceDecision `json:"decision"`
 	Reasons        []string          `json:"reasons,omitempty"`
 	Categories     []string          `json:"categories,omitempty"`
+	// Competition is the competition classifier's decision (issue #309);
+	// absent for entries admitted by the NFL relevance gate alone. Decision
+	// stays the relevance league's own admission decision, so an entry
+	// admitted for another league only records reject_non_nfl there.
+	Competition *CompetitionRecord `json:"competition,omitempty"`
+}
+
+// CompetitionRecord is the stored competition decision of an admitted entry
+// (issue #309): reproducible from the recorded ruleset version and catalog
+// digest.
+type CompetitionRecord struct {
+	RulesetVersion string             `json:"rulesetVersion"`
+	CatalogDigest  string             `json:"catalogDigest"`
+	Outcome        CompetitionOutcome `json:"outcome"`
+	Leagues        []string           `json:"leagues,omitempty"`
+	Primary        string             `json:"primary,omitempty"`
+	Reasons        []string           `json:"reasons,omitempty"`
+}
+
+// NewCompetitionAdmissionRecord builds the record of one competition gate
+// decision: the relevance league's admission plus the competition decision.
+func NewCompetitionAdmissionRecord(policy AdmissionPolicy, res CompetitionResult, categories []string) *AdmissionRecord {
+	rec := NewAdmissionRecord(policy, res.Relevance, res.RelevanceAdmission, categories)
+	rec.Competition = &CompetitionRecord{
+		RulesetVersion: res.RulesetVersion,
+		CatalogDigest:  res.CatalogDigest,
+		Outcome:        res.Outcome,
+		Leagues:        append([]string(nil), res.Leagues...),
+		Primary:        res.Primary,
+		Reasons:        append([]string(nil), res.Reasons...),
+	}
+	return rec
 }
 
 // NewAdmissionRecord builds the record of one gate decision.

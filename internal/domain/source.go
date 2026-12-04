@@ -71,6 +71,10 @@ type FeedEntry struct {
 	// Admission is the gate's decision for this entry, set by the admission
 	// gate and stored with the story (issue #337).
 	Admission *AdmissionRecord
+	// Competitions is the competition membership the gate resolved for this
+	// entry (issue #309): source hints, accepted leagues and primary league.
+	// Nil when no competition classifier is configured.
+	Competitions *CompetitionMembership
 	// Images are the images explicitly attached to this article that the
 	// source's image policy admits (issue #320). Empty when the item has
 	// none or none is eligible: the entry is ingested exactly the same.
@@ -407,6 +411,10 @@ func (s Story) Canonicalize(entry FeedEntry) Story {
 	if entry.Admission != nil {
 		rec := *entry.Admission
 		story.Admission = &rec
+	}
+	if entry.Competitions != nil {
+		m := *entry.Competitions
+		story.Competitions = &m
 	}
 
 	// Defensive copy: ensure we don't alias the entry's backing array
