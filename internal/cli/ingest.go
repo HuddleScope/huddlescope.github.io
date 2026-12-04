@@ -23,7 +23,8 @@ Examples:
   huddlescope ingest run                    # Run the full ingestion pipeline
   huddscope ingest run --mode primary     # Run in primary mode
   huddscope ingest run --stale-after 75m  # Set stale threshold
-  huddscope ingest run --force              # Force run even if stale`,
+  huddscope ingest run --force              # Force run even if stale
+  huddlescope ingest run --league cfl       # Poll only the CFL's sources`,
 		Annotations: map[string]string{
 			"commandType": "ingest",
 		},
@@ -53,6 +54,7 @@ func NewIngestRunCommand(d *Deps) *cobra.Command {
 	cmd.Flags().String("mode", "primary", "Mode of operation (primary|backup). backup re-checks freshness before fetching.")
 	cmd.Flags().String("stale-after", "75m", "Duration after which the last successful ingest is considered stale (backup mode)")
 	cmd.Flags().Bool("force", false, "Force run: skip the staleness pre-check. NEVER skips the distributed lease.")
+	cmd.Flags().StringSlice("league", nil, "Poll only the sources of these leagues or groupings (repeatable or comma-separated; default: every enabled league). A selective run never counts as a full ingest.")
 
 	cmd.RunE = func(cmd *cobra.Command, args []string) error {
 		return runIngest(cmd, d)
@@ -72,7 +74,13 @@ last attempt, last successful run, age, state, counters, and execution source.
 
 This is a DB-sourced query: the memory backend cannot serve it (per-host
 volatile store) and the command exits non-zero in that case. On any database
-error the command exits non-zero WITHOUT printing a verdict (fail closed).`,
+error the command exits non-zero WITHOUT printing a verdict (fail closed).
+
+Freshness (last success, age, state) only counts full runs: a selective
+'ingest run --league' run is shown as the last attempt with its league
+scope, never as a refresh of every league (issue #310). The per-league
+outcomes of the last attempt are listed; --league limits them to the
+selected leagues.`,
 		Annotations: map[string]string{
 			"commandType": "ingest_status",
 		},
@@ -83,6 +91,7 @@ error the command exits non-zero WITHOUT printing a verdict (fail closed).`,
 	}
 
 	cmd.Flags().String("output", "text", "Output format (text/json)")
+	cmd.Flags().StringSlice("league", nil, "Show the per-league outcomes of these leagues or groupings only (default: every league)")
 	return cmd
 }
 
@@ -127,6 +136,7 @@ func runIngest(cmd *cobra.Command, d *Deps) error {
 	mode, _ := cmd.Flags().GetString("mode")
 	staleAfterStr, _ := cmd.Flags().GetString("stale-after")
 	force, _ := cmd.Flags().GetBool("force")
+	leagues, _ := cmd.Flags().GetStringSlice("league")
 
 	// Validate mode (issue #160): primary|backup only.
 	if mode != "primary" && mode != "backup" {
@@ -166,7 +176,7 @@ func runIngest(cmd *cobra.Command, d *Deps) error {
 	r := runner.NewRunner(opts...)
 
 	// Run ingest, passing the validated mode.
-	result := r.RunIngest(cmd.Context(), mode, staleAfter, force)
+	result := r.RunIngestLeagues(cmd.Context(), mode, staleAfter, force, leagues)
 
 	if result.Error != nil {
 		return result.Error

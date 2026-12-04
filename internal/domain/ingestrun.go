@@ -116,6 +116,16 @@ type IngestRun struct {
 	// league order; empty when not recorded (legacy single-league mode).
 	// Status and freshness are run-level and do not depend on them.
 	Leagues []LeagueRunOutcome
+	// LeagueScope are the leagues a selective run (`ingest run --league`)
+	// was limited to (issue #310); empty for a full run over every active
+	// league. A selective run never counts as the last successful ingest,
+	// so it cannot make the data look fresh for leagues it did not poll.
+	LeagueScope []string
+}
+
+// Selective reports whether the run polled only some leagues.
+func (r IngestRun) Selective() bool {
+	return len(r.LeagueScope) > 0
 }
 
 // LeagueRunOutcome is one league's share of an ingest run (issue #307): the
@@ -385,8 +395,9 @@ type IngestRunRepository interface {
 	// Finish updates an existing run row by run_id: status, finished_at,
 	// counters, and (sanitized) error summary.
 	Finish(ctx context.Context, run IngestRun) error
-	// LastSuccess returns the most recent successful run (status ok/partial
-	// with finished_at), ordered by finished_at. ok=false when no such run.
+	// LastSuccess returns the most recent successful full run (status
+	// ok/partial with finished_at, not Selective), ordered by finished_at.
+	// ok=false when no such run.
 	LastSuccess(ctx context.Context) (*IngestRun, bool, error)
 	// LastAttempt returns the most recent run of any status, ordered by
 	// COALESCE(finished_at, started_at). ok=false when no runs at all.

@@ -120,3 +120,17 @@ func TestMemoryIngestRunRepository_SourceHealth(t *testing.T) {
 		t.Fatal("Load must return a copy")
 	}
 }
+
+// TestMemoryLastSuccessIgnoresSelectiveRuns (issue #310).
+func TestMemoryLastSuccessIgnoresSelectiveRuns(t *testing.T) {
+	repo := NewMemoryIngestRunRepository()
+	ctx := context.Background()
+	at := time.Date(2026, 1, 5, 0, 0, 0, 0, time.UTC)
+	later := at.Add(time.Hour)
+	_ = repo.Finish(ctx, domain.IngestRun{RunID: "full", StartedAt: at, FinishedAt: &at, Status: domain.IngestRunOK})
+	_ = repo.Finish(ctx, domain.IngestRun{RunID: "cfl", StartedAt: later, FinishedAt: &later, Status: domain.IngestRunOK, LeagueScope: []string{"cfl"}})
+	got, ok, err := repo.LastSuccess(ctx)
+	if err != nil || !ok || got.RunID != "full" {
+		t.Fatalf("LastSuccess = %+v, %v, %v; want the full run", got, ok, err)
+	}
+}

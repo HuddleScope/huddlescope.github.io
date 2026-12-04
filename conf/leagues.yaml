@@ -26,6 +26,11 @@
 #                are all inactive are not polled, so a competition is switched
 #                on or off here without editing its sources.
 #   seasons:     covered season labels, "2026" or "2026-27" (optional).
+#   season_months: months (1-12) the league is in season (optional, leagues
+#                only, issue #310). Outside them a reachable source of the
+#                league with no new items is diagnosed "off_season" by
+#                `huddlescope ingest sources`, not "quiet"; failures are
+#                still outages. Omitted = always in season.
 #   conferences: optional conferences of a league, each with optional
 #                divisions (id + name). IDs are unique within the league.
 #
@@ -64,6 +69,7 @@ competitions:
     short_name: CFL
     kind: league
     enabled: false
+    season_months: [5, 6, 7, 8, 9, 10, 11]
 
   - id: ncaa
     name: NCAA Division I Football
@@ -77,6 +83,7 @@ competitions:
     kind: league
     parent: ncaa
     enabled: false
+    season_months: [8, 9, 10, 11, 12, 1]
 
   - id: ncaa-fcs
     name: NCAA Division I Football Championship Subdivision
@@ -84,3 +91,4 @@ competitions:
     kind: league
     parent: ncaa
     enabled: false
+    season_months: [8, 9, 10, 11, 12, 1]

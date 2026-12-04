@@ -44,15 +44,15 @@ func (r *MemoryIngestRunRepository) Finish(_ context.Context, run domain.IngestR
 	return nil
 }
 
-// LastSuccess implements domain.IngestRunRepository (AC-2): most recent run
-// with status ok/partial and a FinishedAt.
+// LastSuccess implements domain.IngestRunRepository (AC-2): most recent full
+// (non-selective, issue #310) run with status ok/partial and a FinishedAt.
 func (r *MemoryIngestRunRepository) LastSuccess(_ context.Context) (*domain.IngestRun, bool, error) {
 	r.mu.RLock()
 	defer r.mu.RUnlock()
 	var best *domain.IngestRun
 	for i := range r.runs {
 		run := r.runs[i]
-		if !run.IsSuccess() || run.FinishedAt == nil {
+		if !run.IsSuccess() || run.FinishedAt == nil || run.Selective() {
 			continue
 		}
 		if best == nil || run.FinishedAt.After(*best.FinishedAt) {

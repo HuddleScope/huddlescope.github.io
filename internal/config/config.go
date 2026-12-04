@@ -62,6 +62,21 @@ type Source struct {
 	// expanded). A source that lists none covers the registry's defaults;
 	// without a leagues file they stay empty (legacy single-league mode).
 	Leagues []string `json:"Leagues,omitempty"`
+	// Scope is dedicated (the publisher scopes the endpoint to one
+	// competition) or mixed (issue #310, `scope:`). When omitted it is
+	// dedicated for a dedicated admission policy, else mixed.
+	Scope domain.SourceScope `json:"Scope,omitempty"`
+	// Team is the team of a team feed (`team:`): an abbreviation, slug or
+	// team ID of conf/teams.yaml, checked against the source's leagues.
+	Team string `json:"Team,omitempty"`
+	// LeaguePriority is the per-league polling priority (issue #310,
+	// `league_priority:`), keyed by league ID (groupings expanded).
+	LeaguePriority map[string]int `json:"LeaguePriority,omitempty"`
+	// declaredLeagues are the competitions listed in `leagues:` before
+	// expansion (a dedicated source names exactly one).
+	declaredLeagues []string
+	// declaredPriority is `league_priority:` before expansion.
+	declaredPriority map[string]int
 }
 
 // MaxPollInterval bounds `poll_interval`: a longer interval would let a
@@ -1202,27 +1217,29 @@ func (c *Config) loadSourcesFromYAML() ([]Source, error) {
 	}
 
 	type YAMLSource struct {
-		ID            string       `yaml:"id"`
-		Name          string       `yaml:"name"`
-		URL           string       `yaml:"url"`
-		Category      string       `yaml:"category,omitempty"`
-		Enabled       bool         `yaml:"enabled,omitempty"`
-		Verification  string       `yaml:"verification,omitempty"`
-		Admission     string       `yaml:"admission,omitempty"`
-		AdmissionWhy  string       `yaml:"admission_reason,omitempty"`
-		Publication   string       `yaml:"publication,omitempty"`
-		Priority      int          `yaml:"priority,omitempty"`
-		Team          string       `yaml:"team,omitempty"`
-		Language      string       `yaml:"language,omitempty"`
-		Timeout       int          `yaml:"timeout,omitempty"`
-		License       string       `yaml:"license,omitempty"`
-		AcceptableUse string       `yaml:"acceptable_use,omitempty"`
-		Backoff       *yamlBackoff `yaml:"backoff,omitempty"`
-		PollInterval  string       `yaml:"poll_interval,omitempty"`
-		MaxEntries    int          `yaml:"max_entries,omitempty"`
-		HTTP          *yamlHTTP    `yaml:"http,omitempty"`
-		Images        *yamlImages  `yaml:"images,omitempty"`
-		Leagues       []string     `yaml:"leagues,omitempty"`
+		ID            string         `yaml:"id"`
+		Name          string         `yaml:"name"`
+		URL           string         `yaml:"url"`
+		Category      string         `yaml:"category,omitempty"`
+		Enabled       bool           `yaml:"enabled,omitempty"`
+		Verification  string         `yaml:"verification,omitempty"`
+		Admission     string         `yaml:"admission,omitempty"`
+		AdmissionWhy  string         `yaml:"admission_reason,omitempty"`
+		Publication   string         `yaml:"publication,omitempty"`
+		Priority      int            `yaml:"priority,omitempty"`
+		Team          string         `yaml:"team,omitempty"`
+		Language      string         `yaml:"language,omitempty"`
+		Timeout       int            `yaml:"timeout,omitempty"`
+		License       string         `yaml:"license,omitempty"`
+		AcceptableUse string         `yaml:"acceptable_use,omitempty"`
+		Backoff       *yamlBackoff   `yaml:"backoff,omitempty"`
+		PollInterval  string         `yaml:"poll_interval,omitempty"`
+		MaxEntries    int            `yaml:"max_entries,omitempty"`
+		HTTP          *yamlHTTP      `yaml:"http,omitempty"`
+		Images        *yamlImages    `yaml:"images,omitempty"`
+		Leagues       []string       `yaml:"leagues,omitempty"`
+		Scope         string         `yaml:"scope,omitempty"`
+		LeaguePrio    map[string]int `yaml:"league_priority,omitempty"`
 	}
 
 	type YAMLConfig struct {
@@ -1283,6 +1300,11 @@ func (c *Config) loadSourcesFromYAML() ([]Source, error) {
 			return nil, fmt.Errorf("source %d (%s): %w", i+1, ys.ID, err)
 		}
 
+		scope, err := validateScope(ys.Scope, admission, ys.Category, ys.Verification)
+		if err != nil {
+			return nil, fmt.Errorf("source %d (%s): %w", i+1, ys.ID, err)
+		}
+
 		backoff, err := ys.Backoff.toConfig(ys.ID)
 		if err != nil {
 			return nil, fmt.Errorf("source %d (%s): %w", i+1, ys.ID, err)
@@ -1335,7 +1357,17 @@ func (c *Config) loadSourcesFromYAML() ([]Source, error) {
 			HTTP:            httpProfile,
 			Images:          images,
 			Leagues:         ys.Leagues,
+			Scope:           scope,
+			Team:            strings.TrimSpace(ys.Team),
+
+			declaredLeagues:  append([]string(nil), ys.Leagues...),
+			declaredPriority: ys.LeaguePrio,
 		})
+	}
+
+	// Issue #310: an endpoint is registered once, whatever leagues it covers.
+	if dups := domain.DuplicateEndpoints(toEndpointSources(sources)); len(dups) > 0 {
+		return nil, fmt.Errorf("sources file %q: %s", c.SourcesFile, strings.Join(dups, "; "))
 	}
 
 	// Reject per-source backoff overrides that make the policy invalid.
@@ -1350,6 +1382,41 @@ func (c *Config) loadSourcesFromYAML() ([]Source, error) {
 	}
 
 	return sources, nil
+}
+
+// validateScope resolves a source's `scope:` (issue #310). Omitted, it
+// follows the admission policy: dedicated for a dedicated policy, else
+// mixed. A dedicated admission cannot be declared mixed, and a mixed-sport
+// source (category all-sports or verification requires_nfl_filter) cannot
+// be declared dedicated.
+func validateScope(raw string, admission domain.AdmissionPolicy, category, verification string) (domain.SourceScope, error) {
+	scope, err := domain.ParseSourceScope(raw)
+	if err != nil {
+		return "", err
+	}
+	if scope == "" {
+		if admission.Dedicated() {
+			return domain.ScopeDedicated, nil
+		}
+		return domain.ScopeMixed, nil
+	}
+	if scope == domain.ScopeMixed && admission.Dedicated() {
+		return "", fmt.Errorf("scope mixed contradicts admission %s: a dedicated admission trusts the feed to cover one competition", admission)
+	}
+	if scope == domain.ScopeDedicated && (category == domain.CategoryAllSports || verification == domain.VerificationRequiresNFLFilter) {
+		return "", fmt.Errorf("scope dedicated is not allowed for a mixed-sport source (category %q, verification %q)", category, verification)
+	}
+	return scope, nil
+}
+
+// toEndpointSources projects config sources to the fields the endpoint
+// checks need.
+func toEndpointSources(sources []Source) []domain.FeedSource {
+	out := make([]domain.FeedSource, 0, len(sources))
+	for _, s := range sources {
+		out = append(out, domain.FeedSource{ID: s.ID, URL: s.URL})
+	}
+	return out
 }
 
 // validateImagePolicy checks a source's image policy (issue #320). A
@@ -1903,6 +1970,7 @@ func (c Config) Validate() error {
 			}
 		}
 	}
+	errs = append(errs, c.validateSourceRegistration()...)
 	if relativeExplicit(c.SourcesFile, "conf/sources.yaml") {
 		errs = append(errs, fmt.Errorf("HSC_SOURCES_FILE must be an absolute path when explicitly set; got %q", c.SourcesFile))
 	}
@@ -1931,6 +1999,61 @@ func (c Config) Validate() error {
 		return errors.Join(errs...)
 	}
 	return nil
+}
+
+// validateSourceRegistration checks the league-aware registration fields
+// (issue #310): the scope, language tag and league priorities of every
+// source, the team of a team feed against conf/teams.yaml and the source's
+// leagues, and that no endpoint is registered twice.
+func (c Config) validateSourceRegistration() []error {
+	var errs []error
+	for _, s := range c.Sources {
+		if _, err := domain.ParseSourceScope(string(s.Scope)); err != nil {
+			errs = append(errs, fmt.Errorf("source %s: %w", s.ID, err))
+		}
+		if s.Language != "" && !domain.ValidLanguageTag(s.Language) {
+			errs = append(errs, fmt.Errorf("source %s: language %q is not a BCP-47 language tag (e.g. en, en-CA, fr-CA)", s.ID, s.Language))
+		}
+		for l, p := range s.LeaguePriority {
+			if !containsLeague(s.Leagues, l) {
+				errs = append(errs, fmt.Errorf("source %s: league_priority %q is not one of its leagues %v", s.ID, l, s.Leagues))
+			}
+			if p < 0 {
+				errs = append(errs, fmt.Errorf("source %s: league_priority %s must be >= 0", s.ID, l))
+			}
+		}
+		if s.Team != "" && len(c.Teams) > 0 {
+			if err := c.checkSourceTeam(s); err != nil {
+				errs = append(errs, fmt.Errorf("source %s: %w", s.ID, err))
+			}
+		}
+	}
+	for _, dup := range domain.DuplicateEndpoints(toEndpointSources(c.Sources)) {
+		errs = append(errs, errors.New(dup))
+	}
+	return errs
+}
+
+// checkSourceTeam resolves a source's `team:` (abbreviation, slug or team
+// ID) among the teams of the source's leagues: it must name exactly one.
+func (c Config) checkSourceTeam(s Source) error {
+	var matches []string
+	for _, t := range c.Teams {
+		if len(s.Leagues) > 0 && t.League != "" && !containsLeague(s.Leagues, t.League) {
+			continue
+		}
+		if strings.EqualFold(t.Abbreviation, s.Team) || t.Slug == s.Team || (t.ID != "" && t.ID == s.Team) {
+			matches = append(matches, t.Slug)
+		}
+	}
+	switch len(matches) {
+	case 1:
+		return nil
+	case 0:
+		return fmt.Errorf("team %q is not a team of its leagues %v in the teams file", s.Team, s.Leagues)
+	default:
+		return fmt.Errorf("team %q is ambiguous among its leagues %v (%s): use the team slug or ID", s.Team, s.Leagues, strings.Join(matches, ", "))
+	}
 }
 
 // relativeExplicit reports whether a configured path is a non-default relative
@@ -2042,6 +2165,9 @@ func (c Config) ToDomain() []domain.FeedSource {
 			HTTP:            s.HTTP,
 			Images:          s.Images,
 			Leagues:         append([]string(nil), s.Leagues...),
+			Scope:           s.Scope,
+			Team:            s.Team,
+			LeaguePriority:  copyPriorities(s.LeaguePriority),
 		}
 		switch s.AcceptableUse {
 		case "allowed":
@@ -2054,6 +2180,17 @@ func (c Config) ToDomain() []domain.FeedSource {
 		sources = append(sources, fs)
 	}
 	return sources
+}
+
+func copyPriorities(in map[string]int) map[string]int {
+	if len(in) == 0 {
+		return nil
+	}
+	out := make(map[string]int, len(in))
+	for k, v := range in {
+		out[k] = v
+	}
+	return out
 }
 
 // ToDomainTeams converts config Teams to domain.Team.

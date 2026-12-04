@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/HuddleScope/huddlescope.github.io/internal/domain"
@@ -47,7 +48,20 @@ func parseTime(s string) (time.Time, error) {
 
 var ingestRunColumns = `run_id, origin, started_at, finished_at, status,
 	sources_checked, sources_succeeded, entries_fetched, stories_created, stories_updated, error_summary,
-	league_outcomes`
+	league_outcomes, league_scope`
+
+// marshalLeagueScope encodes a selective run's leagues (issue #310); a full
+// run is stored as "".
+func marshalLeagueScope(scope []string) string {
+	return strings.Join(scope, ",")
+}
+
+func parseLeagueScope(raw string) []string {
+	if raw == "" {
+		return nil
+	}
+	return strings.Split(raw, ",")
+}
 
 // marshalLeagueOutcomes encodes a run's per-league outcomes (issue #307);
 // none is stored as "".
@@ -76,9 +90,10 @@ func scanIngestRun(row interface{ Scan(...any) error }) (domain.IngestRun, error
 		updated    int
 		errSummary string
 		leagues    string
+		scope      string
 	)
 	err := row.Scan(&run.RunID, &run.Origin, &startedAt, &finishedAt, &status,
-		&checked, &succeeded, &fetched, &created, &updated, &errSummary, &leagues)
+		&checked, &succeeded, &fetched, &created, &updated, &errSummary, &leagues, &scope)
 	if err != nil {
 		return domain.IngestRun{}, err
 	}
@@ -98,6 +113,7 @@ func scanIngestRun(row interface{ Scan(...any) error }) (domain.IngestRun, error
 	run.StoriesCreated = created
 	run.StoriesUpdated = updated
 	run.ErrorSummary = errSummary
+	run.LeagueScope = parseLeagueScope(scope)
 	if leagues != "" {
 		if err := json.Unmarshal([]byte(leagues), &run.Leagues); err != nil {
 			return domain.IngestRun{}, fmt.Errorf("parse league_outcomes: %w", err)
@@ -122,10 +138,10 @@ func (r *IngestRunRepository) Create(ctx context.Context, run domain.IngestRun) 
 
 	_, err := r.db.ExecContext(ctx, `
 		INSERT OR REPLACE INTO ingest_runs (`+ingestRunColumns+`)
-		VALUES (?, ?, ?, NULL, 'running', ?, ?, ?, ?, ?, '', '')`,
+		VALUES (?, ?, ?, NULL, 'running', ?, ?, ?, ?, ?, '', '', ?)`,
 		run.RunID, run.Origin, formatTime(run.StartedAt),
 		run.SourcesChecked, run.SourcesSucceeded, run.EntriesFetched,
-		run.StoriesCreated, run.StoriesUpdated)
+		run.StoriesCreated, run.StoriesUpdated, marshalLeagueScope(run.LeagueScope))
 	if err != nil {
 		return fmt.Errorf("create ingest run %s: %w", run.RunID, err)
 	}
@@ -149,11 +165,11 @@ func (r *IngestRunRepository) Finish(ctx context.Context, run domain.IngestRun) 
 		UPDATE ingest_runs
 		SET status = ?, finished_at = ?, sources_checked = ?, sources_succeeded = ?,
 			entries_fetched = ?, stories_created = ?, stories_updated = ?, error_summary = ?,
-			league_outcomes = ?
+			league_outcomes = ?, league_scope = ?
 		WHERE run_id = ?`,
 		run.Status.String(), finishedAt, run.SourcesChecked, run.SourcesSucceeded,
 		run.EntriesFetched, run.StoriesCreated, run.StoriesUpdated, run.ErrorSummary,
-		marshalLeagueOutcomes(run.Leagues), run.RunID)
+		marshalLeagueOutcomes(run.Leagues), marshalLeagueScope(run.LeagueScope), run.RunID)
 	if err != nil {
 		return fmt.Errorf("finish ingest run %s: %w", run.RunID, err)
 	}
@@ -165,10 +181,11 @@ func (r *IngestRunRepository) Finish(ctx context.Context, run domain.IngestRun) 
 		// No row to update: record the finished run instead of losing it.
 		_, err = r.db.ExecContext(ctx, `
 			INSERT OR REPLACE INTO ingest_runs (`+ingestRunColumns+`)
-			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 			run.RunID, run.Origin, formatTime(run.StartedAt), finishedAt, run.Status.String(),
 			run.SourcesChecked, run.SourcesSucceeded, run.EntriesFetched,
-			run.StoriesCreated, run.StoriesUpdated, run.ErrorSummary, marshalLeagueOutcomes(run.Leagues))
+			run.StoriesCreated, run.StoriesUpdated, run.ErrorSummary, marshalLeagueOutcomes(run.Leagues),
+			marshalLeagueScope(run.LeagueScope))
 		if err != nil {
 			return fmt.Errorf("finish ingest run %s (insert): %w", run.RunID, err)
 		}
@@ -177,8 +194,8 @@ func (r *IngestRunRepository) Finish(ctx context.Context, run domain.IngestRun) 
 }
 
 // LastSuccess implements domain.IngestRunRepository (AC-2): the most recent
-// run with status ok/partial and a finished_at. Abandoned running rows and
-// failed runs never qualify.
+// run with status ok/partial and a finished_at. Abandoned running rows,
+// failed runs and selective runs (issue #310) never qualify.
 func (r *IngestRunRepository) LastSuccess(ctx context.Context) (*domain.IngestRun, bool, error) {
 	ctx, cancel := opCtx(ctx)
 	defer cancel()
@@ -187,6 +204,7 @@ func (r *IngestRunRepository) LastSuccess(ctx context.Context) (*domain.IngestRu
 		SELECT `+ingestRunColumns+`
 		FROM ingest_runs
 		WHERE status IN ('ok', 'partial') AND finished_at IS NOT NULL AND finished_at != ''
+			AND league_scope = ''
 		ORDER BY finished_at DESC, started_at DESC
 		LIMIT 1`)
 	if err != nil {

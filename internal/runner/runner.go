@@ -191,6 +191,19 @@ var LeaseRenewInterval = 5 * time.Minute
 // freshness threshold for the backup pre-check; force skips the staleness
 // pre-check but NEVER the lease.
 func (r *Runner) RunIngest(ctx context.Context, mode string, staleAfter time.Duration, force bool) *RunIngestResult {
+	return r.RunIngestLeagues(ctx, mode, staleAfter, force, nil)
+}
+
+// RunIngestLeagues is RunIngest limited to the sources of the selected
+// leagues (issue #310, `ingest run --league`); nil or empty selects every
+// active league. A selective run polls each selected source once through
+// the same fetch loop, records its league scope, and never counts as a
+// refresh of every league: it is not the last successful ingest for the
+// freshness checks (backup mode, should-run, status) and it does not
+// publish the site-wide heartbeat or feed status files. The backup
+// pre-check and --force keep their meaning: they compare against the last
+// FULL successful run.
+func (r *Runner) RunIngestLeagues(ctx context.Context, mode string, staleAfter time.Duration, force bool, leagues []string) *RunIngestResult {
 	result := &RunIngestResult{}
 
 	cfg, err := r.loadConfig("", config.Overrides{})
@@ -235,11 +248,29 @@ func (r *Runner) RunIngest(ctx context.Context, mode string, staleAfter time.Dur
 		return result
 	}
 
-	registry := cfg.SourceRegistry()
-
-	if registry.Count() == 0 {
+	if registry := cfg.SourceRegistry(); registry.Count() == 0 {
 		result.ExitCode = 1
 		result.Error = fmt.Errorf("no feed sources are configured")
+		return result
+	}
+
+	// Issue #310: resolve the league selection. Every selected league must
+	// be active; an empty selection is every active league.
+	selection, err := cfg.SelectActiveLeagues(leagues)
+	if err != nil {
+		result.ExitCode = 1
+		result.Error = err
+		return result
+	}
+	var leagueScope []string
+	if !cfg.IsFullSelection(selection) {
+		leagueScope = selection
+		_, _ = fmt.Fprintf(r.err, "Selective ingest: leagues %s only; other leagues are not refreshed and this run does not count as a full ingest\n", strings.Join(selection, ","))
+	}
+	registry := cfg.SourceRegistryFor(selection)
+	if leagueScope != nil && len(registry.Enabled()) == 0 {
+		result.ExitCode = 1
+		result.Error = fmt.Errorf("no enabled source covers leagues %s", strings.Join(selection, ","))
 		return result
 	}
 
@@ -421,6 +452,7 @@ func (r *Runner) RunIngest(ctx context.Context, mode string, staleAfter time.Dur
 		finished := domain.NewIngestRunFromRecord(*result.Result, cfg.RunnerOrigin)
 		finished.RunID = startedRun.RunID // preserve the registered run id
 		finished.Leagues = runLeagueOutcomes(cfg, *result.Result)
+		finished.LeagueScope = leagueScope
 		fctx, fcancel := context.WithTimeout(context.Background(), 30*time.Second)
 		defer fcancel()
 		if ferr := runsRepo.Finish(fctx, finished); ferr != nil {
@@ -517,6 +549,8 @@ func (r *Runner) RunIngest(ctx context.Context, mode string, staleAfter time.Dur
 			Origin:    cfg.RunnerOrigin,
 			StartedAt: nowFn().UTC(),
 			Status:    domain.IngestRunRunning,
+
+			LeagueScope: leagueScope,
 		}
 		if cerr := runsRepo.Create(context.Background(), startedRun); cerr != nil {
 			_, _ = fmt.Fprintf(r.err, "Warning: failed to register ingest run: %v\n", cerr)
@@ -624,7 +658,12 @@ func (r *Runner) RunIngest(ctx context.Context, mode string, staleAfter time.Dur
 	// is false so a repo-less VPS/Raspberry host never creates web/data; the run
 	// indicators are persisted to the shared storage instead. GitHub Actions sets
 	// HSC_PUBLISH_SITE_DATA=true so the committed files keep updating.
-	if !cfg.ShouldPublishSiteData() {
+	if leagueScope != nil {
+		// Issue #310: the heartbeat and feeds.json describe every league; a
+		// selective run must not make them look refreshed.
+		_, _ = fmt.Fprintf(r.err, "site-data writes skipped: selective ingest (leagues %s)\n", strings.Join(leagueScope, ","))
+		_ = app.BuildFeedHealth(*result.Result, *result.Result.EndedAt)
+	} else if !cfg.ShouldPublishSiteData() {
 		_, _ = fmt.Fprintf(r.err, "site-data writes disabled (HSC_PUBLISH_SITE_DATA=%q); run indicators persisted to storage\n", orAuto(cfg.PublishSiteData))
 		// Site-data writes are skipped. The feed-health counters are still
 		// computed (and persisted to storage via the ingest-run repository)
@@ -1437,6 +1476,13 @@ type CheckConfigResult struct {
 }
 
 func (r *Runner) CheckConfig(ctx context.Context, format string) *CheckConfigResult {
+	return r.CheckConfigLeagues(ctx, format, nil)
+}
+
+// CheckConfigLeagues is CheckConfig with a league selection (issue #310,
+// `config check --league`): the selected leagues must exist, and the league
+// coverage (sources polled and not polled per league) is limited to them.
+func (r *Runner) CheckConfigLeagues(ctx context.Context, format string, leagues []string) *CheckConfigResult {
 	result := &CheckConfigResult{}
 
 	cfg, err := r.loadConfig("", config.Overrides{})
@@ -1452,9 +1498,23 @@ func (r *Runner) CheckConfig(ctx context.Context, format string) *CheckConfigRes
 		return result
 	}
 
+	selection, err := cfg.SelectLeagues(leagues)
+	if err != nil {
+		result.ExitCode = 1
+		result.Error = err
+		return result
+	}
+	if len(leagues) == 0 {
+		selection = nil // every registry league, disabled ones included
+	}
+	coverage := cfg.LeagueCoverage(selection)
+
 	switch format {
 	case "json":
 		output, err := cfg.MarshalJSON()
+		if err == nil && coverage != nil {
+			output, err = withLeagueCoverage(output, coverage)
+		}
 		if err != nil {
 			result.ExitCode = 1
 			result.Error = fmt.Errorf("failed to marshal config: %w", err)
@@ -1463,10 +1523,35 @@ func (r *Runner) CheckConfig(ctx context.Context, format string) *CheckConfigRes
 		_, _ = fmt.Fprintln(r.out, string(output))
 	default:
 		_, _ = fmt.Fprintln(r.out, cfg)
+		for _, c := range coverage {
+			state := "active"
+			if !c.Active {
+				state = "disabled"
+			}
+			_, _ = fmt.Fprintf(r.out, "League %s (%s): polled=[%s] not_polled=[%s]\n", c.League, state, strings.Join(c.Polled, ","), strings.Join(c.NotPolled, ","))
+			if c.Active && len(c.Polled) == 0 {
+				_, _ = fmt.Fprintf(r.err, "Warning: active league %s has no enabled source\n", c.League)
+			}
+		}
 	}
 
 	result.ExitCode = 0
 	return result
+}
+
+// withLeagueCoverage adds the league coverage (issue #310) to the JSON
+// rendering of the configuration.
+func withLeagueCoverage(cfgJSON []byte, coverage []config.LeagueCoverage) ([]byte, error) {
+	var doc map[string]json.RawMessage
+	if err := json.Unmarshal(cfgJSON, &doc); err != nil {
+		return nil, err
+	}
+	raw, err := json.Marshal(coverage)
+	if err != nil {
+		return nil, err
+	}
+	doc["LeagueCoverage"] = raw
+	return json.Marshal(doc)
 }
 
 // VersionResult represents the result of showing version information.
