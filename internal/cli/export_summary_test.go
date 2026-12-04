@@ -107,3 +107,21 @@ func TestBuildExportSummary_Media(t *testing.T) {
 		assert.Contains(t, string(b), want)
 	}
 }
+
+// TestBuildExportSummary_ImageCoverage (#324): the per-source image coverage
+// is part of the summary, and zero coverage is still reported (never omitted
+// and never a failure).
+func TestBuildExportSummary_ImageCoverage(t *testing.T) {
+	res := &runner.RunExportResult{SnapshotResult: application.SnapshotResult{
+		Images: domain.ImageCoverageReport{Stories: 3, StoriesWithImage: 1, Sources: map[string]domain.SourceImageCoverage{
+			"pub-a": {Articles: 2, Discovered: 2, Eligible: 1, Selected: 1, Delivered: 1},
+		}},
+	}}
+	s := buildExportSummary(res)
+	assert.Equal(t, 1, s.ImageCoverage.StoriesWithImage)
+	assert.Equal(t, 1, s.ImageCoverage.Sources["pub-a"].Delivered)
+
+	b, err := json.Marshal(buildExportSummary(&runner.RunExportResult{}))
+	require.NoError(t, err)
+	assert.Contains(t, string(b), `"image_coverage":{"stories":0,"stories_with_image":0}`)
+}

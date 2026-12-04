@@ -18,7 +18,14 @@
 #   3. every stylesheet and script the page references resolves (HTTP 200)
 #      and its bytes match both the content fingerprint in the file name and
 #      the Subresource Integrity hash, so a stale or missing fingerprinted
-#      asset fails instead of rendering an unstyled page.
+#      asset fails instead of rendering an unstyled page;
+#   4. optional story photographs (issue #324): every <figure
+#      data-story-media> holds exactly one image (no empty or broken frame),
+#      each photograph served by the site (/media/...) answers 200 with an
+#      image body, each embedded publisher photograph is https (it is not
+#      fetched: a publisher outage must never fail a release), and every
+#      credit links to its original article over https. A page with no
+#      photographs at all passes: coverage may be zero.
 # Exit 0 when every check passes on some attempt; 1 when the attempts run out
 # (the last failure is printed); 2 on usage errors.
 
@@ -52,6 +59,48 @@ trap 'rm -rf "$WORK"' EXIT
 # sri FILE: the sha256 Subresource Integrity value of FILE.
 sri() { printf 'sha256-%s' "$(openssl dgst -sha256 -binary "$1" | base64 | tr -d '\n')"; }
 sha256_hex() { openssl dgst -sha256 -r "$1" | cut -d' ' -f1; }
+
+# check_media PAGE: the optional story photographs of PAGE (issue #324).
+# Prints a one-line summary, or the first problem and returns 1.
+check_media() {
+  local page="$1" flat="$WORK/flat.html" figs local=0 remote=0 src fig ctype
+  tr '\n' ' ' < "$page" | sed 's/<figure /\n<figure /g; s/<\/figure>/<\/figure>\n/g' > "$flat"
+  figs=$(grep -c '^<figure [^>]*data-story-media' "$flat" || true)
+  if [[ "$figs" -eq 0 ]]; then
+    echo "no story photographs (text only)"
+    return 0
+  fi
+  while IFS= read -r fig; do
+    if [[ "$(grep -o '<img ' <<<"$fig" | wc -l | tr -d ' ')" != "1" ]]; then
+      echo "a story photograph frame holds no image or several (broken frame)"
+      return 1
+    fi
+    src=$(grep -oE '<img [^>]*src="[^"]*"' <<<"$fig" | sed -E 's/.* src="//; s/"$//')
+    case "$src" in
+      /media/*)
+        ctype=$(curl -fsSL --max-time 30 -o "$WORK/photo" -w '%{content_type}' "${URL%/}$src") || {
+          echo "story photograph $src is not served"
+          return 1
+        }
+        if [[ "$ctype" != image/* || ! -s "$WORK/photo" ]]; then
+          echo "story photograph $src is not an image ($ctype)"
+          return 1
+        fi
+        local=$((local + 1)) ;;
+      https://*) remote=$((remote + 1)) ;;
+      *)
+        echo "story photograph with an invalid URL: ${src:-<empty>}"
+        return 1 ;;
+    esac
+    while IFS= read -r href; do
+      if [[ "$href" != https://* ]]; then
+        echo "a photograph credit does not link to its original article over https: $href"
+        return 1
+      fi
+    done < <(grep -oE '<figcaption.*</figcaption>' <<<"$fig" | grep -oE 'href="[^"]*"' | sed 's/^href="//; s/"$//')
+  done < <(grep '^<figure [^>]*data-story-media' "$flat")
+  echo "$figs story photograph(s) ($local served, $remote embedded)"
+}
 
 # check_once: one full check; prints the first problem and returns 1.
 check_once() {
@@ -118,7 +167,10 @@ check_once() {
     return 1
   fi
 
-  echo "OK: $URL serves build $marker with the approved header/hero and $n verified asset(s)"
+  local media
+  media=$(check_media "$page") || { echo "$media"; return 1; }
+
+  echo "OK: $URL serves build $marker with the approved header/hero, $n verified asset(s) and $media"
 }
 
 echo "Smoke-checking $URL (expected build $BUILD, up to $ATTEMPTS attempts)..."

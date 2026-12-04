@@ -233,6 +233,35 @@ jobs:
           VISUAL_BUILD: ${{ github.sha }}
         run: bash scripts/visual-test.sh
 
+      # Issue #324 / BRAND-12: the photograph performance measurements
+      # (tests/visual/media.spec.mjs against tests/visual/budgets.json) are
+      # reported on every run, passing or not, in the job summary and as an
+      # artifact.
+      - name: Report photograph performance measurements
+        if: always()
+        run: |
+          shopt -s nullglob
+          files=(tests/visual/perf-results/*.json)
+          [ "${#files[@]}" -gt 0 ] || { echo "No performance results (suite did not reach them)."; exit 0; }
+          {
+            echo "### Photograph performance (mobile $(jq -r '.viewport.width' "${files[0]}") px, initial load)"
+            echo
+            echo "| Page | Bytes | Requests | Photos | Photo bytes | Text-only bytes | Added by photos | CLS | CLS if photos fail |"
+            echo "|---|---:|---:|---:|---:|---:|---:|---:|---:|"
+            jq -r '"| \(.page) | \(.withImages.bytes) | \(.withImages.requests) | \(.withImages.imageRequests) | \(.withImages.imageBytes) | \(.textOnly.bytes) | \(.overhead.bytes) B / \(.overhead.requests) req | \(.withImages.cls) | \(.textOnly.cls) |"' "${files[@]}"
+            echo
+            echo "Budgets: tests/visual/budgets.json (CLS target <= $(jq -r '.maxCLS' "${files[0]}"))."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload photograph performance measurements
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: site-perf-${{ github.run_id }}-${{ github.run_attempt }}
+          path: tests/visual/perf-results/
+          retention-days: 14
+          if-no-files-found: ignore
+
       - name: Upload screenshots, diffs and traces
         if: failure()
         uses: actions/upload-artifact@v7

@@ -88,4 +88,34 @@ sed -i.bak 's/class="home-intro"/class="welcome"/' "$INDEX"
 expect_fail "missing approved hero" "approved header/hero marker missing"
 restore
 
+# Issue #324: story photographs. The fixture home mixes photographs and
+# text-only cards, and the matching release reports them.
+out=$(smoke --build "$BUILD") || fail "photographs: matching release must pass: $out"
+grep -q "story photograph(s)" <<<"$out" || fail "photographs: the summary must report them: $out"
+PHOTO=$(grep -oE 'src="/media/[0-9a-f]{32}\.jpg"' "$INDEX" | head -1 | sed 's/^src="//; s/"$//')
+[[ -n "$PHOTO" ]] || fail "photographs: the fixture home must hold a served photograph"
+
+# A photograph missing from the deployment (broken image).
+rm "$WORK/site$PHOTO"
+expect_fail "missing story photograph" "is not served"
+restore
+
+# An empty frame: the figure is rendered but its image is gone.
+perl -0pi -e 's/(<figure [^>]*data-story-media>)\s*<img [^>]*>/$1/' "$INDEX"
+expect_fail "empty photograph frame" "broken frame"
+restore
+
+# A credit that no longer links to the original article over https.
+perl -0pi -e 's/(<figcaption[^>]*>\s*<a href=")https:/$1http:/' "$INDEX"
+expect_fail "insecure photograph credit" "original article over https"
+restore
+
+# A text-only homepage (zero coverage) is a valid release.
+perl -0pi -e 's/<figure [^>]*data-story-media>.*?<\/figure>//gs' "$INDEX"
+out=$(smoke --build "$BUILD") || fail "text-only release must pass: $out"
+grep -q "no story photographs" <<<"$out" || fail "text-only release: unexpected output: $out"
+pass "text-only release (zero photographs) passes"
+restore
+pass "story photographs: served, framed and credited"
+
 echo "All live-smoke tests passed"

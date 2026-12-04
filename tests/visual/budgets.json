@@ -1,0 +1,49 @@
+{
+  "$comment": "Performance budgets for optional story photographs (issue #324 / BRAND-12), checked by media.spec.mjs on the visual fixture build. 'withImages' bounds a page as published; 'imageOverhead' bounds what photographs add on top of the same page with every photograph unavailable (the text-only baseline). Bytes are encoded (transfer) sizes of the initial mobile load, before any scrolling. Measured on the fixture in Dec 2026 (issue #324): home 146 kB / 7 requests / 2 photographs (25 kB); story with photo 131 kB / 6 / 1 (18 kB); text-only story 112 kB / 5 / 0; CLS 0 with photographs, 0.067-0.083 when they fail and are removed. Raise a budget only with measured evidence in the PR. Override the file with VISUAL_BUDGETS=<path>.",
+  "viewport": {
+    "width": 375,
+    "height": 812
+  },
+  "maxCLS": 0.1,
+  "pages": {
+    "home": {
+      "path": "/",
+      "withImages": {
+        "maxBytes": 200000,
+        "maxRequests": 10,
+        "maxImageRequests": 2,
+        "maxImageBytes": 40000
+      },
+      "imageOverhead": {
+        "maxBytes": 40000,
+        "maxRequests": 2
+      }
+    },
+    "story-with-photo": {
+      "path": "/stories/visual-multi-source-trade/",
+      "withImages": {
+        "maxBytes": 170000,
+        "maxRequests": 9,
+        "maxImageRequests": 1,
+        "maxImageBytes": 30000
+      },
+      "imageOverhead": {
+        "maxBytes": 30000,
+        "maxRequests": 1
+      }
+    },
+    "story-text-only": {
+      "path": "/stories/visual-long-headline/",
+      "withImages": {
+        "maxBytes": 150000,
+        "maxRequests": 8,
+        "maxImageRequests": 0,
+        "maxImageBytes": 0
+      },
+      "imageOverhead": {
+        "maxBytes": 0,
+        "maxRequests": 0
+      }
+    }
+  }
+}

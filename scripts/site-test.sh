@@ -948,6 +948,48 @@ grep -q 'class="story-media story-media-hero"' "$IMG_HOME" || img_fail "a featur
 [[ "$(grep -c 'loading="eager"' "$IMG_HOME")" == "1" ]] || img_fail "exactly the lead image loads eagerly"
 log "PASS: BRAND-11 optional photography (no-image pages, local/remote/undeliverable images, ranking unchanged, credits, loading)"
 
+# Issue #324 (BRAND-12): regression fixtures for the image rollout.
+#  - all-image: every story has a deliverable image; one card per story, the
+#    order is unchanged and only the lead (featured) image is eager;
+#  - invalid/revoked: images a template must never show (plain http, a
+#    javascript: URL, local delivery without variants, an unknown delivery
+#    value, delivery none after a revoked permission) render as text-only
+#    cards with no media marker, no empty frame and no leaked URL.
+# card_order PAGE: the homepage cards' headline links, in page order.
+card_order() { tr '\n' ' ' < "$1" | grep -oE 'class="story-title[^"]*">[[:space:]]*<a href="[^"]*"' | sed 's/.*href="//; s/"$//' || true; }
+ORDER_TEXT="$(card_order "$WEB_DIR/public/index.html")"
+[[ -n "$ORDER_TEXT" ]] || img_fail "cannot read the homepage card order"
+ALL_WS="$WORK_DIR/case-all-images"
+fixture_workspace "$ALL_WS"
+jq '.stories |= map(.image = {url: "https://images.espn.test/photo/\(.id).jpg", width: 1200, height: 675, attribution: "Photo: ESPN",
+    sourceId: "espn-nfl", sourceName: "ESPN", articleUrl: .publishers[0].url, provenance: "media_content", delivery: "remote"})' \
+  "$FIXTURES_DIR/homepage.json" > "$ALL_WS/data/homepage.json"
+hugo -s "$ALL_WS" >> "$LOG_FILE" 2>&1 || img_fail "the all-image snapshot must build"
+ALL_HOME="$ALL_WS/public/index.html"
+CARDS_N="$(grep -c '<article class="story-card' "$ALL_HOME")"
+[[ "$CARDS_N" == "$(grep -c '<article class="story-card[^>]* data-has-media' "$ALL_HOME")" ]] || img_fail "all-image: every card must carry its image"
+[[ "$(grep -c 'loading="eager"' "$ALL_HOME")" == "1" ]] || img_fail "all-image: only the lead image may load eagerly"
+[[ "$(card_order "$ALL_HOME")" == "$ORDER_TEXT" ]] || img_fail "all-image: images must not change the story order"
+BAD_WS="$WORK_DIR/case-invalid-images"
+fixture_workspace "$BAD_WS"
+jq '
+  def img($d): {url: "https://images.espn.test/photo/\(.id).jpg", attribution: "Photo: ESPN", sourceId: "espn-nfl", sourceName: "ESPN",
+    articleUrl: .publishers[0].url, provenance: "media_content"} + $d;
+  .stories |= map(
+    if .id == "top-free-agents-2024" then .image = img({delivery: "remote", url: "http://images.espn.test/insecure.jpg"})
+    elif .id == "preseason-week-1-overview" then .image = img({delivery: "local", variants: []})
+    elif .id == "pro-bowl-2025-format" then .image = img({delivery: "proxy"})
+    else .image = img({delivery: "none"}) end)
+  | .stories[0].image.url = "javascript:alert(1)"' "$FIXTURES_DIR/homepage.json" > "$BAD_WS/data/homepage.json"
+hugo -s "$BAD_WS" >> "$LOG_FILE" 2>&1 || img_fail "invalid images must never break the build"
+BAD_HOME="$BAD_WS/public/index.html"
+if grep -qE 'data-story-media|data-has-media|<figure|images\.espn\.test|javascript:alert' "$BAD_HOME"; then
+  img_fail "an invalid, revoked or legacy image must render nothing"
+fi
+[[ "$(grep -c '<article class="story-card' "$BAD_HOME")" == "$CARDS_N" ]] || img_fail "invalid images must not drop any story"
+[[ "$(card_order "$BAD_HOME")" == "$ORDER_TEXT" ]] || img_fail "invalid images must not change the story order"
+log "PASS: BRAND-12 image regressions (all-image, invalid/revoked/legacy images render as text, order unchanged)"
+
 # Issue #149 (BRAND-06): archive, story detail, sources, feed status and
 # About share the design system: breadcrumbs, one readable column, labelled
 # statuses and an accessible status table. Checked on the full sample build.

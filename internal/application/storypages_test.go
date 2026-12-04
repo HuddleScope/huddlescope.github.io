@@ -863,7 +863,7 @@ func TestRunSnapshot_CleansDisplayTitles(t *testing.T) {
 		WithTeamRegistry(domain.DefaultTeamRegistry()),
 		WithHeadlineCaser(domain.NewHeadlineCaser(domain.HeadlineConfig{Acronyms: []string{"QB"}, SmallWords: []string{"for"}})),
 	)
-	snap, _, _, err := app.buildSnapshot(pub)
+	snap, _, _, _, err := app.buildSnapshot(pub)
 	if err != nil {
 		t.Fatalf("buildSnapshot: %v", err)
 	}

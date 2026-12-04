@@ -283,6 +283,12 @@ jobs:
             MEDIA=$(jq -c '.media | {prepared, cache_hits, omitted, downloaded_bytes, generated_bytes, budget_bytes, duration_ms}' dist/export-summary.json)
             echo "::notice title=Prepared images::$MEDIA"
           fi
+          # Issue #324: per-source image coverage (discovered, eligible,
+          # selected, delivered, failed). Evidence only: zero is valid.
+          if [ -f dist/export-summary.json ] && jq -e '.image_coverage' dist/export-summary.json >/dev/null; then
+            COVERAGE=$(jq -c '.image_coverage | {stories, stories_with_image, sources: ((.sources // {}) | with_entries(select(.value.discovered > 0 or .value.selected > 0)))}' dist/export-summary.json)
+            echo "::notice title=Image coverage::$COVERAGE"
+          fi
           if [ -f dist/export-summary.json ]; then
             QUARANTINED=$(jq '.snapshot_quarantined + .story_pages_failed' dist/export-summary.json)
             if [ "$QUARANTINED" -gt 0 ]; then
