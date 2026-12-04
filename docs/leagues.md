@@ -37,7 +37,8 @@ editing them.
 `domain.CompetitionMembership` keeps apart what was configured and what was found:
 
 - **hints**: the source's leagues. They are a prior, never a classification.
-- **classified**: the competitions the content shows evidence of, strongest first (the classifier is ML-04).
+- **classified**: the competitions the content shows evidence of, strongest first, as decided by the competition
+  classifier ([competition-classifier.md](competition-classifier.md), ML-04).
 - **primary**: the competition the item is mainly about. This is the strongest classified competition the source is
   configured for, otherwise the strongest classified one. With no classification at all, a single-league source gives its
   league.

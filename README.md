@@ -357,6 +357,7 @@ detailed guide.
 | `HSC_TEAMS_FILE` | `conf/teams.yaml` | No | Path to the YAML teams file |
 | `HSC_CLUSTERING_FILE` | `conf/clustering.yaml` | No | Story clustering tuning, measured with `huddlescope cluster eval` ([docs/clustering.md](docs/clustering.md)) |
 | `HSC_RELEVANCE_FILE` | `conf/nfl_relevance.yaml` | No | NFL relevance ruleset every entry passes before storage ([docs/nfl-relevance.md](docs/nfl-relevance.md)); a missing file withholds every entry |
+| `HSC_COMPETITION_RULES_FILE` | `conf/competition_rules.yaml` | No | Competition classifier ruleset: which enabled competitions an entry is about, with stable league IDs ([docs/competition-classifier.md](docs/competition-classifier.md)); needs `HSC_LEAGUES_FILE`; a missing file leaves the NFL relevance gate alone |
 | `HSC_EVIDENCE_FILE` | `conf/evidence.yaml` | No | Article evidence ruleset (rumor, reported, corroborated, confirmed; [docs/evidence.md](docs/evidence.md)); a missing file makes every story's evidence `unknown` |
 | `HSC_MEDIA_FILE` | `conf/media.yaml` | No | Image preparation limits: responsive widths, per-variant size targets, download/pixel/time limits and the per-export media budget ([docs/image-policy.md](docs/image-policy.md#prepared-thumbnails)); a missing file keeps the built-in defaults |
 | `HSC_LEAGUES_FILE` | `conf/leagues.yaml` | No | Competition registry: NFL, CFL, NCAA FBS/FCS, hierarchy, enabled state, seasons, conferences ([docs/leagues.md](docs/leagues.md)); a missing file keeps the legacy NFL-only mode |

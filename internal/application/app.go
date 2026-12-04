@@ -109,6 +109,9 @@ type Application struct {
 	// Issue #177: NFL relevance gate for mixed-sport sources (see
 	// admitEntries). Nil fails closed for gated sources.
 	relevance *domain.RelevanceClassifier
+	// Issue #309: competition classifier; nil keeps the NFL relevance gate
+	// as the only admission decision.
+	competitions *domain.CompetitionClassifier
 	// Issue #29: ranking history and its trend policy. When rankHistory is
 	// nil, the snapshot carries no trends and nothing is recorded.
 	rankHistory domain.RankHistoryStore
@@ -422,7 +425,7 @@ func (a *Application) RunIngest(ctx context.Context) domain.IngestionResult {
 			if len(admitted) == 0 {
 				continue
 			}
-			story := domain.Story{}.Canonicalize(entry)
+			story := domain.Story{}.Canonicalize(admitted[0])
 
 			// If a custom team registry is configured, re-extract teams
 			// Extract teams if custom registry is configured
@@ -490,7 +493,10 @@ func (a *Application) runIngestWithRegistry(ctx context.Context, result domain.I
 			story := withSourceImagePolicy(domain.Story{}.Canonicalize(entry), src)
 			// Issue #307: the source's configured leagues are persisted as
 			// the entry's membership hints (one league -> its primary).
-			story.Competitions = domain.SourceHintMembership(src.Leagues)
+			// Issue #309: the competition classifier's membership wins.
+			if story.Competitions == nil {
+				story.Competitions = domain.SourceHintMembership(src.Leagues)
+			}
 
 			// If a custom team registry is configured, re-extract teams
 			story = extractTeams(story, a.teamRegistry)

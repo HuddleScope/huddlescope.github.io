@@ -18,6 +18,17 @@ func WithRelevanceClassifier(c *domain.RelevanceClassifier) Option {
 	}
 }
 
+// WithCompetitionClassifier sets the competition classifier (issue #309).
+// When set, it is the admission gate: the relevance league keeps the NFL
+// relevance decision under the source's admission policy, and every other
+// active competition is classified from its own vocabulary. Admitted entries
+// carry their competition membership.
+func WithCompetitionClassifier(c *domain.CompetitionClassifier) Option {
+	return func(a *Application) {
+		a.competitions = c
+	}
+}
+
 // admitEntries is the single NFL admission gate (issues #177, #334). Every
 // ingest path calls it before canonicalization, team assignment and
 // persistence, so grouping, ranking and export only ever see admitted
@@ -37,6 +48,9 @@ func (a *Application) admitEntries(sourceID string, entries []domain.FeedEntry) 
 		return nil, counts, ErrRelevanceGateUnavailable
 	}
 	counts.RulesetVersion = a.relevance.Version()
+	if a.competitions != nil {
+		return a.admitCompetitionEntries(sourceID, policy, counts, entries), counts, nil
+	}
 	admitted := make([]domain.FeedEntry, 0, len(entries))
 	for _, e := range entries {
 		res := a.relevance.Classify(domain.RelevanceInput{
@@ -55,6 +69,48 @@ func (a *Application) admitEntries(sourceID string, entries []domain.FeedEntry) 
 		}
 	}
 	return admitted, counts, nil
+}
+
+// admitCompetitionEntries is admitEntries under the competition classifier
+// (issue #309). Only accepted entries are admitted, each with its admission
+// record and competition membership; ambiguous and unsupported entries are
+// withheld and counted (ambiguous as ambiguous, unsupported as rejected).
+func (a *Application) admitCompetitionEntries(sourceID string, policy domain.AdmissionPolicy, counts *domain.RelevanceCounts, entries []domain.FeedEntry) []domain.FeedEntry {
+	counts.RulesetVersion = a.competitions.RelevanceVersion()
+	hints := a.sourceLeagues(sourceID)
+	admitted := make([]domain.FeedEntry, 0, len(entries))
+	for _, e := range entries {
+		res := a.competitions.Classify(domain.CompetitionInput{
+			RelevanceInput: domain.RelevanceInput{
+				Title:   e.Title,
+				Summary: e.Summary,
+				URL:     e.URL,
+				Tags:    e.Categories,
+			},
+			Hints:  hints,
+			Policy: policy,
+		})
+		counts.Add(res.RelevanceDecision())
+		if !res.Admitted() {
+			continue
+		}
+		e.Admission = domain.NewCompetitionAdmissionRecord(policy, res, e.Categories)
+		e.Competitions = res.CompetitionMembership(hints)
+		admitted = append(admitted, e)
+	}
+	return admitted
+}
+
+// sourceLeagues returns the source's configured leagues (feed scope hints).
+func (a *Application) sourceLeagues(sourceID string) []string {
+	if a.registry == nil {
+		return nil
+	}
+	src, ok := a.registry.Get(sourceID)
+	if !ok {
+		return nil
+	}
+	return append([]string(nil), src.Leagues...)
 }
 
 // sourceAdmission returns the admission policy applied to a source's

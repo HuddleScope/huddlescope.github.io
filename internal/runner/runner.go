@@ -287,6 +287,18 @@ func (r *Runner) RunIngest(ctx context.Context, mode string, staleAfter time.Dur
 	} else if len(registry.Enabled()) > 0 {
 		_, _ = fmt.Fprintf(r.err, "Warning: no NFL relevance ruleset is loaded (%s); every source's entries are withheld\n", cfg.RelevanceFile)
 	}
+	// Issue #309: with a competition registry and ruleset, the competition
+	// classifier is the gate; the NFL relevance decision stays the decision
+	// of the relevance league.
+	competitions, err := cfg.CompetitionClassifier()
+	if err != nil {
+		result.ExitCode = 1
+		result.Error = fmt.Errorf("failed to build competition classifier: %w", err)
+		return result
+	}
+	if competitions != nil {
+		appOpts = append(appOpts, application.WithCompetitionClassifier(competitions))
+	}
 
 	// Add clusterer and scorer (required for pipeline)
 	appOpts = append(appOpts, application.WithClusterer(cfg.ClustererSettings()))

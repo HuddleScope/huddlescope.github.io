@@ -1,0 +1,316 @@
+# Golden competition classification corpus (issue #309, ML-04).
+#
+# Reviewed, labelled cases for the competition classifier
+# (conf/competition_rules.yaml, internal/domain/competition_classifier.go)
+# with every competition of conf/leagues.yaml enabled (NFL, CFL, FBS, FCS).
+# NFL-only behaviour is pinned separately: every case of the NFL relevance
+# golden corpus (../nfl_relevance/golden) must get the NFL-only gate's
+# decision under the committed, NFL-only registry.
+#
+# Headlines and summaries are invented; only the URL shapes are real. The
+# catalog is the committed rulesets and teams plus the test teams below, so
+# shared nicknames (Lions, Tigers, Wildcats) exist across competitions.
+#
+# Bump corpus_version with every case change, and update catalog_digest and
+# ruleset_version when the rulesets or the test teams change: a catalog change
+# is always a reviewed, visible change.
+#
+# Case fields: id, scenario, title, summary, url, tags, hints (source leagues),
+# policy (default strict), and the expected outcome, leagues (strongest
+# first), primary, groupings and reasons (sorted, complete).
+corpus_version: 1
+ruleset_version: "1"
+catalog_digest: "d3e6258a65a9b731"
+
+teams:
+  - { name: BC Lions, short_name: Lions, league: cfl }
+  - { name: Toronto Argonauts, short_name: Argonauts, aliases: [argos], league: cfl }
+  - { name: Saskatchewan Roughriders, short_name: Roughriders, league: cfl }
+  - { name: LSU Tigers, short_name: Tigers, league: ncaa-fbs }
+  - { name: Ohio State Buckeyes, short_name: Buckeyes, aliases: [ohio state], league: ncaa-fbs }
+  - { name: Kentucky Wildcats, short_name: Wildcats, league: ncaa-fbs }
+  - { name: North Dakota State Bison, short_name: Bison, aliases: [north dakota state], league: ncaa-fcs }
+  - { name: Villanova Wildcats, short_name: Wildcats, aliases: [villanova], league: ncaa-fcs }
+
+cases:
+  # --- NFL ---------------------------------------------------------------
+  - id: nfl-01
+    scenario: nfl
+    title: Buffalo Bills clinch the AFC East with a late field goal
+    url: https://www.si.com/nfl/bills/onsi/bills-clinch-afc-east
+    hints: [nfl]
+    outcome: accepted
+    leagues: [nfl]
+    primary: nfl
+    reasons: [league_evidence, relevance_league_admitted]
+
+  - id: nfl-02
+    scenario: nfl
+    title: Week 13 injury report roundup
+    url: https://www.profootballnetwork.com/week-13-injury-report/
+    hints: [nfl]
+    policy: nfl_dedicated
+    outcome: accepted
+    leagues: [nfl]
+    primary: nfl
+    reasons: [league_evidence, relevance_league_admitted]
+
+  # --- CFL ---------------------------------------------------------------
+  - id: cfl-01
+    scenario: cfl
+    title: Argonauts edge Alouettes to reach the Grey Cup
+    url: https://www.tsn.ca/cfl/argonauts-edge-alouettes
+    hints: [cfl]
+    outcome: accepted
+    leagues: [cfl]
+    primary: cfl
+    reasons: [league_evidence, league_primary_evidence, league_url_section, league_weak_evidence]
+
+  - id: cfl-02
+    scenario: cfl
+    title: Saskatchewan Roughriders extend their starting quarterback
+    url: https://www.si.com/onsi/roughriders-extend-quarterback
+    hints: [nfl]
+    outcome: accepted
+    leagues: [cfl]
+    primary: cfl
+    reasons: [league_evidence, league_primary_evidence, league_weak_evidence, relevance_league_ambiguous]
+
+  - id: cfl-03
+    scenario: cfl
+    title: West final preview and key matchups
+    summary: The CFL's western semifinal winner travels to Saskatchewan on Sunday.
+    url: https://www.tsn.ca/football/west-final-preview
+    hints: [cfl]
+    outcome: accepted
+    leagues: [cfl]
+    primary: cfl
+    reasons: [corroborated_league_evidence, league_secondary_evidence]
+
+  - id: cfl-04
+    scenario: cfl
+    title: Quarterback battle looms as camp opens
+    summary: The CFL club brought in two veteran passers this winter.
+    hints: [cfl]
+    note: >-
+      Generic football words make the NFL ruleset ambiguous; they name no
+      competition, so the CFL summary decides.
+    outcome: accepted
+    leagues: [cfl]
+    primary: cfl
+    reasons: [corroborated_league_evidence, league_secondary_evidence, relevance_league_ambiguous]
+
+  # --- FBS ---------------------------------------------------------------
+  - id: fbs-01
+    scenario: fbs
+    title: College Football Playoff rankings reshuffle after rivalry week
+    url: https://www.si.com/college/college-football-playoff-rankings
+    hints: [nfl]
+    outcome: accepted
+    leagues: [ncaa-fbs]
+    primary: ncaa-fbs
+    reasons: [grouping_evidence, league_evidence, league_primary_evidence, league_secondary_evidence, league_url_section]
+
+  - id: fbs-02
+    scenario: fbs
+    title: LSU Tigers accept invitation to the Sugar Bowl
+    url: https://www.si.com/college/lsu/football/sugar-bowl-invitation
+    outcome: accepted
+    leagues: [ncaa-fbs]
+    primary: ncaa-fbs
+    reasons: [grouping_evidence, league_evidence, league_primary_evidence, league_secondary_evidence, league_url_section, league_weak_evidence]
+
+  - id: fbs-03
+    scenario: fbs
+    title: "College football: Ohio State routs rival in the snow"
+    url: https://www.si.com/college/ohio-state/football/routs-rival
+    outcome: accepted
+    leagues: [ncaa-fbs]
+    primary: ncaa-fbs
+    reasons: [grouping_corroborated, grouping_evidence, league_primary_evidence, league_url_section, league_weak_evidence]
+
+  # --- FCS ---------------------------------------------------------------
+  - id: fcs-01
+    scenario: fcs
+    title: North Dakota State opens the FCS playoffs at home
+    url: https://www.si.com/college/fcs/ndsu-opens-playoffs
+    outcome: accepted
+    leagues: [ncaa-fcs]
+    primary: ncaa-fcs
+    reasons: [grouping_evidence, league_evidence, league_primary_evidence, league_url_section, league_weak_evidence]
+
+  - id: fcs-02
+    scenario: fcs
+    title: Villanova advances in the Football Championship Subdivision bracket
+    outcome: accepted
+    leagues: [ncaa-fcs]
+    primary: ncaa-fcs
+    reasons: [league_evidence, league_primary_evidence, league_weak_evidence, relevance_league_ambiguous]
+
+  # --- College-only (NCAA without a division) -----------------------------
+  - id: college-01
+    scenario: college_only
+    title: College football coaching carousel heats up
+    url: https://www.si.com/college-football/coaching-carousel
+    outcome: ambiguous
+    groupings: [ncaa]
+    reasons: [grouping_evidence, grouping_only, league_primary_evidence, league_url_section]
+
+  - id: college-02
+    scenario: college_only
+    title: Heisman Trophy finalists announced
+    summary: Four players were invited to New York for the ceremony.
+    outcome: ambiguous
+    groupings: [ncaa]
+    reasons: [grouping_evidence, grouping_only, league_primary_evidence]
+
+  - id: college-03
+    scenario: college_only
+    title: "College football: Wildcats hold off late rally"
+    note: Wildcats names an FBS and an FCS team; the division is not guessed.
+    outcome: ambiguous
+    groupings: [ncaa]
+    reasons: [competition_withheld, grouping_evidence, league_primary_evidence, league_weak_evidence, relevance_league_ambiguous]
+
+  # --- Mixed-league stories -----------------------------------------------
+  - id: mixed-01
+    scenario: mixed_league
+    title: Buffalo Bills sign CFL sack leader to a two-year deal
+    hints: [nfl]
+    outcome: accepted
+    leagues: [nfl, cfl]
+    primary: nfl
+    reasons: [league_primary_evidence, multi_league, relevance_league_admitted]
+
+  - id: mixed-02
+    scenario: mixed_league
+    title: Ohio State quarterback declares for the NFL Draft
+    summary: The FBS passer skips the Rose Bowl to prepare for the combine.
+    hints: [nfl]
+    note: >-
+      Draft story: the NFL is named in the headline, and the headline's FBS
+      program is confirmed by the summary, so it carries both leagues.
+    outcome: accepted
+    leagues: [nfl, ncaa-fbs]
+    primary: nfl
+    reasons: [league_secondary_evidence, league_weak_evidence, multi_league, relevance_league_admitted]
+
+  - id: mixed-03
+    scenario: mixed_league
+    title: Heisman winner goes first overall in the NFL Draft
+    hints: [nfl]
+    outcome: accepted
+    leagues: [nfl]
+    primary: nfl
+    reasons: [grouping_evidence, league_evidence, league_primary_evidence, relevance_league_admitted]
+
+  - id: mixed-04
+    scenario: mixed_league
+    title: FCS power upsets FBS opponent on the road
+    hints: [ncaa-fbs, ncaa-fcs]
+    outcome: accepted
+    leagues: [ncaa-fbs, ncaa-fcs]
+    primary: ncaa-fbs
+    reasons: [league_primary_evidence, multi_league]
+
+  - id: mixed-05
+    scenario: mixed_league
+    title: Former CFL star signs with the Kansas City Chiefs
+    hints: [nfl]
+    outcome: accepted
+    leagues: [nfl]
+    primary: nfl
+    reasons: [incidental_league_mention, league_evidence, relevance_league_admitted]
+
+  # --- Ambiguous aliases --------------------------------------------------
+  - id: alias-01
+    scenario: ambiguous_alias
+    title: Lions rally late to win the division
+    note: Lions is an NFL and a CFL nickname; a nickname alone never accepts.
+    outcome: ambiguous
+    reasons: [competition_withheld, league_weak_evidence, relevance_league_ambiguous]
+
+  - id: alias-02
+    scenario: ambiguous_alias
+    title: Tigers stun top-ranked rival
+    note: Tigers is an FBS team's nickname and an MLB team; mascot alone is insufficient.
+    outcome: ambiguous
+    reasons: [league_weak_evidence, weak_evidence_only]
+
+  - id: alias-03
+    scenario: ambiguous_alias
+    title: Argos fans pack the stadium for the home finale
+    note: A CFL nickname alone is a weak hint.
+    outcome: ambiguous
+    reasons: [league_weak_evidence, weak_evidence_only]
+
+  # --- Unrelated sports and competitions not enabled -----------------------
+  - id: other-01
+    scenario: ncaa_basketball
+    title: Kentucky Wildcats top Villanova in college basketball showdown
+    url: https://www.si.com/college/kentucky/basketball/tops-villanova
+    outcome: unsupported
+    reasons: [explicit_unsupported_evidence, grouping_evidence, league_url_section, league_weak_evidence, unsupported_primary_evidence, unsupported_secondary_evidence]
+
+  - id: other-02
+    scenario: ncaa_basketball
+    title: March Madness bracket predictions for the NCAA Tournament
+    outcome: unsupported
+    reasons: [explicit_unsupported_evidence, league_weak_evidence, unsupported_primary_evidence]
+
+  - id: other-03
+    scenario: ncaa_baseball
+    title: Ohio State wins College World Series opener
+    url: https://www.si.com/college/ohio-state/baseball/cws-opener
+    outcome: unsupported
+    reasons: [explicit_unsupported_evidence, grouping_evidence, league_url_section, league_weak_evidence, unsupported_primary_evidence, unsupported_secondary_evidence]
+
+  - id: other-04
+    scenario: soccer
+    title: Premier League leaders drop points at home
+    url: https://www.si.com/soccer/premier-league-leaders-drop-points
+    outcome: unsupported
+    reasons: [explicit_unsupported_evidence, unsupported_primary_evidence, unsupported_secondary_evidence]
+
+  - id: other-05
+    scenario: hockey
+    title: Maple Leafs win in overtime behind a hat trick
+    url: https://www.si.com/nhl/maple-leafs-win-overtime
+    outcome: unsupported
+    reasons: [explicit_unsupported_evidence, unsupported_primary_evidence, unsupported_secondary_evidence]
+
+  - id: other-06
+    scenario: u_sports
+    title: Laval wins the Vanier Cup for a record title
+    summary: The U Sports football championship returned to Quebec City.
+    outcome: ambiguous
+    reasons: [competition_withheld, relevance_league_ambiguous, unsupported_primary_evidence, unsupported_secondary_evidence]
+
+  - id: other-07
+    scenario: unrelated
+    title: Racing legend plans farewell season
+    summary: The seven-time NASCAR champion will run a limited schedule.
+    outcome: unsupported
+    reasons: [explicit_unsupported_evidence, unsupported_secondary_evidence]
+
+  - id: other-08
+    scenario: unrelated
+    title: Football is back this weekend
+    note: A generic football word alone is weak evidence.
+    outcome: ambiguous
+    reasons: [competition_withheld, relevance_league_ambiguous]
+
+  - id: other-09
+    scenario: ncaa_basketball
+    title: Big Ten tournament bracket set after wild final day
+    note: A multi-sport conference alone is weak evidence, never an FBS story.
+    outcome: ambiguous
+    reasons: [league_weak_evidence, weak_evidence_only]
+
+  # --- Malformed --------------------------------------------------------
+  - id: malformed-01
+    scenario: malformed
+    title: ""
+    url: "javascript:alert(1)"
+    outcome: ambiguous
+    reasons: [empty_input, relevance_league_ambiguous]

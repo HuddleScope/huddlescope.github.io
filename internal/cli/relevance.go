@@ -299,6 +299,12 @@ gate counters, and make the command exit 1 after printing the report.`,
 		if classifier == nil {
 			return NewExitError(1, fmt.Errorf("no NFL relevance ruleset loaded (%s): nothing to evaluate", cfg.RelevanceFile))
 		}
+		// Issue #309: per-source competition counters when a competition
+		// ruleset is loaded.
+		competitions, err := cfg.CompetitionClassifier()
+		if err != nil {
+			return NewExitError(1, fmt.Errorf("build competition classifier: %w", err))
+		}
 		sources, err := shadowSources(cfg.SourceRegistry(), ids, urls)
 		if err != nil {
 			return NewExitError(2, err)
@@ -310,7 +316,7 @@ gate counters, and make the command exit 1 after printing the report.`,
 		doc := shadowReportJSON{Mode: "shadow", RulesetVersion: classifier.Version(), MaxEntries: maxEntries}
 		failed := 0
 		for _, src := range sources {
-			rep := shadowSource(cmd, d, classifier, src, maxEntries, withItems)
+			rep := shadowSource(cmd, d, classifier, competitions, src, maxEntries, withItems)
 			if rep.Error != "" {
 				failed++
 			}
@@ -376,12 +382,13 @@ func shadowSources(reg *domain.FeedRegistry, ids, urls []string) ([]domain.FeedS
 
 // shadowSource fetches one feed once and classifies its entries. Nothing is
 // stored; a fetch failure is reported in the result, not as gate counts.
-func shadowSource(cmd *cobra.Command, d *Deps, c *domain.RelevanceClassifier, src domain.FeedSource, maxEntries int, withItems bool) domain.ShadowSourceReport {
+func shadowSource(cmd *cobra.Command, d *Deps, c *domain.RelevanceClassifier, comp *domain.CompetitionClassifier, src domain.FeedSource, maxEntries int, withItems bool) domain.ShadowSourceReport {
 	fetcher := d.NewFetcher(src)
 	entries, err := fetcher.Fetch(cmd.Context(), src.ID)
 	var rep domain.ShadowSourceReport
 	if err == nil {
 		rep = domain.ShadowClassifyPolicy(c, src.EffectiveAdmission(), entries, maxEntries, withItems)
+		rep.Competitions = domain.ShadowCompetitions(comp, src.EffectiveAdmission(), src.Leagues, entries, maxEntries)
 	} else {
 		rep = domain.ShadowSourceReport{RelevanceCounts: domain.RelevanceCounts{RulesetVersion: c.Version()}}
 		rep.Error = domain.SanitizeFeedError(err)
@@ -435,6 +442,18 @@ func writeShadowText(w io.Writer, doc shadowReportJSON, withItems bool) error {
 		}
 		for _, code := range sortedKeys(r.Anomalies) {
 			_, _ = fmt.Fprintf(w, "  anomaly %-18s %d\n", code, r.Anomalies[code])
+		}
+		if c := r.Competitions; c != nil {
+			// Issue #309: competition outcomes, accepted per league and
+			// withheld in the grouping-only (college-only) state.
+			_, _ = fmt.Fprintf(w, "  competitions (ruleset %s, catalog %s): accepted %d, ambiguous %d, unsupported %d\n",
+				c.RulesetVersion, c.CatalogDigest, c.Accepted, c.Ambiguous, c.Unsupported)
+			for _, l := range sortedKeys(c.Leagues) {
+				_, _ = fmt.Fprintf(w, "    league %-19s %d\n", l, c.Leagues[l])
+			}
+			for _, g := range sortedKeys(c.Groupings) {
+				_, _ = fmt.Fprintf(w, "    grouping-only %-12s %d\n", g, c.Groupings[g])
+			}
 		}
 		items := r.Items
 		if !withItems && len(r.Samples) > 0 {

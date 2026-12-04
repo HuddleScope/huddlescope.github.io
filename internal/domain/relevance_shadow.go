@@ -61,6 +61,10 @@ type ShadowSourceReport struct {
 	// Samples is a bounded diagnostic sample (without --items): the first
 	// MaxShadowSamples entries per admission decision and per anomaly.
 	Samples []ShadowItem `json:"samples,omitempty"`
+	// Competitions are the competition classifier's per-source counters
+	// (issue #309): accepted entries per league, the college-only state and
+	// outcome codes. Absent without a competition ruleset.
+	Competitions *CompetitionCounts `json:"competitions,omitempty"`
 }
 
 // MaxShadowSamples bounds the samples kept per admission decision and per
@@ -179,4 +183,29 @@ func (r ShadowSourceReport) SortedOutcomes() []string {
 	}
 	sort.Strings(out)
 	return out
+}
+
+// ShadowCompetitions classifies up to maxEntries entries
+// (DefaultShadowMaxEntries when maxEntries <= 0) with the competition
+// classifier under the source's policy and league hints (issue #309). It is
+// pure and returns nil without a classifier.
+func ShadowCompetitions(c *CompetitionClassifier, policy AdmissionPolicy, hints []string, entries []FeedEntry, maxEntries int) *CompetitionCounts {
+	if c == nil {
+		return nil
+	}
+	if maxEntries <= 0 {
+		maxEntries = DefaultShadowMaxEntries
+	}
+	if len(entries) > maxEntries {
+		entries = entries[:maxEntries]
+	}
+	counts := &CompetitionCounts{RulesetVersion: c.Version(), CatalogDigest: c.CatalogDigest()}
+	for _, e := range entries {
+		counts.Add(c.Classify(CompetitionInput{
+			RelevanceInput: RelevanceInput{Title: e.Title, Summary: e.Summary, URL: e.URL, Tags: e.Categories},
+			Hints:          hints,
+			Policy:         policy,
+		}))
+	}
+	return counts
 }

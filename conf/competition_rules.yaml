@@ -1,0 +1,166 @@
+# HuddleScope competition ruleset (issue #309, ML-04)
+#
+# Deterministic competition classifier: decides which supported football
+# competitions (conf/leagues.yaml) an entry is about, from the same bounded
+# feed metadata as the NFL relevance gate (title, the first summary_max_runes
+# of the summary, feed categories, URL path). No model, network call, clock
+# or randomness. See docs/competition-classifier.md.
+#
+# Outcomes:
+#   accepted     stored with a stable list of league IDs and a primary league
+#   ambiguous    withheld and counted (weak or conflicting evidence, or the
+#                college-only state: NCAA evidence without a division)
+#   unsupported  dropped (another sport or a competition that is not enabled)
+#
+# The relevance league (`relevance_league`) is decided by
+# conf/nfl_relevance.yaml and the sources' admission policies, exactly as
+# before: with only that league enabled the gate behaves as the NFL-only gate.
+# Every other competition is matched on the vocabulary below plus the names
+# of its teams in conf/teams.yaml (full name: explicit; short name and
+# aliases: weak).
+#
+#   terms           explicit: primary evidence in a headline or feed category,
+#                   secondary in a summary or URL slug
+#   path_segments   URL sections (secondary; never accept on their own)
+#   weak_terms      hints only (multi-sport programs and conferences)
+#   weak_team_names the full names of the competition's teams are weak too
+#                   (a college's full name also names its basketball team)
+#
+# A grouping (ncaa) only resolves to one of its leagues when weak hints point
+# to exactly one of them; a division is never assigned arbitrarily.
+#
+# The vocabulary of a competition that is not enabled, the `unsupported`
+# lists and the other-sport lists of conf/nfl_relevance.yaml are unsupported
+# evidence. Enabling a competition releases its terms from the NFL ruleset's
+# other-sport lists (URL sections are never released).
+#
+# Bump `version` on every change: it is reported with each decision together
+# with a digest of the compiled catalog. A term may be claimed by one
+# competition only, never by the NFL ruleset's nfl_terms, and never be both
+# weak somewhere and unsupported; overlaps fail configuration loading.
+#
+# Changelog
+#   1  initial ruleset (issue #309, ML-04)
+
+version: "1"
+
+relevance_league: nfl
+
+# Words that make an immediately following competition mention background
+# ("former CFL star").
+incidental_prefixes:
+  - former
+  - ex
+  - onetime
+  - one time
+  - retired
+
+unsupported:
+  terms:
+    - basketball
+    - mens basketball
+    - womens basketball
+    - college basketball
+    - ncaa tournament
+    - baseball
+    - college baseball
+    - college world series
+    - softball
+    - hockey
+    - volleyball
+    - lacrosse
+    - rugby
+    - cricket
+    - u sports
+    - usports
+    - vanier cup
+  path_segments:
+    - basketball
+    - mens-basketball
+    - womens-basketball
+    - baseball
+    - college-baseball
+    - softball
+    - hockey
+    - volleyball
+    - lacrosse
+    - rugby
+    - u-sports
+    - usports
+
+competitions:
+  - id: cfl
+    terms:
+      - cfl
+      - canadian football league
+      - grey cup
+      - cflpa
+    path_segments:
+      - cfl
+    weak_terms:
+      - canadian football
+
+  # NCAA is a grouping: its evidence names college football without a
+  # division (FBS or FCS).
+  - id: ncaa
+    terms:
+      - college football
+      - ncaa football
+      - ncaaf
+      - heisman
+      - heisman trophy
+    path_segments:
+      - college
+      - college-football
+      - cfb
+      - ncaa
+      - ncaaf
+    weak_terms:
+      - ncaa
+      - transfer portal
+
+  - id: ncaa-fbs
+    weak_team_names: true
+    terms:
+      - fbs
+      - football bowl subdivision
+      - college football playoff
+      - cfp
+      - rose bowl
+      - sugar bowl
+      - orange bowl
+      - cotton bowl
+      - fiesta bowl
+      - peach bowl
+    path_segments:
+      - fbs
+    weak_terms:
+      - big ten
+      - big 12
+      - sec
+      - acc
+      - pac 12
+      - mountain west
+      - sun belt
+      - conference usa
+      - american athletic conference
+
+  - id: ncaa-fcs
+    weak_team_names: true
+    terms:
+      - fcs
+      - football championship subdivision
+      - fcs playoffs
+    path_segments:
+      - fcs
+    weak_terms:
+      - big sky
+      - caa football
+      - missouri valley football conference
+      - southland conference
+      - swac
+      - meac
+      - ivy league
+      - patriot league
+      - pioneer football league
+      - united athletic conference
