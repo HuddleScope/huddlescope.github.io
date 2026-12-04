@@ -140,6 +140,15 @@ type FeedSource struct {
 	// classification. Empty when no competition registry is configured
 	// (legacy single-league mode).
 	Leagues []string
+	// Scope says whether the publisher dedicates the endpoint to one
+	// competition or mixes several (issue #310, `scope:`). Empty in legacy
+	// single-league mode.
+	Scope SourceScope
+	// Team is the team a team feed is about (`team:`), as configured.
+	Team string
+	// LeaguePriority is the polling priority per league (issue #310,
+	// `league_priority:`); see PriorityFor. Leagues not listed use Priority.
+	LeaguePriority map[string]int
 }
 
 // DueForPoll reports whether the source should be fetched at now, given the
@@ -198,6 +207,20 @@ func (fs *FeedSource) Validate() error {
 			return fmt.Errorf("feed source %s leagues: %q is listed twice", fs.ID, l)
 		}
 		seenLeague[l] = true
+	}
+	if _, err := ParseSourceScope(string(fs.Scope)); err != nil {
+		return fmt.Errorf("feed source %s: %w", fs.ID, err)
+	}
+	if fs.Language != "" && !ValidLanguageTag(fs.Language) {
+		return fmt.Errorf("feed source %s language %q is not a BCP-47 language tag", fs.ID, fs.Language)
+	}
+	for l, p := range fs.LeaguePriority {
+		if !seenLeague[l] {
+			return fmt.Errorf("feed source %s league_priority: %q is not one of its leagues", fs.ID, l)
+		}
+		if p < 0 {
+			return fmt.Errorf("feed source %s league_priority %s must be >= 0", fs.ID, l)
+		}
 	}
 	if fs.Images.Allowed() && fs.AcceptableUse == AcceptanceRestricted {
 		return fmt.Errorf("feed source %s images: status allowed contradicts acceptable_use restricted", fs.ID)

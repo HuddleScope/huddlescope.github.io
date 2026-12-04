@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"sort"
 	"strings"
 
 	"gopkg.in/yaml.v3"
@@ -21,14 +22,16 @@ type yamlLeagues struct {
 }
 
 type yamlCompetition struct {
-	ID          string           `yaml:"id"`
-	Name        string           `yaml:"name"`
-	ShortName   string           `yaml:"short_name"`
-	Kind        string           `yaml:"kind"`
-	Parent      string           `yaml:"parent"`
-	Enabled     *bool            `yaml:"enabled"`
-	Seasons     []string         `yaml:"seasons"`
-	Conferences []yamlConference `yaml:"conferences"`
+	ID        string   `yaml:"id"`
+	Name      string   `yaml:"name"`
+	ShortName string   `yaml:"short_name"`
+	Kind      string   `yaml:"kind"`
+	Parent    string   `yaml:"parent"`
+	Enabled   *bool    `yaml:"enabled"`
+	Seasons   []string `yaml:"seasons"`
+	// SeasonMonths are the months (1-12) the league is in season (#310).
+	SeasonMonths []int            `yaml:"season_months"`
+	Conferences  []yamlConference `yaml:"conferences"`
 }
 
 type yamlConference struct {
@@ -88,6 +91,8 @@ func parseCompetitionRegistry(data []byte) (*domain.CompetitionRegistry, error) 
 			Parent:    strings.TrimSpace(yc.Parent),
 			Enabled:   *yc.Enabled,
 			Seasons:   yc.Seasons,
+
+			SeasonMonths: yc.SeasonMonths,
 		}
 		for _, conf := range yc.Conferences {
 			dc := domain.Conference{ID: strings.TrimSpace(conf.ID), Name: strings.TrimSpace(conf.Name)}
@@ -113,19 +118,157 @@ func (c *Config) resolveSourceLeagues() error {
 			if len(s.Leagues) > 0 {
 				return fmt.Errorf("source %s lists leagues %v but no leagues file is loaded (%s)", s.ID, s.Leagues, c.LeaguesFile)
 			}
+			if len(s.declaredPriority) > 0 {
+				return fmt.Errorf("source %s sets league_priority but no leagues file is loaded (%s)", s.ID, c.LeaguesFile)
+			}
 			continue
 		}
-		if len(s.Leagues) == 0 {
-			s.Leagues = c.Competitions.Defaults()
-			continue
+		declared := s.Leagues
+		if len(declared) == 0 {
+			declared = c.Competitions.Defaults()
 		}
-		resolved, err := c.Competitions.Expand(s.Leagues)
+		// Issue #310: a dedicated endpoint is scoped by its publisher to one
+		// competition (a league, or a grouping such as ncaa).
+		if s.Scope == domain.ScopeDedicated && len(declared) != 1 {
+			return fmt.Errorf("source %s: scope dedicated covers exactly one competition, but its leagues are %v (use scope: mixed)", s.ID, declared)
+		}
+		resolved, err := c.Competitions.Expand(declared)
 		if err != nil {
 			return fmt.Errorf("source %s leagues: %w", s.ID, err)
 		}
 		s.Leagues = resolved
+		prio, err := c.resolveLeaguePriority(*s)
+		if err != nil {
+			return fmt.Errorf("source %s league_priority: %w", s.ID, err)
+		}
+		s.LeaguePriority = prio
 	}
 	return nil
+}
+
+// resolveLeaguePriority expands a source's `league_priority:` keys (leagues
+// or groupings) to league IDs (issue #310). Every key must be a competition
+// the source covers; a league named twice (directly and through its
+// grouping) keeps the lowest value.
+func (c *Config) resolveLeaguePriority(s Source) (map[string]int, error) {
+	if len(s.declaredPriority) == 0 {
+		return nil, nil
+	}
+	keys := make([]string, 0, len(s.declaredPriority))
+	for k := range s.declaredPriority {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	out := map[string]int{}
+	for _, k := range keys {
+		p := s.declaredPriority[k]
+		if p < 0 {
+			return nil, fmt.Errorf("%s: priority must be >= 0, got %d", k, p)
+		}
+		leagues, err := c.Competitions.Expand([]string{k})
+		if err != nil {
+			return nil, err
+		}
+		for _, l := range leagues {
+			if !containsLeague(s.Leagues, l) {
+				return nil, fmt.Errorf("%s: league %q is not covered by the source (leagues %v)", k, l, s.Leagues)
+			}
+			if prev, ok := out[l]; !ok || p < prev {
+				out[l] = p
+			}
+		}
+	}
+	return out, nil
+}
+
+func containsLeague(list []string, id string) bool {
+	for _, l := range list {
+		if l == id {
+			return true
+		}
+	}
+	return false
+}
+
+// SelectLeagues resolves a `--league` selection (issue #310) to league IDs:
+// groupings expand to their leagues and unknown IDs are errors. An empty
+// selection is every active league (nil in legacy single-league mode, where
+// naming a league is an error).
+func (c Config) SelectLeagues(ids []string) ([]string, error) {
+	var clean []string
+	for _, id := range ids {
+		for _, part := range strings.Split(id, ",") {
+			if part = strings.TrimSpace(part); part != "" {
+				clean = append(clean, part)
+			}
+		}
+	}
+	if c.Competitions == nil {
+		if len(clean) > 0 {
+			return nil, fmt.Errorf("--league %s: no competition registry is loaded (%s)", strings.Join(clean, ","), c.LeaguesFile)
+		}
+		return nil, nil
+	}
+	if len(clean) == 0 {
+		return c.Competitions.Active(), nil
+	}
+	leagues, err := c.Competitions.Expand(clean)
+	if err != nil {
+		return nil, fmt.Errorf("--league: %w", err)
+	}
+	return leagues, nil
+}
+
+// SelectActiveLeagues is SelectLeagues for commands that poll: every
+// selected league must be active, since a disabled league's sources are
+// never polled.
+func (c Config) SelectActiveLeagues(ids []string) ([]string, error) {
+	leagues, err := c.SelectLeagues(ids)
+	if err != nil {
+		return nil, err
+	}
+	for _, l := range leagues {
+		if !c.Competitions.IsActive(l) {
+			return nil, fmt.Errorf("--league: %s is disabled in %s; enable it there to poll its sources", l, c.LeaguesFile)
+		}
+	}
+	return leagues, nil
+}
+
+// IsFullSelection reports whether the selected leagues are every active
+// league, i.e. a run over them refreshes everything (issue #310). Legacy
+// single-league mode (no registry) is always a full selection.
+func (c Config) IsFullSelection(selection []string) bool {
+	if c.Competitions == nil {
+		return true
+	}
+	for _, l := range c.Competitions.Active() {
+		if !containsLeague(selection, l) {
+			return false
+		}
+	}
+	return true
+}
+
+// SourceRegistryFor is SourceRegistry for a league selection (issue #310):
+// every source is polled at its league priority for the selection, and a
+// partial selection keeps only the sources covering a selected league. A
+// full selection keeps every source, so sources of disabled competitions
+// stay visible (as not polled).
+func (c Config) SourceRegistryFor(selection []string) *domain.FeedRegistry {
+	sources := c.ToDomain()
+	if c.IsFullSelection(selection) {
+		for i := range sources {
+			sources[i].Priority = sources[i].PriorityFor(selection)
+		}
+	} else {
+		sources = domain.SelectSources(sources, selection)
+	}
+	registry, err := domain.NewFeedRegistry(sources...)
+	if err != nil {
+		panic(fmt.Sprintf("failed to build feed registry from configured sources: %v", err))
+	}
+	return registry
 }
 
 // SourceActive reports whether a source is polled: it is enabled and, when
@@ -140,4 +283,43 @@ func (c Config) SourceActive(s Source) bool {
 		return true
 	}
 	return c.Competitions.AnyActive(s.Leagues)
+}
+
+// LeagueCoverage is how one league is registered (issue #310): the sources
+// polled for it and the sources that cover it but are not polled (disabled,
+// or the league itself is disabled).
+type LeagueCoverage struct {
+	League    string   `json:"league"`
+	Active    bool     `json:"active"`
+	Polled    []string `json:"polled"`
+	NotPolled []string `json:"not_polled"`
+}
+
+// LeagueCoverage reports, for every selected league (every registry league
+// for an empty selection), which sources cover it. Nil in legacy
+// single-league mode.
+func (c Config) LeagueCoverage(selection []string) []LeagueCoverage {
+	if c.Competitions == nil {
+		return nil
+	}
+	ids := selection
+	if len(ids) == 0 {
+		ids = c.Competitions.Leagues()
+	}
+	out := make([]LeagueCoverage, 0, len(ids))
+	for _, l := range ids {
+		cov := LeagueCoverage{League: l, Active: c.Competitions.IsActive(l), Polled: []string{}, NotPolled: []string{}}
+		for _, s := range c.Sources {
+			if !containsLeague(s.Leagues, l) {
+				continue
+			}
+			if cov.Active && c.SourceActive(s) {
+				cov.Polled = append(cov.Polled, s.ID)
+			} else {
+				cov.NotPolled = append(cov.NotPolled, s.ID)
+			}
+		}
+		out = append(out, cov)
+	}
+	return out
 }

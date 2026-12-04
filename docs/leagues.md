@@ -32,6 +32,12 @@ leagues, and an omitted list takes the registry default. An enabled source is po
 leagues is active. Switching a competition on or off in `conf/leagues.yaml` therefore starts or stops its sources without
 editing them.
 
+A source also declares its `scope:` (`dedicated` to one competition, or `mixed`), an optional `team:` and `language:`,
+and per-league polling priorities (`league_priority:`). An endpoint is registered once, whatever the number of leagues
+it covers. `huddlescope ingest run --league <id>` polls one league's sources without counting as a full ingest. A
+league's optional `season_months:` lets `ingest sources` tell off-season quiet apart from errors. Registration rules and
+the onboarding checklist: [source-onboarding.md](source-onboarding.md).
+
 ## Membership of articles and stories
 
 `domain.CompetitionMembership` keeps apart what was configured and what was found:

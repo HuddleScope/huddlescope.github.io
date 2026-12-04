@@ -298,6 +298,10 @@ const (
 	// because the NFL relevance gate withheld every entry of its latest
 	// fetch (issue #178). Like quiet, a content decision, not an outage.
 	DiagnosisFiltered SourceDiagnosis = "filtered"
+	// DiagnosisOffSeason: reachable, nothing new for longer than QuietAfter,
+	// and every league the source covers is off-season (issue #310). The
+	// expected silence of a competition between seasons, never an error.
+	DiagnosisOffSeason SourceDiagnosis = "off_season"
 	// DiagnosisUnchanged: repeated 304 Not Modified answers.
 	DiagnosisUnchanged SourceDiagnosis = "unchanged"
 	// DiagnosisDegraded: reachable, but the last fetch had malformed entries.
@@ -322,6 +326,14 @@ func (d SourceDiagnosis) IsOutage() bool {
 // "quiet" (or "filtered" when the NFL gate withheld everything it served),
 // never an outage.
 func DiagnoseSource(enabled bool, s *SourceHealthState, p SourceHealthPolicy, now time.Time) SourceDiagnosis {
+	return DiagnoseSourceInSeason(enabled, s, p, now, false)
+}
+
+// DiagnoseSourceInSeason is DiagnoseSource for a source whose leagues may
+// all be off-season (issue #310): a quiet source of off-season leagues is
+// "off_season". Failures are diagnosed exactly as in season: an outage is
+// never excused by the calendar.
+func DiagnoseSourceInSeason(enabled bool, s *SourceHealthState, p SourceHealthPolicy, now time.Time, offSeason bool) SourceDiagnosis {
 	switch {
 	case !enabled:
 		return DiagnosisDisabled
@@ -338,6 +350,9 @@ func DiagnoseSource(enabled bool, s *SourceHealthState, p SourceHealthPolicy, no
 	case s.LastNewItemsAt == nil || now.Sub(*s.LastNewItemsAt) > p.QuietAfter:
 		if s.LastGate.AllWithheld() {
 			return DiagnosisFiltered
+		}
+		if offSeason {
+			return DiagnosisOffSeason
 		}
 		return DiagnosisQuiet
 	default:

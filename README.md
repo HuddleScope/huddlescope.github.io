@@ -124,6 +124,8 @@ npm test
 ./dist/huddlescope ingest run
 # or with config:
 ./dist/huddlescope ingest run -config .env
+# only the sources of one league (not counted as a full ingest):
+./dist/huddlescope ingest run --league cfl
 ```
 
 ### Run export (export stories to Hugo data)
@@ -403,8 +405,14 @@ Available fields:
 - `admission`: **Required** content admission policy: `strict`, `nfl_dedicated` or `team_dedicated`, plus `admission_reason` for dedicated feeds ([docs/nfl-admission-policy.md](docs/nfl-admission-policy.md))
 - `publication`: Publisher name for display (optional)
 - `priority`: Lower number polled first; tiebreak by ID
-- `team`: NFL team abbreviation (for team feeds, optional)
+- `team`: team of a team feed: abbreviation, slug or team ID from `conf/teams.yaml`, among the source's leagues (optional)
 - `language`: BCP-47 language tag (default: en)
+- `leagues`: competitions the source may cover (league IDs or groupings of `conf/leagues.yaml`; default: the registry default)
+- `scope`: `dedicated` (one competition) or `mixed` (default: from `admission`)
+- `league_priority`: per-league polling priority, e.g. `{cfl: 1}` (optional)
+
+Each endpoint is registered once, whatever the number of leagues it covers. Registration rules and the onboarding
+checklist: [docs/source-onboarding.md](docs/source-onboarding.md).
 - `timeout`: HTTP timeout in seconds (default: 0 = global)
 - `license`: License or acceptable-use notes (optional)
 - `acceptable_use`: allowed/restricted/unknown (default: unknown)

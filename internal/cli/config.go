@@ -17,7 +17,8 @@ func NewConfigCommand(d *Deps) *cobra.Command {
 
 Examples:
   huddlescope config check              # Check and display configuration
-  huddscope config check --output json  # Display as JSON`,
+  huddscope config check --output json  # Display as JSON
+  huddlescope config check --league cfl # Check the CFL's source coverage`,
 		Annotations: map[string]string{
 			"commandType": "config",
 		},
@@ -42,6 +43,7 @@ func NewConfigCheckCommand(d *Deps) *cobra.Command {
 
 	// Add flags
 	cmd.Flags().String("output", "text", "Output format (text/json)")
+	cmd.Flags().StringSlice("league", nil, "Check and report the source coverage of these leagues or groupings only (default: every league)")
 
 	cmd.RunE = func(cmd *cobra.Command, args []string) error {
 		return runConfigCheck(cmd, d)
@@ -53,6 +55,7 @@ func NewConfigCheckCommand(d *Deps) *cobra.Command {
 func runConfigCheck(cmd *cobra.Command, d *Deps) error {
 	// Get flags
 	outputFormat, _ := cmd.Flags().GetString("output")
+	leagues, _ := cmd.Flags().GetStringSlice("league")
 
 	// Create runner
 	r := runner.NewRunner(
@@ -68,10 +71,13 @@ func runConfigCheck(cmd *cobra.Command, d *Deps) error {
 	)
 
 	// Check config
-	result := r.CheckConfig(cmd.Context(), outputFormat)
+	result := r.CheckConfigLeagues(cmd.Context(), outputFormat, leagues)
 
 	// Return error with exit code
 	if result.ExitCode != 0 {
+		if result.Error != nil {
+			return NewExitError(result.ExitCode, fmt.Errorf("config check failed: %w", result.Error))
+		}
 		return NewExitError(result.ExitCode, fmt.Errorf("config check failed"))
 	}
 

@@ -304,6 +304,10 @@ procedure for every candidate feed before it is registered:
 5. **Hand over** usable sources to the re-enable process (RSS-ACCESS-05)
    rather than flipping `enabled` on the strength of a probe.
 
+The full registration checklist (relevance sample, dates, publisher
+independence, scope and league fields) is in
+[source-onboarding.md](source-onboarding.md).
+
 An official NCAA candidate was seen in ESPN's RSS directory while auditing
 ESPN: College Football Headlines, `https://www.espn.com/espn/rss/ncf/news`. It
 falls under the same ESPN terms. It has not been probed and belongs to #315.

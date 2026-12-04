@@ -41,8 +41,9 @@
 #                (optional, defaults to name). Use the brand readers know
 #                ("NFL.com", "Las Vegas Raiders"), never a slug or feed suffix.
 #   priority: Lower number polled first (default: 0)
-#   team: NFL team abbreviation for team-specific feeds (optional)
-#   language: BCP-47 language tag (default: en)
+#   team: team of a team-specific feed (optional): abbreviation, slug or
+#         team ID from conf/teams.yaml, among the teams of the source's leagues
+#   language: BCP-47 language tag, e.g. en, en-CA, fr-CA (default: en)
 #   timeout: HTTP timeout in seconds (default: 0 = global default)
 #   license: License or acceptable-use notes (default: "")
 #   acceptable_use: allowed, restricted, or unknown (default: unknown)
@@ -77,8 +78,33 @@
 #            of conf/leagues.yaml, leagues or groupings (ncaa = every NCAA
 #            league). Omitted = the registry's `default` (nfl). They are
 #            hints for classification, never a classification. A source
-#            whose leagues are all disabled is not polled. See
-#            docs/leagues.md.
+#            whose leagues are all disabled is not polled (it stays listed
+#            by `ingest sources` and `config check`). See docs/leagues.md.
+#   scope: dedicated or mixed (issue #310). dedicated = the publisher scopes
+#            the endpoint to exactly one competition (one entry in
+#            `leagues:`, a league or a grouping); mixed = the endpoint
+#            carries several competitions or sports, each entry is
+#            classified on its own. Omitted = dedicated for a dedicated
+#            admission, else mixed. mixed contradicts a dedicated admission;
+#            dedicated is rejected for category all-sports or verification
+#            requires_nfl_filter.
+#   league_priority: optional polling priority per league or grouping of
+#            the source (issue #310), e.g. {nfl: 1, cfl: 5}. Used instead of
+#            `priority` when that league is polled; keys must be leagues the
+#            source covers.
+#
+# Registration rules (issue #310, checked by `huddlescope config check`):
+#   - Every endpoint is registered ONCE. A publisher endpoint that covers
+#     several leagues is one source listing all of them (polled once per
+#     run), never one copy per league. Duplicate URLs (after normalizing
+#     scheme/host case, default ports, trailing slashes and fragments) fail
+#     configuration loading.
+#   - Unknown competitions in `leagues:` / `league_priority:`, an unknown or
+#     ambiguous `team:` (abbreviation, slug or team ID of a team of the
+#     source's leagues) and a malformed `language:` are rejected.
+#   - Every source goes through the same fetch loop: a new competition is
+#     configuration, never a new fetch implementation. Onboarding checklist:
+#     docs/source-onboarding.md.
 #
 # Mixed-sport (all-sports) sources are NOT NFL-only feeds. They carry
 # `category: all-sports`, `verification: requires_nfl_filter` and
@@ -977,7 +1003,7 @@ sources:
     publication: Hogs Haven
     url: https://www.hogshaven.com/rss/index.xml
     category: team-official
-    team: WAS
+    team: WSH
     enabled: true
     verification: confirmed_atom
     admission: team_dedicated

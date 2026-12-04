@@ -321,3 +321,38 @@ func TestIngestRunCreateIdempotent(t *testing.T) {
 		t.Errorf("after duplicate create status = %v, want running", attempt.Status)
 	}
 }
+
+// TestLastSuccessIgnoresSelectiveRuns (issue #310): a selective run
+// (`ingest run --league`) keeps its league scope and is the last attempt,
+// but never the last success: it did not refresh every league.
+func TestLastSuccessIgnoresSelectiveRuns(t *testing.T) {
+	repo, _ := newIngestRunsTestDB(t)
+	ctx := context.Background()
+
+	fullAt := utcTime("2026-01-05T00:00:00Z")
+	full := domain.IngestRun{RunID: "full", Origin: "test", StartedAt: fullAt, FinishedAt: &fullAt, Status: domain.IngestRunOK}
+	if err := repo.Finish(ctx, full); err != nil {
+		t.Fatal(err)
+	}
+	selAt := utcTime("2026-01-06T00:00:00Z")
+	sel := domain.IngestRun{RunID: "cfl-only", Origin: "test", StartedAt: selAt, Status: domain.IngestRunRunning, LeagueScope: []string{"cfl", "ncaa-fbs"}}
+	if err := repo.Create(ctx, sel); err != nil {
+		t.Fatal(err)
+	}
+	sel.FinishedAt, sel.Status = &selAt, domain.IngestRunOK
+	if err := repo.Finish(ctx, sel); err != nil {
+		t.Fatal(err)
+	}
+
+	success, ok, err := repo.LastSuccess(ctx)
+	if err != nil || !ok || success.RunID != "full" || success.Selective() {
+		t.Fatalf("LastSuccess = %+v, %v, %v; want the full run", success, ok, err)
+	}
+	attempt, ok, err := repo.LastAttempt(ctx)
+	if err != nil || !ok || attempt.RunID != "cfl-only" {
+		t.Fatalf("LastAttempt = %+v, %v, %v; want the selective run", attempt, ok, err)
+	}
+	if want := []string{"cfl", "ncaa-fbs"}; len(attempt.LeagueScope) != 2 || attempt.LeagueScope[0] != want[0] || attempt.LeagueScope[1] != want[1] {
+		t.Errorf("league scope = %v, want %v", attempt.LeagueScope, want)
+	}
+}

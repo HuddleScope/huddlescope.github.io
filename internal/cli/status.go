@@ -3,6 +3,7 @@ package cli
 import (
 	"encoding/json"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/spf13/cobra"
@@ -51,7 +52,50 @@ func formatRunJSON(run domain.IngestRun) map[string]any {
 	if run.FinishedAt != nil {
 		out["finished_at"] = run.FinishedAt.UTC().Format(time.RFC3339)
 	}
+	// Issue #310: a selective run names its leagues; a full run has none.
+	out["league_scope"] = nonNilStrings(run.LeagueScope)
+	out["leagues"] = nonNilOutcomes(run.Leagues)
 	return out
+}
+
+func nonNilStrings(v []string) []string {
+	if v == nil {
+		return []string{}
+	}
+	return v
+}
+
+func nonNilOutcomes(v []domain.LeagueRunOutcome) []domain.LeagueRunOutcome {
+	if v == nil {
+		return []domain.LeagueRunOutcome{}
+	}
+	return v
+}
+
+// filterOutcomes keeps the outcomes of the selected leagues (all for an
+// empty selection).
+func filterOutcomes(outcomes []domain.LeagueRunOutcome, selection []string) []domain.LeagueRunOutcome {
+	if len(selection) == 0 {
+		return outcomes
+	}
+	var out []domain.LeagueRunOutcome
+	for _, o := range outcomes {
+		for _, l := range selection {
+			if o.League == l {
+				out = append(out, o)
+				break
+			}
+		}
+	}
+	return out
+}
+
+// runScope renders a run's league scope for text output.
+func runScope(run domain.IngestRun) string {
+	if !run.Selective() {
+		return "all"
+	}
+	return strings.Join(run.LeagueScope, ",")
 }
 
 // runIngestStatus implements `ingest status` (AC-4). Exit 0 on a correct
@@ -63,8 +107,20 @@ func runIngestStatus(cmd *cobra.Command, d *Deps, output string) error {
 	}
 	defer func() { _ = repo.Close() }() //nolint:errcheck
 
+	var selection []string
+	if flags, _ := cmd.Flags().GetStringSlice("league"); len(flags) > 0 {
+		if selection, err = cfg.SelectLeagues(flags); err != nil {
+			return err
+		}
+	}
+
 	ctx := cmd.Context()
 	lastAttempt, _, aerr := repo.LastAttempt(ctx)
+	if lastAttempt != nil {
+		la := *lastAttempt
+		la.Leagues = filterOutcomes(la.Leagues, selection)
+		lastAttempt = &la
+	}
 	if aerr != nil {
 		return fmt.Errorf("query last attempt: %w", aerr)
 	}
@@ -134,7 +190,7 @@ func runIngestStatus(cmd *cobra.Command, d *Deps, output string) error {
 	}
 	if lastAttempt != nil {
 		la := *lastAttempt
-		_, _ = fmt.Fprintf(out, "Last attempt:  status=%s origin=%s started=%s", la.Status.String(), la.Origin, la.StartedAt.UTC().Format(time.RFC3339))
+		_, _ = fmt.Fprintf(out, "Last attempt:  status=%s origin=%s leagues=%s started=%s", la.Status.String(), la.Origin, runScope(la), la.StartedAt.UTC().Format(time.RFC3339))
 		if la.FinishedAt != nil {
 			_, _ = fmt.Fprintf(out, " finished=%s", la.FinishedAt.UTC().Format(time.RFC3339))
 		}
@@ -143,6 +199,10 @@ func runIngestStatus(cmd *cobra.Command, d *Deps, output string) error {
 			la.SourcesSucceeded, la.SourcesChecked, la.EntriesFetched, la.StoriesCreated, la.StoriesUpdated)
 		if la.ErrorSummary != "" {
 			_, _ = fmt.Fprintf(out, "  error: %s\n", la.ErrorSummary)
+		}
+		for _, o := range la.Leagues {
+			_, _ = fmt.Fprintf(out, "  league %s: status=%s sources=%d/%d entries_fetched=%d stories_created=%d\n",
+				o.League, o.Status.String(), o.SourcesSucceeded, o.SourcesChecked, o.EntriesFetched, o.StoriesCreated)
 		}
 	}
 	if lastSuccess != nil {

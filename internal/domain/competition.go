@@ -5,6 +5,7 @@ import (
 	"regexp"
 	"sort"
 	"strings"
+	"time"
 )
 
 // Football competitions (issue #306, ML-01). The engine started NFL-only;
@@ -64,6 +65,11 @@ type Competition struct {
 	Seasons []string
 	// Conferences are the league's optional conferences and divisions.
 	Conferences []Conference
+	// SeasonMonths are the calendar months (1-12) in which the league is
+	// in season (issue #310, `season_months:`). Outside them the league is
+	// off-season, so a reachable source with no news is "off_season", not
+	// a problem. Empty = always in season (no off-season is assumed).
+	SeasonMonths []int
 }
 
 // Conference is an optional conference of a league, with its divisions.
@@ -109,6 +115,19 @@ func (c Competition) validate() error {
 			return fmt.Errorf("competition %q: season %q is listed twice", c.ID, s)
 		}
 		seenSeason[s] = true
+	}
+	seenMonth := map[int]bool{}
+	for _, m := range c.SeasonMonths {
+		if m < 1 || m > 12 {
+			return fmt.Errorf("competition %q: season month %d must be between 1 and 12", c.ID, m)
+		}
+		if seenMonth[m] {
+			return fmt.Errorf("competition %q: season month %d is listed twice", c.ID, m)
+		}
+		seenMonth[m] = true
+	}
+	if c.Kind == CompetitionGrouping && len(c.SeasonMonths) > 0 {
+		return fmt.Errorf("competition %q: a grouping cannot have season_months; define them on its leagues", c.ID)
 	}
 	if c.Kind == CompetitionGrouping && len(c.Conferences) > 0 {
 		return fmt.Errorf("competition %q: a grouping cannot have conferences; define them on its leagues", c.ID)
@@ -174,6 +193,7 @@ func NewCompetitionRegistry(defaults []string, competitions ...Competition) (*Co
 			return nil, fmt.Errorf("competition %q is defined twice", c.ID)
 		}
 		c.Seasons = append([]string(nil), c.Seasons...)
+		c.SeasonMonths = append([]int(nil), c.SeasonMonths...)
 		c.Conferences = cloneConferences(c.Conferences)
 		r.byID[c.ID] = c
 		r.order = append(r.order, c.ID)
@@ -324,6 +344,40 @@ func (r *CompetitionRegistry) AnyActive(ids []string) bool {
 		}
 	}
 	return false
+}
+
+// InSeason reports whether league id is in season at now (issue #310): a
+// league without season_months is always in season, and an unknown ID is
+// treated as in season (no off-season is ever assumed without data).
+func (r *CompetitionRegistry) InSeason(id string, now time.Time) bool {
+	if r == nil {
+		return true
+	}
+	c, ok := r.byID[id]
+	if !ok || len(c.SeasonMonths) == 0 {
+		return true
+	}
+	month := int(now.Month())
+	for _, m := range c.SeasonMonths {
+		if m == month {
+			return true
+		}
+	}
+	return false
+}
+
+// OffSeason reports whether every one of the leagues is off-season at now.
+// An empty list is never off-season.
+func (r *CompetitionRegistry) OffSeason(ids []string, now time.Time) bool {
+	if r == nil || len(ids) == 0 {
+		return false
+	}
+	for _, id := range ids {
+		if r.InSeason(id, now) {
+			return false
+		}
+	}
+	return true
 }
 
 // Defaults returns the leagues a source covers when it lists none.
