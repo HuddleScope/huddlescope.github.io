@@ -30,17 +30,24 @@ type ArticleTeams struct {
 // reclassify` rewrites storage. Stored teams the text does not mention (feed
 // hints) are kept. A nil registry keeps the stored teams.
 func (r *TeamRegistry) ResolveArticleTeams(stored []string, title, summary string) ArticleTeams {
+	return r.ResolveArticleTeamsIn(nil, stored, title, summary)
+}
+
+// ResolveArticleTeamsIn is ResolveArticleTeams for an article that belongs to
+// leagues (its competition membership, issue #307): an alias several teams
+// share resolves to the team of those leagues (#308).
+func (r *TeamRegistry) ResolveArticleTeamsIn(leagues, stored []string, title, summary string) ArticleTeams {
 	if r == nil {
 		return ArticleTeams{Teams: stored}
 	}
-	attr := r.Attribute(TeamAttributionInput{Title: title, Summary: summary, NFLContext: true})
+	attr := r.Attribute(TeamAttributionInput{Title: title, Summary: summary, NFLContext: true, Leagues: leagues})
 	attributed := make(map[string]bool, len(attr.Teams))
 	for _, s := range attr.Teams {
 		attributed[s] = true
 	}
 	notSubject := map[string]bool{}
 	for _, m := range attr.Mentions {
-		if !attributed[m.Slug] {
+		if m.Slug != "" && !attributed[m.Slug] {
 			notSubject[m.Slug] = true
 		}
 	}

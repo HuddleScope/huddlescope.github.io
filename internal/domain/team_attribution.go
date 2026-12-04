@@ -84,15 +84,18 @@ const (
 	TeamReasonContextualOpponent = "contextual_opponent"
 	TeamReasonComparison         = "comparison_mention"
 	TeamReasonGameParticipant    = "game_participant"
-	teamEventCueScore            = "score"
-	defaultContextCueGap         = 2
-	maxScoreValue                = 99
-	teamFieldTitle               = "title"
-	teamFieldSummary             = "summary"
-	teamContextWindow            = 4
-	defaultBackgroundClauseGap   = 3
-	teamMaskToken                = "_"
-	teamCoordinationConjunction  = "and"
+	// TeamReasonAmbiguous is an alias several teams share ("Lions") that
+	// the story's leagues and evidence do not resolve to one (#308).
+	TeamReasonAmbiguous         = "ambiguous_alias"
+	teamEventCueScore           = "score"
+	defaultContextCueGap        = 2
+	maxScoreValue               = 99
+	teamFieldTitle              = "title"
+	teamFieldSummary            = "summary"
+	teamContextWindow           = 4
+	defaultBackgroundClauseGap  = 3
+	teamMaskToken               = "_"
+	teamCoordinationConjunction = "and"
 )
 
 // TeamAttributionRules configure how background mentions are recognized
@@ -134,6 +137,11 @@ type TeamAttributionInput struct {
 	// only full team names are attributed: a nickname, city or abbreviation
 	// alone never creates a team association.
 	NFLContext bool
+	// Leagues are the competitions the story belongs to (its source hints
+	// and classification, issue #307). They resolve an alias several teams
+	// share: "Lions" in a CFL story is the BC Lions (#308). Empty means
+	// unknown: shared aliases are then resolved from evidence alone.
+	Leagues []string
 }
 
 // TeamMention is one matched alias, with its evidence.
@@ -147,6 +155,13 @@ type TeamMention struct {
 	Context    string          `json:"context"`
 	Attributed bool            `json:"attributed"`
 	Reason     string          `json:"reason"`
+	// Candidates are the teams a shared alias can name (sorted, #308);
+	// set only when there is more than one. Slug is then the team the
+	// evidence resolved it to, or "" when it stays unresolved.
+	Candidates []string `json:"candidates,omitempty"`
+	// Resolution is the evidence that chose Slug among Candidates:
+	// "league", "named_team", "geography" or "co_mentioned_league".
+	Resolution string `json:"resolution,omitempty"`
 }
 
 // TeamAttribution is the outcome: the attributed team slugs (sorted) and
@@ -166,7 +181,8 @@ type TeamAttribution struct {
 	Mentions []TeamMention `json:"mentions,omitempty"`
 }
 
-// teamPhrase is one alias as normalized tokens.
+// teamPhrase is one alias of one team as normalized tokens. Teams sharing an
+// alias each have their own phrase; they are adjacent in the sorted table.
 type teamPhrase struct {
 	tokens []string
 	slug   string
@@ -179,22 +195,36 @@ type teamPhrase struct {
 
 // teamAttributor holds the compiled attribution tables of a registry.
 type teamAttributor struct {
-	phrases       []teamPhrase      // longest first, then lexical
-	abbreviations map[string]string // upper-case abbreviation -> slug
-	masks         [][]string        // other-sport names, longest first
-	prefixes      [][]string        // background prefixes
-	clauses       [][]string        // background clauses
-	maxGap        int               // tokens allowed between clause and team
-	opponents     [][]string        // opponent cues (#342)
-	comparisons   [][]string        // comparison cues (#342)
-	cueGap        int               // tokens allowed between cue and team
-	events        []eventCues       // event cues, in priority order
+	teams         map[string]*Team      // slug -> team
+	phrases       []teamPhrase          // longest first, then lexical, then slug
+	abbreviations map[string][]string   // upper-case abbreviation -> slugs (sorted)
+	cities        map[string][][]string // slug -> city phrases (geography)
+	masks         [][]string            // other-sport names, longest first
+	prefixes      [][]string            // background prefixes
+	clauses       [][]string            // background clauses
+	maxGap        int                   // tokens allowed between clause and team
+	opponents     [][]string            // opponent cues (#342)
+	comparisons   [][]string            // comparison cues (#342)
+	cueGap        int                   // tokens allowed between cue and team
+	events        []eventCues           // event cues, in priority order
 }
 
 // eventCues are the cue phrases of one event kind.
 type eventCues struct {
 	event TeamEvent
 	cues  [][]string
+}
+
+// teamCity returns the normalized city or region of t: its full name
+// without the nickname ("detroit" for "Detroit Lions"), or "".
+func teamCity(t *Team) string {
+	name := NormalizeRelevanceText(t.Name)
+	short := NormalizeRelevanceText(t.ShortName)
+	city := strings.TrimSpace(strings.TrimSuffix(name, short))
+	if city == name {
+		return ""
+	}
+	return city
 }
 
 // classifyAlias returns the kind of a normalized alias of t.
@@ -225,7 +255,8 @@ func classifyAlias(t *Team, alias string) TeamAliasKind {
 // order and the first team to claim a phrase keeps it, so the tables never
 // depend on input order.
 func newTeamAttributor(teams map[string]*Team, rules TeamAttributionRules) (*teamAttributor, error) {
-	a := &teamAttributor{abbreviations: map[string]string{}, maxGap: rules.MaxClauseGap, cueGap: rules.MaxCueGap}
+	a := &teamAttributor{teams: teams, abbreviations: map[string][]string{}, cities: map[string][][]string{},
+		maxGap: rules.MaxClauseGap, cueGap: rules.MaxCueGap}
 	if a.maxGap < 0 {
 		return nil, fmt.Errorf("team attribution: max_clause_gap must be >= 0")
 	}
@@ -244,22 +275,31 @@ func newTeamAttributor(teams map[string]*Team, rules TeamAttributionRules) (*tea
 	}
 	sort.Strings(slugs)
 
-	owner := map[string]bool{}
+	// Every team keeps every alias it declares (issue #308): a phrase two
+	// teams share is a candidate set, resolved per story, never a first or
+	// last write wins.
+	owned := map[string]bool{} // phrase + "\x00" + slug
+	phrases := map[string]bool{}
 	addPhrase := func(raw, slug string, t *Team) {
 		p := NormalizeRelevanceText(raw)
 		// An abbreviation is matched case-sensitively only, never as a
 		// lower-case phrase: "atl" or "no" in ordinary text never maps.
-		if p == "" || owner[p] || p == NormalizeRelevanceText(t.Abbreviation) {
+		if p == "" || owned[p+"\x00"+slug] || p == NormalizeRelevanceText(t.Abbreviation) {
 			return
 		}
-		owner[p] = true
+		owned[p+"\x00"+slug] = true
+		phrases[p] = true
 		tp := teamPhrase{tokens: strings.Fields(p), slug: slug, kind: classifyAlias(t, p)}
 		if ab := NormalizeRelevanceText(t.Abbreviation); len(tp.tokens) > 1 && tp.tokens[0] == ab {
 			tp.upperLead = strings.ToUpper(ab)
 		}
+		if tp.kind == TeamAliasCity {
+			a.cities[slug] = append(a.cities[slug], tp.tokens)
+		}
 		a.phrases = append(a.phrases, tp)
 	}
 	seenMask := map[string]bool{}
+	var masks [][]string
 	for _, slug := range slugs {
 		t := teams[slug]
 		addPhrase(t.Name, slug, t)
@@ -267,10 +307,11 @@ func newTeamAttributor(teams map[string]*Team, rules TeamAttributionRules) (*tea
 		for _, al := range t.Aliases {
 			addPhrase(al, slug, t)
 		}
+		if city := teamCity(t); city != "" && !owned[city+"\x00"+slug] {
+			a.cities[slug] = append(a.cities[slug], strings.Fields(city))
+		}
 		if ab := strings.ToUpper(strings.TrimSpace(t.Abbreviation)); ab != "" {
-			if _, taken := a.abbreviations[ab]; !taken {
-				a.abbreviations[ab] = slug
-			}
+			a.abbreviations[ab] = append(a.abbreviations[ab], slug)
 		}
 		for _, raw := range t.OtherSportNames {
 			p := NormalizeRelevanceText(raw)
@@ -279,8 +320,15 @@ func newTeamAttributor(teams map[string]*Team, rules TeamAttributionRules) (*tea
 			}
 			if !seenMask[p] {
 				seenMask[p] = true
-				a.masks = append(a.masks, strings.Fields(p))
+				masks = append(masks, strings.Fields(p))
 			}
+		}
+	}
+	// A configured team is never masked as another sport's team: once the
+	// BC Lions are in the registry, "BC Lions" is a candidate, not noise.
+	for _, m := range masks {
+		if !phrases[strings.Join(m, " ")] {
+			a.masks = append(a.masks, m)
 		}
 	}
 	sort.Slice(a.phrases, func(i, j int) bool {
@@ -288,7 +336,10 @@ func newTeamAttributor(teams map[string]*Team, rules TeamAttributionRules) (*tea
 		if len(x) != len(y) {
 			return len(x) > len(y)
 		}
-		return strings.Join(x, " ") < strings.Join(y, " ")
+		if jx, jy := strings.Join(x, " "), strings.Join(y, " "); jx != jy {
+			return jx < jy
+		}
+		return a.phrases[i].slug < a.phrases[j].slug
 	})
 	sortLongestFirst(a.masks)
 
@@ -364,6 +415,7 @@ func (a *teamAttributor) attribute(in TeamAttributionInput) TeamAttribution {
 			mentions = append(mentions, m.TeamMention)
 		}
 	}
+	a.resolveCandidates(mentions, in)
 	// A city alias only corroborates: it is attributed when the same team is
 	// also attributed through a non-city alias.
 	named := map[string]bool{}
@@ -390,7 +442,7 @@ func (a *teamAttributor) attribute(in TeamAttributionInput) TeamAttribution {
 	var background, context []string
 	seen := map[string]bool{}
 	for _, m := range mentions {
-		if attributed[m.Slug] || seen[m.Slug] {
+		if m.Slug == "" || attributed[m.Slug] || seen[m.Slug] {
 			continue
 		}
 		switch m.Role {
@@ -489,26 +541,17 @@ func (a *teamAttributor) scanField(field, text string, nflContext bool, event Te
 
 	var found []fieldMention
 	for i := 0; i < len(toks); i++ {
-		matched := false
-		for _, p := range a.phrases {
-			n := len(p.tokens)
-			if i+n <= len(toks) && tokensEqual(toks[i:i+n], p.tokens) &&
-				(p.upperLead == "" || (!shouting && orig[i] == p.upperLead)) {
-				found = append(found, fieldMention{
-					TeamMention: TeamMention{Slug: p.slug, Field: field, Matched: strings.Join(p.tokens, " "), Kind: p.kind},
-					start:       i, end: i + n,
-				})
-				i += n - 1
-				matched = true
-				break
-			}
-		}
-		if matched || shouting || toks[i] == teamMaskToken {
+		if m, ok := a.matchPhrase(toks, orig, i, shouting, field); ok {
+			found = append(found, m)
+			i = m.end - 1
 			continue
 		}
-		if slug, ok := a.abbreviations[orig[i]]; ok {
+		if shouting || toks[i] == teamMaskToken {
+			continue
+		}
+		if slugs, ok := a.abbreviations[orig[i]]; ok {
 			found = append(found, fieldMention{
-				TeamMention: TeamMention{Slug: slug, Field: field, Matched: orig[i], Kind: TeamAliasAbbreviation},
+				TeamMention: newTeamMention(slugs, field, orig[i], TeamAliasAbbreviation),
 				start:       i, end: i + 1,
 			})
 		}
@@ -553,6 +596,157 @@ func (a *teamAttributor) scanField(field, text string, nflContext bool, event Te
 		}
 	}
 	return found
+}
+
+// matchPhrase returns the mention of the longest alias starting at token i,
+// with every team that declares it as a candidate (issue #308).
+func (a *teamAttributor) matchPhrase(toks, orig []string, i int, shouting bool, field string) (fieldMention, bool) {
+	for k, p := range a.phrases {
+		n := len(p.tokens)
+		if i+n > len(toks) || !tokensEqual(toks[i:i+n], p.tokens) {
+			continue
+		}
+		// Collect the run of teams sharing this phrase (adjacent once
+		// sorted), keeping those whose case condition holds.
+		var slugs []string
+		kind := TeamAliasKind("")
+		for _, q := range a.phrases[k:] {
+			if !tokensEqual(q.tokens, p.tokens) {
+				break
+			}
+			if q.upperLead != "" && (shouting || orig[i] != q.upperLead) {
+				continue
+			}
+			slugs = append(slugs, q.slug)
+			kind = strongerAliasKind(kind, q.kind)
+		}
+		if len(slugs) == 0 {
+			continue
+		}
+		return fieldMention{
+			TeamMention: newTeamMention(slugs, field, strings.Join(p.tokens, " "), kind),
+			start:       i, end: i + n,
+		}, true
+	}
+	return fieldMention{}, false
+}
+
+// newTeamMention builds an unresolved mention of one or more candidates.
+func newTeamMention(slugs []string, field, matched string, kind TeamAliasKind) TeamMention {
+	m := TeamMention{Field: field, Matched: matched, Kind: kind}
+	if len(slugs) == 1 {
+		m.Slug = slugs[0]
+	} else {
+		m.Candidates = append([]string(nil), slugs...)
+	}
+	return m
+}
+
+// strongerAliasKind returns the stronger of two kinds for a shared phrase:
+// a phrase that is the full name of one candidate counts as a full name.
+func strongerAliasKind(a, b TeamAliasKind) TeamAliasKind {
+	rank := map[TeamAliasKind]int{"": 0, TeamAliasCity: 1, TeamAliasAbbreviation: 2, TeamAliasNickname: 3, TeamAliasFullName: 4}
+	if rank[b] > rank[a] {
+		return b
+	}
+	return a
+}
+
+// resolveCandidates decides which team each shared-alias mention names
+// (issue #308), deterministically, from the story's evidence:
+//
+//  1. league: candidates outside the story's leagues are dropped (when
+//     that leaves any);
+//  2. then each remaining candidate scores 4 when the story also names it
+//     unambiguously (a full name, an unshared nickname or abbreviation), 2
+//     when its city or region appears in the story, and 1 when it plays in
+//     the league of a team the story names unambiguously.
+//
+// The single best-scoring candidate wins. A tie, or no evidence at all,
+// leaves the mention unresolved: it is traced with its candidates and never
+// attributed.
+func (a *teamAttributor) resolveCandidates(mentions []TeamMention, in TeamAttributionInput) {
+	leagues := map[string]bool{}
+	for _, l := range in.Leagues {
+		if l = strings.TrimSpace(l); l != "" {
+			leagues[l] = true
+		}
+	}
+	named := map[string]bool{}
+	namedLeagues := map[string]bool{}
+	for _, m := range mentions {
+		if len(m.Candidates) == 0 && m.Slug != "" {
+			named[m.Slug] = true
+			if t := a.teams[m.Slug]; t != nil && t.League != "" {
+				namedLeagues[t.League] = true
+			}
+		}
+	}
+	var storyToks []string
+	for i := range mentions {
+		m := &mentions[i]
+		if len(m.Candidates) == 0 {
+			continue
+		}
+		cands := m.Candidates
+		if len(leagues) > 0 {
+			var inLeague []string
+			for _, s := range cands {
+				if t := a.teams[s]; t != nil && t.inLeague(leagues) {
+					inLeague = append(inLeague, s)
+				}
+			}
+			if len(inLeague) > 0 {
+				cands = inLeague
+			}
+		}
+		if len(cands) == 1 {
+			m.Slug, m.Resolution = cands[0], "league"
+			continue
+		}
+		if storyToks == nil {
+			storyToks = strings.Fields(NormalizeRelevanceText(in.Title + " . " + in.Summary))
+		}
+		best, bestScore, tie, why := "", 0, false, ""
+		for _, s := range cands {
+			score, reason := 0, ""
+			if named[s] {
+				score, reason = score+4, "named_team"
+			}
+			if a.cityInStory(s, storyToks) {
+				score += 2
+				if reason == "" {
+					reason = "geography"
+				}
+			}
+			if t := a.teams[s]; t != nil && t.League != "" && namedLeagues[t.League] {
+				score++
+				if reason == "" {
+					reason = "co_mentioned_league"
+				}
+			}
+			switch {
+			case score > bestScore:
+				best, bestScore, tie, why = s, score, false, reason
+			case score == bestScore && score > 0:
+				tie = true
+			}
+		}
+		if bestScore > 0 && !tie {
+			m.Slug, m.Resolution = best, why
+			continue
+		}
+		m.Slug = ""
+		if m.Attributed {
+			m.Attributed, m.Reason = false, TeamReasonAmbiguous
+		}
+	}
+}
+
+// cityInStory reports whether a city or region of team slug appears in the
+// story tokens.
+func (a *teamAttributor) cityInStory(slug string, toks []string) bool {
+	return findPhrase(toks, a.cities[slug]) != ""
 }
 
 // cuedRole reports a role set by a cue, which a coordinated list inherits.

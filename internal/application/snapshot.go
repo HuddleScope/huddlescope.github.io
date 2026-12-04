@@ -405,7 +405,7 @@ func (a *Application) storiesToArticles(stories []domain.Story) []domain.Article
 	articles := make([]domain.Article, 0, len(stories))
 	policies := a.imagePolicyLookup()
 	for _, s := range stories {
-		teams := a.teamRegistry.ResolveArticleTeams(s.Teams, s.Display(), s.Summary)
+		teams := a.teamRegistry.ResolveArticleTeamsIn(storyLeagues(s), s.Teams, s.Display(), s.Summary)
 		articles = append(articles, domain.Article{
 			ID:              s.ID,
 			SourceID:        s.Source,
