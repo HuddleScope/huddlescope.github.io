@@ -57,6 +57,11 @@ type Source struct {
 	// Images is the source's `images:` policy (issue #320). Absent means
 	// status unknown: no image of the source is eligible.
 	Images domain.ImagePolicy
+	// Leagues are the competitions the source may cover (issue #306,
+	// `leagues:`), resolved to league IDs of conf/leagues.yaml (groupings
+	// expanded). A source that lists none covers the registry's defaults;
+	// without a leagues file they stay empty (legacy single-league mode).
+	Leagues []string `json:"Leagues,omitempty"`
 }
 
 // MaxPollInterval bounds `poll_interval`: a longer interval would let a
@@ -376,6 +381,12 @@ type Config struct {
 	// Media is the tuning parsed from MediaFile; DefaultMediaPolicy without
 	// it.
 	Media domain.MediaPolicy
+	// LeaguesFile holds the competition registry (issue #306, default
+	// conf/leagues.yaml).
+	LeaguesFile string
+	// Competitions is the registry parsed from LeaguesFile; nil when the
+	// file is missing (legacy single-league mode, as before #306).
+	Competitions *domain.CompetitionRegistry
 	// Scoring is the policy parsed from ScoringFile; DefaultScorePolicy
 	// when the file is missing.
 	Scoring domain.ScorePolicy
@@ -487,6 +498,7 @@ const (
 	defaultEvidenceFile   = "conf/evidence.yaml"
 	defaultScoringFile    = "conf/scoring.yaml"
 	defaultMediaFile      = "conf/media.yaml"
+	defaultLeaguesFile    = "conf/leagues.yaml"
 	defaultEnv            = "dev"
 	defaultLookbackWindow = 24 * time.Hour
 	defaultHeartbeatFile  = "web/data/heartbeat.json"
@@ -542,6 +554,7 @@ func LoadWith(configFile string, o Overrides) (Config, error) {
 		EvidenceFile:   defaultEvidenceFile,
 		ScoringFile:    defaultScoringFile,
 		MediaFile:      defaultMediaFile,
+		LeaguesFile:    defaultLeaguesFile,
 		RequestTimeout: defaultRequestTimeout,
 		HugoBaseURL:    defaultHugoBaseURL,
 		StorageBackend: defaultStorageBackend,
@@ -578,8 +591,19 @@ func LoadWith(configFile string, o Overrides) (Config, error) {
 	// Apply CLI flag overrides last (highest precedence; issue #158 / AC-1).
 	cfg.applyOverrides(o)
 
+	// Parse the competition registry (issue #306) before the sources that
+	// reference it.
+	if err := cfg.parseLeagues(); err != nil {
+		return cfg, err
+	}
+
 	// Parse sources after all env vars are loaded
 	if err := cfg.parseSources(); err != nil {
+		return cfg, err
+	}
+
+	// Resolve each source's leagues against the registry (issue #306).
+	if err := cfg.resolveSourceLeagues(); err != nil {
 		return cfg, err
 	}
 
@@ -693,6 +717,9 @@ func (c *Config) loadFromEnv() {
 	}
 	if v := os.Getenv("HSC_MEDIA_FILE"); v != "" {
 		c.MediaFile = v
+	}
+	if v := os.Getenv("HSC_LEAGUES_FILE"); v != "" {
+		c.LeaguesFile = v
 	}
 	if v := os.Getenv("HSC_RELEVANCE_FILE"); v != "" {
 		c.RelevanceFile = v
@@ -1137,6 +1164,7 @@ func (c *Config) loadSourcesFromYAML() ([]Source, error) {
 		MaxEntries    int          `yaml:"max_entries,omitempty"`
 		HTTP          *yamlHTTP    `yaml:"http,omitempty"`
 		Images        *yamlImages  `yaml:"images,omitempty"`
+		Leagues       []string     `yaml:"leagues,omitempty"`
 	}
 
 	type YAMLConfig struct {
@@ -1248,6 +1276,7 @@ func (c *Config) loadSourcesFromYAML() ([]Source, error) {
 			MaxEntries:      ys.MaxEntries,
 			HTTP:            httpProfile,
 			Images:          images,
+			Leagues:         ys.Leagues,
 		})
 	}
 
@@ -1483,6 +1512,8 @@ func loadEnvFile(path string, cfg *Config) error {
 			cfg.ScoringFile = value
 		case "HSC_MEDIA_FILE":
 			cfg.MediaFile = value
+		case "HSC_LEAGUES_FILE":
+			cfg.LeaguesFile = value
 		case "HSC_PUBLISH_SITE_DATA":
 			cfg.PublishSiteData = strings.ToLower(value)
 		case "HSC_JSON_LOG":
@@ -1775,6 +1806,21 @@ func (c Config) Validate() error {
 	// relative paths are rejected for input files in all envs, and for output
 	// paths in production. The built-in repo-relative defaults remain valid so
 	// documented dev usage (relative conf/*.yaml, web/data) keeps working.
+	// Issue #306: every source league must be a league of the registry.
+	for _, s := range c.Sources {
+		if len(s.Leagues) == 0 {
+			continue
+		}
+		if c.Competitions == nil {
+			errs = append(errs, fmt.Errorf("source %s lists leagues %v but no competition registry is loaded", s.ID, s.Leagues))
+			continue
+		}
+		for _, l := range s.Leagues {
+			if comp, ok := c.Competitions.Get(l); !ok || comp.Kind != domain.CompetitionLeague {
+				errs = append(errs, fmt.Errorf("source %s: %q is not a league of the competition registry", s.ID, l))
+			}
+		}
+	}
 	if relativeExplicit(c.SourcesFile, "conf/sources.yaml") {
 		errs = append(errs, fmt.Errorf("HSC_SOURCES_FILE must be an absolute path when explicitly set; got %q", c.SourcesFile))
 	}
@@ -1848,6 +1894,9 @@ func (c Config) MarshalJSON() ([]byte, error) {
 		PublishSiteData      string   `json:"PublishSiteData"`
 		JSONLog              string   `json:"JSONLog"`
 		FakeNow              string   `json:"FakeNow,omitempty"` // test-only clock (issue #165); non-secret flag marker
+		// Issue #306: the competition registry file and its active leagues.
+		LeaguesFile   string   `json:"LeaguesFile"`
+		ActiveLeagues []string `json:"ActiveLeagues,omitempty"`
 	}
 	safe := SafeConfig{
 		ConfigFile:           c.ConfigFile,
@@ -1871,6 +1920,8 @@ func (c Config) MarshalJSON() ([]byte, error) {
 		PublishSiteData:      c.PublishSiteData,
 		JSONLog:              c.JSONLog,
 		FakeNow:              c.FakeNow,
+		LeaguesFile:          c.LeaguesFile,
+		ActiveLeagues:        c.Competitions.Active(),
 	}
 	return json.Marshal(safe)
 }
@@ -1892,12 +1943,13 @@ func (c Config) ToDomain() []domain.FeedSource {
 			URL:         s.URL,
 			Publication: s.Publication,
 			Priority:    s.Priority,
-			Enabled:     s.Enabled,
-			Language:    s.Language,
-			Timeout:     time.Duration(s.Timeout) * time.Second,
-			License:     s.License,
-			Name:        s.Name,
-			Category:    s.Category,
+			// Issue #306: a source of disabled competitions is not polled.
+			Enabled:  c.SourceActive(s),
+			Language: s.Language,
+			Timeout:  time.Duration(s.Timeout) * time.Second,
+			License:  s.License,
+			Name:     s.Name,
+			Category: s.Category,
 			// Issue #177: mixed-sport marker; forces the strict policy.
 			RequiresNFLFilter: s.Verification == domain.VerificationRequiresNFLFilter,
 			// Issue #334: explicit admission policy (empty = strict).
@@ -1907,6 +1959,7 @@ func (c Config) ToDomain() []domain.FeedSource {
 			MaxEntries:      s.MaxEntries,
 			HTTP:            s.HTTP,
 			Images:          s.Images,
+			Leagues:         append([]string(nil), s.Leagues...),
 		}
 		switch s.AcceptableUse {
 		case "allowed":

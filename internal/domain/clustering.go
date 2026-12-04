@@ -134,6 +134,9 @@ type Article struct {
 	// select a story's representative image after clustering and scoring;
 	// nothing that groups or ranks articles reads them.
 	Images []ImageCandidate
+	// Competitions is the article's competition membership (issue #306);
+	// a story's membership is MergeMemberships of its articles'.
+	Competitions CompetitionMembership
 }
 
 // EntityKeys returns the article's subject team slugs. Importance scoring

@@ -130,6 +130,12 @@ type FeedSource struct {
 	// Images is the source's image policy (issue #320, `images:`). The zero
 	// value (status unknown) makes no image eligible and no extra request.
 	Images ImagePolicy
+	// Leagues are the competitions the source is allowed to cover (issue
+	// #306, `leagues:`), resolved to league IDs of the competition registry
+	// (conf/leagues.yaml). They are hints for classification, never a
+	// classification. Empty when no competition registry is configured
+	// (legacy single-league mode).
+	Leagues []string
 }
 
 // DueForPoll reports whether the source should be fetched at now, given the
@@ -178,6 +184,16 @@ func (fs *FeedSource) Validate() error {
 	}
 	if err := fs.Images.Validate(); err != nil {
 		return fmt.Errorf("feed source %s images: %w", fs.ID, err)
+	}
+	seenLeague := map[string]bool{}
+	for _, l := range fs.Leagues {
+		if !ValidCompetitionID(l) {
+			return fmt.Errorf("feed source %s leagues: invalid competition id %q", fs.ID, l)
+		}
+		if seenLeague[l] {
+			return fmt.Errorf("feed source %s leagues: %q is listed twice", fs.ID, l)
+		}
+		seenLeague[l] = true
 	}
 	if fs.Images.Allowed() && fs.AcceptableUse == AcceptanceRestricted {
 		return fmt.Errorf("feed source %s images: status allowed contradicts acceptable_use restricted", fs.ID)
@@ -440,7 +456,23 @@ func (s Story) MeaningfulFieldsChanged(other Story) bool {
 	if !ImagesEqual(s.Images, other.Images) {
 		return true
 	}
+	// Competition membership (issue #306).
+	if !membershipEqual(s.Competitions, other.Competitions) {
+		return true
+	}
 	return false
+}
+
+// membershipEqual compares optional memberships; nil equals a zero one.
+func membershipEqual(a, b *CompetitionMembership) bool {
+	var za, zb CompetitionMembership
+	if a != nil {
+		za = *a
+	}
+	if b != nil {
+		zb = *b
+	}
+	return za.Equal(zb)
 }
 
 func sliceEqual(a, b []string) bool {

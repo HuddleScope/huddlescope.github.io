@@ -80,6 +80,12 @@ type Story struct {
 	// empty (the source's policy no longer allows images). Otherwise an
 	// empty Images keeps the stored ones (a transient miss). Not persisted.
 	ImagesAuthoritative bool
+	// Competitions is the story's competition membership (issue #306):
+	// source hints, classified competitions, the primary competition and
+	// the related ones. One story can concern several competitions; it is
+	// never duplicated per competition. Persisted as "competitions"
+	// (omitted when nil); older rows have none.
+	Competitions *CompetitionMembership
 }
 
 // Display returns the display headline for the story: the original feed
@@ -96,27 +102,28 @@ func (s Story) Display() string {
 // Note: articleData is deprecated for persistence; populated by storage layer
 func (s Story) MarshalJSON() ([]byte, error) {
 	return json.Marshal(struct {
-		ID           string           `json:"id"`
-		Title        string           `json:"title"`
-		DisplayTitle string           `json:"displayTitle"`
-		Source       string           `json:"source"`
-		PublishedAt  string           `json:"publishedAt"`
-		Summary      string           `json:"summary"`
-		URL          string           `json:"url"`
-		ArticleIDs   []string         `json:"articleIDs"`
-		Headline     string           `json:"headline"`
-		GUID         string           `json:"guid"`
-		CanonicalURL string           `json:"canonicalURL"`
-		DedupeKey    string           `json:"dedupeKey"`
-		Teams        []string         `json:"teams"`
-		People       []EntityRef      `json:"people"`
-		Tags         []EntityRef      `json:"tags"`
-		FirstSeenAt  string           `json:"firstSeenAt"`
-		UpdatedAt    string           `json:"updatedAt"`
-		JoinReasons  []JoinDecision   `json:"joinReasons"`
-		Admission    *AdmissionRecord `json:"admission,omitempty"`
-		Author       string           `json:"author,omitempty"`
-		Images       []ImageCandidate `json:"images,omitempty"`
+		ID           string                 `json:"id"`
+		Title        string                 `json:"title"`
+		DisplayTitle string                 `json:"displayTitle"`
+		Source       string                 `json:"source"`
+		PublishedAt  string                 `json:"publishedAt"`
+		Summary      string                 `json:"summary"`
+		URL          string                 `json:"url"`
+		ArticleIDs   []string               `json:"articleIDs"`
+		Headline     string                 `json:"headline"`
+		GUID         string                 `json:"guid"`
+		CanonicalURL string                 `json:"canonicalURL"`
+		DedupeKey    string                 `json:"dedupeKey"`
+		Teams        []string               `json:"teams"`
+		People       []EntityRef            `json:"people"`
+		Tags         []EntityRef            `json:"tags"`
+		FirstSeenAt  string                 `json:"firstSeenAt"`
+		UpdatedAt    string                 `json:"updatedAt"`
+		JoinReasons  []JoinDecision         `json:"joinReasons"`
+		Admission    *AdmissionRecord       `json:"admission,omitempty"`
+		Author       string                 `json:"author,omitempty"`
+		Images       []ImageCandidate       `json:"images,omitempty"`
+		Competitions *CompetitionMembership `json:"competitions,omitempty"`
 	}{
 		ID:           s.ID,
 		Title:        s.Title,
@@ -139,6 +146,7 @@ func (s Story) MarshalJSON() ([]byte, error) {
 		Admission:    s.Admission,
 		Author:       s.Author,
 		Images:       s.Images,
+		Competitions: s.Competitions,
 	})
 }
 
@@ -164,13 +172,14 @@ func (s *Story) UnmarshalJSON(data []byte) error {
 		Tags         []EntityRef `json:"tags"`
 		// Entities is the legacy (pre-#263) key. In production it only ever
 		// held team slugs, so it is read into Teams.
-		Entities    []string         `json:"entities"`
-		FirstSeenAt string           `json:"firstSeenAt"`
-		UpdatedAt   string           `json:"updatedAt"`
-		JoinReasons []JoinDecision   `json:"joinReasons"`
-		Admission   *AdmissionRecord `json:"admission"`
-		Author      string           `json:"author"`
-		Images      []ImageCandidate `json:"images"`
+		Entities     []string               `json:"entities"`
+		FirstSeenAt  string                 `json:"firstSeenAt"`
+		UpdatedAt    string                 `json:"updatedAt"`
+		JoinReasons  []JoinDecision         `json:"joinReasons"`
+		Admission    *AdmissionRecord       `json:"admission"`
+		Author       string                 `json:"author"`
+		Images       []ImageCandidate       `json:"images"`
+		Competitions *CompetitionMembership `json:"competitions"`
 	}
 	if err := json.Unmarshal(data, &tmp); err != nil {
 		return err
@@ -215,5 +224,10 @@ func (s *Story) UnmarshalJSON(data []byte) error {
 	// Images are optional; rows stored before issue #321 have none. Stored
 	// metadata is bounded again on read.
 	s.Images = SanitizeStoredImages(tmp.Images)
+	// Competitions are optional; rows stored before issue #306 have none.
+	s.Competitions = nil
+	if tmp.Competitions != nil && !tmp.Competitions.IsZero() {
+		s.Competitions = tmp.Competitions
+	}
 	return nil
 }

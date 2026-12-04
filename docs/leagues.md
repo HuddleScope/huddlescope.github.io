@@ -1,0 +1,55 @@
+# Competitions (multi-league domain model)
+
+Issue #306 (ML-01). HuddleScope started out covering only the NFL. The football competitions it knows are now data in
+`conf/leagues.yaml` (`HSC_LEAGUES_FILE`). The same single `huddlescope` binary, pipelines and provider interfaces serve
+every competition. No code names a competition, so adding one is a new YAML entry, not a code or schema change.
+
+## Registry
+
+| Field | Meaning |
+|---|---|
+| `id` | Stable ID (`nfl`, `cfl`, `ncaa-fbs`, `ncaa-fcs`): lowercase words joined by hyphens. Never rename one. |
+| `kind` | `league` (a competition articles and stories belong to) or `grouping` (a parent only: `ncaa`). |
+| `parent` | The grouping a node belongs to. Only groupings can be parents. |
+| `enabled` | Required. A league is **active** only when it and every ancestor grouping are enabled. |
+| `seasons` | Optional season labels (`2026`, `2026-27`). |
+| `conferences` | Optional conferences of a league, each with optional `divisions`. |
+
+`default` lists the competitions a source covers when it does not declare any.
+
+NCAA is a grouping, never a competition. Articles and stories are assigned FBS or FCS. Naming `ncaa` in a source's
+`leagues:` means every NCAA league.
+
+`huddlescope config check` rejects the following: malformed or unknown IDs, duplicate definitions, an unknown parent, a
+league used as a parent, parent cycles, a hierarchy deeper than four levels, a grouping without leagues, conferences on a
+grouping, duplicate conference or division IDs, unknown keys, an omitted `enabled`, and a registry where no league is
+active.
+
+## Sources
+
+A source's optional `leagues:` (in `conf/sources.yaml`) lists the competitions it may cover. Groupings expand to their
+leagues, and an omitted list takes the registry default. An enabled source is polled only while at least one of its
+leagues is active. Switching a competition on or off in `conf/leagues.yaml` therefore starts or stops its sources without
+editing them.
+
+## Membership of articles and stories
+
+`domain.CompetitionMembership` keeps apart what was configured and what was found:
+
+- **hints**: the source's leagues. They are a prior, never a classification.
+- **classified**: the competitions the content shows evidence of, strongest first (the classifier is ML-04).
+- **primary**: the competition the item is mainly about. This is the strongest classified competition the source is
+  configured for, otherwise the strongest classified one. With no classification at all, a single-league source gives its
+  league.
+- **related**: every other competition the item explicitly concerns.
+
+A story's membership merges its articles' memberships (`MergeMemberships`). A story about several competitions stays one
+story with one primary and several related competitions. It is never copied per competition, so its canonical articles
+are never duplicated. Stories persist it as `competitions` (omitted when empty). Rows stored before #306 have none.
+
+## Compatibility
+
+Without `conf/leagues.yaml` the engine runs in legacy single-league mode, exactly as before. There is no registry and no
+source hints, and every enabled source is polled. In that mode a source that lists `leagues:` is rejected. The committed
+registry enables only the NFL, so the published site is unchanged. Persistence (ML-02), classification (ML-04) and
+league-aware feed health (ML-05) build on this model.

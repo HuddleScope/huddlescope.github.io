@@ -73,6 +73,12 @@
 #              page_metadata / article_hosts / page_metadata_limit: opt-in,
 #                bounded og:image lookups on the exact article page
 #            See docs/image-policy.md (rules and coverage evidence).
+#   leagues: optional competitions the source may cover (issue #306): IDs
+#            of conf/leagues.yaml, leagues or groupings (ncaa = every NCAA
+#            league). Omitted = the registry's `default` (nfl). They are
+#            hints for classification, never a classification. A source
+#            whose leagues are all disabled is not polled. See
+#            docs/leagues.md.
 #
 # Mixed-sport (all-sports) sources are NOT NFL-only feeds. They carry
 # `category: all-sports`, `verification: requires_nfl_filter` and
