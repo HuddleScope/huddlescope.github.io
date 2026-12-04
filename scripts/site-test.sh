@@ -49,6 +49,10 @@ fixture_workspace() {
       cp "$FIXTURES_DIR/content/stories/$id.md" "$dest/content/stories/"
     fi
   done
+  # A case may ship its own story pages (issue #31: cases/teams/stories).
+  if [[ -d "$FIXTURES_DIR/cases/$case_name/stories" ]]; then
+    cp "$FIXTURES_DIR/cases/$case_name/stories/"*.md "$dest/content/stories/"
+  fi
 }
 
 cleanup() {
@@ -166,6 +170,60 @@ if ! grep -q '/teams/chiefs/' "$WEB_DIR/public/sitemap.xml"; then
   exit 1
 fi
 log "PASS: NEWS-05 team pages (index, per-team pages, RSS, empty state, chips, sitemap)"
+
+# Issue #31 / HS-031: team pages rank the team's active stories by score,
+# then list the rest of its coverage newest first without repeating them; a
+# story naming two teams is on both pages but stored once; every team page
+# has its own description. cases/teams: chiefs has four stories (scores 95,
+# 80, 70, 50; the 80 one is shared with the 49ers), cowboys none.
+hs031_fail() { log "FAIL: HS-031: $*"; exit 1; }
+log "TEST: HS-031 team pages (ranked stories, recent coverage, shared stories, metadata)"
+TEAMS_WS="$WORK_DIR/case-teams"
+fixture_workspace "$TEAMS_WS" teams
+TEAMS_OUT="$WORK_DIR/case-teams-out"
+if ! HUGO_PARAMS_TEAMPAGE_RANKED=2 HUGO_PARAMS_TEAMPAGE_PAGESIZE=1 hugo -s "$TEAMS_WS" --destination "$TEAMS_OUT" >> "$LOG_FILE" 2>&1; then
+  hs031_fail "the teams snapshot must build"
+fi
+CHIEFS="$TEAMS_OUT/teams/chiefs/index.html"
+CHIEFS_P2="$TEAMS_OUT/teams/chiefs/page/2/index.html"
+RANKED="$(tr '\n' ' ' < "$CHIEFS" | sed 's/<h3 class="story-title/\n<h3 class="story-title/g' | sed -n '/id="team-ranked-heading"/,$p' | grep -oE '^<h3 class="story-title[^>]*>[[:space:]]*<a href="/stories/[^"]+/"' | grep -oE '/stories/[^"]+/' | tr '\n' ' ')"
+[[ "$RANKED" == "/stories/teams-case-chiefs-top/ /stories/teams-case-shared-trade/ " ]] || hs031_fail "ranked block must list the team's top stories by score (got '$RANKED')"
+grep -q '<h2 id="team-ranked-heading">Top Chiefs stories</h2>' "$CHIEFS" || hs031_fail "ranked block needs a labelled heading"
+grep -q '<h2 id="team-recent-heading">More Chiefs coverage</h2>' "$CHIEFS" || hs031_fail "recent coverage needs a labelled heading"
+# Recent: the other two stories, newest first, one per page (pagesize=1).
+grep -q '<h2 class="story-title"><a href="/stories/teams-case-chiefs-newest/">' "$CHIEFS" || hs031_fail "recent coverage page 1 must show the newest unranked story"
+[[ -f "$CHIEFS_P2" ]] || hs031_fail "recent coverage must paginate"
+grep -q '<h2 class="story-title"><a href="/stories/teams-case-chiefs-middle/">' "$CHIEFS_P2" || hs031_fail "recent coverage page 2 must show the next unranked story"
+[[ ! -e "$TEAMS_OUT/teams/chiefs/page/3/index.html" ]] || hs031_fail "ranked stories must not be repeated in the paginated coverage"
+grep -q 'Page 1 of 2' "$CHIEFS" || hs031_fail "pager must count only the unranked stories"
+if grep -q 'id="team-ranked-heading"' "$CHIEFS_P2"; then hs031_fail "the ranked block belongs on the first page only"; fi
+for page in "$CHIEFS" "$CHIEFS_P2"; do
+  if grep -q '<h2 class="story-title"><a href="/stories/teams-case-chiefs-top/">\|<h2 class="story-title"><a href="/stories/teams-case-shared-trade/">' "$page"; then
+    hs031_fail "a ranked story must not appear again in recent coverage ($page)"
+  fi
+done
+# Shared story: on both team pages and both team feeds, stored once.
+grep -q 'href="/stories/teams-case-shared-trade/"' "$TEAMS_OUT/teams/49ers/index.html" || hs031_fail "a two-team story must be on the second team's page"
+for team in chiefs 49ers; do
+  grep -q '/stories/teams-case-shared-trade/' "$TEAMS_OUT/teams/$team/index.xml" || hs031_fail "a two-team story must be in the $team feed"
+done
+[[ "$(find "$TEAMS_OUT" -path '*teams-case-shared-trade*' -name index.html | wc -l | tr -d ' ')" == "1" ]] || hs031_fail "a two-team story must be rendered once, at its story page"
+# Teams without stories keep the empty state; ranked=0 hides the block.
+grep -q 'No stories mention the Cowboys' "$TEAMS_OUT/teams/cowboys/index.html" || hs031_fail "a team without stories must render the empty state"
+TEAMS_NORANK="$WORK_DIR/case-teams-norank"
+HUGO_PARAMS_TEAMPAGE_RANKED=0 hugo -s "$TEAMS_WS" --destination "$TEAMS_NORANK" >> "$LOG_FILE" 2>&1 || hs031_fail "the teams snapshot must build with ranked=0"
+if grep -q 'id="team-ranked-heading"' "$TEAMS_NORANK/teams/chiefs/index.html"; then hs031_fail "ranked=0 must hide the ranked block"; fi
+grep -q '<h2 id="team-recent-heading">Recent Chiefs coverage</h2>' "$TEAMS_NORANK/teams/chiefs/index.html" || hs031_fail "without ranking the coverage heading must read 'Recent'"
+[[ "$(grep -c '<h2 class="story-title">' "$TEAMS_NORANK/teams/chiefs/index.html")" == "4" ]] || hs031_fail "without ranking every team story is in recent coverage"
+# Metadata: a stable canonical URL and a team-specific description.
+grep -q '<link rel="canonical" href="https://huddlescope.github.io/teams/chiefs/">' "$CHIEFS" || hs031_fail "team page needs a canonical URL"
+for tag in '<meta name="description" content="Kansas City Chiefs (AFC West) news on HuddleScope' \
+  '<meta property="og:description" content="Kansas City Chiefs (AFC West) news on HuddleScope' \
+  '<meta property="og:title" content="Kansas City Chiefs · HuddleScope">'; do
+  grep -qF "$tag" "$CHIEFS" || hs031_fail "team page metadata missing: $tag"
+done
+grep -qF '<meta name="description" content="NFL news by team' "$TEAMS_OUT/teams/index.html" || hs031_fail "the teams index needs its own description"
+log "PASS: HS-031 team pages (ranked stories, deduplicated paginated coverage, shared stories, metadata)"
 
 # Issue #281: story detail pages are readable (no internal ID, no raw
 # timestamps as text) and publisher names are shown as exported.

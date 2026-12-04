@@ -4,15 +4,31 @@
   in templates or Go code. Creating the term pages here (instead of relying on
   stories that mention a team) gives every configured team a page, including
   teams with no recent stories.
+
+  Issue #31 (HS-031): each page gets its own description (meta description,
+  Open Graph and Twitter cards), built from the team's name and division.
 */}}
 {{ with hugo.Data.homepage }}
   {{ range .teams }}
+    {{ $division := "" }}
+    {{ with .division }}
+      {{ $parts := split . " " }}
+      {{ $division = upper (index $parts 0) }}
+      {{ with after 1 $parts }}{{ $division = printf "%s %s" $division (title (delimit . " ")) }}{{ end }}
+    {{ end }}
+    {{ $about := .name }}
+    {{ with $division }}{{ $about = printf "%s (%s)" $about . }}{{ end }}
     {{ $.AddPage (dict
       "kind" "term"
       "path" .slug
       "title" .name
       "linkTitle" .short_name
-      "params" (dict "abbreviation" .abbreviation "division" (.division | default "") "shortName" .short_name)
+      "params" (dict
+        "abbreviation" .abbreviation
+        "division" (.division | default "")
+        "shortName" .short_name
+        "description" (printf "%s news on HuddleScope: the top-ranked active stories and the latest coverage, gathered from across the NFL and credited to the original publishers." $about)
+      )
     ) }}
   {{ end }}
 {{ end }}

@@ -5,7 +5,8 @@
 export const VIEWPORTS = [320, 375, 768, 1024, 1440];
 
 // The core flows: home, story (long headline and multi-source), sources,
-// About and feed status. `screenshots` lists the widths captured as visual
+// About, feed status, the teams index and a team page (issue #31: ranked
+// stories and recent coverage). `screenshots` lists the widths captured as visual
 // baselines (every width for the two busiest templates).
 export const PAGES = [
   { name: 'home', path: '/', screenshots: VIEWPORTS },
@@ -14,6 +15,10 @@ export const PAGES = [
   { name: 'sources', path: '/sources/', screenshots: [375, 1440] },
   { name: 'about', path: '/about/', screenshots: [375, 1440] },
   { name: 'feed-status', path: '/status/feeds/', screenshots: [375, 1440] },
+  // Team pages (issue #31): layout and accessibility checks only, no pixel
+  // baselines yet (add widths here and refresh with `make visual-test UPDATE=1`).
+  { name: 'teams', path: '/teams/', screenshots: [] },
+  { name: 'team', path: '/teams/cowboys/', screenshots: [] },
 ];
 
 export const VIEWPORT_HEIGHT = 900;

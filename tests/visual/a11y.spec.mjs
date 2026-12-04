@@ -1,5 +1,6 @@
 // WCAG 2.2 AA smoke checks (issue #150 / BRAND-07) for the core flows:
-// home, story, sources, About and feed status. axe-core runs the automated
+// home, story, sources, About, feed status, the teams index and a team
+// page (issue #31). axe-core runs the automated
 // WCAG A/AA rules (including colour contrast, in light and dark mode); the
 // rest covers what axe cannot judge alone: one <h1>, a single valid <head>,
 // the skip link, visible keyboard focus, labelled source links, reduced

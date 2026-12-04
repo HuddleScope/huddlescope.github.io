@@ -77,6 +77,13 @@ hasCJKLanguage = false
     latest = 15    # most recent stories not shown above
     latestmin = 5  # latest items reserved ahead of teams; also the fallback size
 
+  # Team pages (/teams/<slug>/, issue #31 / HS-031): the team's `ranked`
+  # highest-scored active stories (0 hides the block), then the rest of its
+  # coverage newest first, `pagesize` stories per page.
+  [params.teampage]
+    ranked = 5
+    pagesize = 20
+
   # Story archive (/stories/, /stories/page/N/): newest first, score breaks
   # ties within the same day.
   [params.archive]

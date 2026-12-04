@@ -40,8 +40,14 @@ utility states, motion preferences).
   (`teams`, exported from `conf/teams.yaml`), so every configured team has a
   page even with no recent stories. No team data lives in templates.
 - Generated story pages carry `teams:` front matter, which lists them on each
-  team page (`layouts/teams/term.html`, 20 stories per page, newest first,
-  RSS at `/teams/<slug>/index.xml`).
+  team page (`layouts/teams/term.html`, RSS at `/teams/<slug>/index.xml`).
+  A story naming two teams is listed on both pages but stored once.
+- Each team page (issue #31) shows the team's top-ranked active stories (the
+  snapshot stories that list the team, by score) and then the rest of its
+  coverage, newest first and paginated, without repeating the ranked ones.
+  Sizes come from `[params.teampage]` in `hugo.toml` (`ranked`, `pagesize`;
+  `ranked = 0` hides the ranked block). Each team page and `/teams/` carry
+  their own meta description, built from the team's name and division.
 - `/teams/` (`layouts/teams/taxonomy.html`) groups teams by conference and
   division from the `division` field.
 - `partials/team-chips.html` renders team links on homepage cards, story

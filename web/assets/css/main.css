@@ -1468,6 +1468,11 @@ main > .breadcrumbs + * {
   letter-spacing: -0.04em;
 }
 
+/* Team page sections (issue #31): ranked stories, then more coverage. */
+.team-ranked + .team-recent {
+  margin-top: var(--hs-space-8);
+}
+
 .team-facts {
   display: flex;
   flex-wrap: wrap;
