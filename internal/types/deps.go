@@ -132,6 +132,15 @@ func DefaultNewAdmissionStore(cfg config.StorageConfig) (domain.AdmissionStore, 
 	return storage.NewAdmissionStore(cfg)
 }
 
+// NewMembershipStoreFunc is a function type for creating the league-membership
+// migration store (issue #307).
+type NewMembershipStoreFunc func(cfg config.StorageConfig) (domain.MembershipStore, error)
+
+// DefaultNewMembershipStore is the default league-membership store constructor.
+func DefaultNewMembershipStore(cfg config.StorageConfig) (domain.MembershipStore, error) {
+	return storage.NewMembershipStore(cfg)
+}
+
 // NewAppFunc is a function type for creating an application.
 type NewAppFunc func(opts []application.Option) *application.Application
 
@@ -198,6 +207,7 @@ type Deps struct {
 	NewLeaseRepo        NewLeaseRepoFunc
 	NewManifestStore    NewManifestStoreFunc
 	NewAdmissionStore   NewAdmissionStoreFunc
+	NewMembershipStore  NewMembershipStoreFunc
 	NewApp              NewAppFunc
 	NewPublisher        NewPublisherFunc
 	NewFetcher          NewFetcherFunc
@@ -218,6 +228,7 @@ func NewDeps(opts ...Option) *Deps {
 		NewLeaseRepo:        DefaultNewLeaseRepository,
 		NewManifestStore:    DefaultNewManifestStore,
 		NewAdmissionStore:   DefaultNewAdmissionStore,
+		NewMembershipStore:  DefaultNewMembershipStore,
 		NewApp:              DefaultNewApp,
 		NewPublisher:        DefaultNewPublisher,
 		NewFetcher:          DefaultNewFetcher,

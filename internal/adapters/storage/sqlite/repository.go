@@ -69,6 +69,11 @@ func (r *Repository) List() ([]domain.Story, error) {
 	return ListWithCtx(ctx, r.db)
 }
 
+// ListScoped implements domain.ScopedStoryLister (issue #307).
+func (r *Repository) ListScoped(ctx context.Context, scope domain.StoryScope) ([]domain.Story, error) {
+	return ListScopedDB(ctx, r.db, scope)
+}
+
 // Count implements domain.Repository.Count.
 func (r *Repository) Count() (int, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
@@ -104,16 +109,16 @@ func Upsert(db *sql.DB, story domain.Story) (domain.UpsertStatus, error) {
 	err := db.QueryRow("SELECT story_id, dedupe_key FROM stories WHERE story_key = ?", story.ID).Scan(&existingID, &dedupeKey)
 	if err == nil {
 		// Found by story_key, check meaningful fields
-		var title, summary, canonicalURL, publishedAt, guid, headline, firstSeenAt, updatedAt, displayTitleCol string
+		var title, summary, canonicalURL, publishedAt, guid, headline, firstSeenAt, updatedAt, displayTitleCol, membershipStatus string
 		var storyData []byte
 
 		err = db.QueryRow(`
 			SELECT title, summary, canonical_url, published_at, story_data, headline, guid,
-			      first_seen_at, updated_at, display_title
+			      first_seen_at, updated_at, display_title, membership_status
 			FROM stories
 			WHERE story_key = ?
 		`, story.ID).Scan(&title, &summary, &canonicalURL, &publishedAt, &storyData, &headline, &guid,
-			&firstSeenAt, &updatedAt, &displayTitleCol)
+			&firstSeenAt, &updatedAt, &displayTitleCol, &membershipStatus)
 
 		if err != nil {
 			return domain.UpsertUnchanged, fmt.Errorf("read story: %w", err)
@@ -143,6 +148,14 @@ func Upsert(db *sql.DB, story domain.Story) (domain.UpsertStatus, error) {
 			FirstSeenAt:  parseTimestamp(firstSeenAt),
 			UpdatedAt:    parseTimestamp(updatedAt),
 			Images:       storedImages(storyData),
+			Competitions: storedCompetitions(storyData),
+		}
+
+		// Competition membership (issue #307): a copy without one keeps
+		// the stored membership; one with a membership replaces it.
+		incomingMembership := story.Competitions != nil
+		if !incomingMembership {
+			story.Competitions = otherStory.Competitions
 		}
 
 		// Check if merged entities differ from existing (normalized comparison)
@@ -182,14 +195,18 @@ func Upsert(db *sql.DB, story domain.Story) (domain.UpsertStatus, error) {
 		_, err = db.Exec(`UPDATE stories 
 			SET title = ?, summary = ?, canonical_url = ?, published_at = ?, 
 				story_data = ?, headline = ?, display_title = ?,
-				first_seen_at = ?, updated_at = datetime('now')
+				first_seen_at = ?, updated_at = datetime('now'),
+				url_key = ?, membership_status = ?
 			WHERE story_key = ?`,
 			title, summary, canonicalURL,
 			timestampToString(story.PublishedAt), string(data), headline,
 			displayTitle,
-			firstSeenAt, story.ID)
+			firstSeenAt, storyURLKey(story), nextMembershipStatus(incomingMembership, membershipStatus), story.ID)
 		if err != nil {
 			return domain.UpsertUnchanged, fmt.Errorf("update story: %w", err)
+		}
+		if err := syncStoryIndex(db, existingID, story.Competitions); err != nil {
+			return domain.UpsertUnchanged, err
 		}
 
 		return upsertStatus, nil
@@ -202,14 +219,20 @@ func Upsert(db *sql.DB, story domain.Story) (domain.UpsertStatus, error) {
 		// Dedupe hit: update existing
 		// Get existing story_id and entities for the deduped row
 		var existingData []byte
-		q := db.QueryRow(`SELECT story_id, story_data FROM stories WHERE dedupe_key = ?`, story.DedupeKey)
-		err = q.Scan(&existingID, &existingData)
+		var membershipStatus string
+		q := db.QueryRow(`SELECT story_id, story_data, membership_status FROM stories WHERE dedupe_key = ?`, story.DedupeKey)
+		err = q.Scan(&existingID, &existingData, &membershipStatus)
 		if err != nil {
 			return domain.UpsertUnchanged, fmt.Errorf("read existing entities: %w", err)
 		}
 		existing := parseStoredEntities(existingData)
 		existingImages := storedImages(existingData)
 		story.Images = domain.MergeStoredImages(existingImages, story)
+		existingCompetitions := storedCompetitions(existingData)
+		incomingMembership := story.Competitions != nil
+		if !incomingMembership {
+			story.Competitions = existingCompetitions
+		}
 
 		result, err := db.Exec(`UPDATE stories 
 			SET title = ?, summary = ?, canonical_url = ?, published_at = ?, 
@@ -242,13 +265,18 @@ func Upsert(db *sql.DB, story domain.Story) (domain.UpsertStatus, error) {
 			// Update story_data with merged entities
 			mergedStory := withStoredByline(merged.applyTo(story), existingData)
 			data, _ := mergedStory.MarshalJSON()
-			_, err = db.Exec(`UPDATE stories SET story_data = ? WHERE dedupe_key = ?`, string(data), story.DedupeKey)
+			_, err = db.Exec(`UPDATE stories SET story_data = ?, url_key = ?, membership_status = ? WHERE dedupe_key = ?`,
+				string(data), storyURLKey(story), nextMembershipStatus(incomingMembership, membershipStatus), story.DedupeKey)
 			if err != nil {
 				return domain.UpsertUnchanged, fmt.Errorf("update story_data: %w", err)
 			}
+			if err := syncStoryIndex(db, existingID, story.Competitions); err != nil {
+				return domain.UpsertUnchanged, err
+			}
 
 			// If only entities changed (same entities, different order), return unchanged
-			if !entitiesChanged && domain.ImagesEqual(existingImages, story.Images) {
+			if !entitiesChanged && domain.ImagesEqual(existingImages, story.Images) &&
+				membershipPtrEqual(existingCompetitions, story.Competitions) {
 				return domain.UpsertUnchanged, nil
 			}
 			return domain.UpsertUpdated, nil
@@ -266,15 +294,20 @@ func Upsert(db *sql.DB, story domain.Story) (domain.UpsertStatus, error) {
 	}
 	result, err := db.Exec(`INSERT INTO stories 
 		(story_id, story_key, title, summary, published_at, 
-		 canonical_url, guid, story_data, dedupe_key, status, created_at, first_seen_at, updated_at, headline, display_title)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', ?, ?, ?, ?, ?)`,
+		 canonical_url, guid, story_data, dedupe_key, status, created_at, first_seen_at, updated_at, headline, display_title,
+		 url_key, membership_status)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', ?, ?, ?, ?, ?, ?, ?)`,
 		uuid, story.ID, story.Title, story.Summary,
 		timestampToString(story.PublishedAt), story.CanonicalURL, story.GUID,
-		string(data), story.DedupeKey, nowStr, nowStr, nowStr, story.Headline, displayTitle)
+		string(data), story.DedupeKey, nowStr, nowStr, nowStr, story.Headline, displayTitle,
+		storyURLKey(story), nextMembershipStatus(story.Competitions != nil, string(domain.MembershipPending)))
 	if err != nil {
 		return domain.UpsertUnchanged, fmt.Errorf("insert story: %w", err)
 	}
 	_, _ = result.LastInsertId()
+	if err := syncStoryIndex(db, uuid, story.Competitions); err != nil {
+		return domain.UpsertUnchanged, err
+	}
 
 	// Upsert articles using ArticleData
 	err = upsertArticles(db, story.ArticleData)
@@ -306,23 +339,26 @@ func upsertArticles(db *sql.DB, articles []domain.Article) error {
 	for _, article := range articles {
 		// Check if article exists; a missing row means a fresh insert
 		var exists bool
-		err := tx.QueryRow("SELECT 1 FROM articles WHERE article_id = ? LIMIT 1", article.ID).Scan(&exists)
-		if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		comps, status, found, err := storedArticleMembership(tx, article)
+		if err != nil {
 			_ = tx.Rollback()
-			return fmt.Errorf("check article: %w", err)
+			return err
 		}
+		exists = found
 
 		if exists {
 			// Article exists, update with latest data (per HS-064: last writer wins)
 			_, err = tx.Exec(`UPDATE articles SET 
 				source_id = ?, url = ?, guid = ?, title = ?, display_title = ?, summary = ?, 
-				author = ?, published_at = ?, first_seen_at = ?, entities = ?
+				author = ?, published_at = ?, first_seen_at = ?, entities = ?,
+				url_key = ?, competitions = ?, membership_status = ?
 				WHERE article_id = ?`,
 				article.SourceID, article.URL, article.GUID, article.Title,
 				articleDisplayTitle(article),
 				article.Summary, article.Author, article.PublishedAt,
 				article.FirstSeenAt,
 				marshalEntities(article.Teams),
+				domain.URLKey(article.URL), comps, status,
 				article.ID)
 			if err != nil {
 				_ = tx.Rollback()
@@ -331,17 +367,23 @@ func upsertArticles(db *sql.DB, articles []domain.Article) error {
 		} else {
 			// Insert new article
 			_, err = tx.Exec(`INSERT INTO articles (
-				article_id, source_id, url, guid, title, display_title, summary, author, published_at, first_seen_at, entities
-			) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+				article_id, source_id, url, guid, title, display_title, summary, author, published_at, first_seen_at, entities,
+				url_key, competitions, membership_status
+			) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 				article.ID, article.SourceID, article.URL, article.GUID, article.Title,
 				articleDisplayTitle(article),
 				article.Summary, article.Author, article.PublishedAt, article.FirstSeenAt,
-				marshalEntities(article.Teams))
+				marshalEntities(article.Teams),
+				domain.URLKey(article.URL), comps, status)
 
 			if err != nil {
 				_ = tx.Rollback()
 				return fmt.Errorf("insert article %s: %w", article.ID, err)
 			}
+		}
+		if err := syncArticleMembershipIndex(tx, article.ID, comps); err != nil {
+			_ = tx.Rollback()
+			return err
 		}
 	}
 
@@ -625,17 +667,55 @@ func CountWithCtx(ctx context.Context, db *sql.DB) (int, error) {
 
 // UpsertArticle adds or updates an Article in the database.
 func UpsertArticle(db *sql.DB, article domain.Article) error {
-	_, err := db.Exec(`INSERT OR REPLACE INTO articles 
-		(article_id, source_id, url, guid, title, display_title, summary, author, published_at, first_seen_at, entities)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+	comps, status, _, err := storedArticleMembership(db, article)
+	if err != nil {
+		return err
+	}
+	_, err = db.Exec(`INSERT OR REPLACE INTO articles 
+		(article_id, source_id, url, guid, title, display_title, summary, author, published_at, first_seen_at, entities,
+		 url_key, competitions, membership_status)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		article.ID, article.SourceID, article.URL, article.GUID, article.Title,
 		articleDisplayTitle(article),
 		article.Summary, article.Author, article.PublishedAt, article.FirstSeenAt,
-		marshalEntities(article.Teams))
+		marshalEntities(article.Teams),
+		domain.URLKey(article.URL), comps, status)
 	if err != nil {
 		return fmt.Errorf("upsert article: %w", err)
 	}
-	return nil
+	return syncArticleMembershipIndex(db, article.ID, comps)
+}
+
+// storedArticleMembership returns the membership and status to write for an
+// article (issue #307): an article that carries a membership replaces the
+// stored one and becomes assigned; one without keeps what is stored, so
+// re-grouping never erases a backfilled or classified membership. found
+// reports whether the row exists.
+func storedArticleMembership(db sqlQueryExecer, article domain.Article) (comps, status string, found bool, err error) {
+	qerr := db.QueryRow(`SELECT competitions, membership_status FROM articles WHERE article_id = ?`, article.ID).Scan(&comps, &status)
+	switch {
+	case errors.Is(qerr, sql.ErrNoRows):
+		comps, status = "", string(domain.MembershipPending)
+	case qerr != nil:
+		return "", "", false, fmt.Errorf("check article: %w", qerr)
+	default:
+		found = true
+	}
+	if !article.Competitions.IsZero() {
+		m := article.Competitions
+		comps, status = domain.MarshalMembership(&m), string(domain.MembershipAssigned)
+	}
+	return comps, status, found, nil
+}
+
+// syncArticleMembershipIndex rewrites an article's league index from its
+// stored membership JSON.
+func syncArticleMembershipIndex(db sqlExecer, articleID, comps string) error {
+	m, err := domain.UnmarshalMembership(comps)
+	if err != nil {
+		return fmt.Errorf("article %s: %w", articleID, err)
+	}
+	return syncArticleIndex(db, articleID, m)
 }
 
 // storyDisplayTitle returns the display title to persist for a story: the
@@ -876,17 +956,18 @@ func (r *RuleRepository) SaveRule(rule domain.CorrectionRule) error {
 	}
 	articleIDsJSON := marshalEntities(rule.ArticleIDs)
 	_, err := r.db.Exec(`INSERT INTO correction_rules 
-		(id, kind, story_id, into_story_id, article_ids, created_at, created_by)
-		VALUES (?, ?, ?, ?, ?, ?, ?)
+		(id, kind, story_id, into_story_id, article_ids, created_at, created_by, competition)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?)
 		ON CONFLICT(id) DO UPDATE SET
 			kind = excluded.kind,
 			story_id = excluded.story_id,
 			into_story_id = excluded.into_story_id,
 			article_ids = excluded.article_ids,
 			created_at = excluded.created_at,
-			created_by = excluded.created_by`,
+			created_by = excluded.created_by,
+			competition = excluded.competition`,
 		rule.ID, string(rule.Kind), rule.StoryID, rule.IntoStoryID,
-		articleIDsJSON, rule.CreatedAt, rule.CreatedBy)
+		articleIDsJSON, rule.CreatedAt, rule.CreatedBy, rule.Competition)
 	if err != nil {
 		return fmt.Errorf("save rule: %w", err)
 	}
@@ -896,8 +977,19 @@ func (r *RuleRepository) SaveRule(rule domain.CorrectionRule) error {
 // ListRules implements domain.CorrectionRuleRepository.ListRules in
 // deterministic (ID-sorted) order.
 func (r *RuleRepository) ListRules() ([]domain.CorrectionRule, error) {
-	rows, err := r.db.Query(`SELECT id, kind, story_id, into_story_id, article_ids, created_at, created_by
+	return r.listRules(`SELECT id, kind, story_id, into_story_id, article_ids, created_at, created_by, competition
 		FROM correction_rules ORDER BY id ASC`)
+}
+
+// ListRulesFor implements domain.ScopedRuleLister (issue #307): the global
+// rules and those scoped to competition, in ID order.
+func (r *RuleRepository) ListRulesFor(competition string) ([]domain.CorrectionRule, error) {
+	return r.listRules(`SELECT id, kind, story_id, into_story_id, article_ids, created_at, created_by, competition
+		FROM correction_rules WHERE competition = '' OR competition = ? ORDER BY id ASC`, competition)
+}
+
+func (r *RuleRepository) listRules(query string, args ...any) ([]domain.CorrectionRule, error) {
+	rows, err := r.db.Query(query, args...)
 	if err != nil {
 		return nil, fmt.Errorf("list rules: %w", err)
 	}
@@ -907,7 +999,7 @@ func (r *RuleRepository) ListRules() ([]domain.CorrectionRule, error) {
 	for rows.Next() {
 		var rule domain.CorrectionRule
 		var kind, articleIDsJSON string
-		if err := rows.Scan(&rule.ID, &kind, &rule.StoryID, &rule.IntoStoryID, &articleIDsJSON, &rule.CreatedAt, &rule.CreatedBy); err != nil {
+		if err := rows.Scan(&rule.ID, &kind, &rule.StoryID, &rule.IntoStoryID, &articleIDsJSON, &rule.CreatedAt, &rule.CreatedBy, &rule.Competition); err != nil {
 			return nil, fmt.Errorf("scan rule: %w", err)
 		}
 		rule.Kind = domain.CorrectionKind(kind)

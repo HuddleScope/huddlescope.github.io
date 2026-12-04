@@ -58,6 +58,9 @@ type CorrectionRule struct {
 	ArticleIDs  []string // split: articles to remove from StoryID
 	CreatedAt   string   // RFC3339
 	CreatedBy   string
+	// Competition scopes the rule to one league (issue #307); empty applies
+	// it to every league.
+	Competition string
 }
 
 // Validate performs intrinsic (kind-specific) validation on the rule. It does
@@ -67,6 +70,9 @@ type CorrectionRule struct {
 func (r CorrectionRule) Validate() error {
 	if r.ID == "" {
 		return fmt.Errorf("correction rule ID must not be empty")
+	}
+	if r.Competition != "" && !ValidCompetitionID(r.Competition) {
+		return fmt.Errorf("correction rule %s: invalid competition id %q", r.ID, r.Competition)
 	}
 	switch r.Kind {
 	case CorrectionSplit:

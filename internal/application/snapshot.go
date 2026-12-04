@@ -422,9 +422,19 @@ func (a *Application) storiesToArticles(stories []domain.Story) []domain.Article
 			Tags:            s.Tags,
 			Author:          s.Author,
 			Images:          a.deliverableImages(domain.EligibleArticleImages(s.Images, s.Source, s.URL, policies), policies),
+			Competitions:    storyCompetitions(s),
 		})
 	}
 	return articles
+}
+
+// storyCompetitions returns a stored story's membership (zero when it has
+// none) for the article built from it (issue #307).
+func storyCompetitions(s domain.Story) domain.CompetitionMembership {
+	if s.Competitions == nil {
+		return domain.CompetitionMembership{}
+	}
+	return *s.Competitions
 }
 
 // imagePolicyLookup returns the current image policy of every configured

@@ -223,6 +223,14 @@ func runReclassify(cmd *cobra.Command, d *Deps) error {
 // another host or a lease DB error stops the apply before any write. The
 // returned checkpoint renews the lease before each batch.
 func acquireReclassifyLease(ctx context.Context, d *Deps, cfg config.Config, runID string) (func(), func(context.Context) error, error) {
+	return acquireOperatorLease(ctx, d, cfg, "relevance-"+runID)
+}
+
+// acquireOperatorLease takes the distributed ingest lease for an operator
+// command that writes stored records (reclassification, the league
+// membership backfill). It fails closed and returns a release func and a
+// checkpoint that renews the lease before each batch.
+func acquireOperatorLease(ctx context.Context, d *Deps, cfg config.Config, holder string) (func(), func(context.Context) error, error) {
 	if d.NewLeaseRepo == nil {
 		return nil, nil, NewExitError(1, fmt.Errorf("lease repository not configured; refusing to apply without the ingest lease"))
 	}
@@ -230,7 +238,6 @@ func acquireReclassifyLease(ctx context.Context, d *Deps, cfg config.Config, run
 	if err != nil {
 		return nil, nil, NewExitError(1, fmt.Errorf("open ingest lease: %w", err))
 	}
-	holder := "relevance-" + runID
 	lease, ok, err := leases.Acquire(ctx, holder, reclassifyLeaseTTL)
 	if err != nil {
 		_ = leases.Close()

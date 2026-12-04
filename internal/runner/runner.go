@@ -408,6 +408,7 @@ func (r *Runner) RunIngest(ctx context.Context, mode string, staleAfter time.Dur
 		}
 		finished := domain.NewIngestRunFromRecord(*result.Result, cfg.RunnerOrigin)
 		finished.RunID = startedRun.RunID // preserve the registered run id
+		finished.Leagues = runLeagueOutcomes(cfg, *result.Result)
 		fctx, fcancel := context.WithTimeout(context.Background(), 30*time.Second)
 		defer fcancel()
 		if ferr := runsRepo.Finish(fctx, finished); ferr != nil {
@@ -685,6 +686,23 @@ func orAuto(v string) string {
 // The buildFeedHealth callback is injected so the caller controls how feed
 // health is derived (the ingest path uses the live run record's sources;
 // the export path re-projects from the DB run record).
+// runLeagueOutcomes derives the per-league outcomes of a run (issue #307)
+// from the leagues each source is configured for. Nil in the legacy
+// single-league mode (no competition registry).
+func runLeagueOutcomes(cfg config.Config, rec domain.RunRecord) []domain.LeagueRunOutcome {
+	if cfg.Competitions == nil {
+		return nil
+	}
+	reg := cfg.SourceRegistry()
+	leaguesOf := func(sourceID string) []string {
+		if src, ok := reg.Get(sourceID); ok {
+			return src.Leagues
+		}
+		return nil
+	}
+	return domain.LeagueRunOutcomes(rec, leaguesOf, cfg.Competitions.Leagues())
+}
+
 func (r *Runner) publishSiteData(ctx context.Context, cfg config.Config, rec domain.RunRecord, endedAt time.Time, buildFeedHealth func(domain.RunRecord, time.Time) domain.FeedHealth) {
 	// Publish heartbeat (best-effort: failures don't affect run exit)
 	heartbeatPath := cfg.HeartbeatFile

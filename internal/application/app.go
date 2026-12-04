@@ -466,6 +466,9 @@ func (a *Application) runIngestWithRegistry(ctx context.Context, result domain.I
 
 		for _, entry := range entries {
 			story := withSourceImagePolicy(domain.Story{}.Canonicalize(entry), src)
+			// Issue #307: the source's configured leagues are persisted as
+			// the entry's membership hints (one league -> its primary).
+			story.Competitions = domain.SourceHintMembership(src.Leagues)
 
 			// If a custom team registry is configured, re-extract teams
 			story = extractTeams(story, a.teamRegistry)

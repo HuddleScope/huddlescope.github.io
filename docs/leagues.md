@@ -46,6 +46,8 @@ editing them.
 A story's membership merges its articles' memberships (`MergeMemberships`). A story about several competitions stays one
 story with one primary and several related competitions. It is never copied per competition, so its canonical articles
 are never duplicated. Stories persist it as `competitions` (omitted when empty). Rows stored before #306 have none.
+How memberships are stored, indexed, backfilled for existing records and queried by league is described in
+[league-storage.md](league-storage.md) (ML-02).
 
 ## Compatibility
 
