@@ -143,29 +143,36 @@ log "PASS: HS-016 multi-source story structure (story page exists)"
 
 # Issue #266 / NEWS-05: team pages driven by the snapshot team list
 # (conf/teams.yaml in production; the fixture lists 49ers, cowboys, chiefs).
-if [[ ! -f "$WEB_DIR/public/teams/index.html" ]] || ! grep -q 'class="teams-conference-name">AFC' "$WEB_DIR/public/teams/index.html"; then
-  log "FAIL: teams/index.html missing or not grouped by conference"
+# Issue #313: the fixture carries league data, so every team page lives in
+# its league section (/nfl/teams/<slug>/) and the all-football index groups
+# the teams by league, then by the conferences of conf/leagues.yaml.
+if [[ ! -f "$WEB_DIR/public/teams/index.html" ]] || ! grep -q 'class="teams-conference-name"><a href="/nfl/conferences/afc/">American Football Conference' "$WEB_DIR/public/teams/index.html"; then
+  log "FAIL: teams/index.html missing or not grouped by league and conference"
   exit 1
 fi
 for team in 49ers cowboys chiefs; do
-  if [[ ! -f "$WEB_DIR/public/teams/$team/index.html" ]] || [[ ! -f "$WEB_DIR/public/teams/$team/index.xml" ]]; then
+  if [[ ! -f "$WEB_DIR/public/nfl/teams/$team/index.html" ]] || [[ ! -f "$WEB_DIR/public/nfl/teams/$team/index.xml" ]]; then
     log "FAIL: team page or RSS feed missing for $team"
     exit 1
   fi
+  if [[ -e "$WEB_DIR/public/teams/$team/index.html" ]]; then
+    log "FAIL: team $team must only be published inside its league section"
+    exit 1
+  fi
 done
-if ! grep -q 'class="team-mark"' "$WEB_DIR/public/teams/chiefs/index.html" || ! grep -q 'top-free-agents-2024' "$WEB_DIR/public/teams/chiefs/index.html"; then
+if ! grep -q 'class="team-mark"' "$WEB_DIR/public/nfl/teams/chiefs/index.html" || ! grep -q 'top-free-agents-2024' "$WEB_DIR/public/nfl/teams/chiefs/index.html"; then
   log "FAIL: chiefs team page must show its header and list its story"
   exit 1
 fi
-if ! grep -q 'No stories mention' "$WEB_DIR/public/teams/cowboys/index.html"; then
+if ! grep -q 'No stories mention' "$WEB_DIR/public/nfl/teams/cowboys/index.html"; then
   log "FAIL: a team without stories must render the empty state"
   exit 1
 fi
-if ! grep -q 'href="/teams/chiefs/"' "$WEB_DIR/public/stories/top-free-agents-2024/index.html"; then
+if ! grep -q 'href="/nfl/teams/chiefs/"' "$WEB_DIR/public/stories/top-free-agents-2024/index.html"; then
   log "FAIL: story page must link its team chip to the team page"
   exit 1
 fi
-if ! grep -q '/teams/chiefs/' "$WEB_DIR/public/sitemap.xml"; then
+if ! grep -q '/nfl/teams/chiefs/' "$WEB_DIR/public/sitemap.xml"; then
   log "FAIL: team pages must be in the sitemap"
   exit 1
 fi
@@ -222,7 +229,7 @@ for tag in '<meta name="description" content="Kansas City Chiefs (AFC West) news
   '<meta property="og:title" content="Kansas City Chiefs · HuddleScope">'; do
   grep -qF "$tag" "$CHIEFS" || hs031_fail "team page metadata missing: $tag"
 done
-grep -qF '<meta name="description" content="NFL news by team' "$TEAMS_OUT/teams/index.html" || hs031_fail "the teams index needs its own description"
+grep -qF '<meta name="description" content="Football news by team' "$TEAMS_OUT/teams/index.html" || hs031_fail "the teams index needs its own description"
 log "PASS: HS-031 team pages (ranked stories, deduplicated paginated coverage, shared stories, metadata)"
 
 # Issue #281: story detail pages are readable (no internal ID, no raw
@@ -521,7 +528,7 @@ if ! grep -q 'data-home-cards="1"' "$NEWS06_INDEX" || [[ "$(grep -c '<article cl
 fi
 # Fixture: the featured story is the chiefs story, so the by-team section
 # picks the next most recent team story (49ers) and latest gets the rest.
-if ! grep -q 'class="team-headline-team" href="/teams/49ers/"' "$NEWS06_INDEX" || grep -q 'class="team-headline-team" href="/teams/chiefs/"' "$NEWS06_INDEX"; then
+if ! grep -q 'class="team-headline-team" href="/nfl/teams/49ers/"' "$NEWS06_INDEX" || grep -q 'class="team-headline-team" href="/nfl/teams/chiefs/"' "$NEWS06_INDEX"; then
   log "FAIL: by-team section must show the latest unseen story per team"
   exit 1
 fi
@@ -692,9 +699,13 @@ fi
 # Active navigation: the current page gets aria-current="page", the section
 # of a detail page gets aria-current="true", and Home never matches inner pages.
 SHELL_STORY="$(grep -l 'class="content-title"' "$WEB_DIR"/public/stories/*/index.html | head -1)"
-if ! grep -q '<a href="/" aria-current="page">Home</a>' "$WEB_DIR/public/index.html" \
+# Issue #313: with league sections, Home reads "All football" and a page
+# inside a league section marks that league's entry.
+if ! grep -q '<a href="/" aria-current="page">All football</a>' "$WEB_DIR/public/index.html" \
   || ! grep -q '<a href="/status/feeds/" aria-current="page">Status</a>' "$WEB_DIR/public/status/feeds/index.html" \
   || ! grep -q '<a href="/stories/" aria-current="true">Stories</a>' "$SHELL_STORY" \
+  || ! grep -q '<a href="/nfl/" aria-current="page">NFL</a>' "$WEB_DIR/public/nfl/index.html" \
+  || ! grep -q '<a href="/nfl/" aria-current="true">NFL</a>' "$WEB_DIR/public/nfl/teams/chiefs/index.html" \
   || grep -q '<a href="/" aria-current' "$SHELL_STORY"; then
   log "FAIL: primary navigation must mark the current page and section with aria-current"
   exit 1
@@ -722,39 +733,45 @@ log "PASS: BRAND-03 site shell (single head, logo home link, nav aria-current, f
 # Each internal href (absolute or relative to its page) must resolve to a
 # built file; a fragment must name an id on the target page. Empty hrefs
 # are broken links too.
-link_checks=0
-while IFS= read -r htmlfile; do
-  page_dir="$(dirname "$htmlfile")"
-  while IFS= read -r href; do
-    link_checks=$((link_checks+1))
-    if [[ -z "$href" ]]; then
-      log "FAIL: empty href in ${htmlfile#"$WEB_DIR/public/"}"
-      exit 1
-    fi
-    case "$href" in
-      http://*|https://*|mailto:*|tel:*|//*) continue ;;
-    esac
-    fragment=""
-    if [[ "$href" == *"#"* ]]; then
-      fragment="${href#*#}"
-      href="${href%%#*}"
-    fi
-    case "$href" in
-      "") target="$htmlfile" ;;
-      /*) target="$WEB_DIR/public/${href#/}" ;;
-      *) target="$page_dir/$href" ;;
-    esac
-    [[ -d "$target" ]] && target="${target%/}/index.html"
-    if [[ ! -f "$target" ]]; then
-      log "FAIL: broken internal link $href in ${htmlfile#"$WEB_DIR/public/"} (target $target missing)"
-      exit 1
-    fi
-    if [[ -n "$fragment" ]] && ! grep -q "id=\"$fragment\"" "$target"; then
-      log "FAIL: link to missing anchor #$fragment in ${htmlfile#"$WEB_DIR/public/"}"
-      exit 1
-    fi
-  done < <(grep -oE '<a [^>]*href="[^"]*"' "$htmlfile" | sed -E 's/.*href="([^"]*)"/\1/')
-done < <(find "$WEB_DIR/public" -name '*.html')
+# check_internal_links ROOT fails the test when a rendered page under ROOT
+# links to a missing page or anchor (sets $link_checks).
+check_internal_links() {
+  local root="$1" htmlfile page_dir href fragment target
+  link_checks=0
+  while IFS= read -r htmlfile; do
+    page_dir="$(dirname "$htmlfile")"
+    while IFS= read -r href; do
+      link_checks=$((link_checks+1))
+      if [[ -z "$href" ]]; then
+        log "FAIL: empty href in ${htmlfile#"$root/"}"
+        exit 1
+      fi
+      case "$href" in
+        http://*|https://*|mailto:*|tel:*|//*) continue ;;
+      esac
+      fragment=""
+      if [[ "$href" == *"#"* ]]; then
+        fragment="${href#*#}"
+        href="${href%%#*}"
+      fi
+      case "$href" in
+        "") target="$htmlfile" ;;
+        /*) target="$root/${href#/}" ;;
+        *) target="$page_dir/$href" ;;
+      esac
+      [[ -d "$target" ]] && target="${target%/}/index.html"
+      if [[ ! -f "$target" ]]; then
+        log "FAIL: broken internal link $href in ${htmlfile#"$root/"} (target $target missing)"
+        exit 1
+      fi
+      if [[ -n "$fragment" ]] && ! grep -q "id=\"$fragment\"" "$target"; then
+        log "FAIL: link to missing anchor #$fragment in ${htmlfile#"$root/"}"
+        exit 1
+      fi
+    done < <(grep -oE '<a [^>]*href="[^"]*"' "$htmlfile" | sed -E 's/.*href="([^"]*)"/\1/')
+  done < <(find "$root" -name '*.html')
+}
+check_internal_links "$WEB_DIR/public"
 log "PASS: No broken internal links or anchors on any page ($link_checks links checked)"
 
 # HS-023f: Homepage JSON validation
@@ -1159,7 +1176,7 @@ log "PASS: HOME-LINK-01 multi-publisher stories open their story page (cards, by
 b6_fail() { log "FAIL: BRAND-06: $*"; exit 1; }
 PUB="$WEB_DIR/public"
 for page in stories/index.html stories/top-free-agents-2024/index.html sources/index.html \
-  status/feeds/index.html about/index.html teams/chiefs/index.html tags/index.html; do
+  status/feeds/index.html about/index.html nfl/teams/chiefs/index.html nfl/index.html nfl/stories/index.html nfl/teams/index.html tags/index.html; do
   grep -q '<nav class="breadcrumbs" aria-label="Breadcrumb">' "$PUB/$page" || b6_fail "$page must have breadcrumbs"
   grep -q '<li><a href="/">Home</a></li>' "$PUB/$page" || b6_fail "$page breadcrumbs must start at Home"
   [[ "$(grep -o '<h1\b' "$PUB/$page" | wc -l | tr -d ' ')" == "1" ]] || b6_fail "$page must have exactly one H1"
@@ -1224,6 +1241,110 @@ for phrase in 'RSS' 'relevance score' '30 minutes' 'links directly to the' 'open
 done
 if grep -q 'Read original article' "$ABOUT"; then b6_fail "About must not render story-only links"; fi
 log "PASS: BRAND-06 branded archive, story detail, sources, feed status and About"
+
+# =============================================================================
+# Issue #313 / ML-08: league sections in one static site
+# =============================================================================
+# cases/leagues: NFL, CFL, NCAA (FBS + FCS). One NFL story (Chiefs), one CFL
+# story (BC Lions), one FBS story (Alabama) and one cross-league story (the
+# Detroit Lions sign a BC Lions receiver: leagues cfl + nfl). FCS has a team
+# (Montana) but no story and is off-season. Two teams share the short name
+# "Lions".
+ml08_fail() { log "FAIL: ML-08: $*"; exit 1; }
+log "TEST: ML-08 league sections (routes, scoped teams, no out-of-league cards, cross-league story, states)"
+ML_WS="$WORK_DIR/case-leagues"
+fixture_workspace "$ML_WS" leagues
+ML_OUT="$ML_WS/public"
+hugo -s "$ML_WS" >> "$LOG_FILE" 2>&1 || ml08_fail "the leagues snapshot must build"
+ML_HOME="$ML_WS/data/homepage.json"
+
+# One build creates every section, its stories/teams pages and the
+# conference pages of leagues that have conferences.
+for page in nfl cfl ncaa ncaa/fbs ncaa/fcs nfl/stories cfl/stories ncaa/stories ncaa/fbs/stories \
+  nfl/teams cfl/teams ncaa/teams ncaa/fbs/teams ncaa/fcs/teams \
+  nfl/conferences nfl/conferences/afc nfl/conferences/nfc ncaa/fbs/conferences/sec ncaa/fcs/conferences/big-sky \
+  nfl/teams/chiefs nfl/teams/detroit-lions cfl/teams/bc-lions ncaa/fbs/teams/alabama ncaa/fcs/teams/montana; do
+  [[ -f "$ML_OUT/$page/index.html" ]] || ml08_fail "$page/ must be built"
+done
+[[ ! -e "$ML_OUT/teams/chiefs/index.html" ]] || ml08_fail "a team page must only exist inside its league section"
+[[ -f "$ML_OUT/nfl/teams/detroit-lions/index.xml" ]] || ml08_fail "a scoped team page keeps its RSS feed"
+
+# No out-of-league cards: every story card of a section page (and of the
+# section's team and conference pages) is a story of that section.
+section_cards() { grep -o 'data-story="[^"]*"' "$1" | sed 's/data-story="//; s/"$//' | sort -u; }
+section_ids() { jq -r --arg id "$1" '.leagues[] | select(.id == $id) | .stories[]' "$ML_HOME" | sort -u; }
+for sec in nfl cfl ncaa ncaa-fbs; do
+  dir="$(jq -r --arg id "$sec" '.competitions[] | select(.id == $id) | .path' "$ML_HOME")"
+  extra="$(comm -23 <(section_cards "$ML_OUT${dir}index.html") <(section_ids "$sec"))"
+  [[ -z "$extra" ]] || ml08_fail "$dir lists out-of-league stories: $extra"
+  [[ -n "$(section_cards "$ML_OUT${dir}index.html")" ]] || ml08_fail "$dir must list its stories"
+done
+if grep -q 'league-case-grey-cup\|league-case-alabama-coach' "$ML_OUT/nfl/index.html" "$ML_OUT/nfl/teams/chiefs/index.html" "$ML_OUT/nfl/teams/detroit-lions/index.html"; then
+  ml08_fail "NFL pages must not show CFL-only or college stories"
+fi
+if grep -q 'league-case-chiefs-extension' "$ML_OUT/cfl/index.html" "$ML_OUT/cfl/teams/bc-lions/index.html" "$ML_OUT/cfl/stories/index.html"; then
+  ml08_fail "CFL pages must not show NFL-only stories"
+fi
+grep -q 'league-case-alabama-coach' "$ML_OUT/ncaa/fbs/conferences/sec/index.html" || ml08_fail "the SEC page must list its team's story"
+if grep -q 'data-story="league-case-chiefs-extension"' "$ML_OUT/nfl/conferences/nfc/index.html"; then
+  ml08_fail "a conference page must not list another conference's story"
+fi
+
+# A cross-league story is rendered once and linked from every section.
+[[ "$(find "$ML_OUT" -path '*league-case-lions-signing*' -name index.html | wc -l | tr -d ' ')" == "1" ]] || ml08_fail "the cross-league story must have exactly one page"
+for page in index.html nfl/index.html cfl/index.html nfl/teams/detroit-lions/index.html cfl/teams/bc-lions/index.html nfl/stories/index.html cfl/stories/index.html; do
+  grep -q 'href="/stories/league-case-lions-signing/"' "$ML_OUT/$page" || ml08_fail "$page must link the cross-league story page"
+done
+ML_STORY="$ML_OUT/stories/league-case-lions-signing/index.html"
+grep -q '<a class="league-label" href="/cfl/" title="Canadian Football League">CFL</a>' "$ML_STORY" || ml08_fail "the story page must label and link the CFL"
+grep -q '<a class="league-label" href="/nfl/" title="National Football League">NFL</a>' "$ML_STORY" || ml08_fail "the story page must label and link the NFL"
+grep -q 'href="/nfl/teams/detroit-lions/" title="Detroit Lions">Detroit Lions</a>' "$ML_STORY" || ml08_fail "teams sharing a short name must show their full names"
+grep -q 'href="/cfl/teams/bc-lions/" title="BC Lions">BC Lions</a>' "$ML_STORY" || ml08_fail "teams sharing a short name must show their full names"
+
+# Navigation: top-level sections in the primary navigation (NCAA, not its
+# subdivisions), sub-sections in the section navigation, scoped breadcrumbs.
+ML_NAV="$(tr -d '\n' < "$ML_OUT/index.html" | grep -o '<nav class="site-nav".*</nav>' | sed 's#</nav>.*##')"
+for entry in '<a href="/" aria-current="page">All football</a>' '<a href="/nfl/">NFL</a>' '<a href="/cfl/">CFL</a>' '<a href="/ncaa/">NCAA</a>'; do
+  [[ "$ML_NAV" == *"$entry"* ]] || ml08_fail "primary navigation must include $entry"
+done
+[[ "$ML_NAV" != *'href="/ncaa/fbs/"'* ]] || ml08_fail "subdivisions belong to the NCAA section navigation, not the primary one"
+grep -q '<a href="/ncaa/fbs/">FBS</a>' "$ML_OUT/ncaa/index.html" || ml08_fail "the NCAA section must link FBS"
+grep -q '<a href="/ncaa/fcs/">FCS</a>' "$ML_OUT/ncaa/index.html" || ml08_fail "the NCAA section must link FCS"
+grep -q '<a href="/ncaa/fbs/" aria-current="page">Overview</a>' "$ML_OUT/ncaa/fbs/index.html" || ml08_fail "the section navigation must mark the current page"
+tr -d '\n' < "$ML_OUT/ncaa/fbs/teams/alabama/index.html" | grep -q '<li><a href="/">Home</a></li>[[:space:]]*<li><a href="/ncaa/">NCAA</a></li>[[:space:]]*<li><a href="/ncaa/fbs/">FBS</a></li>[[:space:]]*<li><a href="/ncaa/fbs/teams/">Teams</a></li>[[:space:]]*<li aria-current="page">Alabama</li>' \
+  || ml08_fail "a team page's breadcrumbs must follow its league section"
+
+# The all-football index groups teams by league; labels come from data.
+for heading in 'National Football League' 'Canadian Football League' 'NCAA Division I Football'; do
+  grep -q "$heading" "$ML_OUT/teams/index.html" || ml08_fail "the teams index must have a $heading block"
+done
+grep -q 'href="/ncaa/fbs/conferences/sec/">Southeastern Conference' "$ML_OUT/teams/index.html" || ml08_fail "college teams must be grouped by conference"
+
+# States: an off-season league explains itself, and so do quiet, paused and
+# stale ones (derived variants of the same snapshot).
+grep -q 'data-league-state="off-season"' "$ML_OUT/ncaa/fcs/index.html" && grep -q 'Off-season.' "$ML_OUT/ncaa/fcs/index.html" || ml08_fail "an off-season league must say so"
+grep -q 'data-league="ncaa-fcs" data-league-state="off-season"' "$ML_OUT/index.html" || ml08_fail "the homepage overview must show the FCS state"
+ml08_variant() { # NAME JQ: build a variant of the case with the homepage changed by JQ
+  local ws="$WORK_DIR/case-leagues-$1"
+  fixture_workspace "$ws" leagues
+  jq "$2" "$ML_HOME" > "$ws/data/homepage.json"
+  hugo -s "$ws" >> "$LOG_FILE" 2>&1 || ml08_fail "the $1 variant must build"
+  echo "$ws/public"
+}
+QUIET="$(ml08_variant quiet '(.competitions[] | select(.id == "ncaa-fcs")) |= (.inSeason = true | .state = "quiet")')"
+grep -q 'data-league-state="quiet"' "$QUIET/ncaa/fcs/index.html" && grep -q 'Quiet right now.' "$QUIET/ncaa/fcs/index.html" || ml08_fail "a quiet league must say so"
+PAUSED="$(ml08_variant paused '(.competitions[] | select(.id == "cfl")) |= (.active = false | .state = "disabled")')"
+grep -q 'Coverage paused.' "$PAUSED/cfl/index.html" || ml08_fail "a paused league with stories keeps its section and says so"
+GONE="$(ml08_variant gone '(.competitions[] | select(.id == "ncaa-fcs")) |= (.active = false | .state = "disabled" | .section = false)')"
+[[ ! -e "$GONE/ncaa/fcs/index.html" && ! -e "$GONE/ncaa/fcs/teams/montana/index.html" ]] || ml08_fail "a switched-off league without stories gets no section and no team pages"
+check_internal_links "$GONE"
+ML_STALE="$WORK_DIR/case-leagues-stale"
+HUGO_PARAMS_LEAGUE_STALEHOURS=1 hugo -s "$ML_WS" --destination "$ML_STALE" >> "$LOG_FILE" 2>&1 || ml08_fail "the stale variant must build"
+grep -q 'data-league-state="stale"' "$ML_STALE/ncaa/fbs/index.html" || ml08_fail "a section without a recent article must say so"
+if grep -q 'data-league-state="stale"' "$ML_OUT/ncaa/fbs/index.html"; then ml08_fail "a fresh section must not be marked stale"; fi
+
+check_internal_links "$ML_OUT"
+log "PASS: ML-08 league sections ($link_checks internal links checked in the leagues build)"
 
 # =============================================================================
 # Issue #251 / PUB-05: the repository tree was not touched

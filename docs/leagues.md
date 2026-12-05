@@ -25,6 +25,11 @@ league used as a parent, parent cycles, a hierarchy deeper than four levels, a g
 grouping, duplicate conference or division IDs, unknown keys, an omitted `enabled`, and a registry where no league is
 active.
 
+## Site sections
+
+Each competition with news (or enabled) gets a section of the static site at a route derived from the registry
+(`/nfl/`, `/ncaa/fbs/`), with its teams, conferences and states. See [site-sections.md](site-sections.md).
+
 ## Sources
 
 A source's optional `leagues:` (in `conf/sources.yaml`) lists the competitions it may cover. Groupings expand to their

@@ -5,6 +5,7 @@ source = "multi"
 canonical = "/stories/2023-draft-mock/"
 storyID = "2023-draft-mock"
 slug = "2023-draft-mock"
+leagues = ["nfl"]
 headline = "2023 draft mock: A look back"
 status = "archived"
 aliases = [

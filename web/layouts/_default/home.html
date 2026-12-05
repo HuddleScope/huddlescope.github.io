@@ -1,9 +1,15 @@
 {{ define "main" }}
   <section class="content-home" aria-labelledby="home-heading">
+    {{/* All-football homepage (issue #313): every league together. The
+         league names come from the snapshot competitions index, never from
+         the template; without it the copy stays generic. */}}
+    {{ $idx := partialCached "league/index.html" "league-index" }}
+    {{ $names := slice }}
+    {{ range $idx.top }}{{ $names = $names | append .shortName }}{{ end }}
     <header class="home-intro">
-      <p class="eyebrow">NFL NEWS · ONE DESTINATION</p>
-      <h1 class="content-title" id="home-heading">Around the league. <span>All in one place.</span></h1>
-      <p class="content-intro">The latest NFL headlines, gathered from across the league and credited to their original publishers.</p>
+      <p class="eyebrow">FOOTBALL NEWS · ONE DESTINATION</p>
+      <h1 class="content-title" id="home-heading">Around the game. <span>All in one place.</span></h1>
+      <p class="content-intro">The latest {{ with $names }}{{ if gt (len .) 1 }}{{ delimit . ", " " and " }}{{ else }}{{ index . 0 }}{{ end }}{{ else }}football{{ end }} headlines, gathered from across the game and credited to their original publishers.</p>
       {{ with hugo.Data.homepage }}
         <p class="update-note">
           <span class="update-indicator" aria-hidden="true"></span>
@@ -13,6 +19,33 @@
         </p>
       {{ end }}
     </header>
+
+    {{/* League overview (issue #313): one entry per league section with
+         its story count and state, so a quiet, off-season or paused league
+         is explained instead of silently missing. */}}
+    {{ with $idx.sections }}
+    <section class="league-overview" aria-labelledby="leagues-heading">
+      <h2 class="visually-hidden" id="leagues-heading">Leagues</h2>
+      <ul class="league-overview-list">
+        {{ range . }}
+          {{ $c := . }}
+          {{ with partial "league/page.html" $c }}
+          <li class="league-overview-item" data-league="{{ $c.id }}" data-league-state="{{ $c.state }}">
+            <a class="league-overview-link" href="{{ .RelPermalink }}">
+              <span class="league-overview-name">{{ $c.shortName }}</span>
+              <span class="league-overview-meta">
+                {{- if eq $c.state "active" }}{{ $c.stories }} {{ if eq (int $c.stories) 1 }}story{{ else }}stories{{ end }}
+                {{- else if eq $c.state "off-season" }}Off-season
+                {{- else if eq $c.state "disabled" }}Coverage paused
+                {{- else }}Quiet right now{{ end -}}
+              </span>
+            </a>
+          </li>
+          {{ end }}
+        {{ end }}
+      </ul>
+    </section>
+    {{ end }}
 
     {{ with hugo.Data.homepage }}
       {{ $stories := .stories }}
@@ -205,7 +238,7 @@
       {{ else }}
         <div class="no-content" aria-labelledby="empty-heading">
           <h2 id="empty-heading">No stories published yet</h2>
-          <p>Check back soon for the latest NFL news stories.</p>
+          <p>Check back soon for the latest football news stories.</p>
         </div>
       {{ end }}
     {{ else }}

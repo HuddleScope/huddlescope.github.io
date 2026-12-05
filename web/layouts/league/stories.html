@@ -1,0 +1,45 @@
+{{ define "main" }}
+  {{/* Section story archive (issue #313): every story page whose
+       `leagues` front matter names a league of the section, newest first,
+       paginated like /stories/ ([params.archive] pageSize). A cross-league
+       story is listed in every section it concerns; its card links to its
+       one story page. */}}
+  {{ $idx := partialCached "league/index.html" "league-index" }}
+  {{ $c := index $idx.byID .Params.competition }}
+  {{ $label := $c.shortName | default $c.name }}
+  {{ $stories := site.GetPage "/stories" }}
+  {{ $pages := slice }}
+  {{ with $stories }}{{ $pages = where .Pages "Params.leagues" "intersect" $c.leagues }}{{ end }}
+  {{ $pageSize := 24 }}{{ with site.Params.archive }}{{ if isset . "pagesize" }}{{ $pageSize = int .pagesize }}{{ end }}{{ end }}
+
+  <section class="content-list" aria-labelledby="league-stories-heading" data-league="{{ $c.id }}">
+    <header class="page-header">
+      <p class="eyebrow">{{ $c.name }}</p>
+      <h1 class="content-title" id="league-stories-heading">{{ .Title }}</h1>
+      <p class="content-intro">Every current {{ $label }} story, newest first. Stories that concern several leagues appear in each of them.</p>
+      {{ partial "league/state.html" (dict "c" $c "generatedAt" hugo.Data.homepage.generatedAt) }}
+    </header>
+    {{ partial "league/subnav.html" (dict "c" $c "page" .) }}
+
+    {{ if $pages }}
+      {{ $pager := .Paginate ($pages.ByDate.Reverse) $pageSize }}
+      <div class="list-grid">
+        {{ range $pager.Pages }}
+          {{ partial "story.html" . }}
+        {{ end }}
+      </div>
+      {{ if gt $pager.TotalPages 1 }}
+      <nav class="pager" aria-label="{{ $label }} story pages">
+        {{ with $pager.Prev }}<a class="pager-link" href="{{ .URL }}" rel="prev">Newer stories</a>{{ end }}
+        <span class="pager-status">Page {{ $pager.PageNumber }} of {{ $pager.TotalPages }}</span>
+        {{ with $pager.Next }}<a class="pager-link" href="{{ .URL }}" rel="next">Older stories</a>{{ end }}
+      </nav>
+      {{ end }}
+    {{ else }}
+    <div class="no-content">
+      <p>No {{ $label }} story pages right now. Stories appear here as soon as they are reported.</p>
+      <p><a href="{{ "stories/" | relURL }}">Browse all stories</a></p>
+    </div>
+    {{ end }}
+  </section>
+{{ end }}

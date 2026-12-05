@@ -1195,6 +1195,8 @@ func (r *Runner) RunExportWithMedia(ctx context.Context, dryRun bool, dataDir, d
 		application.WithRelevanceClassifier(relevance),
 		application.WithRepository(repo),
 		application.WithTeamRegistry(teamRegistry),
+		// League sections of the site (issue #313), from conf/leagues.yaml.
+		application.WithCompetitionRegistry(cfg.Competitions),
 		// Source registry (issue #281): only used by export to resolve
 		// publication names from conf/sources.yaml for the snapshot and
 		// story pages; export never fetches feeds.

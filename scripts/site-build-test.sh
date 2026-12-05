@@ -87,7 +87,14 @@ A_PAGES=$(find "$WORK/snap-a/stories" -name '*.md' | wc -l | tr -d ' ')
 # Snapshot B: the next run dropped one story (data + page).
 synthetic_data "$WORK/snap-b"
 DROPPED="synthetic-gamma-story"
-jq --arg id "$DROPPED" '.stories |= map(select(.id != $id))' "$WORK/snap-b/data/homepage.json" > "$WORK/snap-b/hp.json"
+# The story leaves its league sections too, and each competition's story
+# count follows its section (issue #313), or the snapshot is invalid.
+jq --arg id "$DROPPED" '
+  .stories |= map(select(.id != $id))
+  | if .leagues then .leagues |= map(.stories |= map(select(. != $id))) else . end
+  | . as $s
+  | if .competitions then .competitions |= map(. as $c | .stories = ([$s.leagues[]? | select(.id == $c.id) | .stories | length] | add // 0)) else . end
+' "$WORK/snap-b/data/homepage.json" > "$WORK/snap-b/hp.json"
 mv "$WORK/snap-b/hp.json" "$WORK/snap-b/data/homepage.json"
 rm "$WORK/snap-b/stories/$DROPPED.md"
 package "$WORK/snap-b" "$WORK/snap-b" || fail "synthetic snapshot B must package"

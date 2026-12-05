@@ -37,6 +37,11 @@ type Snapshot struct {
 	// (issue #311, see Scorer.LeagueSections). omitempty: a snapshot whose
 	// stories carry no competition membership marshals as before.
 	Leagues []SnapshotLeague `json:"leagues,omitempty"`
+	// Competitions is the competitions index of the site sections (issue
+	// #313): labels, routes, states and counts of every competition of
+	// conf/leagues.yaml. omitempty: a snapshot built without a competition
+	// registry marshals as before.
+	Competitions []SnapshotCompetition `json:"competitions,omitempty"`
 }
 
 // SnapshotStory is a canonical representation of a story for the homepage.
@@ -139,6 +144,13 @@ type SnapshotTeam struct {
 	// Division (issue #266) groups the /teams/ index. omitempty keeps a team
 	// without division byte-identical to the v1 format (content hash).
 	Division string `json:"division,omitempty"`
+	// League, Conference and DivisionID place the team in its league
+	// section (issue #313): the league it plays in and the conference and
+	// division IDs of conf/leagues.yaml. omitempty: a team without them
+	// (single-league legacy mode) marshals as before.
+	League     string `json:"league,omitempty"`
+	Conference string `json:"conference,omitempty"`
+	DivisionID string `json:"divisionId,omitempty"`
 }
 
 // Validate checks a single snapshot story (issue #262). It is used both by
@@ -561,6 +573,7 @@ func buildTeams(registry *TeamRegistry) []SnapshotTeam {
 			ShortName:    t.ShortName,
 			Abbreviation: t.Abbreviation,
 			Division:     t.Division,
+			League:       t.League,
 		})
 	}
 
@@ -630,7 +643,10 @@ func (s Snapshot) Validate() error {
 		}
 	}
 
-	return s.validateLeagues()
+	if err := s.validateLeagues(); err != nil {
+		return err
+	}
+	return s.validateCompetitions()
 }
 
 // ContentEqual returns true if content matches excluding the generatedAt timestamp.
@@ -674,7 +690,8 @@ func (s Snapshot) ContentEqual(other Snapshot) bool {
 	return refsIdentical(s.People, other.People) &&
 		refsIdentical(s.Tags, other.Tags) &&
 		cloudIdentical(s.TagCloud, other.TagCloud) &&
-		leaguesIdentical(s.Leagues, other.Leagues)
+		leaguesIdentical(s.Leagues, other.Leagues) &&
+		competitionsIdentical(s.Competitions, other.Competitions)
 }
 
 func refsIdentical(a, b []EntityRef) bool {
@@ -748,7 +765,10 @@ func (st SnapshotTeam) equal(other SnapshotTeam) bool {
 		st.Name == other.Name &&
 		st.ShortName == other.ShortName &&
 		st.Abbreviation == other.Abbreviation &&
-		st.Division == other.Division
+		st.Division == other.Division &&
+		st.League == other.League &&
+		st.Conference == other.Conference &&
+		st.DivisionID == other.DivisionID
 }
 
 // PublicationResult captures the outcome of a snapshot publication.

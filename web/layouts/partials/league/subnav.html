@@ -1,0 +1,30 @@
+{{- /* Section navigation (issue #313). Input: dict
+     c     the competitions entry of the section being shown
+     page  the current page
+   Links the section overview, its sub-sections (FBS and FCS under NCAA),
+   and its stories, teams and conferences pages, each only when the page
+   exists. The current page gets aria-current="page". */ -}}
+{{- $c := .c }}
+{{- $here := .page.RelPermalink }}
+{{- $idx := partialCached "league/index.html" "league-index" }}
+{{- $root := partial "league/page.html" $c }}
+{{- $links := slice }}
+{{- with $root }}{{ $links = $links | append (dict "page" . "name" "Overview") }}{{ end }}
+{{- range $idx.sections }}
+  {{- if eq .parent $c.id }}
+    {{- with partial "league/page.html" . }}{{ $links = $links | append (dict "page" . "name" .LinkTitle) }}{{ end }}
+  {{- end }}
+{{- end }}
+{{- $base := strings.TrimSuffix "/" $c.path }}
+{{- range slice "stories" "teams" "conferences" }}
+  {{- with site.GetPage (printf "%s/%s" $base .) }}{{ $links = $links | append (dict "page" . "name" .LinkTitle) }}{{ end }}
+{{- end }}
+{{- if gt (len $links) 1 }}
+<nav class="league-nav" aria-label="{{ $c.shortName }} sections">
+  <ul class="league-nav-list">
+    {{- range $links }}
+    <li><a href="{{ .page.RelPermalink }}"{{ if eq .page.RelPermalink $here }} aria-current="page"{{ end }}>{{ .name }}</a></li>
+    {{- end }}
+  </ul>
+</nav>
+{{- end }}

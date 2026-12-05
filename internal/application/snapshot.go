@@ -234,14 +234,17 @@ func (a *Application) buildSnapshot(now time.Time) (domain.Snapshot, []Quarantin
 	stories = a.withDisplayTitles(stories)
 
 	if len(stories) == 0 {
-		// Empty snapshot
-		return domain.Snapshot{
+		// Empty snapshot. The competitions index is still built, so every
+		// section explains why it is empty (issue #313).
+		empty := domain.Snapshot{
 			Version:     domain.SnapshotVersion,
 			GeneratedAt: now.UTC().Format(time.RFC3339),
 			Stories:     []domain.SnapshotStory{},
 			Latest:      []domain.SnapshotArticle{},
 			Teams:       []domain.SnapshotTeam{},
-		}, nil, eligibility, domain.ImageCoverageReport{}, nil
+		}
+		empty.Competitions = domain.BuildCompetitions(a.competitionRegistry, empty, now)
+		return empty, nil, eligibility, domain.ImageCoverageReport{}, nil
 	}
 
 	// Convert to Articles for clustering
@@ -297,6 +300,12 @@ func (a *Application) buildSnapshot(now time.Time) (domain.Snapshot, []Quarantin
 	if err != nil {
 		return domain.Snapshot{}, quarantined, eligibility, domain.ImageCoverageReport{}, fmt.Errorf("build league sections: %w", err)
 	}
+	// Site sections (issue #313): grouping sections (NCAA over FBS and
+	// FCS), the league and conference of every team, and the competitions
+	// index the templates build the sections from.
+	snapshot.Leagues = a.scorer.WithTime(now).GroupingSections(a.competitionRegistry, snapshot.Stories, snapshot.Leagues, latestLimit)
+	domain.PlaceTeams(a.competitionRegistry, snapshot.Teams, a.teamRegistry)
+	snapshot.Competitions = domain.BuildCompetitions(a.competitionRegistry, snapshot, now)
 
 	// Validate the remaining snapshot as a whole
 	if err := snapshot.Validate(); err != nil {

@@ -7,18 +7,33 @@
 
   Issue #31 (HS-031): each page gets its own description (meta description,
   Open Graph and Twitter cards), built from the team's name and division.
+
+  Issue #313 (ML-08): a team of a league with a site section lives in that
+  section, at <league path>teams/<slug>/ (/nfl/teams/chiefs/). A team of a
+  league without a section (switched off, no stories) gets no page, so
+  nothing links to it. Without a competitions index (single-league
+  snapshots) every team keeps /teams/<slug>/.
 */}}
 {{ with hugo.Data.homepage }}
+  {{ $hasCompetitions := gt (len (.competitions | default slice)) 0 }}
+  {{ $sections := dict }}
+  {{ range .competitions }}{{ if .section }}{{ $sections = merge $sections (dict .id .) }}{{ end }}{{ end }}
   {{ range .teams }}
+    {{ $team := . }}
+    {{ $comp := false }}
+    {{ with .league }}{{ $comp = index $sections . }}{{ end }}
+    {{/* Division label: the conf/leagues.yaml name of the team's division,
+         else its conf/teams.yaml label. */}}
     {{ $division := "" }}
-    {{ with .division }}
-      {{ $parts := split . " " }}
-      {{ $division = upper (index $parts 0) }}
-      {{ with after 1 $parts }}{{ $division = printf "%s %s" $division (title (delimit . " ")) }}{{ end }}
+    {{ with .division }}{{ $division = partial "division-name.html" . }}{{ end }}
+    {{ with $comp }}
+      {{ range .conferences }}{{ range .divisions }}{{ if eq .id $team.divisionId }}{{ $division = .name }}{{ end }}{{ end }}{{ end }}
     {{ end }}
     {{ $about := .name }}
     {{ with $division }}{{ $about = printf "%s (%s)" $about . }}{{ end }}
-    {{ $.AddPage (dict
+    {{ $where := "league" }}
+    {{ with $comp }}{{ $where = .shortName }}{{ end }}
+    {{ $page := dict
       "kind" "term"
       "path" .slug
       "title" .name
@@ -27,8 +42,18 @@
         "abbreviation" .abbreviation
         "division" (.division | default "")
         "shortName" .short_name
-        "description" (printf "%s news on HuddleScope: the top-ranked active stories and the latest coverage, gathered from across the NFL and credited to the original publishers." $about)
+        "league" (.league | default "")
+        "conference" (.conference | default "")
+        "divisionId" (.divisionId | default "")
+        "divisionName" $division
+        "description" (printf "%s news on HuddleScope: the top-ranked active stories and the latest coverage, gathered from across the %s and credited to the original publishers." $about $where)
       )
-    ) }}
+    }}
+    {{ if $comp }}
+      {{ $page = merge $page (dict "url" (printf "%steams/%s/" $comp.path .slug)) }}
+    {{ else if and .league $hasCompetitions }}
+      {{ $page = merge $page (dict "build" (dict "render" "never" "list" "local")) }}
+    {{ end }}
+    {{ $.AddPage $page }}
   {{ end }}
 {{ end }}

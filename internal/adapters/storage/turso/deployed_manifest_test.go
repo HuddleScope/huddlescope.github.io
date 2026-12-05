@@ -3,6 +3,7 @@ package turso
 import (
 	"database/sql"
 	"path/filepath"
+	"reflect"
 	"testing"
 
 	_ "modernc.org/sqlite"
@@ -62,7 +63,7 @@ func TestTursoDeployedManifestStore_RoundTrip(t *testing.T) {
 	if got == nil {
 		t.Fatal("expected a manifest, got nil")
 	}
-	if *got != want {
+	if !reflect.DeepEqual(*got, want) {
 		t.Errorf("round trip mismatch:\n got  %+v\n want %+v", *got, want)
 	}
 }

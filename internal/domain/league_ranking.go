@@ -86,9 +86,16 @@ func (s *Scorer) LeagueSections(stories []SnapshotStory, articles []Story, lates
 // apply inside one league. Ties are broken like Rank (newer first
 // published, then ID). The input is not mutated.
 func (s *Scorer) RankLeague(stories []SnapshotStory, league string) []SnapshotStory {
+	return s.RankCompetition(stories, []string{league})
+}
+
+// RankCompetition ranks like RankLeague the stories that concern any of
+// leagues: the section of a grouping (issue #313) ranks the stories of all
+// its leagues together, each listed once.
+func (s *Scorer) RankCompetition(stories []SnapshotStory, leagues []string) []SnapshotStory {
 	var subset []SnapshotStory
 	for _, st := range stories {
-		if !slices.Contains(st.Leagues, league) {
+		if !slices.ContainsFunc(st.Leagues, func(l string) bool { return slices.Contains(leagues, l) }) {
 			continue
 		}
 		if st.ScoreBase > 0 {

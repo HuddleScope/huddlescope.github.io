@@ -21,6 +21,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"sort"
 	"time"
 
 	"github.com/HuddleScope/huddlescope.github.io/internal/domain"
@@ -62,6 +63,49 @@ type GateResult struct {
 	DeployedGenAt    string      `json:"deployed_generated_at"`
 	ContentSHA256    string      `json:"content_sha256"`
 	Warning          string      `json:"warning,omitempty"`
+	// CandidateLeagues and DeployedLeagues are the story counts of the
+	// league sections (issue #313), by competition ID.
+	CandidateLeagues map[string]int `json:"candidate_leagues,omitempty"`
+	DeployedLeagues  map[string]int `json:"deployed_leagues,omitempty"`
+}
+
+// LeagueLossMinStories is the size from which a deployed league section is
+// protected (issue #313): a candidate that empties a section that had at
+// least this many stories is denied, unless the league was switched off or
+// went off-season. A smaller section may empty: its last stories aged out,
+// and the site explains the league as quiet. Stories leave a section a few
+// at a time, so a populated section emptying at once is a failed export or
+// an unexpected coverage loss, not news going quiet.
+const LeagueLossMinStories = 3
+
+// leagueCoverageLoss returns the first league section (by ID) that the
+// candidate unexpectedly empties, and why, or "" when there is none. A
+// league is allowed to empty when its section was small, when it is in its
+// initial state (not in the deployed manifest), when the candidate
+// competitions index marks it disabled or off-season, or when the registry
+// no longer lists it (a competition removed on purpose). A candidate without
+// competitions index (single-league legacy mode) is not checked per league.
+func leagueCoverageLoss(candidate *domain.Snapshot, deployed map[string]int) string {
+	if len(candidate.Competitions) == 0 || len(deployed) == 0 {
+		return ""
+	}
+	counts := candidate.LeagueStoryCounts()
+	ids := make([]string, 0, len(deployed))
+	for id := range deployed {
+		ids = append(ids, id)
+	}
+	sort.Strings(ids)
+	for _, id := range ids {
+		if deployed[id] < LeagueLossMinStories || counts[id] > 0 {
+			continue
+		}
+		c, ok := candidate.Competition(id)
+		if !ok || c.State == domain.CompetitionStateDisabled || c.State == domain.CompetitionStateOffSeason {
+			continue
+		}
+		return fmt.Sprintf("league coverage loss: section %q had %d stories, candidate has none while the league is %s", id, deployed[id], c.State)
+	}
+	return ""
 }
 
 // EvaluatePublishGate compares a candidate snapshot against the last deployed
@@ -70,10 +114,25 @@ type GateResult struct {
 //  1. Candidate is nil/invalid → error (fail closed, AC-4).
 //  2. No manifest (never deployed) → allow (the only legal first empty deploy).
 //  3. Candidate has 0 stories and manifest has > 0 → deny (zero-over-N).
+//     3b. A league section the manifest records with at least
+//     LeagueLossMinStories stories is empty in the candidate while the
+//     league is still enabled and in season → deny (league coverage loss,
+//     issue #313).
 //  4. Candidate.generatedAt < manifest.generatedAt → deny (older cannot replace newer).
 //  5. ContentSHA256(candidate) == manifest.ContentSHA256 → skip-identical.
 //  6. Otherwise → allow; if candidate.stories < manifest.stories/2 → allow + warning.
 func EvaluatePublishGate(candidate *domain.Snapshot, m *DeployedManifest) (GateResult, error) {
+	result, err := evaluatePublishGate(candidate, m)
+	if err == nil {
+		result.CandidateLeagues = candidate.LeagueStoryCounts()
+		if m != nil {
+			result.DeployedLeagues = m.Leagues
+		}
+	}
+	return result, err
+}
+
+func evaluatePublishGate(candidate *domain.Snapshot, m *DeployedManifest) (GateResult, error) {
 	if candidate == nil {
 		return GateResult{}, fmt.Errorf("candidate snapshot is nil")
 	}
@@ -119,6 +178,20 @@ func EvaluatePublishGate(candidate *domain.Snapshot, m *DeployedManifest) (GateR
 			Verdict:          GateVerdictDeny,
 			Reason:           fmt.Sprintf("zero-over-N: candidate has 0 stories, deployed has %d", depStories),
 			CandidateStories: 0,
+			DeployedStories:  depStories,
+			CandidateGenAt:   candGenAt,
+			DeployedGenAt:    depGenAt,
+			ContentSHA256:    candSHA,
+		}, nil
+	}
+
+	// League coverage loss (issue #313): one league section emptied while
+	// the others still have stories is denied like zero-over-N.
+	if reason := leagueCoverageLoss(candidate, m.Leagues); reason != "" {
+		return GateResult{
+			Verdict:          GateVerdictDeny,
+			Reason:           reason,
+			CandidateStories: candStories,
 			DeployedStories:  depStories,
 			CandidateGenAt:   candGenAt,
 			DeployedGenAt:    depGenAt,
@@ -212,16 +285,24 @@ func EvaluatePublishGateRequired(candidate *domain.Snapshot) (GateResult, error)
 // of the same data (ContentEqual semantics).
 func ContentSHA256(s *domain.Snapshot) string {
 	// Marshal a content-only view (exclude generatedAt).
+	// League sections and the competitions index (issue #313) are content:
+	// a section changing state (quiet to off-season) must be published even
+	// when no story changed. omitempty keeps the hash of snapshots without
+	// them unchanged.
 	content := struct {
-		Version string                   `json:"version"`
-		Stories []domain.SnapshotStory   `json:"stories"`
-		Latest  []domain.SnapshotArticle `json:"latest"`
-		Teams   []domain.SnapshotTeam    `json:"teams"`
+		Version      string                       `json:"version"`
+		Stories      []domain.SnapshotStory       `json:"stories"`
+		Latest       []domain.SnapshotArticle     `json:"latest"`
+		Teams        []domain.SnapshotTeam        `json:"teams"`
+		Leagues      []domain.SnapshotLeague      `json:"leagues,omitempty"`
+		Competitions []domain.SnapshotCompetition `json:"competitions,omitempty"`
 	}{
-		Version: s.Version,
-		Stories: s.Stories,
-		Latest:  s.Latest,
-		Teams:   s.Teams,
+		Version:      s.Version,
+		Stories:      s.Stories,
+		Latest:       s.Latest,
+		Teams:        s.Teams,
+		Leagues:      s.Leagues,
+		Competitions: s.Competitions,
 	}
 	b, _ := json.Marshal(content)
 	h := sha256.Sum256(b)
@@ -282,6 +363,7 @@ func StampManifest(candidate *domain.Snapshot, commit string) DeployedManifest {
 		ContentSHA256: ContentSHA256(candidate),
 		Stories:       len(candidate.Stories),
 		Latest:        len(candidate.Latest),
+		Leagues:       candidate.LeagueStoryCounts(),
 	}
 }
 

@@ -1,0 +1,52 @@
+{{ define "main" }}
+  {{/* One conference of a league (issue #313): its teams by division, then
+       the league section's stories about them, in section rank order. A
+       story is shown when one of its teams plays in the conference, so the
+       page never lists another league's or conference's story. */}}
+  {{ $idx := partialCached "league/index.html" "league-index" }}
+  {{ $c := index $idx.byID .Params.competition }}
+  {{ $confID := .Params.conference }}
+  {{ $conf := dict }}
+  {{ range $c.conferences }}{{ if eq .id $confID }}{{ $conf = . }}{{ end }}{{ end }}
+  {{ $teams := slice }}
+  {{ $slugs := slice }}
+  {{ range hugo.Data.homepage.teams }}
+    {{ if and (eq .league $c.id) (eq .conference $confID) }}{{ $teams = $teams | append . }}{{ $slugs = $slugs | append .slug }}{{ end }}
+  {{ end }}
+  {{ $section := dict "stories" slice }}
+  {{ range hugo.Data.homepage.leagues }}{{ if eq .id $c.id }}{{ $section = . }}{{ end }}{{ end }}
+  {{ $stories := slice }}
+  {{ range $section.stories }}
+    {{ with index $idx.stories . }}{{ if intersect (.teams | default slice) $slugs }}{{ $stories = $stories | append . }}{{ end }}{{ end }}
+  {{ end }}
+  {{ $cfg := site.Params.league | default dict }}
+  {{ $rankedN := 12 }}{{ if isset $cfg "ranked" }}{{ $rankedN = int $cfg.ranked }}{{ end }}
+
+  <section class="content-list teams-index" aria-labelledby="conference-heading" data-league="{{ $c.id }}" data-conference="{{ $confID }}">
+    <header class="page-header">
+      <p class="eyebrow">{{ $c.name }}</p>
+      <h1 class="content-title" id="conference-heading">{{ .Title }}</h1>
+      <p class="content-intro">{{ len $teams }} {{ if eq (len $teams) 1 }}team{{ else }}teams{{ end }} · {{ len $stories }} current {{ if eq (len $stories) 1 }}story{{ else }}stories{{ end }}</p>
+    </header>
+    {{ partial "league/subnav.html" (dict "c" $c "page" .) }}
+
+    {{ with $teams }}
+      {{ partial "league/team-groups.html" (dict "c" $c "teams" . "level" 2) }}
+    {{ end }}
+
+    {{ with first $rankedN $stories }}
+    <section class="ranked-stories" aria-labelledby="conference-stories-heading">
+      <div class="section-heading"><h2 id="conference-stories-heading">Top {{ $conf.name }} stories</h2><span class="section-line" aria-hidden="true"></span></div>
+      <div class="story-grid">
+        {{ range . }}
+          {{ partial "home-story.html" (dict "featured" false "story" .) }}
+        {{ end }}
+      </div>
+    </section>
+    {{ else }}
+    <div class="no-content">
+      <p>No current story about a {{ $conf.name }} team. Stories appear here as soon as they are reported.</p>
+    </div>
+    {{ end }}
+  </section>
+{{ end }}

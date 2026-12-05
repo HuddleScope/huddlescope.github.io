@@ -6,9 +6,15 @@
 {{- with hugo.Data.homepage.tagCloud }}
 <ul class="tag-cloud" aria-label="Trending teams, people and topics">
   {{- range . }}
+    {{- $item := . }}
     {{- $section := "tags" }}
     {{- if eq .kind "team" }}{{ $section = "teams" }}{{ else if eq .kind "person" }}{{ $section = "people" }}{{ end }}
-  <li><a class="tag-cloud-item tag-weight-{{ .weight }} tag-kind-{{ .kind }}" href="{{ printf "%s/%s/" $section .slug | relURL }}" title="{{ .stories }} recent {{ if eq .stories 1 }}story{{ else }}stories{{ end }}">{{ .name }}</a></li>
+    {{- /* Link the rendered page (issue #313: a team page lives in its
+           league section, /nfl/teams/<slug>/); an entry without a page is
+           skipped, never linked to a guessed route. */}}
+    {{- with site.GetPage (printf "/%s/%s" $section .slug) }}{{ with .RelPermalink }}
+  <li><a class="tag-cloud-item tag-weight-{{ $item.weight }} tag-kind-{{ $item.kind }}" href="{{ . }}" title="{{ $item.stories }} recent {{ if eq $item.stories 1 }}story{{ else }}stories{{ end }}">{{ $item.name }}</a></li>
+    {{- end }}{{ end }}
   {{- end }}
 </ul>
 {{- end }}

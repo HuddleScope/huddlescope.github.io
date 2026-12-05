@@ -49,6 +49,10 @@ type DeployedManifest struct {
 	SourceCommit   string `json:"sourceCommit,omitempty"`   // git SHA or "unknown"
 	RunID          string `json:"runId,omitempty"`          // CI run identity
 	OverrideReason string `json:"overrideReason,omitempty"` // audited bootstrap override
+	// Leagues is the number of stories of every league section of the
+	// deployed snapshot, by competition ID (issue #313). Empty on manifests
+	// written before it: every league is then in its initial state.
+	Leagues map[string]int `json:"leagues,omitempty"`
 }
 
 // Validate checks the deployed manifest for the fail-closed invariants that
@@ -73,6 +77,11 @@ func (m DeployedManifest) Validate() error {
 	}
 	if m.Stories < 0 || m.Latest < 0 {
 		return fmt.Errorf("deployed manifest counts must be non-negative (stories=%d latest=%d)", m.Stories, m.Latest)
+	}
+	for id, n := range m.Leagues {
+		if !ValidCompetitionID(id) || n < 0 {
+			return fmt.Errorf("deployed manifest has an invalid league count %q=%d", id, n)
+		}
 	}
 	if m.SnapshotID != "" && !manifestSHA256Re.MatchString(m.SnapshotID) {
 		return fmt.Errorf("deployed manifest snapshotId %q is not 64-char lowercase sha256 hex", m.SnapshotID)

@@ -3,6 +3,7 @@ package sqlite
 import (
 	"database/sql"
 	"path/filepath"
+	"reflect"
 	"testing"
 
 	_ "modernc.org/sqlite"
@@ -79,7 +80,7 @@ func TestDeployedManifest_PutGetRoundTrip(t *testing.T) {
 	if got == nil {
 		t.Fatal("expected a manifest, got nil")
 	}
-	if *got != m {
+	if !reflect.DeepEqual(*got, m) {
 		t.Errorf("round trip mismatch:\n got  %+v\n want %+v", *got, m)
 	}
 }
@@ -147,5 +148,37 @@ func TestDeployedManifest_PutValidates(t *testing.T) {
 	}
 	if got == nil || got.Version != domain.ManifestVersion {
 		t.Errorf("expected version normalized to %q, got %+v", domain.ManifestVersion, got)
+	}
+}
+
+// TestDeployedManifest_LeagueCounts (issue #313): the league section counts
+// round-trip through the store; a row without them reads as none; a
+// malformed value fails closed.
+func TestDeployedManifest_LeagueCounts(t *testing.T) {
+	db := openManifestTestDB(t)
+	m := domain.DeployedManifest{
+		Version: domain.ManifestVersion, DeployedAt: "2026-01-02T00:00:00Z", GeneratedAt: "2026-01-02T00:00:00Z",
+		Commit: "abc123", ContentSHA256: "hash123", Stories: 7, Latest: 3,
+		Leagues: map[string]int{"nfl": 5, "cfl": 2},
+	}
+	if err := PutDeployedManifest(db, m); err != nil {
+		t.Fatalf("PutDeployedManifest: %v", err)
+	}
+	got, err := GetDeployedManifest(db)
+	if err != nil || got == nil || !reflect.DeepEqual(got.Leagues, m.Leagues) {
+		t.Fatalf("league counts round trip = %+v (%v), want %v", got, err, m.Leagues)
+	}
+	m.Leagues = nil
+	if err := PutDeployedManifest(db, m); err != nil {
+		t.Fatalf("PutDeployedManifest: %v", err)
+	}
+	if got, err := GetDeployedManifest(db); err != nil || got.Leagues != nil {
+		t.Fatalf("a manifest without league counts must read back without them: %+v (%v)", got, err)
+	}
+	if _, err := db.Exec(`UPDATE deployed_manifests SET leagues = '{not json'`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := GetDeployedManifest(db); err == nil {
+		t.Error("malformed league counts must fail closed")
 	}
 }

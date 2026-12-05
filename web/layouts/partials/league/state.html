@@ -1,0 +1,27 @@
+{{- /* Why a league section looks the way it does (issue #313). Input: dict
+     c            a competitions entry
+     generatedAt  the snapshot time (RFC3339)
+   States come from the export: active, quiet (enabled and in season, no
+   current story), off-season, disabled (switched off; its remaining stories
+   are still shown). An active section is "stale" when its newest article is
+   older than [params.league] staleHours before the snapshot time: the
+   section is still published, with a note saying so. Renders nothing for an
+   active, fresh section. */ -}}
+{{- $c := .c }}
+{{- $label := $c.shortName | default $c.name }}
+{{- $cfg := site.Params.league | default dict }}
+{{- $staleHours := 12 }}{{ if isset $cfg "stalehours" }}{{ $staleHours = int $cfg.stalehours }}{{ end }}
+{{- $stale := false }}
+{{- if and (eq $c.state "active") $c.lastPublishedAt .generatedAt (gt $staleHours 0) }}
+  {{- $age := ((time.AsTime .generatedAt).Sub (time.AsTime $c.lastPublishedAt)).Hours }}
+  {{- $stale = gt $age (float $staleHours) }}
+{{- end }}
+{{- if eq $c.state "quiet" }}
+<p class="league-state" data-league-state="quiet"><strong>Quiet right now.</strong> No publisher has covered the {{ $label }} recently. HuddleScope keeps checking its sources, and new stories appear here as soon as they are reported.</p>
+{{- else if eq $c.state "off-season" }}
+<p class="league-state" data-league-state="off-season"><strong>Off-season.</strong> The {{ $label }} is between seasons, so coverage is light. New stories appear here as soon as they are reported.</p>
+{{- else if eq $c.state "disabled" }}
+<p class="league-state" data-league-state="disabled"><strong>Coverage paused.</strong> HuddleScope is not following the {{ $label }} right now. The stories below were reported before coverage paused.</p>
+{{- else if $stale }}
+<p class="league-state" data-league-state="stale"><strong>No recent update.</strong> The newest {{ $label }} article is from <time datetime="{{ $c.lastPublishedAt }}">{{ time.Format "Jan 2 · 15:04 UTC" $c.lastPublishedAt }}</time>.</p>
+{{- end }}

@@ -1,20 +1,38 @@
 {{- /* Issue #146 (BRAND-03): entries come from [menu.main] in hugo.toml.
    The link to the current page gets aria-current="page"; the entry for the
    section the page lives in (e.g. Stories on a story page) gets
-   aria-current="true". Home only matches the homepage itself. */ -}}
+   aria-current="true". Home only matches the homepage itself.
+
+   Issue #313 (ML-08): the league sections of the snapshot (NFL, CFL, NCAA:
+   the top-level sections of the competitions index) follow the homepage
+   entry, which is then labelled "All football". FBS and FCS are reached
+   from the NCAA section. The list wraps on narrow screens (no script). */ -}}
 {{- $here := .RelPermalink }}
+{{- $idx := partialCached "league/index.html" "league-index" }}
+{{- $entries := slice }}
+{{- range site.Menus.main }}
+  {{- $name := .Name }}
+  {{- if and $idx.enabled (eq .Identifier "home") }}{{ $name = "All football" }}{{ end }}
+  {{- $entries = $entries | append (dict "url" (.URL | relURL) "name" $name "league" false) }}
+  {{- if eq .Identifier "home" }}
+    {{- range $idx.top }}
+      {{- with partial "league/page.html" . }}
+        {{- $entries = $entries | append (dict "url" .RelPermalink "name" .LinkTitle "league" true) }}
+      {{- end }}
+    {{- end }}
+  {{- end }}
+{{- end }}
 <nav class="site-nav" aria-label="Primary navigation">
   <ul class="nav-list">
-    {{- range site.Menus.main }}
-      {{- $url := .URL | relURL }}
+    {{- range $entries }}
       {{- $current := "" }}
-      {{- if eq $url $here }}
+      {{- if eq .url $here }}
         {{- $current = "page" }}
-      {{- else if and (ne $url site.Home.RelPermalink) (hasPrefix $here $url) }}
+      {{- else if and (ne .url site.Home.RelPermalink) (hasPrefix $here .url) }}
         {{- $current = "true" }}
       {{- end }}
-    <li class="nav-item">
-      <a href="{{ $url }}"{{ with $current }} aria-current="{{ . }}"{{ end }}>{{ .Name }}</a>
+    <li class="nav-item{{ if .league }} nav-item-league{{ end }}">
+      <a href="{{ .url }}"{{ with $current }} aria-current="{{ . }}"{{ end }}>{{ .name }}</a>
     </li>
     {{- end }}
   </ul>

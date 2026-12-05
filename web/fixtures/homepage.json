@@ -12,12 +12,33 @@
       "evidenceLevel": "confirmed",
       "storyPath": "/stories/top-free-agents-2024/",
       "publishers": [
-        { "id": "espn-nfl", "name": "ESPN", "url": "https://www.espn.com/nfl/story/_/id/40000001" },
-        { "id": "nfl-com", "name": "NFL.com", "url": "https://www.nfl.com/news/top-free-agents-2024" },
-        { "id": "cbs-nfl", "name": "CBS Sports NFL", "url": "https://www.cbssports.com/nfl/free-agents/" },
-        { "id": "the-athletic-nfl", "name": "The Athletic NFL", "url": "https://theathletic.com/nfl/free-agents/" }
+        {
+          "id": "espn-nfl",
+          "name": "ESPN",
+          "url": "https://www.espn.com/nfl/story/_/id/40000001"
+        },
+        {
+          "id": "nfl-com",
+          "name": "NFL.com",
+          "url": "https://www.nfl.com/news/top-free-agents-2024"
+        },
+        {
+          "id": "cbs-nfl",
+          "name": "CBS Sports NFL",
+          "url": "https://www.cbssports.com/nfl/free-agents/"
+        },
+        {
+          "id": "the-athletic-nfl",
+          "name": "The Athletic NFL",
+          "url": "https://theathletic.com/nfl/free-agents/"
+        }
       ],
-      "teams": ["chiefs"]
+      "teams": [
+        "chiefs"
+      ],
+      "leagues": [
+        "nfl"
+      ]
     },
     {
       "id": "pro-bowl-2025-format",
@@ -29,7 +50,14 @@
       "evidenceLevel": "confirmed",
       "storyPath": "/stories/pro-bowl-2025-format/",
       "publishers": [
-        { "id": "wbns", "name": "WBNS", "url": "https://www.wbns.com/sports/pro-bowl-format-changes" }
+        {
+          "id": "wbns",
+          "name": "WBNS",
+          "url": "https://www.wbns.com/sports/pro-bowl-format-changes"
+        }
+      ],
+      "leagues": [
+        "nfl"
       ]
     },
     {
@@ -42,9 +70,18 @@
       "evidenceLevel": "confirmed",
       "storyPath": "/stories/preseason-week-1-overview/",
       "publishers": [
-        { "id": "espn-nfl", "name": "ESPN", "url": "https://www.espn.com/nfl/story/_/id/40000002" }
+        {
+          "id": "espn-nfl",
+          "name": "ESPN",
+          "url": "https://www.espn.com/nfl/story/_/id/40000002"
+        }
       ],
-      "teams": ["49ers"]
+      "teams": [
+        "49ers"
+      ],
+      "leagues": [
+        "nfl"
+      ]
     }
   ],
   "latest": [
@@ -83,28 +120,237 @@
       "name": "San Francisco 49ers",
       "short_name": "49ers",
       "abbreviation": "SF",
-      "division": "nfc west"
+      "division": "nfc west",
+      "league": "nfl",
+      "conference": "nfc",
+      "divisionId": "nfc-west"
     },
     {
       "slug": "chiefs",
       "name": "Kansas City Chiefs",
       "short_name": "Chiefs",
       "abbreviation": "KC",
-      "division": "afc west"
+      "division": "afc west",
+      "league": "nfl",
+      "conference": "afc",
+      "divisionId": "afc-west"
     },
     {
       "slug": "cowboys",
       "name": "Dallas Cowboys",
       "short_name": "Cowboys",
       "abbreviation": "DAL",
-      "division": "nfc east"
+      "division": "nfc east",
+      "league": "nfl",
+      "conference": "nfc",
+      "divisionId": "nfc-east"
     }
   ],
-  "people": [{ "slug": "patrick-mahomes", "name": "Patrick Mahomes" }],
-  "tags": [{ "slug": "free-agency", "name": "Free agency" }],
+  "people": [
+    {
+      "slug": "patrick-mahomes",
+      "name": "Patrick Mahomes"
+    }
+  ],
+  "tags": [
+    {
+      "slug": "free-agency",
+      "name": "Free agency"
+    }
+  ],
   "tagCloud": [
-    { "kind": "team", "slug": "chiefs", "name": "Chiefs", "stories": 3, "weight": 5 },
-    { "kind": "topic", "slug": "free-agency", "name": "Free agency", "stories": 2, "weight": 4 },
-    { "kind": "person", "slug": "patrick-mahomes", "name": "Patrick Mahomes", "stories": 1, "weight": 2 }
+    {
+      "kind": "team",
+      "slug": "chiefs",
+      "name": "Chiefs",
+      "stories": 3,
+      "weight": 5
+    },
+    {
+      "kind": "topic",
+      "slug": "free-agency",
+      "name": "Free agency",
+      "stories": 2,
+      "weight": 4
+    },
+    {
+      "kind": "person",
+      "slug": "patrick-mahomes",
+      "name": "Patrick Mahomes",
+      "stories": 1,
+      "weight": 2
+    }
+  ],
+  "leagues": [
+    {
+      "id": "nfl",
+      "stories": [
+        "top-free-agents-2024",
+        "preseason-week-1-overview",
+        "pro-bowl-2025-format"
+      ],
+      "latest": [
+        {
+          "source_id": "espn-nfl",
+          "source_name": "ESPN",
+          "title": "2024 NFL preseason Week 1 outlook",
+          "url": "https://www.espn.com/nfl/story/_/id/40000002",
+          "published_at": "2024-08-01T10:00:00Z"
+        },
+        {
+          "source_id": "wbns",
+          "source_name": "WBNS",
+          "title": "Pro Bowl Game 2025 format changes",
+          "url": "https://www.wbns.com/sports/pro-bowl-format-changes",
+          "published_at": "2024-07-20T09:15:00Z"
+        },
+        {
+          "source_id": "the-athletic-nfl",
+          "source_name": "The Athletic NFL",
+          "title": "2024 NFL free agency: Analysis and projections",
+          "url": "https://theathletic.com/nfl/free-agents/",
+          "published_at": "2024-03-10T13:00:00Z"
+        },
+        {
+          "source_id": "cbs-nfl",
+          "source_name": "CBS Sports NFL",
+          "title": "2024 NFL free agency tracker",
+          "url": "https://www.cbssports.com/nfl/free-agents/",
+          "published_at": "2024-03-10T12:00:00Z"
+        }
+      ]
+    }
+  ],
+  "competitions": [
+    {
+      "id": "nfl",
+      "name": "National Football League",
+      "shortName": "NFL",
+      "kind": "league",
+      "path": "/nfl/",
+      "section": true,
+      "leagues": [
+        "nfl"
+      ],
+      "active": true,
+      "inSeason": true,
+      "state": "active",
+      "stories": 3,
+      "teams": 3,
+      "lastPublishedAt": "2024-08-01T10:00:00Z",
+      "conferences": [
+        {
+          "id": "afc",
+          "name": "American Football Conference",
+          "divisions": [
+            {
+              "id": "afc-east",
+              "name": "AFC East"
+            },
+            {
+              "id": "afc-north",
+              "name": "AFC North"
+            },
+            {
+              "id": "afc-south",
+              "name": "AFC South"
+            },
+            {
+              "id": "afc-west",
+              "name": "AFC West"
+            }
+          ]
+        },
+        {
+          "id": "nfc",
+          "name": "National Football Conference",
+          "divisions": [
+            {
+              "id": "nfc-east",
+              "name": "NFC East"
+            },
+            {
+              "id": "nfc-north",
+              "name": "NFC North"
+            },
+            {
+              "id": "nfc-south",
+              "name": "NFC South"
+            },
+            {
+              "id": "nfc-west",
+              "name": "NFC West"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cfl",
+      "name": "Canadian Football League",
+      "shortName": "CFL",
+      "kind": "league",
+      "path": "/cfl/",
+      "section": false,
+      "leagues": [
+        "cfl"
+      ],
+      "active": false,
+      "inSeason": true,
+      "state": "disabled",
+      "stories": 0,
+      "teams": 0
+    },
+    {
+      "id": "ncaa",
+      "name": "NCAA Division I Football",
+      "shortName": "NCAA",
+      "kind": "grouping",
+      "path": "/ncaa/",
+      "section": false,
+      "leagues": [
+        "ncaa-fbs",
+        "ncaa-fcs"
+      ],
+      "active": false,
+      "inSeason": true,
+      "state": "disabled",
+      "stories": 0,
+      "teams": 0
+    },
+    {
+      "id": "ncaa-fbs",
+      "name": "NCAA Division I Football Bowl Subdivision",
+      "shortName": "FBS",
+      "kind": "league",
+      "parent": "ncaa",
+      "path": "/ncaa/fbs/",
+      "section": false,
+      "leagues": [
+        "ncaa-fbs"
+      ],
+      "active": false,
+      "inSeason": true,
+      "state": "disabled",
+      "stories": 0,
+      "teams": 0
+    },
+    {
+      "id": "ncaa-fcs",
+      "name": "NCAA Division I Football Championship Subdivision",
+      "shortName": "FCS",
+      "kind": "league",
+      "parent": "ncaa",
+      "path": "/ncaa/fcs/",
+      "section": false,
+      "leagues": [
+        "ncaa-fcs"
+      ],
+      "active": false,
+      "inSeason": true,
+      "state": "disabled",
+      "stories": 0,
+      "teams": 0
+    }
   ]
 }

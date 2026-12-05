@@ -1,0 +1,29 @@
+{{- /* League sections index (issue #313). Reads the snapshot `competitions`
+   index once per build (call it with partialCached) and returns a dict:
+
+     byID      competition ID -> competitions entry
+     sections  the competitions that have a site section, registry order
+     top       the sections shown in the primary navigation: those without
+               a parent section (NFL, CFL, NCAA; FBS and FCS sit under NCAA)
+     stories   story ID -> snapshot story (to resolve section story lists)
+     enabled   true when the snapshot has league sections at all
+
+   A snapshot without competitions (single-league data) yields empty values
+   and `enabled` false, so every template keeps its single-league output. */ -}}
+{{- $byID := dict }}
+{{- $sections := slice }}
+{{- $stories := dict }}
+{{- with hugo.Data.homepage }}
+  {{- range .competitions }}
+    {{- $byID = merge $byID (dict .id .) }}
+    {{- if .section }}{{ $sections = $sections | append . }}{{ end }}
+  {{- end }}
+  {{- range .stories }}{{ $stories = merge $stories (dict .id .) }}{{ end }}
+{{- end }}
+{{- $top := slice }}
+{{- range $sections }}
+  {{- $parent := false }}
+  {{- with .parent }}{{ $parent = index $byID . }}{{ end }}
+  {{- if not (and $parent $parent.section) }}{{ $top = $top | append . }}{{ end }}
+{{- end }}
+{{- return dict "byID" $byID "sections" $sections "top" $top "stories" $stories "enabled" (gt (len $sections) 0) }}

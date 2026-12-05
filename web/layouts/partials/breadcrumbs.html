@@ -2,12 +2,28 @@
    sits in the site; the 404 page has its own way out. Ancestors
    without a rendered page (a section whose list page is not rendered, such
    as /status/) are skipped. The current page is
-   plain text marked aria-current. */ -}}
+   plain text marked aria-current.
+
+   Issue #313: a team page lives in its league section (/nfl/teams/chiefs/)
+   although it is a `teams` taxonomy term, so its trail follows its URL:
+   Home › NFL › NFL teams › Chiefs. */ -}}
 {{- if not (or .IsHome (eq .Kind "404")) }}
 {{- $home := site.Home.RelPermalink }}
+{{- $trail := slice }}
+{{- if and (eq .Kind "term") (eq .Section "teams") .Params.league .RelPermalink (not (hasPrefix .RelPermalink (printf "%steams/" $home))) }}
+  {{- $trail = $trail | append site.Home }}
+  {{- $path := "" }}
+  {{- $segments := split (strings.Trim (strings.TrimPrefix $home .RelPermalink) "/") "/" }}
+  {{- range first (sub (len $segments) 1) $segments }}
+    {{- $path = printf "%s/%s" $path . }}
+    {{- with site.GetPage $path }}{{ $trail = $trail | append . }}{{ end }}
+  {{- end }}
+{{- else }}
+  {{- $trail = .Ancestors.Reverse }}
+{{- end }}
 <nav class="breadcrumbs" aria-label="Breadcrumb">
   <ol>
-    {{- range .Ancestors.Reverse }}
+    {{- range $trail }}
       {{- if .RelPermalink }}
     <li><a href="{{ .RelPermalink }}">{{ if eq .RelPermalink $home }}Home{{ else }}{{ .LinkTitle }}{{ end }}</a></li>
       {{- end }}

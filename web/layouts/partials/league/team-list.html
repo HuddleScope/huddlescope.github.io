@@ -1,0 +1,21 @@
+{{- /* A list of teams (issues #266, #313). Input: snapshot team entries.
+   Each team links to its page (the `teams` taxonomy term, at its league
+   section route) with its story count; a team without a page is skipped,
+   so the list never links to a missing page. Sorted by name. */ -}}
+{{- $items := slice }}
+{{- range sort . "name" }}
+  {{- with site.GetPage (printf "/teams/%s" .slug) }}{{ if .RelPermalink }}{{ $items = $items | append . }}{{ end }}{{ end }}
+{{- end }}
+{{- with $items }}
+<ul class="teams-list">
+  {{- range . }}
+  <li>
+    <a class="teams-link" href="{{ .RelPermalink }}">
+      <span class="teams-abbr" aria-hidden="true">{{ .Params.abbreviation }}</span>
+      <span class="teams-name">{{ .Title }}</span>
+      <span class="teams-count">{{ len .Pages }} {{ if eq (len .Pages) 1 }}story{{ else }}stories{{ end }}</span>
+    </a>
+  </li>
+  {{- end }}
+</ul>
+{{- end }}

@@ -1,0 +1,58 @@
+{{- /* Teams of a section grouped by conference and division (issue #313).
+   Input: dict
+     c      the competitions entry whose teams are listed (a league, or a
+            grouping: every league of it)
+     teams  snapshot team entries of the section
+     level  heading level of the conference names (default 2); divisions
+            use the next level
+   Conferences and divisions come from conf/leagues.yaml (the competitions
+   index), never from the template: a team is placed by its exported
+   `conference` / `divisionId`. Teams without a conference are listed after
+   them. */ -}}
+{{- $idx := partialCached "league/index.html" "league-index" }}
+{{- $teams := .teams | default slice }}
+{{- $level := int (.level | default 2) }}
+{{- $confs := slice }}
+{{- range .c.leagues }}
+  {{- $league := . }}
+  {{- with index $idx.byID . }}
+    {{- range .conferences }}{{ $confs = $confs | append (dict "league" $league "conf" .) }}{{ end }}
+  {{- end }}
+{{- end }}
+{{- $placed := slice }}
+{{- if $confs }}
+<div class="teams-conferences">
+  {{- range $confs }}
+    {{- $league := .league }}
+    {{- $conf := .conf }}
+    {{- $confTeams := where (where $teams "league" $league) "conference" $conf.id }}
+    {{- if $confTeams }}
+      {{- range $confTeams }}{{ $placed = $placed | append .slug }}{{ end }}
+      {{- $confPage := site.GetPage (printf "%sconferences/%s" (index $idx.byID $league).path $conf.id) }}
+  <div class="teams-conference" id="{{ $league }}-{{ $conf.id }}">
+    <h{{ $level }} class="teams-conference-name">{{ with $confPage }}<a href="{{ .RelPermalink }}">{{ $conf.name }}</a>{{ else }}{{ $conf.name }}{{ end }}</h{{ $level }}>
+      {{- $inDivision := slice }}
+      {{- range $conf.divisions }}
+        {{- $div := . }}
+        {{- $divTeams := where $confTeams "divisionId" $div.id }}
+        {{- with $divTeams }}
+          {{- range . }}{{ $inDivision = $inDivision | append .slug }}{{ end }}
+    <section class="teams-division" id="{{ $league }}-{{ $div.id }}" aria-labelledby="{{ $league }}-{{ $div.id }}-name">
+      <h{{ add $level 1 }} class="teams-division-name" id="{{ $league }}-{{ $div.id }}-name">{{ $div.name }}</h{{ add $level 1 }}>
+      {{ partial "league/team-list.html" . }}
+    </section>
+        {{- end }}
+      {{- end }}
+      {{- with where $confTeams "slug" "not in" $inDivision }}
+    {{ partial "league/team-list.html" . }}
+      {{- end }}
+  </div>
+    {{- end }}
+  {{- end }}
+</div>
+{{- end }}
+{{- with where $teams "slug" "not in" $placed }}
+<section class="teams-division" aria-label="{{ if $confs }}Other teams{{ else }}Teams{{ end }}">
+  {{ partial "league/team-list.html" . }}
+</section>
+{{- end }}

@@ -41,8 +41,12 @@ type StoryDetailPage struct {
 	Teams []string
 	// People and Tags (issues #264/#265) become the Hugo `people` and `tags`
 	// taxonomies.
-	People           []EntityRef
-	Tags             []EntityRef
+	People []EntityRef
+	Tags   []EntityRef
+	// Leagues are the competitions the story concerns, primary first
+	// (issue #313), the same list as its snapshot story. Empty without
+	// competition membership.
+	Leagues          []string
 	FirstPublishedAt time.Time
 	LastPublishedAt  time.Time
 	FirstSeenAt      time.Time

@@ -1,0 +1,22 @@
+{{- /* The most covered people and topics of a section (issue #313). Input:
+   dict "c" (a competitions entry). The export ranks them by the number of
+   the section's stories naming them; each links to its person or topic
+   page, and one without a page is skipped. */ -}}
+{{- $c := .c }}
+{{- range slice (dict "key" "people" "refs" $c.people) (dict "key" "tags" "refs" $c.tags) }}
+  {{- $key := .key }}
+  {{- $pages := slice }}
+  {{- range .refs }}
+    {{- with site.GetPage (printf "/%s/%s" $key .slug) }}{{ $pages = $pages | append . }}{{ end }}
+  {{- end }}
+  {{- with $pages }}
+<div class="sidebar-panel">
+  <div class="section-heading"><h2 id="league-{{ $key }}-heading">{{ if eq $key "people" }}People in the news{{ else }}Trending topics{{ end }}</h2><span class="section-line" aria-hidden="true"></span></div>
+  <ul class="team-chips entity-chips entity-chips-{{ $key }}" aria-labelledby="league-{{ $key }}-heading">
+    {{- range . }}
+    <li><a class="team-chip entity-chip" href="{{ .RelPermalink }}">{{ .Title }}</a></li>
+    {{- end }}
+  </ul>
+</div>
+  {{- end }}
+{{- end }}

@@ -4,6 +4,7 @@ description = "Real-time tracking of free agent signings and movements across th
 source = "multi"
 storyID = "top-free-agents-2024"
 slug = "top-free-agents-2024"
+leagues = ["nfl"]
 headline = "Top free agents 2024"
 firstPublished = "2024-03-10T10:00:00Z"
 lastPublished = "2024-03-15T14:00:00Z"

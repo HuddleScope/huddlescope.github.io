@@ -2,6 +2,7 @@ package storage
 
 import (
 	"path/filepath"
+	"reflect"
 	"testing"
 
 	"github.com/HuddleScope/huddlescope.github.io/internal/config"
@@ -37,7 +38,7 @@ func TestNewDeployedManifestStore_SqliteFileRoundTrip(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Get: %v", err)
 	}
-	if got == nil || *got != want {
+	if got == nil || !reflect.DeepEqual(*got, want) {
 		t.Errorf("round trip mismatch: got %+v want %+v", got, want)
 	}
 }

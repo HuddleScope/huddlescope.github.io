@@ -112,6 +112,8 @@ type Application struct {
 	// Issue #309: competition classifier; nil keeps the NFL relevance gate
 	// as the only admission decision.
 	competitions *domain.CompetitionClassifier
+	// competitionRegistry builds the site sections of the snapshot (#313).
+	competitionRegistry *domain.CompetitionRegistry
 	// Issue #29: ranking history and its trend policy. When rankHistory is
 	// nil, the snapshot carries no trends and nothing is recorded.
 	rankHistory domain.RankHistoryStore
@@ -365,6 +367,15 @@ func storyLeagues(story domain.Story) []string {
 		}
 	}
 	return leagues
+}
+
+// WithCompetitionRegistry sets the competition registry (conf/leagues.yaml)
+// the snapshot builds its site sections from (issue #313). Without it the
+// snapshot has no competitions index (single-league legacy mode).
+func WithCompetitionRegistry(registry *domain.CompetitionRegistry) Option {
+	return func(a *Application) {
+		a.competitionRegistry = registry
+	}
 }
 
 // WithTeamRegistry sets the team registry for entity extraction (HS-011).

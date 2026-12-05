@@ -21,6 +21,7 @@ package sqlite
 
 import (
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"fmt"
 
@@ -34,16 +35,24 @@ import (
 func GetDeployedManifest(db *sql.DB) (*domain.DeployedManifest, error) {
 	row := db.QueryRow(`SELECT version, deployed_at, generated_at, "commit", content_sha256, stories, latest,
 		COALESCE(snapshot_id, ''), COALESCE(last_ingest_at, ''), COALESCE(source_commit, ''),
-		COALESCE(run_id, ''), COALESCE(override_reason, '')
+		COALESCE(run_id, ''), COALESCE(override_reason, ''), COALESCE(leagues, '')
 		FROM deployed_manifests WHERE manifest_key = '1'`)
 	var m domain.DeployedManifest
+	var leagues string
 	err := row.Scan(&m.Version, &m.DeployedAt, &m.GeneratedAt, &m.Commit, &m.ContentSHA256,
-		&m.Stories, &m.Latest, &m.SnapshotID, &m.LastIngestAt, &m.SourceCommit, &m.RunID, &m.OverrideReason)
+		&m.Stories, &m.Latest, &m.SnapshotID, &m.LastIngestAt, &m.SourceCommit, &m.RunID, &m.OverrideReason, &leagues)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil, nil
 		}
 		return nil, fmt.Errorf("read deployed manifest: %w", err)
+	}
+	// League section counts (issue #313, migration 020): empty means none
+	// recorded. A malformed value fails closed.
+	if leagues != "" {
+		if err := json.Unmarshal([]byte(leagues), &m.Leagues); err != nil {
+			return nil, fmt.Errorf("read deployed manifest league counts: %w", err)
+		}
 	}
 	// Fail closed only on an unknown version. v1 and v2 are both valid; the
 	// gate accepts v1∪v2 (issue #250 / PUB-04 AC4, risk 3).
@@ -64,10 +73,18 @@ func PutDeployedManifest(db *sql.DB, m domain.DeployedManifest) error {
 	if m.Version == "" {
 		m.Version = domain.ManifestVersion
 	}
+	leagues := ""
+	if len(m.Leagues) > 0 {
+		b, err := json.Marshal(m.Leagues)
+		if err != nil {
+			return fmt.Errorf("encode deployed manifest league counts: %w", err)
+		}
+		leagues = string(b)
+	}
 	_, err := db.Exec(`INSERT INTO deployed_manifests
 		(manifest_key, version, deployed_at, generated_at, "commit", content_sha256, stories, latest,
-		 snapshot_id, last_ingest_at, source_commit, run_id, override_reason)
-		VALUES ('1', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+		 snapshot_id, last_ingest_at, source_commit, run_id, override_reason, leagues)
+		VALUES ('1', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 		ON CONFLICT(manifest_key) DO UPDATE SET
 			version = excluded.version,
 			deployed_at = excluded.deployed_at,
@@ -80,9 +97,10 @@ func PutDeployedManifest(db *sql.DB, m domain.DeployedManifest) error {
 			last_ingest_at = excluded.last_ingest_at,
 			source_commit = excluded.source_commit,
 			run_id = excluded.run_id,
-			override_reason = excluded.override_reason`,
+			override_reason = excluded.override_reason,
+			leagues = excluded.leagues`,
 		m.Version, m.DeployedAt, m.GeneratedAt, m.Commit, m.ContentSHA256, m.Stories, m.Latest,
-		m.SnapshotID, m.LastIngestAt, m.SourceCommit, m.RunID, m.OverrideReason)
+		m.SnapshotID, m.LastIngestAt, m.SourceCommit, m.RunID, m.OverrideReason, leagues)
 	if err != nil {
 		return fmt.Errorf("upsert deployed manifest: %w", err)
 	}

@@ -25,6 +25,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"maps"
 	"os"
 	"path/filepath"
 	"sort"
@@ -291,6 +292,12 @@ func Validate(archivePath string) (domain.SnapshotManifest, []string, error) {
 	if manifest.Stories != len(snap.Stories) || manifest.Latest != len(snap.Latest) || manifest.Teams != len(snap.Teams) {
 		return domain.SnapshotManifest{}, warnings, fmt.Errorf("count mismatch: manifest (stories=%d latest=%d teams=%d) vs data file (stories=%d latest=%d teams=%d)",
 			manifest.Stories, manifest.Latest, manifest.Teams, len(snap.Stories), len(snap.Latest), len(snap.Teams))
+	}
+	// League section counts (issue #313): an archive that declares them
+	// must carry the same sections.
+	if manifest.Leagues != nil && !maps.Equal(manifest.Leagues, snap.LeagueStoryCounts()) {
+		return domain.SnapshotManifest{}, warnings, fmt.Errorf("league count mismatch: manifest %v vs data file %v",
+			manifest.Leagues, snap.LeagueStoryCounts())
 	}
 	if manifest.StoryPages != countStoryPages(members) {
 		return domain.SnapshotManifest{}, warnings, fmt.Errorf("story page count mismatch: manifest %d vs archive %d",

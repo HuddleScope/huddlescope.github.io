@@ -148,6 +148,27 @@ func ValidateRenderedSite(publicDir string, candidate *domain.Snapshot, m *Deplo
 	}
 	checks = append(checks, "homepage story links resolve")
 
+	// 4b. League sections (issue #313): every section page exists at its
+	// route and lists only its own section's stories.
+	if reason := verifyLeagueSections(publicDir, candidate); reason != "" {
+		return fail("%s", reason)
+	}
+	if len(candidate.Competitions) > 0 {
+		checks = append(checks, "league sections rendered without out-of-league cards")
+	}
+
+	// 4c. Internal links (issue #313): no rendered page links to a page of
+	// the site that was not rendered.
+	broken, err := brokenInternalLinks(publicDir, sitePath(indexHTML))
+	if err != nil {
+		return VerifyResult{}, err
+	}
+	if len(broken) > 0 {
+		shown := broken[:min(len(broken), maxReportedLinks)]
+		return fail("rendered site has %d broken internal links: %s", len(broken), strings.Join(shown, ", "))
+	}
+	checks = append(checks, "internal links resolve")
+
 	// 5. Demo/fixture leakage: no rendered HTML may carry a demo marker.
 	if hit := scanDemoMarkers(indexHTML); hit != "" {
 		return fail("rendered index.html contains demo marker %q", hit)

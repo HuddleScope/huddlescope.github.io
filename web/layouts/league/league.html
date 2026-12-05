@@ -1,0 +1,101 @@
+{{ define "main" }}
+  {{/* League section overview (issue #313 / ML-08): /nfl/, /cfl/, /ncaa/,
+       /ncaa/fbs/. Everything comes from the snapshot: the section's ranked
+       story IDs and latest articles (`leagues[]`, built by the export from
+       the stories that concern the league) and its competitions entry
+       (labels, state, counts, people and topics). Only stories of the
+       section are shown, so no card is out of the league. A cross-league
+       story is listed in every section it concerns and links to its one
+       story page. Sizes come from [params.league] in hugo.toml. */}}
+  {{ $idx := partialCached "league/index.html" "league-index" }}
+  {{ $c := index $idx.byID .Params.competition }}
+  {{ $data := hugo.Data.homepage }}
+  {{ $section := dict "stories" slice "latest" slice }}
+  {{ range $data.leagues }}{{ if eq .id $c.id }}{{ $section = . }}{{ end }}{{ end }}
+  {{ $stories := slice }}
+  {{ range $section.stories }}{{ with index $idx.stories . }}{{ $stories = $stories | append . }}{{ end }}{{ end }}
+
+  {{ $cfg := site.Params.league | default dict }}
+  {{ $featuredN := 1 }}{{ if isset $cfg "featured" }}{{ $featuredN = int $cfg.featured }}{{ end }}
+  {{ $rankedN := 12 }}{{ if isset $cfg "ranked" }}{{ $rankedN = int $cfg.ranked }}{{ end }}
+  {{ $latestN := 10 }}{{ if isset $cfg "latest" }}{{ $latestN = int $cfg.latest }}{{ end }}
+  {{ $featured := first $featuredN $stories }}
+  {{ $ranked := first $rankedN (after $featuredN $stories) }}
+  {{ $label := $c.shortName | default $c.name }}
+  {{ $storiesPage := site.GetPage (printf "%s/stories" (strings.TrimSuffix "/" $c.path)) }}
+
+  <section class="content-home league-page" aria-labelledby="league-heading" data-league="{{ $c.id }}" data-league-state="{{ $c.state }}">
+    <header class="home-intro league-hero">
+      <p class="eyebrow">{{ $c.name }}</p>
+      <h1 class="content-title" id="league-heading">{{ $label }} news</h1>
+      <p class="league-facts">
+        <span><strong>{{ $c.stories }}</strong> {{ if eq (int $c.stories) 1 }}story{{ else }}stories{{ end }}</span>
+        {{ if gt (int $c.teams) 0 }}<span><strong>{{ $c.teams }}</strong> {{ if eq (int $c.teams) 1 }}team{{ else }}teams{{ end }}</span>{{ end }}
+        {{ with $c.lastPublishedAt }}<span>Last article <time datetime="{{ . }}">{{ time.Format "Jan 2 · 15:04 UTC" . }}</time></span>{{ end }}
+      </p>
+      {{ with $data }}
+        <p class="update-note">
+          <span class="update-indicator" aria-hidden="true"></span>
+          <span>Data as of <time datetime="{{ .generatedAt }}">{{ time.Format "Jan 2, 2006 · 15:04 UTC" .generatedAt }}</time></span>
+          <span aria-hidden="true">·</span>
+          <span>This is not a live or real-time dashboard.</span>
+        </p>
+      {{ end }}
+      {{ partial "league/state.html" (dict "c" $c "generatedAt" $data.generatedAt) }}
+    </header>
+    {{ partial "league/subnav.html" (dict "c" $c "page" .) }}
+
+    {{ if $stories }}
+      <div class="home-news-layout" data-league-cards="{{ add $featuredN $rankedN }}">
+        <div class="home-primary">
+          {{ with $featured }}
+          <section class="featured-story" aria-labelledby="league-featured-heading">
+            <div class="section-heading"><h2 id="league-featured-heading">Top {{ $label }} story</h2><span class="section-line" aria-hidden="true"></span></div>
+            {{ range $i, $s := . }}
+              {{ partial "home-story.html" (dict "featured" true "lead" (eq $i 0) "story" $s) }}
+            {{ end }}
+          </section>
+          {{ end }}
+          {{ with $ranked }}
+          <section class="ranked-stories" aria-labelledby="league-ranked-heading">
+            <div class="section-heading"><h2 id="league-ranked-heading">Top ranked {{ $label }} stories</h2><span class="section-line" aria-hidden="true"></span></div>
+            <div class="story-grid">
+              {{ range . }}
+                {{ partial "home-story.html" (dict "featured" false "story" .) }}
+              {{ end }}
+            </div>
+          </section>
+          {{ end }}
+          {{ with $storiesPage }}
+          <p class="section-more"><a href="{{ .RelPermalink }}">All {{ $c.stories }} {{ $label }} {{ if eq (int $c.stories) 1 }}story{{ else }}stories{{ end }} <span aria-hidden="true">→</span></a></p>
+          {{ end }}
+        </div>
+
+        <aside class="home-sidebar" aria-labelledby="league-latest-heading">
+          <div class="sidebar-panel">
+            <div class="section-heading"><h2 id="league-latest-heading">Latest {{ $label }} news</h2><span class="section-line" aria-hidden="true"></span></div>
+            {{ with first $latestN ($section.latest | default slice) }}
+            <ol class="latest-list">
+              {{ range . }}
+              <li class="latest-item">
+                <a href="{{ .url }}" rel="noopener nofollow">{{ .title }}</a>
+                <p class="latest-meta"><span>{{ .source_name | default "Original source" }}</span><span aria-hidden="true">·</span><time datetime="{{ .published_at }}">{{ time.Format "Jan 2 · 15:04 UTC" .published_at }}</time></p>
+              </li>
+              {{ end }}
+            </ol>
+            {{ else }}
+            <p class="latest-empty">No recent {{ $label }} updates to list.</p>
+            {{ end }}
+          </div>
+          {{ partial "league/entities.html" (dict "c" $c) }}
+        </aside>
+      </div>
+    {{ else }}
+      <div class="no-content" aria-labelledby="league-empty-heading">
+        <h2 id="league-empty-heading">No current {{ $label }} stories</h2>
+        <p>{{ if eq $c.state "off-season" }}The {{ $label }} is in its off-season.{{ else if eq $c.state "disabled" }}HuddleScope is not following the {{ $label }} right now.{{ else }}No publisher has covered the {{ $label }} recently.{{ end }} Stories appear here as soon as they are reported.</p>
+        <p><a href="{{ site.Home.RelPermalink }}">See all football news</a></p>
+      </div>
+    {{ end }}
+  </section>
+{{ end }}

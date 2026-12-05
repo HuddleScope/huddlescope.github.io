@@ -370,7 +370,10 @@ jobs:
       # store. --require-manifest makes a missing stored manifest DENY (fail
       # closed). A candidate built from an older commit than the deployed one
       # is denied (superseded); identical data from a newer commit is allowed
-      # (frontend-only merge).
+      # (frontend-only merge). Issue #313: the gate also denies a candidate
+      # that empties a league section the deployed manifest recorded as
+      # populated while that league is still enabled and in season; initial,
+      # disabled, off-season and quiet leagues publish (docs/site-sections.md).
       # Exit codes: 0 allow/skip-identical, 3 deny, 1 invalid input.
       - name: Publish gate
         id: publish-gate
@@ -393,6 +396,9 @@ jobs:
           echo "$GATE_JSON"
           VERDICT=$(echo "$GATE_JSON" | jq -r '.verdict')
           echo "Gate verdict: $VERDICT"
+          # Per-league section counts (issue #313), candidate vs deployed.
+          LEAGUES=$(echo "$GATE_JSON" | jq -c '{candidate: (.candidate_leagues // {}), deployed: (.deployed_leagues // {})}')
+          echo "::notice title=League sections::$LEAGUES"
           echo "verdict=$VERDICT" >> "$GITHUB_OUTPUT"
           if [ "$VERDICT" = "allow" ]; then
             echo "deploy=true" >> "$GITHUB_OUTPUT"

@@ -4,6 +4,7 @@ description = "San Francisco adds depth on special teams."
 source = "San Francisco 49ers"
 storyID = "visual-short-story"
 slug = "visual-short-story"
+leagues = ["nfl"]
 headline = "49ers sign kicker"
 firstPublished = "2026-11-20T07:15:00Z"
 lastPublished = "2026-11-20T07:15:00Z"
