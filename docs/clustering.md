@@ -18,13 +18,25 @@ order:
    teams and share none, it never joins (disjoint teams are a hard negative).
 3. **URL fast path**: the same canonical URL joins (with the entity
    conditions of issue #25).
-4. **Entity affinity floor**: when both carry teams, team-set Jaccard must be
+4. **Competition gate** (issue #311): past the URL fast path, the article's
+   leagues (the primary and related competitions of its membership) must
+   intersect the leagues of the group's articles. An article or a group
+   without league evidence (legacy rows, an unclassified article of a
+   multi-league source) is neutral. A shared nickname ("Lions" of Detroit
+   and BC, NCAA "Wildcats" of FBS and FCS), a person who played in both
+   leagues or topic words never join two single-league stories; a genuine
+   cross-league event (a CFL-to-NFL transaction) joins because one of its
+   reports concerns both leagues, and stays one canonical story listed in
+   both league sections. Canonical-URL deduplication (step 3) stays global.
+   An editor can still merge or split any stories with correction rules.
+   Blocked joins report `incompatible-competitions`.
+5. **Entity affinity floor**: when both carry teams, team-set Jaccard must be
    at least `EntityAffinityMin` (0.5, `HSC_CLUSTER_ENTITY_AFFINITY`).
    The team sets compared here are the attributed teams plus the background
    team mentions ("former 49ers WR", issue #336, see
    [team-attribution.md](team-attribution.md)): a clustering hint only, never
    a team page or importance-score input.
-5. **Score**:
+6. **Score**:
    - title score = `(1 - bigram_weight) * unigram Jaccard + bigram_weight *
      bigram Jaccard`, over tokens from the configured tokenizer, plus
      `person_boost` when both articles name the same person (people from

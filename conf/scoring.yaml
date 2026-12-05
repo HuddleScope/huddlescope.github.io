@@ -41,6 +41,20 @@ max_reports_per_origin: 2
 topic_repeat_penalty: 0.15
 outlet_repeat_penalty: 0.10
 
+# League diversity on the global homepage (issue #311): each higher-ranked
+# story of the same primary league multiplies a story's score by
+# (1 - repeat_penalty), counting at most repeat_cap of them, so a high-volume
+# competition (NFL, NCAA) cannot crowd a quieter one (CFL) off the homepage.
+# It only applies while at least two leagues have a story last published
+# within fresh_window: a single-league homepage, an off-season league or a
+# quiet day ranks exactly as without it. No quota is forced and no story is
+# invented. repeat_penalty in [0, 1); 0 disables. League sections rank each
+# league's own stories without it. See docs/scoring.md#league-diversity.
+league_diversity:
+  repeat_penalty: 0.10
+  repeat_cap: 5
+  fresh_window: 72h
+
 # Rumor confidence: the story's evidence state (docs/evidence.md) scales its
 # score. Values in [0, 1]: confidence never raises a score, so neither
 # corroboration nor article volume is a ranking bonus.

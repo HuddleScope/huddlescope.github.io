@@ -265,7 +265,7 @@ func TestSnapshotStory_ValidateRanking(t *testing.T) {
 		t.Fatalf("valid story: %v", err)
 	}
 	for name, mut := range map[string]func(*SnapshotStory){
-		"too many reasons": func(s *SnapshotStory) { s.RankingReasons = []string{"a", "b", "c"} },
+		"too many reasons": func(s *SnapshotStory) { s.RankingReasons = []string{"a", "b", "c", "d"} },
 		"blank reason":     func(s *SnapshotStory) { s.RankingReasons = []string{" "} },
 		"score above base": func(s *SnapshotStory) { s.Score = 60 },
 		"negative base":    func(s *SnapshotStory) { s.ScoreBase = -1 },

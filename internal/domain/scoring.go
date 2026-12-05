@@ -134,6 +134,18 @@ type ScorePolicy struct {
 	// 0 disables the adjustment.
 	TopicRepeatPenalty  float64
 	OutletRepeatPenalty float64
+	// LeagueRepeatPenalty, LeagueRepeatCap and LeagueFreshWindow keep one
+	// high-volume competition from crowding the others off the global
+	// homepage (issue #311, see Diversify): a story's score is multiplied
+	// by (1 - LeagueRepeatPenalty) once for every higher-ranked story of its
+	// primary league, counting at most LeagueRepeatCap of them. The
+	// adjustment only applies while at least two leagues have a story last
+	// published within LeagueFreshWindow, so a single-league homepage, an
+	// off-season league or a quiet day changes nothing: no quota is forced
+	// and no story is invented. Penalty in [0, 1); 0 disables it.
+	LeagueRepeatPenalty float64
+	LeagueRepeatCap     int
+	LeagueFreshWindow   time.Duration
 }
 
 // DefaultScorePolicy returns default scoring configuration.
@@ -155,6 +167,9 @@ func DefaultScorePolicy() ScorePolicy {
 		MaxReportsPerOrigin:            2,
 		TopicRepeatPenalty:             0.15,
 		OutletRepeatPenalty:            0.10,
+		LeagueRepeatPenalty:            0.10,
+		LeagueRepeatCap:                5,
+		LeagueFreshWindow:              72 * time.Hour,
 	}
 }
 
@@ -205,6 +220,15 @@ func (p *ScorePolicy) Validate() error {
 	}
 	if p.OutletRepeatPenalty < 0 || p.OutletRepeatPenalty >= 1 {
 		return fmt.Errorf("outlet repeat penalty must be in [0,1)")
+	}
+	if p.LeagueRepeatPenalty < 0 || p.LeagueRepeatPenalty >= 1 {
+		return fmt.Errorf("league repeat penalty must be in [0,1)")
+	}
+	if p.LeagueRepeatCap < 0 {
+		return fmt.Errorf("league repeat cap must not be negative")
+	}
+	if p.LeagueRepeatPenalty > 0 && (p.LeagueRepeatCap == 0 || p.LeagueFreshWindow <= 0) {
+		return fmt.Errorf("league repeat penalty needs a positive league repeat cap and league fresh window")
 	}
 	return nil
 }

@@ -48,6 +48,11 @@ func (c *Config) parseScoring() error {
 		MaxReportsPerOrigin *int     `yaml:"max_reports_per_origin"`
 		TopicRepeatPenalty  *float64 `yaml:"topic_repeat_penalty"`
 		OutletRepeatPenalty *float64 `yaml:"outlet_repeat_penalty"`
+		LeagueDiversity     struct {
+			RepeatPenalty *float64 `yaml:"repeat_penalty"`
+			RepeatCap     *int     `yaml:"repeat_cap"`
+			FreshWindow   string   `yaml:"fresh_window"`
+		} `yaml:"league_diversity"`
 		EvidenceMultipliers struct {
 			Confirmed    *float64 `yaml:"confirmed"`
 			Corroborated *float64 `yaml:"corroborated"`
@@ -113,6 +118,11 @@ func (c *Config) parseScoring() error {
 	setI(&p.MaxReportsPerOrigin, raw.MaxReportsPerOrigin)
 	setF(&p.TopicRepeatPenalty, raw.TopicRepeatPenalty)
 	setF(&p.OutletRepeatPenalty, raw.OutletRepeatPenalty)
+	setF(&p.LeagueRepeatPenalty, raw.LeagueDiversity.RepeatPenalty)
+	setI(&p.LeagueRepeatCap, raw.LeagueDiversity.RepeatCap)
+	if err := setD(&p.LeagueFreshWindow, raw.LeagueDiversity.FreshWindow, "league_diversity.fresh_window"); err != nil {
+		return err
+	}
 	setF(&p.EvidenceMultiplierConfirmed, raw.EvidenceMultipliers.Confirmed)
 	setF(&p.EvidenceMultiplierCorroborated, raw.EvidenceMultipliers.Corroborated)
 	setF(&p.EvidenceMultiplierReported, raw.EvidenceMultipliers.Reported)

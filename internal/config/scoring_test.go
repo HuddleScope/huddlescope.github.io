@@ -69,6 +69,10 @@ func TestParseScoring_Invalid(t *testing.T) {
 		"penalty of 1":      "outlet_repeat_penalty: 1\n",
 		"evidence bonus":    "evidence_multipliers: {confirmed: 1.5}\n",
 		"negative per-orig": "max_reports_per_origin: -1\n",
+		"league penalty 1":  "league_diversity: {repeat_penalty: 1}\n",
+		"league zero cap":   "league_diversity: {repeat_cap: 0}\n",
+		"league bad window": "league_diversity: {fresh_window: later}\n",
+		"league unknown":    "league_diversity: {quota: 3}\n",
 		"malformed":         "weights: [\n",
 	} {
 		c := Config{ScoringFile: writeScoring(t, body)}
@@ -85,6 +89,28 @@ func TestParseScoring_Invalid(t *testing.T) {
 	c := Config{ScoringFile: dir}
 	if err := c.parseScoring(); err == nil {
 		t.Error("an unreadable scoring path must be an error")
+	}
+}
+
+// TestParseScoring_LeagueDiversity (#311): the league_diversity section
+// overrides the global homepage's league balancing knobs, and a zero
+// penalty disables it.
+func TestParseScoring_LeagueDiversity(t *testing.T) {
+	c := Config{ScoringFile: writeScoring(t, `
+league_diversity:
+  repeat_penalty: 0.2
+  repeat_cap: 3
+  fresh_window: 48h
+`)}
+	if err := c.parseScoring(); err != nil {
+		t.Fatalf("parseScoring: %v", err)
+	}
+	if p := c.Scoring; p.LeagueRepeatPenalty != 0.2 || p.LeagueRepeatCap != 3 || p.LeagueFreshWindow != 48*time.Hour {
+		t.Fatalf("league diversity = %v/%v/%v", p.LeagueRepeatPenalty, p.LeagueRepeatCap, p.LeagueFreshWindow)
+	}
+	c = Config{ScoringFile: writeScoring(t, "league_diversity: {repeat_penalty: 0}\n")}
+	if err := c.parseScoring(); err != nil || c.Scoring.LeagueRepeatPenalty != 0 {
+		t.Fatalf("disabled league diversity: %v (penalty %v)", err, c.Scoring.LeagueRepeatPenalty)
 	}
 }
 

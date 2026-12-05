@@ -265,6 +265,35 @@ func EntityAffinity(a, b Article) float64 {
 	return float64(intersection) / float64(union)
 }
 
+// CompetitionsCompatible reports whether article may join a story made of
+// group by its league evidence (issue #311). An article's leagues are the
+// competitions its membership concerns (primary and related; a source hint
+// counts only once it resolved a primary). It is compatible when it or the
+// story carries no league evidence (legacy rows, an unclassified article of
+// a multi-league source: no evidence against merging), or when its leagues
+// intersect the union of the story's. A cross-league event (a CFL-to-NFL
+// transaction) is compatible because a report of it concerns both leagues;
+// two single-league stories that only share a nickname, a person or topic
+// words are not.
+func CompetitionsCompatible(article Article, group []Article) bool {
+	own := article.Competitions.Competitions()
+	if len(own) == 0 {
+		return true
+	}
+	evidence := false
+	for _, ga := range group {
+		for _, l := range ga.Competitions.Competitions() {
+			evidence = true
+			for _, o := range own {
+				if l == o {
+					return true
+				}
+			}
+		}
+	}
+	return !evidence
+}
+
 // JoinDecision records why an article joined a story group (AC-3a).
 // Reason is one of: "url" (canonical-URL fast path), "title" (title Jaccard alone
 // met the threshold), "summary" (summary fast path with identical/compatible entities),
@@ -510,6 +539,7 @@ func (c *Clusterer) timeDecay(gap time.Duration) float64 {
 const (
 	BlockedWindow         = "outside-window"
 	BlockedEntityGate     = "disjoint-entities"
+	BlockedCompetition    = "incompatible-competitions"
 	BlockedAffinity       = "low-entity-affinity"
 	BlockedPartialTitle   = "title-below-threshold-partial-entities"
 	BlockedBelowThreshold = "below-threshold"
@@ -595,6 +625,16 @@ func (c *Clusterer) evaluateJoin(article Article, group StoryGroup, affinityMin 
 				break
 			}
 		}
+	}
+
+	// Competition gate (issue #311): every join past the canonical-URL fast
+	// path (URL deduplication stays global) needs compatible league
+	// evidence. A shared nickname ("Lions"), a person or topic words never
+	// join a CFL story to an NFL one; a genuine cross-league event joins
+	// because one of its reports concerns both leagues.
+	if !CompetitionsCompatible(article, group.Articles) {
+		ex.Blocked = BlockedCompetition
+		return ex
 	}
 
 	// Scored path.
@@ -772,6 +812,23 @@ func NewGroupingResult() GroupingResult {
 	}
 }
 
+// GroupCompetitions returns a group's competition membership: the merge of
+// its articles' (issue #306/#307), one story and never one copy per
+// competition. It is nil when no article carries a membership.
+func GroupCompetitions(group StoryGroup) *CompetitionMembership {
+	ms := make([]CompetitionMembership, 0, len(group.Articles))
+	for _, a := range group.Articles {
+		if !a.Competitions.IsZero() {
+			ms = append(ms, a.Competitions)
+		}
+	}
+	if len(ms) == 0 {
+		return nil
+	}
+	merged := MergeMemberships(ms)
+	return &merged
+}
+
 // NewStoryFromGroup creates a Story from a StoryGroup.
 func NewStoryFromGroup(group StoryGroup) Story {
 	// Track earliest and latest for metadata
@@ -798,19 +855,7 @@ func NewStoryFromGroup(group StoryGroup) Story {
 	}
 	sort.Strings(articleIDs)
 
-	// The group's competition membership is the merge of its articles'
-	// (issue #306/#307): one story, never one copy per competition.
-	var competitions *CompetitionMembership
-	ms := make([]CompetitionMembership, 0, len(group.Articles))
-	for _, a := range group.Articles {
-		if !a.Competitions.IsZero() {
-			ms = append(ms, a.Competitions)
-		}
-	}
-	if len(ms) > 0 {
-		merged := MergeMemberships(ms)
-		competitions = &merged
-	}
+	competitions := GroupCompetitions(group)
 
 	return Story{
 		Competitions: competitions,

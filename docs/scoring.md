@@ -255,6 +255,48 @@ scores (tested over every permutation). A story's exported score can
 therefore change when another story is published or withdrawn; `scoreBase`
 is the score of the story on its own.
 
+## League diversity
+
+A multi-league homepage must not let a high-volume competition (NFL, NCAA)
+crowd a quieter one (CFL) out (issue #311). `Diversify` adds a third,
+league term to the formula above:
+
+```
+× (1 − league_diversity.repeat_penalty)^min(l, league_diversity.repeat_cap)
+```
+
+- **l (league repeats)**: the number of higher-ranked stories whose primary
+  league is the story's primary league (the first of the exported
+  `leagues`). Stories without a league are never league repeats.
+- The term applies only while at least two leagues have a story last
+  published within `league_diversity.fresh_window` (72h). A single-league
+  homepage, an off-season league whose stories are all stale, or a quiet
+  day ranks exactly as without it: no quota is forced, no league is padded
+  and no story is invented.
+- `repeat_cap` (5) bounds the cut (at most `0.9^5 ≈ 0.59` by default), so a
+  busy league's later stories are never pushed below weak news of another.
+- Stories of one league keep their relative order: at every step the term is
+  the same for all of them.
+
+Adjusted stories carry `league_repeat:<league>:<n>` in `rankingReasons`.
+
+### League sections
+
+Each snapshot also carries a `leagues` list (`Scorer.LeagueSections`), one
+section per league that any published story or stored article concerns,
+ordered by league ID:
+
+```json
+{"id": "cfl", "stories": ["<story id>", "..."], "latest": [{"title": "...", "url": "..."}]}
+```
+
+`stories` ranks the stories that concern the league (as primary or related
+league) on their own base scores, with topic and outlet diversity but
+without the league term; `latest` is the league's newest articles. A
+cross-league story is one story listed in each section it concerns. A
+quiet league has a short section and a league without news none. Snapshots
+whose data carries no league membership have no `leagues` field.
+
 ## Ranking trends
 
 Issue #29 (HS-029) tracks how a story moves in the homepage ranking between
@@ -387,6 +429,9 @@ keeps them in sync); the `content_types` rules have no built-in default.
 | Outlet flooding | `max_reports_per_origin` | MaxReportsPerOrigin | 2 | ≥ 0 (0 = off) | Reports one origin adds to momentum |
 | Topic diversity | `topic_repeat_penalty` | TopicRepeatPenalty | 0.15 | [0,1) (0 = off) | Score cut per higher-ranked story on the same subject team |
 | Outlet diversity | `outlet_repeat_penalty` | OutletRepeatPenalty | 0.10 | [0,1) (0 = off) | Score cut per higher-ranked story from the same single outlet |
+| League diversity | `league_diversity.repeat_penalty` | LeagueRepeatPenalty | 0.10 | [0,1) (0 = off) | Score cut per higher-ranked story of the same primary league ([League diversity](#league-diversity)) |
+| League diversity | `league_diversity.repeat_cap` | LeagueRepeatCap | 5 | ≥ 1 when the penalty is on | League repeats counted at most |
+| League diversity | `league_diversity.fresh_window` | LeagueFreshWindow | 72h | > 0 | A league counts as active when it has a story this recent |
 | Rumor confidence | `evidence_multipliers.confirmed` | EvidenceMultiplierConfirmed | 1.00 | [0,1] | Multiplier for confirmed claims |
 | Rumor confidence | `evidence_multipliers.corroborated` | EvidenceMultiplierCorroborated | 1.00 | [0,1] | Multiplier for corroborated reporting |
 | Rumor confidence | `evidence_multipliers.reported` | EvidenceMultiplierReported | 1.00 | [0,1] | Multiplier for attributed reporting |
@@ -413,6 +458,8 @@ How the knobs prevent one event from being overweighted:
 - **Outlet flooding across the homepage**: `outlet_repeat_penalty` spreads
   one outlet's single-source stories out.
 - **Topic diversity**: `topic_repeat_penalty` spreads one team's stories out.
+- **League volume**: `league_diversity` keeps one competition's volume from
+  crowding the others off the global homepage.
 
 Ranking uses only the stored articles and these files: no external or paid
 API is called, and the same inputs and time anchor give the same snapshot.
