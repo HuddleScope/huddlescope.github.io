@@ -2,17 +2,27 @@
   Team chips (issue #266). Context: a list of team slugs (front matter
   `teams` or a snapshot story's `teams`). Each chip links to the team page;
   slugs without a team page are skipped.
+
+  Issue #313: teams of different leagues may share a short name (the
+  Detroit Lions and the BC Lions). When two chips would read the same, each
+  shows its full name instead, so a cross-league story stays readable.
 */ -}}
 {{- $chips := slice }}
 {{- range . }}
   {{- with site.GetPage (printf "/teams/%s" .) }}
-    {{- $chips = $chips | append . }}
+    {{- if .RelPermalink }}{{ $chips = $chips | append . }}{{ end }}
   {{- end }}
+{{- end }}
+{{- $short := slice }}
+{{- $dupes := slice }}
+{{- range $chips }}
+  {{- if in $short .LinkTitle }}{{ $dupes = $dupes | append .LinkTitle }}{{ end }}
+  {{- $short = $short | append .LinkTitle }}
 {{- end }}
 {{- with $chips }}
 <ul class="team-chips" aria-label="Teams">
   {{- range . }}
-  <li><a class="team-chip" href="{{ .RelPermalink }}" title="{{ .Title }}">{{ .LinkTitle }}</a></li>
+  <li><a class="team-chip" href="{{ .RelPermalink }}" title="{{ .Title }}">{{ if in $dupes .LinkTitle }}{{ .Title }}{{ else }}{{ .LinkTitle }}{{ end }}</a></li>
   {{- end }}
 </ul>
 {{- end }}

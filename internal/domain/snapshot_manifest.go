@@ -41,6 +41,10 @@ type SnapshotManifest struct {
 	StoryPages   int            `json:"storyPages"`
 	EmptyReason  string         `json:"emptyReason,omitempty"` // set when Stories == 0
 	Files        []ManifestFile `json:"files"`                 // sorted by Path
+	// Leagues is the number of stories of every league section (issue
+	// #313), by competition ID. omitempty: archives without sections, and
+	// those packaged before it, validate as before.
+	Leagues map[string]int `json:"leagues,omitempty"`
 }
 
 var manifestIDRe = regexp.MustCompile(`^[0-9a-f]{64}$`)
@@ -106,6 +110,7 @@ func BuildSnapshotManifest(s Snapshot, files []ManifestFile, storyPages int, las
 		StoryPages:   storyPages,
 		EmptyReason:  emptyReason,
 		Files:        sorted,
+		Leagues:      s.LeagueStoryCounts(),
 	}
 }
 
@@ -133,6 +138,11 @@ func (m SnapshotManifest) Validate() error {
 	if m.Stories < 0 || m.Latest < 0 || m.Teams < 0 || m.StoryPages < 0 {
 		return fmt.Errorf("manifest counts must be non-negative (stories=%d latest=%d teams=%d storyPages=%d)",
 			m.Stories, m.Latest, m.Teams, m.StoryPages)
+	}
+	for id, n := range m.Leagues {
+		if !ValidCompetitionID(id) || n < 0 || n > m.Stories {
+			return fmt.Errorf("manifest league count %q=%d is invalid (stories=%d)", id, n, m.Stories)
+		}
 	}
 	if m.Stories == 0 && m.EmptyReason == "" {
 		return fmt.Errorf("manifest has zero stories but no emptyReason")

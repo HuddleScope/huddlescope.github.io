@@ -340,6 +340,16 @@ func TestValidateRenderedSite_StoryLinks(t *testing.T) {
 			if err := os.WriteFile(filepath.Join(dir, "stories", "chiefs-win", "index.html"), []byte("ok"), 0o644); err != nil {
 				t.Fatal(err)
 			}
+			// The story archive and its pagination are rendered too (every
+			// internal link must resolve, issue #313).
+			if err := os.MkdirAll(filepath.Join(dir, "stories", "page", "2"), 0o755); err != nil {
+				t.Fatal(err)
+			}
+			for _, p := range []string{"stories/index.html", "stories/page/2/index.html"} {
+				if err := os.WriteFile(filepath.Join(dir, filepath.FromSlash(p)), []byte("ok"), 0o644); err != nil {
+					t.Fatal(err)
+				}
+			}
 			if err := os.WriteFile(filepath.Join(dir, "index.html"), []byte(page(c.base, c.hrefs...)), 0o644); err != nil {
 				t.Fatal(err)
 			}

@@ -84,7 +84,10 @@
           }
         ]
       },
-      "storyPath": "/stories/visual-multi-source-trade/"
+      "storyPath": "/stories/visual-multi-source-trade/",
+      "leagues": [
+        "nfl"
+      ]
     },
     {
       "id": "visual-long-headline",
@@ -110,7 +113,10 @@
       "teams": [
         "chiefs"
       ],
-      "storyPath": "/stories/visual-long-headline/"
+      "storyPath": "/stories/visual-long-headline/",
+      "leagues": [
+        "nfl"
+      ]
     },
     {
       "id": "visual-short-story",
@@ -162,7 +168,10 @@
           }
         ]
       },
-      "storyPath": "/stories/visual-short-story/"
+      "storyPath": "/stories/visual-short-story/",
+      "leagues": [
+        "nfl"
+      ]
     }
   ],
   "latest": [
@@ -194,21 +203,30 @@
       "name": "San Francisco 49ers",
       "short_name": "49ers",
       "abbreviation": "SF",
-      "division": "nfc west"
+      "division": "nfc west",
+      "league": "nfl",
+      "conference": "nfc",
+      "divisionId": "nfc-west"
     },
     {
       "slug": "chiefs",
       "name": "Kansas City Chiefs",
       "short_name": "Chiefs",
       "abbreviation": "KC",
-      "division": "afc west"
+      "division": "afc west",
+      "league": "nfl",
+      "conference": "afc",
+      "divisionId": "afc-west"
     },
     {
       "slug": "cowboys",
       "name": "Dallas Cowboys",
       "short_name": "Cowboys",
       "abbreviation": "DAL",
-      "division": "nfc east"
+      "division": "nfc east",
+      "league": "nfl",
+      "conference": "nfc",
+      "divisionId": "nfc-east"
     }
   ],
   "people": [
@@ -255,6 +273,171 @@
       "name": "Jordan Example",
       "stories": 1,
       "weight": 2
+    }
+  ],
+  "leagues": [
+    {
+      "id": "nfl",
+      "stories": [
+        "visual-multi-source-trade",
+        "visual-long-headline",
+        "visual-short-story"
+      ],
+      "latest": [
+        {
+          "source_id": "espn-nfl",
+          "source_name": "ESPN",
+          "title": "Week 12 injury report: every team's status for Sunday",
+          "url": "https://www.espn.com/nfl/story/_/id/visual-latest-1",
+          "published_at": "2026-11-20T11:00:00Z"
+        },
+        {
+          "source_id": "cbs-nfl",
+          "source_name": "CBS Sports",
+          "title": "Power rankings: the NFC East flips after the deadline",
+          "url": "https://www.cbssports.com/nfl/news/visual-latest-2/",
+          "published_at": "2026-11-20T10:30:00Z"
+        },
+        {
+          "source_id": "nfl-com",
+          "source_name": "NFL.com",
+          "title": "Chiefs extension by the numbers",
+          "url": "https://www.nfl.com/news/visual-latest-3",
+          "published_at": "2026-11-20T10:00:00Z"
+        }
+      ]
+    }
+  ],
+  "competitions": [
+    {
+      "id": "nfl",
+      "name": "National Football League",
+      "shortName": "NFL",
+      "kind": "league",
+      "path": "/nfl/",
+      "section": true,
+      "leagues": [
+        "nfl"
+      ],
+      "active": true,
+      "inSeason": true,
+      "state": "active",
+      "stories": 3,
+      "teams": 3,
+      "conferences": [
+        {
+          "id": "afc",
+          "name": "American Football Conference",
+          "divisions": [
+            {
+              "id": "afc-east",
+              "name": "AFC East"
+            },
+            {
+              "id": "afc-north",
+              "name": "AFC North"
+            },
+            {
+              "id": "afc-south",
+              "name": "AFC South"
+            },
+            {
+              "id": "afc-west",
+              "name": "AFC West"
+            }
+          ]
+        },
+        {
+          "id": "nfc",
+          "name": "National Football Conference",
+          "divisions": [
+            {
+              "id": "nfc-east",
+              "name": "NFC East"
+            },
+            {
+              "id": "nfc-north",
+              "name": "NFC North"
+            },
+            {
+              "id": "nfc-south",
+              "name": "NFC South"
+            },
+            {
+              "id": "nfc-west",
+              "name": "NFC West"
+            }
+          ]
+        }
+      ],
+      "lastPublishedAt": "2026-11-20T11:00:00Z"
+    },
+    {
+      "id": "cfl",
+      "name": "Canadian Football League",
+      "shortName": "CFL",
+      "kind": "league",
+      "path": "/cfl/",
+      "section": false,
+      "leagues": [
+        "cfl"
+      ],
+      "active": false,
+      "inSeason": true,
+      "state": "disabled",
+      "stories": 0,
+      "teams": 0
+    },
+    {
+      "id": "ncaa",
+      "name": "NCAA Division I Football",
+      "shortName": "NCAA",
+      "kind": "grouping",
+      "path": "/ncaa/",
+      "section": false,
+      "leagues": [
+        "ncaa-fbs",
+        "ncaa-fcs"
+      ],
+      "active": false,
+      "inSeason": true,
+      "state": "disabled",
+      "stories": 0,
+      "teams": 0
+    },
+    {
+      "id": "ncaa-fbs",
+      "name": "NCAA Division I Football Bowl Subdivision",
+      "shortName": "FBS",
+      "kind": "league",
+      "parent": "ncaa",
+      "path": "/ncaa/fbs/",
+      "section": false,
+      "leagues": [
+        "ncaa-fbs"
+      ],
+      "active": false,
+      "inSeason": true,
+      "state": "disabled",
+      "stories": 0,
+      "teams": 0
+    },
+    {
+      "id": "ncaa-fcs",
+      "name": "NCAA Division I Football Championship Subdivision",
+      "shortName": "FCS",
+      "kind": "league",
+      "parent": "ncaa",
+      "path": "/ncaa/fcs/",
+      "section": false,
+      "leagues": [
+        "ncaa-fcs"
+      ],
+      "active": false,
+      "inSeason": true,
+      "state": "disabled",
+      "stories": 0,
+      "teams": 0
     }
   ]
 }

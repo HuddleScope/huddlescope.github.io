@@ -14,6 +14,7 @@
   <div class="story-overline">
     <span class="story-overline-label">{{ if gt (len $names) 1 }}{{ len $names }} publishers{{ else }}Single source{{ end }}</span>
     {{- if $archived }}<span class="story-archived-label">Archived</span>{{ end }}
+    {{- partial "league/labels.html" (dict "leagues" .Params.leagues "link" false) }}
     {{- /* Same evidence badge as the homepage card and the story page
            (issue #343), so team and archive listings agree with them. */}}
     {{- partial "evidence-badge.html" (dict "state" .Params.evidence) }}

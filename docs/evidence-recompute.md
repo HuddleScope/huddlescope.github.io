@@ -157,9 +157,9 @@ The Shough story should show the quiet *Reported* note, or *Corroborated* or
 listed on the Saints page and absent from the Bengals and Packers pages:
 
 ```bash
-curl -fsSL https://huddlescope.github.io/teams/new-orleans-saints/ | grep -c 'Tyler Shough out indefinitely'
+curl -fsSL https://huddlescope.github.io/nfl/teams/new-orleans-saints/ | grep -c 'Tyler Shough out indefinitely'
 for t in cincinnati-bengals green-bay-packers; do
-  curl -fsSL "https://huddlescope.github.io/teams/$t/" | grep -q 'Tyler Shough out indefinitely' && echo "STILL ON $t"
+  curl -fsSL "https://huddlescope.github.io/nfl/teams/$t/" | grep -q 'Tyler Shough out indefinitely' && echo "STILL ON $t"
 done
 ```
 

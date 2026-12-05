@@ -1,0 +1,21 @@
+{{- /* League labels (issue #313). Input: dict
+     leagues  the competition IDs of a story (primary first)
+     link     true to link each label to its section (default true)
+   Renders the short names of the leagues a story concerns ("NFL", "CFL ·
+   NFL" for a cross-league story). A league without a section is shown as
+   plain text, so no label can link to a missing page. Nothing is rendered
+   for a story without leagues. */ -}}
+{{- $idx := partialCached "league/index.html" "league-index" }}
+{{- $link := true }}{{ if isset . "link" }}{{ $link = .link }}{{ end }}
+{{- $labels := slice }}
+{{- range .leagues | default slice }}
+  {{- with index $idx.byID . }}{{ $labels = $labels | append . }}{{ end }}
+{{- end }}
+{{- with $labels }}
+<ul class="league-labels" aria-label="Leagues">
+  {{- range . }}
+    {{- $page := partial "league/page.html" . }}
+  <li>{{ if and $link $page }}<a class="league-label" href="{{ $page.RelPermalink }}" title="{{ .name }}">{{ .shortName }}</a>{{ else }}<span class="league-label" title="{{ .name }}">{{ .shortName }}</span>{{ end }}</li>
+  {{- end }}
+</ul>
+{{- end }}

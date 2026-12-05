@@ -114,6 +114,15 @@ func RenderMarkdown(page domain.StoryDetailPage, baseURL string) ([]byte, error)
 			fmt.Fprintf(&buf, "  - %s\n", yamlString(t))
 		}
 	}
+	// Competitions the story concerns (issue #313), primary first: the
+	// league sections list and label the page from them. Rendered only when
+	// set, so a page without membership is byte-identical to earlier output.
+	if len(page.Leagues) > 0 {
+		fmt.Fprintf(&buf, "leagues:\n")
+		for _, l := range page.Leagues {
+			fmt.Fprintf(&buf, "  - %s\n", yamlString(l))
+		}
+	}
 	// people / tags taxonomies (issues #264/#265): slugs only, rendered only
 	// when set.
 	for _, tax := range []struct {

@@ -59,8 +59,8 @@ func TestNewRetentionService_SqliteFile(t *testing.T) {
 	if st.Backend != "sqlite-file" {
 		t.Errorf("backend: want sqlite-file, got %q", st.Backend)
 	}
-	if st.SchemaVersion != 19 {
-		t.Errorf("schema: want 19, got %d", st.SchemaVersion)
+	if st.SchemaVersion != 20 {
+		t.Errorf("schema: want 20, got %d", st.SchemaVersion)
 	}
 }
 

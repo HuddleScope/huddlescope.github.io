@@ -172,7 +172,7 @@ for slug in luka-doncic lebron-james-2011-finals whitlock chalamet \
   grep -o "<loc>[^<]*${slug}[^<]*</loc>" /tmp/sitemap.xml | sed 's/<[^>]*>//g' |
     while read -r u; do echo "STILL LISTED ($(curl -s -o /dev/null -w '%{http_code}' "$u")): $u"; done
 done
-curl -fsSL "$SITE/teams/atlanta-falcons/" | grep -i "jim mora" && echo "MORA STILL ON FALCONS"
+curl -fsSL "$SITE/nfl/teams/atlanta-falcons/" | grep -i "jim mora" && echo "MORA STILL ON FALCONS"
 ```
 
 Then check that legitimate coverage is intact: the homepage has stories from

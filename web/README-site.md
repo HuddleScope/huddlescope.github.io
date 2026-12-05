@@ -40,19 +40,36 @@ utility states, motion preferences).
   (`teams`, exported from `conf/teams.yaml`), so every configured team has a
   page even with no recent stories. No team data lives in templates.
 - Generated story pages carry `teams:` front matter, which lists them on each
-  team page (`layouts/teams/term.html`, RSS at `/teams/<slug>/index.xml`).
+  team page (`layouts/teams/term.html`, RSS at `<league>/teams/<slug>/index.xml`).
   A story naming two teams is listed on both pages but stored once.
+- Issue #313: a team page lives in its league section
+  (`/nfl/teams/<slug>/`, set as the term's `url`) and lists only that
+  league's stories. A team of a league without a section gets no page.
+  Without league data (no competitions index) team pages stay at
+  `/teams/<slug>/`.
 - Each team page (issue #31) shows the team's top-ranked active stories (the
   snapshot stories that list the team, by score) and then the rest of its
   coverage, newest first and paginated, without repeating the ranked ones.
   Sizes come from `[params.teampage]` in `hugo.toml` (`ranked`, `pagesize`;
   `ranked = 0` hides the ranked block). Each team page and `/teams/` carry
   their own meta description, built from the team's name and division.
-- `/teams/` (`layouts/teams/taxonomy.html`) groups teams by conference and
-  division from the `division` field.
+- `/teams/` (`layouts/teams/taxonomy.html`) groups teams by league, then by
+  the conferences and divisions of `conf/leagues.yaml`
+  (`partials/league/team-groups.html`); without league data, by the
+  `division` label.
 - `partials/team-chips.html` renders team links on homepage cards, story
   cards and story pages.
 - RSS feeds are capped at the 50 most recent entries (`[services.rss]`).
+
+### League sections (issue #313)
+
+- `content/_content.gotmpl` creates one section per entry of the snapshot
+  `competitions` index that has one: `/nfl/`, `/ncaa/fbs/`, ... with its
+  `stories/`, `teams/` and `conferences/` pages (`layouts/league/`).
+- Labels, routes, conferences and states come from the data; templates name
+  no competition. `partials/league/` holds the shared pieces (index, labels,
+  state note, section navigation, team groups).
+- Routes, states and the publication guard: [docs/site-sections.md](../docs/site-sections.md).
 
 ### People, topics and the tag cloud (issues #264/#265)
 

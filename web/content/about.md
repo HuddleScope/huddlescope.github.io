@@ -1,16 +1,16 @@
 +++
 title = "About HuddleScope"
-description = "An independent, non-commercial NFL news aggregator that sends you to the publishers who did the reporting."
+description = "An independent, non-commercial football news aggregator that sends you to the publishers who did the reporting."
 +++
 
-HuddleScope gathers NFL headlines from public news feeds into one page, groups
+HuddleScope gathers football headlines from public news feeds into one site, groups
 reports about the same story together and links you straight to the original
 articles.
 
 ## How it works
 
 **Aggregated RSS.** HuddleScope reads the public RSS feeds of national
-outlets, team sites and other NFL publishers. The full list, with each feed's
+outlets, team sites and other football publishers. The full list, with each feed's
 current health, is on the [Sources](/sources/) page.
 
 **Grouped stories.** When several publishers report the same news, their

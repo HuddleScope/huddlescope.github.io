@@ -18,7 +18,13 @@ export const PAGES = [
   // Team pages (issue #31): layout and accessibility checks only, no pixel
   // baselines yet (add widths here and refresh with `make visual-test UPDATE=1`).
   { name: 'teams', path: '/teams/', screenshots: [] },
-  { name: 'team', path: '/teams/cowboys/', screenshots: [] },
+  // Issue #313: team pages live in their league section; the league
+  // overview, its team index and a conference page get the same layout and
+  // accessibility checks.
+  { name: 'team', path: '/nfl/teams/cowboys/', screenshots: [] },
+  { name: 'league', path: '/nfl/', screenshots: [375, 1440] },
+  { name: 'league-teams', path: '/nfl/teams/', screenshots: [] },
+  { name: 'league-conference', path: '/nfl/conferences/nfc/', screenshots: [] },
 ];
 
 export const VIEWPORT_HEIGHT = 900;

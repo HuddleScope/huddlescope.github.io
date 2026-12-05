@@ -1,53 +1,47 @@
 {{ define "main" }}
+  {{/* All-football team index (issues #266, #313). With league sections,
+       one block per section of the primary navigation (NFL, CFL, NCAA),
+       each grouped by the conferences and divisions of conf/leagues.yaml;
+       every team links to its page inside its league section. Without
+       league data (single-league snapshots) the teams are grouped by their
+       division label. Nothing here names a league or a conference. */}}
+  {{ $idx := partialCached "league/index.html" "league-index" }}
+  {{ $teams := hugo.Data.homepage.teams | default slice }}
+
   <section class="content-list teams-index" aria-labelledby="teams-heading">
     <h1 class="content-title" id="teams-heading">Teams</h1>
     <p class="content-intro">Follow the news for a single team. Each page collects every story that mentions it, newest first.</p>
 
-    {{ $byDivision := dict }}
-    {{ range .Pages }}
-      {{ $div := .Params.division | default "other" }}
-      {{ $byDivision = merge $byDivision (dict $div ((index $byDivision $div) | default slice | append .)) }}
-    {{ end }}
-
-    {{ if .Pages }}
-    <div class="teams-conferences">
-      {{ range $conf := slice "afc" "nfc" }}
-        <div class="teams-conference">
-          <h2 class="teams-conference-name">{{ upper $conf }}</h2>
-          {{ range $div, $teams := $byDivision }}
-            {{ if hasPrefix $div (printf "%s " $conf) }}
-            <section class="teams-division" id="{{ $div | urlize }}" aria-label="{{ title $div }}">
-              <h3 class="teams-division-name">{{ title (strings.TrimPrefix (printf "%s " $conf) $div) }}</h3>
-              <ul class="teams-list">
-                {{ range sort $teams "Title" }}
-                <li>
-                  <a class="teams-link" href="{{ .RelPermalink }}">
-                    <span class="teams-abbr" aria-hidden="true">{{ .Params.abbreviation }}</span>
-                    <span class="teams-name">{{ .Title }}</span>
-                    <span class="teams-count">{{ len .Pages }} {{ if eq (len .Pages) 1 }}story{{ else }}stories{{ end }}</span>
-                  </a>
-                </li>
-                {{ end }}
-              </ul>
-            </section>
-            {{ end }}
-          {{ end }}
-        </div>
-      {{ end }}
-    </div>
-    {{ with index $byDivision "other" }}
-    <section class="teams-division" aria-label="Other teams">
-      <ul class="teams-list">
-        {{ range sort . "Title" }}
-        <li><a class="teams-link" href="{{ .RelPermalink }}"><span class="teams-abbr" aria-hidden="true">{{ .Params.abbreviation }}</span><span class="teams-name">{{ .Title }}</span><span class="teams-count">{{ len .Pages }} {{ if eq (len .Pages) 1 }}story{{ else }}stories{{ end }}</span></a></li>
-        {{ end }}
-      </ul>
-    </section>
-    {{ end }}
-    {{ else }}
+    {{ if not $teams }}
     <div class="no-content">
       <p>No teams are configured yet.</p>
     </div>
+    {{ else if $idx.enabled }}
+      {{ range $idx.top }}
+        {{ $c := . }}
+        {{ $leagueTeams := slice }}
+        {{ range $teams }}{{ if in $c.leagues .league }}{{ $leagueTeams = $leagueTeams | append . }}{{ end }}{{ end }}
+        {{ with $leagueTeams }}
+        <section class="teams-league" aria-labelledby="teams-{{ $c.id }}-heading">
+          <h2 class="teams-league-name" id="teams-{{ $c.id }}-heading">
+            {{ with site.GetPage (printf "%s/teams" (strings.TrimSuffix "/" $c.path)) }}<a href="{{ .RelPermalink }}">{{ $c.name }}</a>{{ else }}{{ $c.name }}{{ end }}
+          </h2>
+          {{ partial "league/team-groups.html" (dict "c" $c "teams" . "level" 3) }}
+        </section>
+        {{ end }}
+      {{ end }}
+    {{ else }}
+      {{ $divisions := slice }}
+      {{ range $teams }}{{ $d := .division | default "" }}{{ if not (in $divisions $d) }}{{ $divisions = $divisions | append $d }}{{ end }}{{ end }}
+      <div class="teams-conferences">
+      {{ range sort $divisions }}
+        {{ $d := . }}
+        <section class="teams-division" id="{{ $d | default "other" | urlize }}" aria-label="{{ with $d }}{{ partial "division-name.html" . }}{{ else }}Other teams{{ end }}">
+          {{ with $d }}<h2 class="teams-division-name">{{ partial "division-name.html" . }}</h2>{{ end }}
+          {{ partial "league/team-list.html" (where $teams "division" $d) }}
+        </section>
+      {{ end }}
+      </div>
     {{ end }}
   </section>
 {{ end }}

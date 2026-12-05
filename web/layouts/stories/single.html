@@ -37,6 +37,9 @@
           {{ end }}
         {{ end }}
       </p>
+      {{/* The leagues the story concerns (issue #313): a cross-league
+           story has this one page, linked from every league section. */}}
+      {{ partial "league/labels.html" (dict "leagues" .Params.leagues) }}
       {{ partial "team-chips.html" .Params.teams }}
       {{ partial "entity-chips.html" (dict "section" "people" "slugs" .Params.people) }}
       {{ partial "entity-chips.html" (dict "section" "tags" "slugs" .Params.tags) }}

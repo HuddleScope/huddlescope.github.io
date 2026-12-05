@@ -1,0 +1,25 @@
+{{ define "main" }}
+  {{/* Section team index (issue #313): the teams of the section's leagues,
+       grouped by the conferences and divisions of conf/leagues.yaml. */}}
+  {{ $idx := partialCached "league/index.html" "league-index" }}
+  {{ $c := index $idx.byID .Params.competition }}
+  {{ $label := $c.shortName | default $c.name }}
+  {{ $teams := slice }}
+  {{ range hugo.Data.homepage.teams }}{{ if in $c.leagues .league }}{{ $teams = $teams | append . }}{{ end }}{{ end }}
+
+  <section class="content-list teams-index" aria-labelledby="league-teams-heading" data-league="{{ $c.id }}">
+    <header class="page-header">
+      <p class="eyebrow">{{ $c.name }}</p>
+      <h1 class="content-title" id="league-teams-heading">{{ .Title }}</h1>
+      <p class="content-intro">Follow the news of a single {{ $label }} team. Each page collects every story about it, newest first.</p>
+    </header>
+    {{ partial "league/subnav.html" (dict "c" $c "page" .) }}
+    {{ if $teams }}
+      {{ partial "league/team-groups.html" (dict "c" $c "teams" $teams "level" 2) }}
+    {{ else }}
+    <div class="no-content">
+      <p>No {{ $label }} teams are configured yet.</p>
+    </div>
+    {{ end }}
+  </section>
+{{ end }}

@@ -1,0 +1,554 @@
+{
+  "version": "2",
+  "generatedAt": "2024-03-15T15:00:00Z",
+  "stories": [
+    {
+      "id": "league-case-chiefs-extension",
+      "title": "Chiefs agree to extension with star quarterback",
+      "summary": "Kansas City locks up its quarterback through 2031.",
+      "firstPublishedAt": "2024-03-15T09:00:00Z",
+      "lastPublishedAt": "2024-03-15T11:00:00Z",
+      "score": 88,
+      "evidenceLevel": 3,
+      "evidenceLevelCSS": "confirmed",
+      "publishers": [
+        {
+          "id": "espn-nfl",
+          "name": "ESPN",
+          "url": "https://www.espn.com/nfl/story/league-case-chiefs"
+        },
+        {
+          "id": "nfl-com",
+          "name": "NFL.com",
+          "url": "https://www.nfl.com/news/league-case-chiefs"
+        }
+      ],
+      "teams": [
+        "chiefs"
+      ],
+      "tags": [
+        {
+          "slug": "contracts",
+          "name": "Contracts"
+        }
+      ],
+      "storyPath": "/stories/league-case-chiefs-extension/",
+      "leagues": [
+        "nfl"
+      ]
+    },
+    {
+      "id": "league-case-lions-signing",
+      "title": "Lions sign CFL all-star receiver after breakout season",
+      "summary": "Detroit adds the BC Lions' leading receiver on a two-year deal.",
+      "firstPublishedAt": "2024-03-15T08:00:00Z",
+      "lastPublishedAt": "2024-03-15T10:30:00Z",
+      "score": 75,
+      "evidenceLevel": 3,
+      "evidenceLevelCSS": "confirmed",
+      "publishers": [
+        {
+          "id": "cfl-ca",
+          "name": "CFL.ca",
+          "url": "https://www.cfl.ca/league-case-lions-signing"
+        },
+        {
+          "id": "espn-nfl",
+          "name": "ESPN",
+          "url": "https://www.espn.com/nfl/story/league-case-lions"
+        }
+      ],
+      "teams": [
+        "bc-lions",
+        "detroit-lions"
+      ],
+      "tags": [
+        {
+          "slug": "contracts",
+          "name": "Contracts"
+        }
+      ],
+      "storyPath": "/stories/league-case-lions-signing/",
+      "leagues": [
+        "cfl",
+        "nfl"
+      ]
+    },
+    {
+      "id": "league-case-grey-cup",
+      "title": "BC Lions open training camp dates",
+      "summary": "The BC Lions announce their 2024 camp schedule.",
+      "firstPublishedAt": "2024-03-14T16:00:00Z",
+      "lastPublishedAt": "2024-03-14T16:00:00Z",
+      "score": 40,
+      "evidenceLevel": 3,
+      "evidenceLevelCSS": "confirmed",
+      "publishers": [
+        {
+          "id": "cfl-ca",
+          "name": "CFL.ca",
+          "url": "https://www.cfl.ca/league-case-camp-dates"
+        }
+      ],
+      "teams": [
+        "bc-lions"
+      ],
+      "storyPath": "/stories/league-case-grey-cup/",
+      "leagues": [
+        "cfl"
+      ]
+    },
+    {
+      "id": "league-case-alabama-coach",
+      "title": "Alabama names new defensive coordinator",
+      "summary": "The Crimson Tide fill their last open coaching role before spring practice.",
+      "firstPublishedAt": "2024-03-15T07:00:00Z",
+      "lastPublishedAt": "2024-03-15T09:45:00Z",
+      "score": 70,
+      "evidenceLevel": 2,
+      "evidenceLevelCSS": "corroborated",
+      "publishers": [
+        {
+          "id": "espn-cfb",
+          "name": "ESPN",
+          "url": "https://www.espn.com/college-football/story/league-case-alabama"
+        },
+        {
+          "id": "al-com",
+          "name": "AL.com",
+          "url": "https://www.al.com/league-case-alabama"
+        }
+      ],
+      "teams": [
+        "alabama"
+      ],
+      "people": [
+        {
+          "slug": "kane-wommack",
+          "name": "Kane Wommack"
+        }
+      ],
+      "tags": [
+        {
+          "slug": "coaching-changes",
+          "name": "Coaching changes"
+        }
+      ],
+      "storyPath": "/stories/league-case-alabama-coach/",
+      "leagues": [
+        "ncaa-fbs"
+      ]
+    }
+  ],
+  "latest": [
+    {
+      "source_id": "espn-nfl",
+      "source_name": "ESPN",
+      "title": "Chiefs agree to extension with star quarterback",
+      "url": "https://www.espn.com/nfl/story/league-case-chiefs",
+      "published_at": "2024-03-15T11:00:00Z"
+    },
+    {
+      "source_id": "nfl-com",
+      "source_name": "NFL.com",
+      "title": "Chiefs agree to extension with star quarterback",
+      "url": "https://www.nfl.com/news/league-case-chiefs",
+      "published_at": "2024-03-15T11:00:00Z"
+    },
+    {
+      "source_id": "cfl-ca",
+      "source_name": "CFL.ca",
+      "title": "Lions sign CFL all-star receiver after breakout season",
+      "url": "https://www.cfl.ca/league-case-lions-signing",
+      "published_at": "2024-03-15T10:30:00Z"
+    },
+    {
+      "source_id": "espn-nfl",
+      "source_name": "ESPN",
+      "title": "Lions sign CFL all-star receiver after breakout season",
+      "url": "https://www.espn.com/nfl/story/league-case-lions",
+      "published_at": "2024-03-15T10:30:00Z"
+    },
+    {
+      "source_id": "espn-cfb",
+      "source_name": "ESPN",
+      "title": "Alabama names new defensive coordinator",
+      "url": "https://www.espn.com/college-football/story/league-case-alabama",
+      "published_at": "2024-03-15T09:45:00Z"
+    },
+    {
+      "source_id": "al-com",
+      "source_name": "AL.com",
+      "title": "Alabama names new defensive coordinator",
+      "url": "https://www.al.com/league-case-alabama",
+      "published_at": "2024-03-15T09:45:00Z"
+    },
+    {
+      "source_id": "cfl-ca",
+      "source_name": "CFL.ca",
+      "title": "BC Lions open training camp dates",
+      "url": "https://www.cfl.ca/league-case-camp-dates",
+      "published_at": "2024-03-14T16:00:00Z"
+    }
+  ],
+  "teams": [
+    {
+      "slug": "alabama",
+      "name": "Alabama Crimson Tide",
+      "short_name": "Alabama",
+      "abbreviation": "ALA",
+      "division": "sec",
+      "league": "ncaa-fbs",
+      "conference": "sec"
+    },
+    {
+      "slug": "bc-lions",
+      "name": "BC Lions",
+      "short_name": "Lions",
+      "abbreviation": "BC",
+      "division": "west",
+      "league": "cfl"
+    },
+    {
+      "slug": "chiefs",
+      "name": "Kansas City Chiefs",
+      "short_name": "Chiefs",
+      "abbreviation": "KC",
+      "division": "afc west",
+      "league": "nfl",
+      "conference": "afc",
+      "divisionId": "afc-west"
+    },
+    {
+      "slug": "detroit-lions",
+      "name": "Detroit Lions",
+      "short_name": "Lions",
+      "abbreviation": "DET",
+      "division": "nfc north",
+      "league": "nfl",
+      "conference": "nfc",
+      "divisionId": "nfc-north"
+    },
+    {
+      "slug": "montana",
+      "name": "Montana Grizzlies",
+      "short_name": "Montana",
+      "abbreviation": "MONT",
+      "division": "big sky",
+      "league": "ncaa-fcs",
+      "conference": "big-sky"
+    }
+  ],
+  "people": [
+    {
+      "slug": "kane-wommack",
+      "name": "Kane Wommack"
+    }
+  ],
+  "tags": [
+    {
+      "slug": "coaching-changes",
+      "name": "Coaching changes"
+    },
+    {
+      "slug": "contracts",
+      "name": "Contracts"
+    }
+  ],
+  "leagues": [
+    {
+      "id": "cfl",
+      "stories": [
+        "league-case-lions-signing",
+        "league-case-grey-cup"
+      ],
+      "latest": [
+        {
+          "source_id": "cfl-ca",
+          "source_name": "CFL.ca",
+          "title": "Lions sign CFL all-star receiver after breakout season",
+          "url": "https://www.cfl.ca/league-case-lions-signing",
+          "published_at": "2024-03-15T10:30:00Z"
+        },
+        {
+          "source_id": "espn-nfl",
+          "source_name": "ESPN",
+          "title": "Lions sign CFL all-star receiver after breakout season",
+          "url": "https://www.espn.com/nfl/story/league-case-lions",
+          "published_at": "2024-03-15T10:30:00Z"
+        },
+        {
+          "source_id": "cfl-ca",
+          "source_name": "CFL.ca",
+          "title": "BC Lions open training camp dates",
+          "url": "https://www.cfl.ca/league-case-camp-dates",
+          "published_at": "2024-03-14T16:00:00Z"
+        }
+      ]
+    },
+    {
+      "id": "ncaa",
+      "stories": [
+        "league-case-alabama-coach"
+      ],
+      "latest": [
+        {
+          "source_id": "espn-cfb",
+          "source_name": "ESPN",
+          "title": "Alabama names new defensive coordinator",
+          "url": "https://www.espn.com/college-football/story/league-case-alabama",
+          "published_at": "2024-03-15T09:45:00Z"
+        },
+        {
+          "source_id": "al-com",
+          "source_name": "AL.com",
+          "title": "Alabama names new defensive coordinator",
+          "url": "https://www.al.com/league-case-alabama",
+          "published_at": "2024-03-15T09:45:00Z"
+        }
+      ]
+    },
+    {
+      "id": "ncaa-fbs",
+      "stories": [
+        "league-case-alabama-coach"
+      ],
+      "latest": [
+        {
+          "source_id": "espn-cfb",
+          "source_name": "ESPN",
+          "title": "Alabama names new defensive coordinator",
+          "url": "https://www.espn.com/college-football/story/league-case-alabama",
+          "published_at": "2024-03-15T09:45:00Z"
+        },
+        {
+          "source_id": "al-com",
+          "source_name": "AL.com",
+          "title": "Alabama names new defensive coordinator",
+          "url": "https://www.al.com/league-case-alabama",
+          "published_at": "2024-03-15T09:45:00Z"
+        }
+      ]
+    },
+    {
+      "id": "nfl",
+      "stories": [
+        "league-case-chiefs-extension",
+        "league-case-lions-signing"
+      ],
+      "latest": [
+        {
+          "source_id": "espn-nfl",
+          "source_name": "ESPN",
+          "title": "Chiefs agree to extension with star quarterback",
+          "url": "https://www.espn.com/nfl/story/league-case-chiefs",
+          "published_at": "2024-03-15T11:00:00Z"
+        },
+        {
+          "source_id": "nfl-com",
+          "source_name": "NFL.com",
+          "title": "Chiefs agree to extension with star quarterback",
+          "url": "https://www.nfl.com/news/league-case-chiefs",
+          "published_at": "2024-03-15T11:00:00Z"
+        },
+        {
+          "source_id": "cfl-ca",
+          "source_name": "CFL.ca",
+          "title": "Lions sign CFL all-star receiver after breakout season",
+          "url": "https://www.cfl.ca/league-case-lions-signing",
+          "published_at": "2024-03-15T10:30:00Z"
+        },
+        {
+          "source_id": "espn-nfl",
+          "source_name": "ESPN",
+          "title": "Lions sign CFL all-star receiver after breakout season",
+          "url": "https://www.espn.com/nfl/story/league-case-lions",
+          "published_at": "2024-03-15T10:30:00Z"
+        }
+      ]
+    }
+  ],
+  "competitions": [
+    {
+      "id": "nfl",
+      "name": "National Football League",
+      "shortName": "NFL",
+      "kind": "league",
+      "path": "/nfl/",
+      "section": true,
+      "leagues": [
+        "nfl"
+      ],
+      "active": true,
+      "inSeason": true,
+      "state": "active",
+      "stories": 2,
+      "teams": 2,
+      "lastPublishedAt": "2024-03-15T11:00:00Z",
+      "conferences": [
+        {
+          "id": "afc",
+          "name": "American Football Conference",
+          "divisions": [
+            {
+              "id": "afc-east",
+              "name": "AFC East"
+            },
+            {
+              "id": "afc-north",
+              "name": "AFC North"
+            },
+            {
+              "id": "afc-south",
+              "name": "AFC South"
+            },
+            {
+              "id": "afc-west",
+              "name": "AFC West"
+            }
+          ]
+        },
+        {
+          "id": "nfc",
+          "name": "National Football Conference",
+          "divisions": [
+            {
+              "id": "nfc-east",
+              "name": "NFC East"
+            },
+            {
+              "id": "nfc-north",
+              "name": "NFC North"
+            },
+            {
+              "id": "nfc-south",
+              "name": "NFC South"
+            },
+            {
+              "id": "nfc-west",
+              "name": "NFC West"
+            }
+          ]
+        }
+      ],
+      "tags": [
+        {
+          "slug": "contracts",
+          "name": "Contracts"
+        }
+      ]
+    },
+    {
+      "id": "cfl",
+      "name": "Canadian Football League",
+      "shortName": "CFL",
+      "kind": "league",
+      "path": "/cfl/",
+      "section": true,
+      "leagues": [
+        "cfl"
+      ],
+      "active": true,
+      "inSeason": false,
+      "state": "active",
+      "stories": 2,
+      "teams": 1,
+      "lastPublishedAt": "2024-03-15T10:30:00Z",
+      "tags": [
+        {
+          "slug": "contracts",
+          "name": "Contracts"
+        }
+      ]
+    },
+    {
+      "id": "ncaa",
+      "name": "NCAA Division I Football",
+      "shortName": "NCAA",
+      "kind": "grouping",
+      "path": "/ncaa/",
+      "section": true,
+      "leagues": [
+        "ncaa-fbs",
+        "ncaa-fcs"
+      ],
+      "active": true,
+      "inSeason": false,
+      "state": "active",
+      "stories": 1,
+      "teams": 2,
+      "lastPublishedAt": "2024-03-15T09:45:00Z",
+      "people": [
+        {
+          "slug": "kane-wommack",
+          "name": "Kane Wommack"
+        }
+      ],
+      "tags": [
+        {
+          "slug": "coaching-changes",
+          "name": "Coaching changes"
+        }
+      ]
+    },
+    {
+      "id": "ncaa-fbs",
+      "name": "NCAA Division I Football Bowl Subdivision",
+      "shortName": "FBS",
+      "kind": "league",
+      "parent": "ncaa",
+      "path": "/ncaa/fbs/",
+      "section": true,
+      "leagues": [
+        "ncaa-fbs"
+      ],
+      "active": true,
+      "inSeason": false,
+      "state": "active",
+      "stories": 1,
+      "teams": 1,
+      "lastPublishedAt": "2024-03-15T09:45:00Z",
+      "conferences": [
+        {
+          "id": "sec",
+          "name": "Southeastern Conference"
+        }
+      ],
+      "people": [
+        {
+          "slug": "kane-wommack",
+          "name": "Kane Wommack"
+        }
+      ],
+      "tags": [
+        {
+          "slug": "coaching-changes",
+          "name": "Coaching changes"
+        }
+      ]
+    },
+    {
+      "id": "ncaa-fcs",
+      "name": "NCAA Division I Football Championship Subdivision",
+      "shortName": "FCS",
+      "kind": "league",
+      "parent": "ncaa",
+      "path": "/ncaa/fcs/",
+      "section": true,
+      "leagues": [
+        "ncaa-fcs"
+      ],
+      "active": true,
+      "inSeason": false,
+      "state": "off-season",
+      "stories": 0,
+      "teams": 1,
+      "conferences": [
+        {
+          "id": "big-sky",
+          "name": "Big Sky Conference"
+        }
+      ]
+    }
+  ]
+}

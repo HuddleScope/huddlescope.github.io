@@ -4,6 +4,7 @@ description = "The extension, first reported by multiple outlets on Wednesday ni
 source = "multi"
 storyID = "visual-long-headline"
 slug = "visual-long-headline"
+leagues = ["nfl"]
 headline = "Report: Chiefs and All-Pro quarterback agree to record-breaking five-year, $310 million contract extension that includes a no-trade clause, $250 million guaranteed and an option year \u2014 the richest deal in NFL history"
 firstPublished = "2026-11-19T22:00:00Z"
 lastPublished = "2026-11-20T08:00:00Z"

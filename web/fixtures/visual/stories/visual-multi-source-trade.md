@@ -4,6 +4,7 @@ description = "Dallas sends a 2027 second-round pick and a reserve linebacker to
 source = "multi"
 storyID = "visual-multi-source-trade"
 slug = "visual-multi-source-trade"
+leagues = ["nfl"]
 headline = "Cowboys acquire Pro Bowl edge rusher in deadline trade with Jaguars"
 firstPublished = "2026-11-19T15:00:00Z"
 lastPublished = "2026-11-20T09:30:00Z"

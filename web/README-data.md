@@ -148,6 +148,12 @@ scored by HS-012 (`internal/domain/scoring.go`). It powers the homepage display.
 - `name` (required, string): full team name.
 - `short_name` (required, string): abbreviated team name.
 - `abbreviation` (required, string): two- or three-letter team abbreviation.
+- `league`, `conference`, `divisionId` (optional, issue #313): the league the team plays in and its conference and division IDs from `conf/leagues.yaml`.
+
+#### League sections (top level, issues #311/#313)
+
+- `leagues` (array, optional): one section per league or grouping with news: `id`, `stories` (ranked story IDs, each a story of `stories`) and `latest` (articles, newest first).
+- `competitions` (array, optional): every competition of `conf/leagues.yaml` with its route (`path`), `section`, `state` (`active`, `quiet`, `off-season`, `disabled`), counts, conferences and most-covered people and topics. Stories carry `leagues` (primary first). Details: [docs/site-sections.md](../docs/site-sections.md).
 
 ### Determinism and idempotency
 
@@ -212,6 +218,11 @@ manifest DENIES (fail closed)** instead of deploying an empty site.
   is not presented as current;
 - **zero stories** and **no stored manifest** (never deployed) → **deny**
   (`--require-manifest`): the site is not deployed with an empty homepage;
+- a league section the stored manifest recorded with **≥ 3 stories** is
+  **empty** while the league is still enabled and in season → **deny**
+  (issue #313): one league's failed or lost coverage cannot wipe its section.
+  Initial, disabled, off-season and quiet (small section) leagues publish
+  normally ([docs/site-sections.md](../docs/site-sections.md));
 - **identical content** to the stored manifest → **skip** the deploy (quiesce);
 - a failed ingest / export / **manifest read** fails the build job, so the
   deploy job is skipped and the last-good Pages deployment is preserved

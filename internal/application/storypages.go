@@ -129,6 +129,10 @@ func (a *Application) publishStoryPages(ctx context.Context, now time.Time, publ
 		if err == nil {
 			// Only teams configured in conf/teams.yaml get a team page (#266).
 			page.Teams = a.teamRegistry.Known(page.Teams)
+			// Same competitions as the snapshot story (issue #313).
+			if m := domain.GroupCompetitions(group); m != nil {
+				page.Leagues = m.Competitions()
+			}
 			// Same representative image as the homepage card (issue #321).
 			// Copies are memoized by the preparer, so the page gets the
 			// same variants (issue #322).

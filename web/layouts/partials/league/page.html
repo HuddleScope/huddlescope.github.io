@@ -1,0 +1,12 @@
+{{- /* The section page of a competition (issue #313). Input: a competitions
+   entry, or a competition ID. Returns the page, or false when the
+   competition has no section (never a guessed route). */ -}}
+{{- $c := . }}
+{{- if reflect.IsMap $c | not }}
+  {{- $c = index (partialCached "league/index.html" "league-index").byID (string $c) }}
+{{- end }}
+{{- $page := false }}
+{{- if and $c $c.section }}
+  {{- with site.GetPage (strings.TrimSuffix "/" $c.path) }}{{ $page = . }}{{ end }}
+{{- end }}
+{{- return $page }}

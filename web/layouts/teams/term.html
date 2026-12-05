@@ -15,13 +15,24 @@
   {{ $pageSize := 20 }}{{ if isset $cfg "pagesize" }}{{ $pageSize = int $cfg.pagesize }}{{ end }}
   {{ if lt $pageSize 1 }}{{ $pageSize = 1 }}{{ end }}
 
-  {{ $slug := path.Base .RelPermalink }}
+  {{/* Issue #313: a team page lives in its league section and lists only
+       that league's stories (and stories without league data, from
+       single-league snapshots), so no out-of-league card appears even when
+       another league's team shares the name. */}}
+  {{ $slug := path.Base .Path }}
+  {{ $league := .Params.league | default "" }}
+  {{ $leaguePages := .Pages }}
+  {{ with $league }}
+    {{ $leaguePages = union (where $leaguePages "Params.leagues" "intersect" (slice .)) (where $leaguePages "Params.leagues" "==" nil) }}
+  {{ end }}
   {{ $ranked := slice }}
   {{ $rankedLinks := slice }}
   {{ if gt $rankedN 0 }}
     {{ with hugo.Data.homepage }}
       {{ $teamStories := slice }}
-      {{ range .stories }}{{ if in (.teams | default slice) $slug }}{{ $teamStories = $teamStories | append . }}{{ end }}{{ end }}
+      {{ range .stories }}
+        {{ if and (in (.teams | default slice) $slug) (or (not $league) (not .leagues) (in .leagues $league)) }}{{ $teamStories = $teamStories | append . }}{{ end }}
+      {{ end }}
       {{ $ranked = first $rankedN (sort $teamStories "score" "desc") }}
       {{ range $ranked }}
         {{ with (partial "story-link.html" .).page }}{{ $rankedLinks = $rankedLinks | append .RelPermalink }}{{ end }}
@@ -29,8 +40,8 @@
     {{ end }}
   {{ end }}
 
-  {{ $total := len .Pages }}
-  {{ $recent := .Pages }}
+  {{ $total := len $leaguePages }}
+  {{ $recent := $leaguePages }}
   {{ with $rankedLinks }}{{ $recent = where $recent "RelPermalink" "not in" . }}{{ end }}
   {{ $pager := .Paginate ($recent.ByDate.Reverse) $pageSize }}
   {{ $name := .Params.shortName | default .Title }}
@@ -41,7 +52,16 @@
       <div class="team-hero-text">
         <h1 class="content-title" id="team-heading">{{ .Title }}</h1>
         <p class="team-facts">
-          {{ with .Params.division }}<a href="{{ "teams/" | relURL }}#{{ . | urlize }}">{{ partial "division-name.html" . }}</a>{{ end }}
+          {{ $comp := false }}
+          {{ with $league }}{{ $comp = index (partialCached "league/index.html" "league-index").byID . }}{{ end }}
+          {{ with $comp }}{{ with partial "league/page.html" . }}<a href="{{ .RelPermalink }}">{{ $comp.shortName }}</a>{{ end }}{{ end }}
+          {{ $teamsIndex := "" }}
+          {{ with $comp }}{{ with site.GetPage (printf "%s/teams" (strings.TrimSuffix "/" $comp.path)) }}{{ $teamsIndex = .RelPermalink }}{{ end }}{{ end }}
+          {{ if and $teamsIndex .Params.divisionId }}
+            <a href="{{ $teamsIndex }}#{{ $league }}-{{ .Params.divisionId }}">{{ .Params.divisionName | default (partial "division-name.html" .Params.division) }}</a>
+          {{ else if and (not $comp) .Params.division }}
+            <a href="{{ "teams/" | relURL }}#{{ .Params.division | urlize }}">{{ partial "division-name.html" .Params.division }}</a>
+          {{ else if .Params.divisionName }}<span>{{ .Params.divisionName }}</span>{{ end }}
           <span>{{ $total }} {{ if eq $total 1 }}story{{ else }}stories{{ end }}</span>
           {{ with .OutputFormats.Get "rss" }}<a href="{{ .RelPermalink }}" type="application/rss+xml">RSS feed</a>{{ end }}
         </p>

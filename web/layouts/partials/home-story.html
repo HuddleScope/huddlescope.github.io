@@ -21,11 +21,17 @@
        story has no image it may show; the card is then text only and no
        space is reserved. Image availability never changes the order. */}}
 {{- $media := partial "story-media.html" (dict "image" $story.image "role" (cond .featured "hero" "thumb") "eager" (and .featured .lead) "href" $link.href "internal" $link.internal "title" $story.title) | strings.TrimSpace | safeHTML }}
-<article class="story-card{{ if .featured }} story-card-featured{{ end }}{{ if eq $elCSS "unverified" }} story-card-unverified{{ end }}" data-evidence="{{ $elCSS }}"{{ if $media }} data-has-media{{ end }}>
+{{- /* data-story (issue #313): the snapshot story ID, so the rendered-site
+       check can prove that a league page lists only its section's stories. */}}
+<article class="story-card{{ if .featured }} story-card-featured{{ end }}{{ if eq $elCSS "unverified" }} story-card-unverified{{ end }}" data-evidence="{{ $elCSS }}" data-story="{{ $story.id }}"{{ if $media }} data-has-media{{ end }}>
   {{- if .featured }}{{ $media }}{{ end }}
   <div class="story-body">
   <div class="story-overline">
-    <span class="story-overline-label">{{ if .featured }}Featured coverage{{ else }}Across the NFL{{ end }}</span>
+    {{- /* League labels (issue #313): the leagues the story concerns,
+           primary first; a cross-league story shows each of them. */}}
+    {{- $leagues := partial "league/labels.html" (dict "leagues" $story.leagues) | strings.TrimSpace }}
+    {{- if .featured }}<span class="story-overline-label">Featured coverage</span>{{ end }}
+    {{- with $leagues }}{{ . | safeHTML }}{{ else }}{{ if not $.featured }}<span class="story-overline-label">Top story</span>{{ end }}{{ end }}
     {{- /* Unverified (rumor or speculation only, never attributed
            reporting) is cautionary; reported, corroborated and confirmed are
            quiet notes; unknown shows nothing (issue #343). */}}

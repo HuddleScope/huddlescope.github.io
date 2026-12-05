@@ -7,7 +7,7 @@ baseURL = "https://huddlescope.github.io/"
 # Site metadata
 title = "HuddleScope"
 locale = "en"
-description = "Independent NFL news discovery and story aggregation"
+description = "Independent football news discovery and story aggregation"
 
 # Theme (none: custom implementation)
 # theme = ""  # Removed to avoid module resolution; custom implementation only
@@ -83,6 +83,18 @@ hasCJKLanguage = false
   [params.teampage]
     ranked = 5
     pagesize = 20
+
+  # League sections (/nfl/, /cfl/, /ncaa/fbs/..., issue #313 / ML-08): how
+  # many of a section's ranked stories its overview shows (`featured` large,
+  # then `ranked`), how many latest articles, and after how many hours
+  # without a new article (before the snapshot time) an active section says
+  # it has had no recent update. Section routes, labels and states come from
+  # the snapshot (conf/leagues.yaml), never from here.
+  [params.league]
+    featured = 1
+    ranked = 12
+    latest = 10
+    stalehours = 12
 
   # Story archive (/stories/, /stories/page/N/): newest first, score breaks
   # ties within the same day.

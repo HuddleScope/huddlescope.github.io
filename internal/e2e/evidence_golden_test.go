@@ -395,6 +395,13 @@ func TestBinaryEvidenceGolden_ShoughIncident(t *testing.T) {
 	if !strings.Contains(bengals, "Bengals beat Saints") {
 		t.Error("the Bengals team page misses the Saints-Bengals game")
 	}
+	// A missing team page (this workspace has no league registry: the pages
+	// stay at /teams/<slug>/) must fail, not read as a page listing nothing.
+	for _, team := range []string{"new-orleans-saints", "cincinnati-bengals", "green-bay-packers"} {
+		if page("teams/"+team+"/index.html") == "" {
+			t.Errorf("team page teams/%s/ was not rendered", team)
+		}
+	}
 	if packers := page("teams/green-bay-packers/index.html"); strings.Contains(packers, "Shough") {
 		t.Error("the Packers team page lists the Shough injury")
 	}
