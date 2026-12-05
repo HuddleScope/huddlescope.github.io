@@ -41,8 +41,12 @@
 #
 # Changelog
 #   1  initial ruleset (issue #309, ML-04)
+#   2  CFL onboarding (issue #314, ML-09): French CFL vocabulary (LCF,
+#      Ligue canadienne de football, Coupe Grey) and French U Sports
+#      championship names. Accents are normalized away, so "Coupe Grey" and
+#      "Ligue canadienne de football" need no translation.
 
-version: "1"
+version: "2"
 
 relevance_league: nfl
 
@@ -74,6 +78,8 @@ unsupported:
     - u sports
     - usports
     - vanier cup
+    - coupe vanier
+    - hec crighton
   path_segments:
     - basketball
     - mens-basketball
@@ -95,10 +101,16 @@ competitions:
       - canadian football league
       - grey cup
       - cflpa
+      # French (lcf.ca, Radio-Canada, Journal de Montréal)
+      - lcf
+      - ligue canadienne de football
+      - coupe grey
     path_segments:
       - cfl
+      - lcf
     weak_terms:
       - canadian football
+      - football canadien
 
   # NCAA is a grouping: its evidence names college football without a
   # division (FBS or FCS).

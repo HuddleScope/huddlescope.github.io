@@ -1,6 +1,6 @@
-# HuddleScope NFL Teams Configuration
+# HuddleScope Teams Configuration (NFL, CFL)
 #
-# This file defines all NFL teams for entity extraction and grouping.
+# This file defines the teams of every competition for entity extraction and grouping.
 # Each team has a unique slug (used in URLs), official name, short name,
 # abbreviation, and common aliases for matching in news text.
 #
@@ -674,3 +674,118 @@ teams:
       - seattle seahawks
       - seahawks
     division: nfc west
+  # === CFL (issue #314, ML-09) ===
+  # The nine CFL clubs, verified on 2026-12-05 against the cfl.ca standings
+  # (names, abbreviations, East/West Division) and lcf.ca (French names).
+  # Their ids are cfl:<slug>; slugs never collide with an NFL slug. French
+  # names are aliases: accents, hyphens and apostrophes are normalized away
+  # ("Elks d'Edmonton" matches "elks dedmonton"), so no translation is
+  # needed. A nickname shared with the NFL ("Lions") resolves through the
+  # story's leagues (docs/team-identity.md). "Als" is deliberately not an
+  # alias (ALS, the disease); "Riders" is, as no other configured team uses
+  # it. Sources, evidence and gaps: docs/cfl-coverage.md.
+  - slug: bc-lions
+    name: BC Lions
+    short_name: Lions
+    abbreviation: BC
+    league: cfl
+    aliases:
+      - b c lions
+      - lions
+      - lions de la c b
+      - lions de la colombie britannique
+    division: West Division
+
+  - slug: calgary-stampeders
+    name: Calgary Stampeders
+    short_name: Stampeders
+    abbreviation: CGY
+    league: cfl
+    aliases:
+      - stampeders
+      - stamps
+      - stampeders de calgary
+    division: West Division
+
+  - slug: edmonton-elks
+    name: Edmonton Elks
+    short_name: Elks
+    abbreviation: EDM
+    league: cfl
+    aliases:
+      - elks
+      - elks d'edmonton
+    division: West Division
+
+  - slug: saskatchewan-roughriders
+    name: Saskatchewan Roughriders
+    short_name: Roughriders
+    abbreviation: SSK
+    league: cfl
+    aliases:
+      - roughriders
+      - riders
+      - sask roughriders
+      - roughriders de la saskatchewan
+    other_sport_names:
+      - frisco roughriders
+    division: West Division
+
+  - slug: winnipeg-blue-bombers
+    name: Winnipeg Blue Bombers
+    short_name: Blue Bombers
+    abbreviation: WPG
+    league: cfl
+    aliases:
+      - blue bombers
+      - bombers
+      - winnipeg bombers
+      - blue bombers de winnipeg
+    other_sport_names:
+      - bronx bombers
+    division: West Division
+
+  - slug: hamilton-tiger-cats
+    name: Hamilton Tiger-Cats
+    short_name: Tiger-Cats
+    abbreviation: HAM
+    league: cfl
+    aliases:
+      - tiger cats
+      - ticats
+      - hamilton ticats
+      - tiger cats de hamilton
+    division: East Division
+
+  - slug: toronto-argonauts
+    name: Toronto Argonauts
+    short_name: Argonauts
+    abbreviation: TOR
+    league: cfl
+    aliases:
+      - argonauts
+      - argos
+      - toronto argos
+      - argonauts de toronto
+    division: East Division
+
+  - slug: ottawa-redblacks
+    name: Ottawa Redblacks
+    short_name: Redblacks
+    abbreviation: OTT
+    league: cfl
+    aliases:
+      - redblacks
+      - rouge et noir
+      - rouge et noir d'ottawa
+    division: East Division
+
+  - slug: montreal-alouettes
+    name: Montreal Alouettes
+    short_name: Alouettes
+    abbreviation: MTL
+    league: cfl
+    aliases:
+      - alouettes
+      - alouettes de montreal
+    division: East Division

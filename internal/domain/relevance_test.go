@@ -40,16 +40,23 @@ func loadRelevanceTestClassifier(t *testing.T) *RelevanceClassifier {
 	}
 	read("nfl_relevance.yaml", &rf)
 	var tf struct {
-		Teams []struct {
+		League string `yaml:"league"`
+		Teams  []struct {
 			Name         string   `yaml:"name"`
 			ShortName    string   `yaml:"short_name"`
 			Abbreviation string   `yaml:"abbreviation"`
 			Aliases      []string `yaml:"aliases"`
+			League       string   `yaml:"league"`
 		} `yaml:"teams"`
 	}
 	read("teams.yaml", &tf)
 	teams := make([]Team, 0, len(tf.Teams))
 	for _, tt := range tf.Teams {
+		// Only the NFL's teams are NFL evidence (issue #314): a CFL club
+		// is another competition's team, exactly as in production.
+		if tt.League != "" && tt.League != tf.League {
+			continue
+		}
 		teams = append(teams, Team{Name: tt.Name, ShortName: tt.ShortName, Abbreviation: tt.Abbreviation, Aliases: tt.Aliases})
 	}
 	c, err := NewRelevanceClassifier(RelevanceRules{

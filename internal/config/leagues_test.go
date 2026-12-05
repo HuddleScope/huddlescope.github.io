@@ -211,7 +211,8 @@ func TestLeagues_ValidateRejectsUnresolvedSourceLeagues(t *testing.T) {
 	}
 }
 
-// The committed conf/leagues.yaml is valid and keeps the site NFL-only.
+// The committed conf/leagues.yaml is valid; the NFL and, since issue #314
+// (ML-09), the CFL are active; NCAA stays off.
 func TestLeagues_RepositoryFile(t *testing.T) {
 	data, err := os.ReadFile(filepath.Join("..", "..", "conf", "leagues.yaml"))
 	if err != nil {
@@ -221,8 +222,8 @@ func TestLeagues_RepositoryFile(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := reg.Active(); !reflect.DeepEqual(got, []string{"nfl"}) {
-		t.Fatalf("active = %v, want [nfl]", got)
+	if got := reg.Active(); !reflect.DeepEqual(got, []string{"nfl", "cfl"}) {
+		t.Fatalf("active = %v, want [nfl cfl]", got)
 	}
 	for _, id := range []string{"nfl", "cfl", "ncaa-fbs", "ncaa-fcs"} {
 		if c, ok := reg.Get(id); !ok || c.Kind != domain.CompetitionLeague {

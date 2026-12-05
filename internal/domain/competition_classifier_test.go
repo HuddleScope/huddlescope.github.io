@@ -21,12 +21,14 @@ const competitionGoldenFile = "testdata/competition/golden.yaml"
 
 // competitionGoldenVersion is the corpus version the test expects; bump it
 // with the corpus_version of the file on every case change.
-const competitionGoldenVersion = 1
+const competitionGoldenVersion = 2
 
 // competitionScenarios must each be covered by at least one golden case.
 var competitionScenarios = []string{
 	"nfl", "cfl", "fbs", "fcs", "college_only", "mixed_league", "ambiguous_alias",
 	"ncaa_basketball", "ncaa_baseball", "soccer", "hockey", "u_sports", "unrelated", "malformed",
+	// CFL onboarding (issue #314, ML-09): representative CFL news.
+	"cfl_trade", "cfl_grey_cup", "cfl_draft", "cfl_offseason", "cfl_french",
 }
 
 // competitionNeverAccepted are scenarios no reviewed label may accept.
@@ -105,6 +107,16 @@ func loadCompetitionTestRules(t *testing.T) CompetitionRules {
 // loadTestCompetitionRegistry reads the committed conf/leagues.yaml; with
 // enableAll every competition is enabled.
 func loadTestCompetitionRegistry(t *testing.T, enableAll bool) *CompetitionRegistry {
+	return loadTestCompetitionRegistryWith(t, func(id string, enabled bool) bool { return enabled || enableAll })
+}
+
+// loadNFLOnlyCompetitionRegistry is the committed registry with only the NFL
+// enabled: NFL-only mode, whatever the committed file enables (issue #314).
+func loadNFLOnlyCompetitionRegistry(t *testing.T) *CompetitionRegistry {
+	return loadTestCompetitionRegistryWith(t, func(id string, _ bool) bool { return id == "nfl" || id == "ncaa" })
+}
+
+func loadTestCompetitionRegistryWith(t *testing.T, enabled func(id string, enabled bool) bool) *CompetitionRegistry {
 	t.Helper()
 	var raw struct {
 		Default      []string `yaml:"default"`
@@ -119,7 +131,7 @@ func loadTestCompetitionRegistry(t *testing.T, enableAll bool) *CompetitionRegis
 	readConfYAML(t, "leagues.yaml", &raw)
 	var comps []Competition
 	for _, c := range raw.Competitions {
-		comps = append(comps, Competition{ID: c.ID, Name: c.Name, Kind: CompetitionKind(c.Kind), Parent: c.Parent, Enabled: c.Enabled || enableAll})
+		comps = append(comps, Competition{ID: c.ID, Name: c.Name, Kind: CompetitionKind(c.Kind), Parent: c.Parent, Enabled: enabled(c.ID, c.Enabled)})
 	}
 	r, err := NewCompetitionRegistry(raw.Default, comps...)
 	if err != nil {
@@ -128,7 +140,7 @@ func loadTestCompetitionRegistry(t *testing.T, enableAll bool) *CompetitionRegis
 	return r
 }
 
-// loadCompetitionTestTeams reads conf/teams.yaml (its teams are NFL teams).
+// loadCompetitionTestTeams reads conf/teams.yaml (NFL and CFL teams).
 func loadCompetitionTestTeams(t *testing.T) []Team {
 	t.Helper()
 	var tf struct {
@@ -225,10 +237,12 @@ func multiLeagueClassifier(t *testing.T, g competitionGolden) *CompetitionClassi
 	return c
 }
 
-// nflOnlyClassifier is the classifier of the committed configuration.
+// nflOnlyClassifier is the classifier of NFL-only mode: the committed
+// rulesets and teams with only the NFL enabled (the committed configuration
+// before the CFL was enabled by issue #314).
 func nflOnlyClassifier(t *testing.T) *CompetitionClassifier {
 	t.Helper()
-	c, err := NewCompetitionClassifier(loadCompetitionTestRules(t), loadRelevanceTestRules(t), loadTestCompetitionRegistry(t, false), loadCompetitionTestTeams(t))
+	c, err := NewCompetitionClassifier(loadCompetitionTestRules(t), loadRelevanceTestRules(t), loadNFLOnlyCompetitionRegistry(t), loadCompetitionTestTeams(t))
 	if err != nil {
 		t.Fatalf("NewCompetitionClassifier: %v", err)
 	}

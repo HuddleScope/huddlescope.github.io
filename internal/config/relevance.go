@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"fmt"
 	"os"
+	"strings"
 
 	"gopkg.in/yaml.v3"
 
@@ -56,7 +57,7 @@ func (c *Config) parseRelevance() error {
 	}
 	// Validate against the configured teams now, so ingest never starts
 	// with a ruleset it cannot build.
-	if _, err := domain.NewRelevanceClassifier(rules, c.ToDomainTeams()); err != nil {
+	if _, err := domain.NewRelevanceClassifier(rules, c.relevanceTeams()); err != nil {
 		return fmt.Errorf("relevance file %q: %w", c.RelevanceFile, err)
 	}
 	c.Relevance = &rules
@@ -64,10 +65,42 @@ func (c *Config) parseRelevance() error {
 }
 
 // RelevanceClassifier builds the NFL relevance classifier from the ruleset
-// and the configured teams. It returns nil when no ruleset was loaded.
+// and the teams of the relevance league. It returns nil when no ruleset was
+// loaded.
 func (c Config) RelevanceClassifier() (*domain.RelevanceClassifier, error) {
 	if c.Relevance == nil {
 		return nil, nil
 	}
-	return domain.NewRelevanceClassifier(*c.Relevance, c.ToDomainTeams())
+	return domain.NewRelevanceClassifier(*c.Relevance, c.relevanceTeams())
+}
+
+// relevanceTeams returns the teams whose names are evidence for the NFL
+// relevance ruleset: the teams of the relevance league (issue #314, ML-09).
+// A team of another competition ("Toronto Argonauts") is never NFL evidence,
+// exactly as in the competition classifier, so the export, `relevance trace`
+// and `relevance reclassify` decide like the ingest gate. The relevance
+// league is the competition ruleset's relevance_league, else the registry's
+// single default league; without either (legacy single-league mode) every
+// team counts, as before.
+func (c Config) relevanceTeams() []domain.Team {
+	teams := c.ToDomainTeams()
+	league := ""
+	if c.CompetitionRules != nil {
+		league = strings.TrimSpace(c.CompetitionRules.RelevanceLeague)
+	}
+	if league == "" && c.Competitions != nil {
+		if d := c.Competitions.Defaults(); len(d) == 1 {
+			league = d[0]
+		}
+	}
+	if league == "" {
+		return teams
+	}
+	out := teams[:0]
+	for _, tm := range teams {
+		if tm.League == "" || tm.League == league {
+			out = append(out, tm)
+		}
+	}
+	return out
 }

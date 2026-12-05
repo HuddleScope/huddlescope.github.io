@@ -72,6 +72,7 @@ func productionConfig(t *testing.T, dbPath string) config.Config {
 	t.Setenv("HSC_RELEVANCE_FILE", repoConf(t, "nfl_relevance.yaml"))
 	t.Setenv("HSC_CLUSTERING_FILE", repoConf(t, "clustering.yaml"))
 	t.Setenv("HSC_ENTITIES_FILE", repoConf(t, "entities.yaml"))
+	t.Setenv("HSC_LEAGUES_FILE", repoConf(t, "leagues.yaml"))
 	cfg, err := config.LoadWith("", config.Overrides{
 		SourcesFile: repoConf(t, "sources.yaml"),
 		TeamsFile:   repoConf(t, "teams.yaml"),

@@ -67,5 +67,6 @@ per story: see [team-identity.md](team-identity.md) (ML-03).
 
 Without `conf/leagues.yaml` the engine runs in legacy single-league mode, exactly as before. There is no registry and no
 source hints, and every enabled source is polled. In that mode a source that lists `leagues:` is rejected. The committed
-registry enables only the NFL, so the published site is unchanged. Persistence (ML-02), classification (ML-04) and
+registry enables the NFL and, since issue #314 (ML-09), the CFL ([cfl-coverage.md](cfl-coverage.md)); NCAA stays off.
+Persistence (ML-02), classification (ML-04) and
 league-aware feed health (ML-05) build on this model.
