@@ -211,6 +211,10 @@ func (a *Application) RunSnapshotPreview(ctx context.Context, now time.Time) Sna
 	return a.runSnapshot(ctx, now, true)
 }
 
+// latestLimit is the number of latest-news articles of the snapshot and of
+// each league section.
+const latestLimit = 10
+
 // buildSnapshot constructs the domain.Snapshot from stories and scoring.
 // Stories that fail per-story validation are removed and returned as
 // quarantined (issue #262) instead of invalidating the whole snapshot.
@@ -267,7 +271,7 @@ func (a *Application) buildSnapshot(now time.Time) (domain.Snapshot, []Quarantin
 		now,
 		a.sourceNameResolver(),
 		a.teamRegistry,
-		10, // latest limit
+		latestLimit,
 	)
 	if err != nil {
 		return domain.Snapshot{}, nil, eligibility, domain.ImageCoverageReport{}, fmt.Errorf("build snapshot domain: %w", err)
@@ -286,7 +290,13 @@ func (a *Application) buildSnapshot(now time.Time) (domain.Snapshot, []Quarantin
 	}
 	// Diversify the homepage scores over the stories actually published
 	// (issue #28): a quarantined story never pushes another one down.
-	snapshot.Stories = a.scorer.Diversify(valid)
+	snapshot.Stories = a.scorer.WithTime(now).Diversify(valid)
+	// League sections (issue #311): each league's ranking and latest news,
+	// over the same published stories.
+	snapshot.Leagues, err = a.scorer.WithTime(now).LeagueSections(snapshot.Stories, stories, latestLimit, a.sourceNameResolver())
+	if err != nil {
+		return domain.Snapshot{}, quarantined, eligibility, domain.ImageCoverageReport{}, fmt.Errorf("build league sections: %w", err)
+	}
 
 	// Validate the remaining snapshot as a whole
 	if err := snapshot.Validate(); err != nil {

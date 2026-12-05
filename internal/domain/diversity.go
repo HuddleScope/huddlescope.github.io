@@ -15,11 +15,12 @@ import (
 const (
 	RankingReasonTopicRepeat  = "topic_repeat"
 	RankingReasonOutletRepeat = "outlet_repeat"
+	RankingReasonLeagueRepeat = "league_repeat"
 )
 
 // maxSnapshotRankingReasons bounds the exported ranking reasons: at most one
-// topic and one outlet code per story.
-const maxSnapshotRankingReasons = 2
+// topic, one outlet and one league code per story.
+const maxSnapshotRankingReasons = 3
 
 // Diversify adjusts the stories' scores so the homepage covers several
 // topics and outlets instead of one team's or one outlet's stream of stories
@@ -28,11 +29,22 @@ const maxSnapshotRankingReasons = 2
 //
 //	(1 - TopicRepeatPenalty)^t × (1 - OutletRepeatPenalty)^o
 //
+//	× (1 - LeagueRepeatPenalty)^min(l, LeagueRepeatCap)
+//
 // t is the largest number of already-ranked stories sharing one of its
 // subject teams, and o is the number of already-ranked stories published only
 // by the outlet that alone publishes this story (a story corroborated by
 // several outlets is never an outlet repeat). Stories without subject teams
 // are league-wide news and never topic repeats.
+//
+// l is the number of already-ranked stories of the story's primary league
+// (issue #311): a high-volume competition cannot crowd the others off the
+// homepage. The league term applies only while at least two leagues have a
+// story last published within LeagueFreshWindow of the scorer's time, so a
+// single-league homepage, an off-season league whose stories are stale, or
+// a quiet day ranks exactly as without it; no quota is forced, and a story
+// without a league is never a league repeat. The cap bounds the adjustment,
+// so a busy league's later stories are never pushed below stale news.
 //
 // The result keeps the input order; only Score changes. A story whose score
 // was adjusted carries its base score in ScoreBase and the reason codes in
@@ -41,7 +53,11 @@ const maxSnapshotRankingReasons = 2
 func (s *Scorer) Diversify(stories []SnapshotStory) []SnapshotStory {
 	out := make([]SnapshotStory, len(stories))
 	copy(out, stories)
-	if s == nil || (s.Policy.TopicRepeatPenalty <= 0 && s.Policy.OutletRepeatPenalty <= 0) {
+	if s == nil {
+		return out
+	}
+	leaguePenalty := s.leaguePenalty(out)
+	if s.Policy.TopicRepeatPenalty <= 0 && s.Policy.OutletRepeatPenalty <= 0 && leaguePenalty <= 0 {
 		return out
 	}
 
@@ -58,6 +74,9 @@ func (s *Scorer) Diversify(stories []SnapshotStory) []SnapshotStory {
 			teams:  sortedUnique(st.Teams),
 			outlet: s.singleOutlet(st.Publishers),
 		}
+		if leaguePenalty > 0 {
+			it.league = st.PrimaryLeague()
+		}
 		items[i] = it
 		h = append(h, it)
 	}
@@ -65,6 +84,7 @@ func (s *Scorer) Diversify(stories []SnapshotStory) []SnapshotStory {
 
 	teamCount := map[string]int{}
 	outletCount := map[string]int{}
+	leagueCount := map[string]int{}
 	for h.Len() > 0 {
 		it := h[0]
 		team, t := repeatedTeam(it.teams, teamCount)
@@ -72,12 +92,17 @@ func (s *Scorer) Diversify(stories []SnapshotStory) []SnapshotStory {
 		if it.outlet != "" {
 			o = outletCount[it.outlet]
 		}
-		if t != it.t || o != it.o {
+		l := 0
+		if it.league != "" {
+			l = min(leagueCount[it.league], s.Policy.LeagueRepeatCap)
+		}
+		if t != it.t || o != it.o || l != it.l {
 			// Lazy greedy: adjusted scores only fall as stories are ranked, so
 			// a stale entry is refreshed and re-queued until the top is current.
-			it.t, it.o, it.team = t, o, team
+			it.t, it.o, it.l, it.team = t, o, l, team
 			it.adj = it.base * math.Pow(1-s.Policy.TopicRepeatPenalty, float64(t)) *
-				math.Pow(1-s.Policy.OutletRepeatPenalty, float64(o))
+				math.Pow(1-s.Policy.OutletRepeatPenalty, float64(o)) *
+				math.Pow(1-leaguePenalty, float64(l))
 			heap.Fix(&h, 0)
 			continue
 		}
@@ -88,10 +113,13 @@ func (s *Scorer) Diversify(stories []SnapshotStory) []SnapshotStory {
 		if it.outlet != "" {
 			outletCount[it.outlet]++
 		}
+		if it.league != "" {
+			leagueCount[it.league]++
+		}
 	}
 
 	for _, it := range items {
-		if it.t == 0 && it.o == 0 {
+		if it.t == 0 && it.o == 0 && it.l == 0 {
 			continue
 		}
 		st := &out[it.index]
@@ -104,6 +132,9 @@ func (s *Scorer) Diversify(stories []SnapshotStory) []SnapshotStory {
 		if it.o > 0 && s.Policy.OutletRepeatPenalty > 0 {
 			reasons = append(reasons, fmt.Sprintf("%s:%s:%d", RankingReasonOutletRepeat, it.outlet, it.o))
 		}
+		if it.l > 0 {
+			reasons = append(reasons, fmt.Sprintf("%s:%s:%d", RankingReasonLeagueRepeat, it.league, it.l))
+		}
 		if st.Score == st.ScoreBase {
 			// A disabled penalty (or a zero score) leaves nothing to explain.
 			st.ScoreBase, reasons = 0, nil
@@ -111,6 +142,33 @@ func (s *Scorer) Diversify(stories []SnapshotStory) []SnapshotStory {
 		st.RankingReasons = reasons
 	}
 	return out
+}
+
+// leaguePenalty returns the league repeat penalty in effect for stories:
+// the configured one when at least two leagues have a story last published
+// within LeagueFreshWindow of the scorer's time (a story without a parsable
+// last-published time is not fresh), else 0.
+func (s *Scorer) leaguePenalty(stories []SnapshotStory) float64 {
+	p := s.Policy
+	if p.LeagueRepeatPenalty <= 0 || p.LeagueRepeatCap <= 0 || p.LeagueFreshWindow <= 0 {
+		return 0
+	}
+	fresh := map[string]bool{}
+	for _, st := range stories {
+		league := st.PrimaryLeague()
+		if league == "" || fresh[league] {
+			continue
+		}
+		last, err := time.Parse(time.RFC3339, st.LastPublishedAt)
+		if err != nil || s.Now.Sub(last) > p.LeagueFreshWindow {
+			continue
+		}
+		fresh[league] = true
+		if len(fresh) >= 2 {
+			return p.LeagueRepeatPenalty
+		}
+	}
+	return 0
 }
 
 // singleOutlet returns the slug of the one outlet publishing every article
@@ -163,10 +221,13 @@ type diversityItem struct {
 	first  time.Time
 	teams  []string
 	outlet string
-	// t and o are the repeat counts adj was computed with; team is the
+	// league is the primary league counted for the league repeat penalty
+	// ("" when it does not apply).
+	league string
+	// t, o and l are the repeat counts adj was computed with; team is the
 	// subject team behind t.
-	t, o int
-	team string
+	t, o, l int
+	team    string
 }
 
 // diversityHeap orders items like Rank: adjusted score desc, then newer

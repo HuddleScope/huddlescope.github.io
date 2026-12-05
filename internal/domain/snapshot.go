@@ -33,6 +33,10 @@ type Snapshot struct {
 	People   []EntityRef `json:"people,omitempty"`
 	Tags     []EntityRef `json:"tags,omitempty"`
 	TagCloud []CloudTag  `json:"tagCloud,omitempty"`
+	// Leagues are the league-specific rankings and latest-news lists
+	// (issue #311, see Scorer.LeagueSections). omitempty: a snapshot whose
+	// stories carry no competition membership marshals as before.
+	Leagues []SnapshotLeague `json:"leagues,omitempty"`
 }
 
 // SnapshotStory is a canonical representation of a story for the homepage.
@@ -101,6 +105,20 @@ type SnapshotStory struct {
 	// it: the homepage then links to an original article. omitempty keeps
 	// older snapshots byte-identical (content hash stability).
 	StoryPath string `json:"storyPath,omitempty"`
+	// Leagues are the competitions the story concerns (issue #311): its
+	// primary league first, then the related ones. A cross-league story
+	// (a CFL-to-NFL transaction) is one story listed in every league
+	// section it concerns. omitempty: a story without competition
+	// membership marshals as before.
+	Leagues []string `json:"leagues,omitempty"`
+}
+
+// PrimaryLeague returns the league the story is mainly about, or "".
+func (story SnapshotStory) PrimaryLeague() string {
+	if len(story.Leagues) == 0 {
+		return ""
+	}
+	return story.Leagues[0]
 }
 
 // SnapshotArticle represents a single article (no body, no full content).
@@ -372,6 +390,9 @@ func buildStories(stories []Story, clusters []StoryGroup, scorer *Scorer, now ti
 			StoryPath:           string(pageRefs[g.ID].Path),
 		})
 		ss[len(ss)-1].Teams, ss[len(ss)-1].People, ss[len(ss)-1].Tags = groupEntities(g, registry)
+		if m := GroupCompetitions(g); m != nil {
+			ss[len(ss)-1].Leagues = m.Competitions()
+		}
 	}
 
 	// Sort by ID for determinism
@@ -609,7 +630,7 @@ func (s Snapshot) Validate() error {
 		}
 	}
 
-	return nil
+	return s.validateLeagues()
 }
 
 // ContentEqual returns true if content matches excluding the generatedAt timestamp.
@@ -652,7 +673,8 @@ func (s Snapshot) ContentEqual(other Snapshot) bool {
 	// still be published.
 	return refsIdentical(s.People, other.People) &&
 		refsIdentical(s.Tags, other.Tags) &&
-		cloudIdentical(s.TagCloud, other.TagCloud)
+		cloudIdentical(s.TagCloud, other.TagCloud) &&
+		leaguesIdentical(s.Leagues, other.Leagues)
 }
 
 func refsIdentical(a, b []EntityRef) bool {
@@ -695,6 +717,7 @@ func (ss SnapshotStory) equal(other SnapshotStory) bool {
 		ss.EvidenceOrigins == other.EvidenceOrigins &&
 		equalPublishers(ss.Publishers, other.Publishers) &&
 		sliceEqual(ss.Teams, other.Teams) &&
+		sliceEqual(ss.Leagues, other.Leagues) &&
 		entityRefsEqual(ss.People, other.People) &&
 		entityRefsEqual(ss.Tags, other.Tags) &&
 		reflect.DeepEqual(ss.Image, other.Image)
