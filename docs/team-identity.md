@@ -1,8 +1,9 @@
 # Team identity across competitions
 
 Issue #308 (ML-03). Teams of every competition live in `conf/teams.yaml`, validated against the competition registry in
-`conf/leagues.yaml` ([leagues.md](leagues.md)). This page covers team identity and shared names. Person identity and
-the distribution of large reference catalogs are tracked separately.
+`conf/leagues.yaml` ([leagues.md](leagues.md)). This page covers team identity and shared names. Person identity is
+tracked separately; the generated per-league reference catalogs are described in
+[reference-catalogs.md](reference-catalogs.md).
 
 ## Identity, slug and affiliation
 

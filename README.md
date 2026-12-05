@@ -502,6 +502,11 @@ article of a source would be admitted or withheld. The export publishes only
 stories with a valid admission decision, or legacy rows the current gate
 admits, before any ranking. See
 [docs/admission-diagnostics.md](docs/admission-diagnostics.md).
+`huddlescope catalog build` and `catalog verify` generate and check
+per-league reference catalogs (teams, conferences, seasonal affiliations)
+with checksums, schema version and licenses. They are published as GitHub
+Release assets under `catalog-*` tags, never in Git or Turso. See
+[docs/reference-catalogs.md](docs/reference-catalogs.md).
 
 #### Environment Variable Configuration (Legacy)
 

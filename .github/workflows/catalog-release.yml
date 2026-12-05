@@ -1,0 +1,157 @@
+# Reference catalogs (issue #312, ML-07)
+#
+# Builds the per-league reference catalogs (teams.json, manifest.json,
+# SHA256SUMS) from the curated configuration on main, verifies them, and
+# publishes each changed catalog as a GitHub Release under a catalog tag:
+#
+#   catalog-<league>-<season>-<first 12 hex of the content digest>
+#
+# Design notes (see docs/reference-catalogs.md):
+#   - Catalog tags never match the software release tags (v*), so a catalog
+#     release never triggers build-and-release.yaml. Catalog releases are
+#     prereleases created with --latest=false, so they never become the
+#     "latest" software release.
+#   - Content-addressed: an unchanged catalog maps to an existing tag and is
+#     skipped, so nothing is published without a content change.
+#   - A league that fails to build keeps its previous releases untouched and
+#     fails the run after the other leagues are published.
+#   - No generated data is committed to Git or written to Turso: the build
+#     job has no secrets and contents:read only; only the publish step gets a
+#     token, scoped to contents:write in that job.
+
+name: Reference catalogs
+
+on:
+  schedule:
+    # Weekly, off-peak (04:17 UTC, Tuesdays).
+    - cron: "17 4 * * 2"
+  workflow_dispatch:
+    inputs:
+      leagues:
+        description: 'Comma-separated leagues (empty: the active leagues of conf/leagues.yaml)'
+        required: false
+        default: ''
+      season:
+        description: 'Season label (empty: each league''s latest configured season)'
+        required: false
+        default: ''
+
+concurrency:
+  group: catalog-release
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build and verify catalogs
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      build_failed: ${{ steps.build.outputs.build_failed }}
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v7
+        with:
+          ref: main
+          persist-credentials: false
+
+      - name: Set up Go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+
+      - name: Build CLI
+        run: make build
+
+      # Offline: no database, no network, no secrets in the environment. A
+      # failed league is recorded and fails the run after publication.
+      - name: Build catalogs
+        id: build
+        env:
+          LEAGUES: ${{ inputs.leagues }}
+          SEASON: ${{ inputs.season }}
+        run: |
+          set -uo pipefail
+          args=(--out dist/catalog --revision "$(git rev-parse HEAD)" --output json)
+          IFS=',' read -ra list <<< "${LEAGUES:-}"
+          for l in "${list[@]}"; do
+            l="$(echo "$l" | tr -d '[:space:]')"
+            [ -n "$l" ] && args+=(--league "$l")
+          done
+          [ -n "${SEASON:-}" ] && args+=(--season "$SEASON")
+          status=0
+          ./dist/huddlescope catalog build "${args[@]}" | tee dist/catalog-build.json || status=$?
+          echo "build_failed=$([ "$status" -ne 0 ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          [ -d dist/catalog ] || mkdir -p dist/catalog
+
+      - name: Verify catalogs
+        run: |
+          set -euo pipefail
+          if compgen -G "dist/catalog/*/manifest.json" > /dev/null; then
+            ./dist/huddlescope catalog verify dist/catalog
+          else
+            echo "No catalog was built."
+          fi
+
+      - name: Upload catalogs
+        uses: actions/upload-artifact@v7
+        with:
+          name: catalogs-${{ github.run_id }}
+          path: |
+            dist/catalog/
+            dist/catalog-build.json
+            dist/huddlescope
+          retention-days: 7
+          if-no-files-found: error
+
+  publish:
+    name: Publish changed catalogs
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - name: Download catalogs
+        uses: actions/download-artifact@v8
+        with:
+          name: catalogs-${{ github.run_id }}
+          path: dist
+
+      - name: Publish catalog releases
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          chmod +x dist/huddlescope
+          shopt -s nullglob
+          for dir in dist/catalog/*/; do
+            dir="${dir%/}"
+            # Re-verify the downloaded bytes before anything is published.
+            ./dist/huddlescope catalog verify "$dir"
+            tag="$(jq -r .tag "$dir/manifest.json")"
+            league="$(jq -r .league "$dir/manifest.json")"
+            season="$(jq -r .season "$dir/manifest.json")"
+            case "$tag" in catalog-*) ;; *) echo "refusing non-catalog tag $tag" >&2; exit 1 ;; esac
+            if gh release view "$tag" > /dev/null 2>&1; then
+              echo "unchanged $league $season ($tag): already published"
+              continue
+            fi
+            target="$(jq -r '.source_revision // empty' "$dir/manifest.json")"
+            gh release create "$tag" \
+              --target "${target:-main}" \
+              --prerelease --latest=false \
+              --title "Reference catalog: $league $season" \
+              --notes "HuddleScope reference catalog for $league, season $season. Verify with \`sha256sum -c SHA256SUMS\` or \`huddlescope catalog verify\`. Sources and licenses are listed in manifest.json. Not a software release." \
+              "$dir/teams.json" "$dir/manifest.json" "$dir/SHA256SUMS"
+            echo "published $league $season ($tag)"
+          done
+
+      - name: Fail when a league failed to build
+        if: needs.build.outputs.build_failed == 'true'
+        run: |
+          echo "At least one league failed to build; its previous catalog releases were kept." >&2
+          exit 1
