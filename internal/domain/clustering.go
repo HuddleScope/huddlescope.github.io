@@ -295,7 +295,8 @@ func CompetitionsCompatible(article Article, group []Article) bool {
 }
 
 // JoinDecision records why an article joined a story group (AC-3a).
-// Reason is one of: "url" (canonical-URL fast path), "title" (title Jaccard alone
+// Reason is one of: "url" (canonical-URL fast path), "syndicated" (same title
+// and publication instant as a group article), "title" (title Jaccard alone
 // met the threshold), "summary" (summary fast path with identical/compatible entities),
 // or "title+summary" (weighted combination met the threshold).
 type JoinDecision struct {
@@ -535,6 +536,20 @@ func (c *Clusterer) timeDecay(gap time.Duration) float64 {
 	return math.Pow(0.5, gap.Hours()/c.TimeDecayHalfLife.Hours())
 }
 
+// isSyndicatedCopy reports whether article repeats the normalized title and
+// the publication instant of an article of group.
+func isSyndicatedCopy(article Article, articleTime time.Time, group []Article) bool {
+	if article.Title == "" || articleTime.IsZero() {
+		return false
+	}
+	for _, ga := range group {
+		if ga.Title == article.Title && ga.ParsePublishedAtOrZero().Equal(articleTime) {
+			return true
+		}
+	}
+	return false
+}
+
 // Join outcomes reported by ExplainJoin when an article cannot join a group.
 const (
 	BlockedWindow         = "outside-window"
@@ -594,6 +609,19 @@ func (c *Clusterer) evaluateJoin(article Article, group StoryGroup, affinityMin 
 
 	if !TimeWithinWindow(articleTime, group.FirstPublishedAt, c.TemporalWindow) {
 		ex.Blocked = BlockedWindow
+		return ex
+	}
+
+	// Syndicated-copy fast path: an article with the same normalized title
+	// and the same publication instant as an article of the group is a
+	// republished copy (an aggregator syndicating a team blog), whatever its
+	// own summary says. The entity gates below compare entities extracted
+	// from each copy's summary, which differ between the original and the
+	// syndicated dek, so they must not split one article into two stories
+	// (two groups that would also share one group ID). League evidence still
+	// has to be compatible.
+	if isSyndicatedCopy(article, articleTime, group.Articles) && CompetitionsCompatible(article, group.Articles) {
+		ex.Joined, ex.Reason, ex.Score, ex.TitleScore = true, "syndicated", 1.0, 1.0
 		return ex
 	}
 
@@ -775,7 +803,48 @@ func (c *Clusterer) ClusterWithDecisions(articles []Article) ([]StoryGroup, []Jo
 		}
 	}
 
+	EnsureUniqueGroupIDs(groups)
 	return groups, decisions
+}
+
+// EnsureUniqueGroupIDs gives every group of a partition a distinct ID, in
+// place. computeGroupID hashes titles and the first publication time, not
+// sources, so two groups made of same-titled, same-instant articles that did
+// not cluster together would share an ID and break every per-story lookup.
+// The first such group (in partition order, which is deterministic) keeps
+// its ID; each later one gets an ID that also hashes its article IDs, which
+// carry the source. Partitions without collisions are unchanged.
+func EnsureUniqueGroupIDs(groups []StoryGroup) {
+	seen := make(map[string]bool, len(groups))
+	for i := range groups {
+		id := groups[i].ID
+		if seen[id] {
+			id = disambiguatedGroupID(groups[i].Articles, id, seen)
+			groups[i].ID = id
+		}
+		seen[id] = true
+	}
+}
+
+// disambiguatedGroupID hashes the colliding ID with the group's sorted
+// article IDs (and a counter in the unlikely case that is taken too).
+func disambiguatedGroupID(articles []Article, base string, taken map[string]bool) string {
+	ids := make([]string, len(articles))
+	for i, a := range articles {
+		ids[i] = a.ID
+	}
+	sort.Strings(ids)
+	input := base + "||" + strings.Join(ids, "||")
+	for n := 0; ; n++ {
+		salted := input
+		if n > 0 {
+			salted = fmt.Sprintf("%s||%d", input, n)
+		}
+		id := fmt.Sprintf("%x", sha256.Sum256([]byte(salted)))[:16]
+		if !taken[id] {
+			return id
+		}
+	}
 }
 
 // reasonForScore picks a reason code from the score components. "summary" is
