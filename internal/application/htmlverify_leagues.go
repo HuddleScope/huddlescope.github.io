@@ -11,6 +11,8 @@ package application
 //     card carries data-story="<id>", and an ID outside the section's
 //     story list is an out-of-league card;
 //   - a section with stories renders at least one card;
+//   - the homepage overview lists each top-level section once, with its
+//     exported state and story count (issue #394);
 //   - no internal link of any rendered page points to a missing page.
 
 import (
@@ -20,6 +22,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"sort"
+	"strconv"
 	"strings"
 
 	"github.com/HuddleScope/huddlescope.github.io/internal/domain"
@@ -138,4 +141,49 @@ func renderedTarget(publicDir, rel string) bool {
 		return err == nil
 	}
 	return true
+}
+
+// overviewItemRe extracts each homepage league overview entry: its
+// competition ID, state, story count and link.
+var overviewItemRe = regexp.MustCompile(`<li class="league-overview-item" data-league="([^"]*)" data-league-state="([^"]*)" data-league-stories="([^"]*)">\s*<a class="league-overview-link" href="([^"]*)"`)
+
+// verifyLeagueOverview checks the homepage league overview (issue #394): it
+// lists exactly the top-level sections of the candidate (those without a
+// parent section, as in the primary navigation), each once, in index order,
+// linking to its section route with the exported state and story count. A
+// grouping (NCAA) is one entry; its subdivisions have none. It returns a
+// failure reason, or "".
+func verifyLeagueOverview(indexHTML string, candidate *domain.Snapshot) string {
+	sections := map[string]bool{}
+	for _, c := range candidate.Competitions {
+		sections[c.ID] = c.Section
+	}
+	var want []domain.SnapshotCompetition
+	for _, c := range candidate.Competitions {
+		if c.Section && (c.Parent == "" || !sections[c.Parent]) {
+			want = append(want, c)
+		}
+	}
+	items := overviewItemRe.FindAllStringSubmatch(indexHTML, -1)
+	got := make([]string, len(items))
+	for i, m := range items {
+		got[i] = m[1]
+	}
+	wantIDs := make([]string, len(want))
+	for i, c := range want {
+		wantIDs[i] = c.ID
+	}
+	if strings.Join(got, ",") != strings.Join(wantIDs, ",") {
+		return fmt.Sprintf("homepage league overview lists [%s], want the top-level sections [%s]", strings.Join(got, ", "), strings.Join(wantIDs, ", "))
+	}
+	for i, c := range want {
+		m := items[i]
+		if m[2] != c.State || m[3] != strconv.Itoa(c.Stories) {
+			return fmt.Sprintf("homepage league overview entry %q shows state %q with %s stories, want %q with %d", c.ID, m[2], m[3], c.State, c.Stories)
+		}
+		if !strings.HasSuffix(m[4], c.Path) {
+			return fmt.Sprintf("homepage league overview entry %q links to %q, want its section %s", c.ID, m[4], c.Path)
+		}
+	}
+	return ""
 }

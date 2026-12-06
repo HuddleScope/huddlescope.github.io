@@ -1323,7 +1323,9 @@ grep -q 'href="/ncaa/fbs/conferences/sec/">Southeastern Conference' "$ML_OUT/tea
 # States: an off-season league explains itself, and so do quiet, paused and
 # stale ones (derived variants of the same snapshot).
 grep -q 'data-league-state="off-season"' "$ML_OUT/ncaa/fcs/index.html" && grep -q 'Off-season.' "$ML_OUT/ncaa/fcs/index.html" || ml08_fail "an off-season league must say so"
-grep -q 'data-league="ncaa-fcs" data-league-state="off-season"' "$ML_OUT/index.html" || ml08_fail "the homepage overview must show the FCS state"
+grep -q 'data-league="ncaa" data-league-state="active"' "$ML_OUT/index.html" || ml08_fail "the homepage overview must show one NCAA entry"
+[[ "$(grep -c 'class="league-overview-item"' "$ML_OUT/index.html")" == "3" ]] || ml08_fail "the homepage overview must list exactly the top-level sections (NFL, CFL, NCAA)"
+if grep -q 'data-league="ncaa-fbs"\|data-league="ncaa-fcs"' "$ML_OUT/index.html"; then ml08_fail "subdivisions must not have homepage overview entries"; fi
 ml08_variant() { # NAME JQ: build a variant of the case with the homepage changed by JQ
   local ws="$WORK_DIR/case-leagues-$1"
   fixture_workspace "$ws" leagues
@@ -1338,6 +1340,61 @@ grep -q 'Coverage paused.' "$PAUSED/cfl/index.html" || ml08_fail "a paused leagu
 GONE="$(ml08_variant gone '(.competitions[] | select(.id == "ncaa-fcs")) |= (.active = false | .state = "disabled" | .section = false)')"
 [[ ! -e "$GONE/ncaa/fcs/index.html" && ! -e "$GONE/ncaa/fcs/teams/montana/index.html" ]] || ml08_fail "a switched-off league without stories gets no section and no team pages"
 check_internal_links "$GONE"
+
+# Issue #394 (ML-16): the homepage overview has one entry per top-level
+# section (the primary navigation's hierarchy): one NCAA entry linking to
+# /ncaa/ with the parent's exported count and state, never FBS or FCS.
+ml16_fail() { log "FAIL: ML-16: $*"; exit 1; }
+overview() { tr -d '\n' < "$1/index.html" | grep -o '<ul class="league-overview-list">.*' | sed 's#</ul>.*##'; }
+overview_ids() { overview "$1" | grep -o 'data-league="[^"]*"' | sed 's/data-league="//; s/"$//' | paste -sd, -; }
+overview_entry() { # PUBLIC ID: the entry of ID, whitespace squeezed
+  overview "$1" | grep -o "<li class=\"league-overview-item\" data-league=\"$2\"[^>]*>.*" | sed 's#</li>.*##' | tr -s ' '
+}
+expect_entry() { # PUBLIC ID STATE STORIES META
+  local e; e="$(overview_entry "$1" "$2")"
+  [[ "$e" == *"data-league-state=\"$3\" data-league-stories=\"$4\""* ]] || ml16_fail "$2 overview entry must be $3 with $4 stories: $e"
+  [[ "$e" == *'class="league-overview-link" href="'"$(jq -r --arg id "$2" '.competitions[] | select(.id == $id) | .path' "$ML_HOME")"'"'* ]] || ml16_fail "$2 overview entry must link its section: $e"
+  [[ "$e" == *"<span class=\"league-overview-meta\">$5</span>"* ]] || ml16_fail "$2 overview entry must read '$5': $e"
+}
+[[ "$(overview_ids "$ML_OUT")" == "nfl,cfl,ncaa" ]] || ml16_fail "the overview must list NFL, CFL, NCAA once each, got $(overview_ids "$ML_OUT")"
+expect_entry "$ML_OUT" ncaa active 1 '1 story'
+expect_entry "$ML_OUT" nfl active 2 '2 stories'
+[[ "$(overview_ids "$GONE")" == "nfl,cfl,ncaa" ]] || ml16_fail "a switched-off subdivision must not change the overview"
+expect_entry "$GONE" ncaa active 1 '1 story'
+# A story in both subdivisions: FBS and FCS list it, NCAA counts it once.
+DUP="$(ml08_variant dup '(.stories[] | select(.id == "league-case-alabama-coach") | .leagues) = ["ncaa-fbs", "ncaa-fcs"]
+  | .leagues += [{"id": "ncaa-fcs", "stories": ["league-case-alabama-coach"], "latest": []}]
+  | (.competitions[] | select(.id == "ncaa-fcs")) |= (.state = "active" | .stories = 1)')"
+[[ "$(overview_ids "$DUP")" == "nfl,cfl,ncaa" ]] || ml16_fail "a cross-division story must not add subdivision entries"
+expect_entry "$DUP" ncaa active 1 '1 story'
+grep -q 'data-story="league-case-alabama-coach"' "$DUP/ncaa/fcs/index.html" || ml16_fail "FCS must still list its story"
+# Both subdivisions without stories: the parent explains its state.
+no_college='.leagues |= map(select(.id != "ncaa" and .id != "ncaa-fbs"))
+  | (.competitions[] | select(.id == "ncaa-fbs" or .id == "ncaa")) |= (.stories = 0)'
+OFF="$(ml08_variant off-season "$no_college"' | (.competitions[] | select(.id | startswith("ncaa"))) |= (.inSeason = false | .state = "off-season")')"
+expect_entry "$OFF" ncaa off-season 0 'Off-season'
+QUIET2="$(ml08_variant both-quiet "$no_college"' | (.competitions[] | select(.id | startswith("ncaa"))) |= (.inSeason = true | .state = "quiet")')"
+expect_entry "$QUIET2" ncaa quiet 0 'Quiet right now'
+for out in "$OFF" "$QUIET2"; do
+  for page in ncaa ncaa/fbs ncaa/fcs; do [[ -f "$out/$page/index.html" ]] || ml16_fail "$page/ must stay reachable"; done
+done
+# A new top-level league registered for display appears without a template
+# change, in the overview and the primary navigation.
+NEW="$(ml08_variant new-league '.competitions += [{"id": "ufl", "name": "United Football League", "shortName": "UFL", "kind": "league",
+  "path": "/ufl/", "section": true, "leagues": ["ufl"], "active": true, "inSeason": true, "state": "quiet", "stories": 0, "teams": 0}]')"
+[[ "$(overview_ids "$NEW")" == "nfl,cfl,ncaa,ufl" ]] || ml16_fail "a new top-level league must join the overview, got $(overview_ids "$NEW")"
+UFL_ENTRY="$(overview_entry "$NEW" ufl)"
+[[ "$UFL_ENTRY" == *'data-league-state="quiet" data-league-stories="0"'* && "$UFL_ENTRY" == *'href="/ufl/"'* && "$UFL_ENTRY" == *'Quiet right now'* ]] \
+  || ml16_fail "the UFL entry must link /ufl/ and say it is quiet: $UFL_ENTRY"
+grep -q '<a href="/ufl/">UFL</a>' "$NEW/index.html" || ml16_fail "the primary navigation must list a new top-level league"
+check_internal_links "$NEW"
+# A snapshot without competitions index (legacy single-league mode) keeps the
+# generic homepage: no overview, no league entries.
+LEGACY="$(ml08_variant legacy 'del(.competitions, .leagues)')"
+if grep -q 'league-overview' "$LEGACY/index.html"; then ml16_fail "a snapshot without competitions must render no league overview"; fi
+grep -q 'The latest football headlines' "$LEGACY/index.html" || ml16_fail "a snapshot without competitions must keep the generic intro"
+for out in "$ML_OUT" "$DUP" "$OFF" "$QUIET2"; do check_internal_links "$out"; done
+log "PASS: ML-16 homepage overview shows one entry per top-level section"
 ML_STALE="$WORK_DIR/case-leagues-stale"
 HUGO_PARAMS_LEAGUE_STALEHOURS=1 hugo -s "$ML_WS" --destination "$ML_STALE" >> "$LOG_FILE" 2>&1 || ml08_fail "the stale variant must build"
 grep -q 'data-league-state="stale"' "$ML_STALE/ncaa/fbs/index.html" || ml08_fail "a section without a recent article must say so"

@@ -317,3 +317,80 @@ func TestSnapshotLeagueStoryCountsAndContentEqual(t *testing.T) {
 		t.Error("a team placement change must be a content change")
 	}
 }
+
+// Issue #394 (ML-16): a parent's count and state follow its enabled
+// children. FBS is in season August-January, FCS (here) September-December,
+// so the season of the parent depends on which child is enabled.
+func TestBuildCompetitions_ParentAggregatesEnabledChildren(t *testing.T) {
+	registry := func(t *testing.T, fbsOn, fcsOn bool) *CompetitionRegistry {
+		t.Helper()
+		r, err := NewCompetitionRegistry([]string{"nfl"},
+			Competition{ID: "nfl", Name: "National Football League", ShortName: "NFL", Kind: CompetitionLeague, Enabled: true},
+			Competition{ID: "ncaa", Name: "NCAA Division I Football", ShortName: "NCAA", Kind: CompetitionGrouping, Enabled: true},
+			Competition{ID: "ncaa-fbs", Name: "NCAA Division I FBS", ShortName: "FBS", Kind: CompetitionLeague, Parent: "ncaa", Enabled: fbsOn, SeasonMonths: []int{8, 9, 10, 11, 12, 1}},
+			Competition{ID: "ncaa-fcs", Name: "NCAA Division I FCS", ShortName: "FCS", Kind: CompetitionLeague, Parent: "ncaa", Enabled: fcsOn, SeasonMonths: []int{9, 10, 11, 12}},
+		)
+		if err != nil {
+			t.Fatalf("registry: %v", err)
+		}
+		return r
+	}
+	// both: a story listed in FBS and in FCS; fbs/fcs: one story each.
+	snapshot := func(sections map[string][]string) Snapshot {
+		s := Snapshot{
+			Stories: []SnapshotStory{
+				{ID: "both", Leagues: []string{"ncaa-fbs", "ncaa-fcs"}},
+				{ID: "fbs", Leagues: []string{"ncaa-fbs"}},
+				{ID: "fcs", Leagues: []string{"ncaa-fcs"}},
+			},
+		}
+		for _, id := range []string{"ncaa", "ncaa-fbs", "ncaa-fcs"} {
+			if ids := sections[id]; len(ids) > 0 {
+				s.Leagues = append(s.Leagues, SnapshotLeague{ID: id, Stories: ids, Latest: []SnapshotArticle{}})
+			}
+		}
+		return s
+	}
+	full := map[string][]string{
+		"ncaa":     {"both", "fbs", "fcs"},
+		"ncaa-fbs": {"both", "fbs"},
+		"ncaa-fcs": {"both", "fcs"},
+	}
+	september := time.Date(2026, 9, 12, 0, 0, 0, 0, time.UTC)
+	january := time.Date(2026, 1, 15, 0, 0, 0, 0, time.UTC) // FBS in season, FCS not
+	march := time.Date(2026, 3, 1, 0, 0, 0, 0, time.UTC)    // both off-season
+	cases := map[string]struct {
+		fbsOn, fcsOn bool
+		sections     map[string][]string
+		now          time.Time
+		state        string
+		stories      int
+		inSeason     bool
+		section      bool
+	}{
+		"duplicate cross-division story counts once":    {true, true, full, september, CompetitionStateActive, 3, true, true},
+		"disabled child's stories are not counted":      {true, false, full, september, CompetitionStateActive, 2, true, true},
+		"only a disabled child has stories":             {false, true, map[string][]string{"ncaa": {"fbs"}, "ncaa-fbs": {"fbs"}}, september, CompetitionStateQuiet, 0, true, true},
+		"disabled child does not keep parent in season": {false, true, nil, january, CompetitionStateOffSeason, 0, false, true},
+		"enabled child in season keeps parent quiet":    {true, true, nil, january, CompetitionStateQuiet, 0, true, true},
+		"both off-season":                               {true, true, nil, march, CompetitionStateOffSeason, 0, false, true},
+		"both quiet":                                    {true, true, nil, september, CompetitionStateQuiet, 0, true, true},
+		"every child disabled":                          {false, false, full, september, CompetitionStateDisabled, 3, true, true},
+		"every child disabled without stories":          {false, false, nil, september, CompetitionStateDisabled, 0, true, false},
+	}
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			r := registry(t, tc.fbsOn, tc.fcsOn)
+			var ncaa SnapshotCompetition
+			for _, c := range BuildCompetitions(r, snapshot(tc.sections), tc.now) {
+				if c.ID == "ncaa" {
+					ncaa = c
+				}
+			}
+			if ncaa.State != tc.state || ncaa.Stories != tc.stories || ncaa.InSeason != tc.inSeason || ncaa.Section != tc.section {
+				t.Errorf("ncaa = state %s, %d stories, inSeason %v, section %v; want %s, %d, %v, %v",
+					ncaa.State, ncaa.Stories, ncaa.InSeason, ncaa.Section, tc.state, tc.stories, tc.inSeason, tc.section)
+			}
+		})
+	}
+}

@@ -202,6 +202,14 @@ func BuildCompetitions(r *CompetitionRegistry, s Snapshot, now time.Time) []Snap
 	out := make([]SnapshotCompetition, 0, len(r.order))
 	for _, c := range r.All() {
 		leaves := r.leaves(c.ID)
+		// A parent's count and season follow its enabled children (issue
+		// #394): a paused subdivision neither adds stories nor keeps the
+		// parent "in season". With no enabled child the parent is disabled
+		// and keeps every leaf.
+		covered := activeLeaves(r, leaves)
+		if len(covered) == 0 {
+			covered = leaves
+		}
 		sc := SnapshotCompetition{
 			ID:        c.ID,
 			Name:      c.Name,
@@ -211,13 +219,13 @@ func BuildCompetitions(r *CompetitionRegistry, s Snapshot, now time.Time) []Snap
 			Path:      CompetitionSectionPath(r, c.ID),
 			Leagues:   leaves,
 			Active:    r.AnyActive(leaves),
-			InSeason:  !r.OffSeason(leaves, now),
+			InSeason:  !r.OffSeason(covered, now),
 		}
 		if sc.ShortName == "" {
 			sc.ShortName = c.Name
 		}
 		section := sections[c.ID]
-		sc.Stories = len(section.Stories)
+		sc.Stories = coveredStories(section.Stories, stories, covered, len(covered) < len(leaves))
 		for _, a := range section.Latest {
 			if a.PublishedAt > sc.LastPublishedAt {
 				sc.LastPublishedAt = a.PublishedAt
@@ -246,10 +254,38 @@ func BuildCompetitions(r *CompetitionRegistry, s Snapshot, now time.Time) []Snap
 		default:
 			sc.State = CompetitionStateQuiet
 		}
-		sc.Section = sc.Active || sc.Stories > 0
+		sc.Section = sc.Active || len(section.Stories) > 0
 		out = append(out, sc)
 	}
 	return out
+}
+
+// activeLeaves returns the enabled leagues of leaves, in order.
+func activeLeaves(r *CompetitionRegistry, leaves []string) []string {
+	var out []string
+	for _, l := range leaves {
+		if r.IsActive(l) {
+			out = append(out, l)
+		}
+	}
+	return out
+}
+
+// coveredStories counts the unique story IDs of a section; when filter is
+// set, only those concerning one of the covered leagues. A story listed in
+// two subdivisions counts once for their parent.
+func coveredStories(ids []string, stories map[string]SnapshotStory, covered []string, filter bool) int {
+	seen := make(map[string]bool, len(ids))
+	for _, id := range ids {
+		if seen[id] {
+			continue
+		}
+		if filter && !slices.ContainsFunc(stories[id].Leagues, func(l string) bool { return slices.Contains(covered, l) }) {
+			continue
+		}
+		seen[id] = true
+	}
+	return len(seen)
 }
 
 // sectionEntities returns the most covered people and topics of a section:

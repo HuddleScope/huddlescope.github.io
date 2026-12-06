@@ -8,7 +8,7 @@ writes. Adding or switching on a league is a `conf/leagues.yaml` change.
 
 | Route | Page |
 |---|---|
-| `/` | All football: every story ranked together, a league overview (count or state of each section), latest updates |
+| `/` | All football: every story ranked together, a league overview (count or state of each top-level section), latest updates |
 | `/<league>/` (`/nfl/`, `/cfl/`, `/ncaa/`, `/ncaa/fbs/`, `/ncaa/fcs/`) | Section overview: the section's ranked stories, its latest news, people and topics, state note |
 | `/<league>/stories/` | Every story page of the section, newest first, paginated |
 | `/<league>/teams/` | The section's teams, grouped by the conferences and divisions of `conf/leagues.yaml` |
@@ -58,6 +58,25 @@ Every section says why it is short or empty. It is never padded with other leagu
 | `off-season` | Enabled, out of `season_months`, no current story | "Off-season" |
 | `disabled` | Switched off in `conf/leagues.yaml` | "Coverage paused" while it still has stories; no section (and no team pages) once it has none |
 
+### Homepage overview and parent sections
+
+The homepage overview lists the same top-level sections as the primary navigation (issue #394): NFL, CFL, NCAA, and any
+new top-level competition once the registry gives it a section. A grouping is one entry linking to its own page
+(`/ncaa/`); its subdivisions (FBS, FCS) are reached from there and have no homepage entry. Each entry shows the
+`stories` and `state` the export computed for that section.
+
+For a parent (grouping) the export aggregates its **enabled** children, deterministically:
+
+- `stories` counts unique story IDs: a story listed in both FBS and FCS counts once. Stories that concern only a
+  switched-off child are not counted (they stay listed on the parent page, like a paused league's).
+- `inSeason` is true when at least one enabled child is in season.
+- `state` follows the usual rules on those values: `active` with stories, otherwise `quiet` when an enabled child is in
+  season, otherwise `off-season`. Mixed children resolve to the most active: one active child makes the parent active,
+  one quiet child keeps it quiet. With every child switched off the parent is `disabled` and counts all its stories;
+  it keeps its section while it has any.
+
+A league (no children) is unchanged by these rules.
+
 Section sizes are `[params.league]` in `web/hugo.toml` (`featured`, `ranked`, `latest`, `stalehours`).
 
 ## Publication guard
@@ -77,7 +96,8 @@ build, verify the rendered HTML, deploy. Generated `web/data` and HTML stay out 
   not a league going quiet. The rendered section then explains the state.
 - The gate's content hash covers the sections and the competitions index, so a section changing state (quiet to
   off-season) is published even when no story changed.
-- `publish verify-html` also checks that every section page exists at its route, that a section page shows only the
+- `publish verify-html` also checks that the homepage overview lists each top-level section once with its exported
+  state and story count (`data-league-stories`), that every section page exists at its route, that a section page shows only the
   stories of its section (each card carries `data-story="<id>"`), that a section with stories renders cards, and that
   no internal link of any rendered page is broken.
 
@@ -86,7 +106,9 @@ build, verify the rendered HTML, deploy. Generated `web/data` and HTML stay out 
 - `scripts/site-test.sh` (CI, fixtures only): the main sample is an NFL-only snapshot with the production registry
   states; `web/fixtures/cases/leagues/` builds NFL, CFL, NCAA, FBS and FCS with a cross-league story, two teams sharing
   the short name "Lions", conference pages, off-season, quiet, paused and stale variants, no out-of-league cards and
-  no broken internal links.
+  no broken internal links. Homepage overview variants (issue #394): a story in both subdivisions, a switched-off
+  subdivision, both subdivisions quiet or off-season, a synthetic new top-level league and a snapshot without
+  competitions index.
 - Go: `internal/domain/snapshot_competitions_test.go` (routes, placement, states, grouping sections, validation),
   `internal/application/publishgate_leagues_test.go` (guard), `htmlverify_leagues_test.go` (rendered checks).
 - `tests/visual/pages.mjs` adds the NFL section, its team index and a conference page.
