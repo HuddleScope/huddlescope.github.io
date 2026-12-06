@@ -1,8 +1,8 @@
 # UFL coverage
 
-Issue #391 (ML-13). This page records how the United Football League is registered: the team directory and its season
-provenance, the classifier vocabulary, what changes while the league is disabled and once it is enabled, and what is
-still missing. Everything here is configuration, plus one attribution rule that applies to every league (see
+Issue #391 (ML-13) and issue #392 (ML-14). This page records how the United Football League is registered: the team
+directory and its season provenance, the classifier vocabulary, what changes while the league is disabled and once it is
+enabled, the audited news sources, and what is still missing. Everything here is configuration, plus one attribution rule that applies to every league (see
 [Ordinary-word nicknames](#ordinary-word-nicknames)). No UFL-specific code exists.
 
 | File | What it holds for the UFL |
@@ -10,10 +10,11 @@ still missing. Everything here is configuration, plus one attribution rule that 
 | `conf/leagues.yaml` | `ufl` **disabled**, seasons 2026 and 2027, `season_months` March–June, no conferences |
 | `conf/teams.yaml` | The eight 2027 teams, `ufl:<slug>` identities, season affiliations |
 | `conf/competition_rules.yaml` | UFL vocabulary, ruleset version 5 |
-| `conf/sources.yaml` | Nothing yet: UFL sources are a follow-up (ML-14) |
+| `conf/sources.yaml` | Two enabled sources (wave 1) and one staged, disabled source, all `leagues: [ufl]` ([Sources](#sources)) |
 
-The league is registered disabled, as [adding-a-league.md](adding-a-league.md) requires. No source is polled for it, it
-has no site section and no team pages, and its vocabulary is unsupported evidence. Enabling it is a separate pull request
+The league is registered disabled, as [adding-a-league.md](adding-a-league.md) requires. Its sources are registered, but
+no source is polled for it while it is disabled. It has no site section and no team pages, and its vocabulary is
+unsupported evidence. Enabling it is a separate pull request
 after the shadow review.
 
 ## Sources of truth
@@ -132,11 +133,115 @@ outside the story's competitions is not attributed (reason `out_of_league_alias`
 `relevance reclassify` passes the NFL gate's league for the rows it admits. The rule applies to every league: an NFL
 story's "Argos" or "Buckeyes" no longer attributes the CFL or FBS team.
 
+## Sources
+
+Issue #392 (ML-14). Audited on 2026-12-06, in the off-season, from a developer workstation (residential EU network). The
+probe used the default identity `HuddleScope/1.0 (+https://huddlescope.github.io)` and the default Accept header, with
+one request per URL and no retries, browser identity or workarounds. The primary ingest host was **not** used: repeat
+`huddlescope ingest sources check --source <id>` there before enabling the league.
+
+Every UFL source lists `leagues: [ufl]` and uses `admission: strict` and `scope: mixed`. While `ufl` is disabled in
+`conf/leagues.yaml`, none of them is polled (`config check --league ufl` lists them as `not_polled`), so registering
+them changes nothing in production. Enabling the league (ML-15) starts polling the enabled ones, and disabling it again
+stops all of them.
+
+### Registered
+
+| Source | Endpoint | HTTP / feed (2026-12-06) | Content | Permission | Status |
+| --- | --- | --- | --- | --- | --- |
+| `uflnewshub` | `https://uflnewshub.com/rss.xml?category=ufl` | 200 `application/rss+xml`, RSS 2.0, 50 items, all dated, newest 3 days old | Independent UFL outlet ("not affiliated with" the league). The unfiltered feed also carries Indoor Football League items under `/ifl/`. The publisher documents a `?category=` filter, and `ufl` keeps only its UFL category (0 IFL items). | The homepage advertises `/rss.xml` (`<link rel="alternate">`). `robots.txt` allows `/` and disallows only `/api/`, admin and account pages and the `?s=`, `?post_types=` and `?feed_id=` queries. The publisher asks for a link back to the article when its reporting is quoted or summarized. No terms page restricts RSS use (`/terms-of-service` serves the privacy policy). Items carry full text (`content:encoded`), and only headline, sanitized summary and link are published. | **Enabled, wave 1** |
+| `yahoo-sports-ufl` | `https://sports.yahoo.com/ufl/rss/` | 200 `application/xml`, RSS 2.0, 50 items, dated, newest 2 days old | Yahoo Sports' UFL section (the same pattern as the registered `/nfl/rss/` and `/college-football/rss/`). In the off-season it is mostly syndicated NFL stories about former UFL players. 3 of 50 items were UFL news (the 2027 UFL Draft). | The same Yahoo RSS terms as `yahoo-college-football`: display unmodified, attribute and link, no advertising in the content | **Enabled, wave 1** |
+| `oursportscentral-ufl` | `https://www.oursportscentral.com/feeds/l279.xml` | 200 `application/xml`, RSS 2.0, 15 items, all dated, newest 1 day old. **Does not parse.** | The league's and the teams' own press releases (signings, draft, showcases, schedule), redistributed by OurSports Central, plus its multi-sport "Weekly Sports League and Franchise Report" | The RSS page says the feeds "are also available for website use, free of charge". `robots.txt` allows the feed with `Crawl-delay: 5`. | Disabled, `verification: malformed_xml` |
+
+**Why OurSports Central is disabled.** A release description contains an unescaped `<` (a quoted e-mail header,
+`< press@theufl.com >`). The shared parser rejects the whole feed: `ingest sources check` reports `malformed_feed`
+("XML syntax error on line 85: expected element name after <"). The publisher does not escape descriptions, so any
+release can break the feed again. A malformed feed is not repaired by hand ([source-onboarding.md](source-onboarding.md)).
+Enable it only after several probes on different days parse. It is the closest thing to official coverage: the releases
+come from the league and the teams.
+
+### Candidates not registered
+
+| Candidate | Finding (2026-12-06) |
+| --- | --- |
+| theufl.com (official, also hosts every team page) | No RSS/Atom. `/feed`, `/rss`, `/rss.xml`, `/feed.xml`, `/atom.xml`, `/news/rss`, `/news/rss.xml`, `/news/feed` and `/rss/news` all return 404, and the homepage has no feed `<link>`. `robots.txt` is empty. The team pages have no domains of their own to probe. |
+| FOX Sports UFL (`api.foxsports.com/v2/content/optimized-rss?…&tags=fs/ufl`, listed at foxsports.com/rss-feeds) | Restricted. `api.foxsports.com/robots.txt` is `Disallow: /` for every agent, as for the disabled `fox-nfl` ([feed-access-audit.md](feed-access-audit.md)). The directory page says the feeds "are free of charge to use for individuals and non-profit organizations for non-commercial use" with attribution. The URL also embeds a partner key with no evidence that it was issued to HuddleScope. |
+| UFL Board (uflboard.com) | Closed. The site serves a "Goodbye!" page: "UFLBoard/XFLBoard is closed". |
+| CBS Sports | `/rss/headlines/ufl/` returns 404. |
+| Sports Illustrated | `/ufl/feed` and `/ufl/rss` return 404. |
+
+Nothing above was marked verified, and no dead or guessed URL is in `conf/sources.yaml`. `TestUFL_SourceRegistration`
+(`internal/config/ufl_sources_test.go`) fails in these cases:
+
+- a theufl.com or api.foxsports.com URL is registered;
+- a restricted source is enabled;
+- an enabled UFL source lacks `acceptable_use: allowed`, `verification: confirmed_xml`, a license note, strict admission,
+  mixed scope or a poll interval;
+- an enabled source is polled while the league is disabled, or not polled once it is enabled;
+- fewer than two independent publishers are enabled.
+
+### Existing generalist feeds
+
+On 2026-12-06, 430 items of twelve enabled feeds were sampled: `3downnation`, `awfulannouncing`, `cbs-nfl`, `espn-nfl`,
+`nbcsports-college-football`, `pff`, `pfn`, `pfrumors`, `saturdayblitz`, `yahoo-college-football`, `yahoo-sports-nfl` and
+`yardbarker-nfl`. `nfltraderrumors` did not answer. One item mentioned the UFL: a 3DownNation CFL workout story. No
+generalist feed gets `ufl` in its `leagues:`.
+
+A source's leagues are hints that pick the primary league and the sources of a selective `ingest run --league ufl`. They
+are not admission: once the UFL is enabled, a UFL story in any feed is classified UFL on its own evidence. Add `ufl` to a
+generalist only when a shadow review in season shows it regularly carries UFL news.
+
+### Shadow review and offline fixtures
+
+`testdata/ufl/` (under `internal/config`) holds the three feeds as probed: headline, link, date, categories and the
+publisher's excerpt, without full text or media. `TestUFL_SourceFixtures` reads them through the shared RSS fetcher and
+classifies them with the UFL enabled. This is the same decision as
+`HSC_LEAGUES_FILE=<copy with ufl enabled> huddlescope relevance shadow --source uflnewshub,yahoo-sports-ufl --items`,
+which was run live with the same result:
+
+| Source | Fetched | Accepted UFL | Also or only NFL | Other | Withheld |
+| --- | --: | --: | --: | --: | --: |
+| `uflnewshub` | 50 | 50 | 8 also NFL | 0 | 0 |
+| `yahoo-sports-ufl` | 50 | 3 (2 also NFL) | 36 NFL only | 1 FBS (a Florida State coaching story) | 10 |
+
+- No NBA, MLB, soccer or other-sport item is admitted. "Zach LaVine: Raiders fan, but riding with the Seahawks" (NBA) is
+  withheld. "From XFL to NFL Prominence…" is withheld because XFL history is only a weak hint.
+- `yahoo-sports-ufl`'s NFL items are NFL stories under the NFL gate's `accept_nfl`, as from any strict feed. When the
+  same article is in `yahoo-sports-nfl`, both share one canonical URL and form one story. That is why the feed is
+  `mixed`, never `dedicated`.
+- **Known limit, for the ML-15 review.** Two UFL News Hub stories are also listed for the NFL only because their summary
+  names the NFL Draft: "UFL Teams Add 50 Free Agents…" ("Five former NFL Draft picks headline…") and "PARKS: UFL hits
+  solid double with first televised draft" ("…what the NFL Draft has become"). With the UFL enabled, `ufl` is no longer
+  other-sport evidence for the NFL gate, so a summary NFL term is enough there. The other six NFL co-listings are about
+  UFL players in the NFL (the "UFL-To-NFL Pipeline" and "UFL Alumni Watch" series, a UFL punter signed by Miami), which
+  is right. The fixture test pins all eight, so a classifier change that removes the two shows up as a diff.
+
+### Coverage against the goal
+
+The goal was official coverage plus at least two independent usable publishers.
+
+- **Official: gap.** theufl.com publishes no feed. The league's releases reach OurSports Central, whose feed is
+  permitted but malformed today.
+- **Independent: two usable** (UFL News Hub and Yahoo Sports' UFL section). Yahoo carries little UFL news off-season.
+- **Off-season activity** (July–February). UFL News Hub published 50 UFL items in the three weeks before the probe (the
+  draft, showcases and signings). Yahoo's section had 3 UFL items in 50. Once the league is enabled, a reachable source
+  with nothing new is `off_season` outside March–June, not an outage. A failing source is reported as an `outage` in any
+  month ([source-onboarding.md](source-onboarding.md#health-per-source-and-league)).
+
+### Rollout
+
+| Wave | Sources | Condition |
+| --- | --- | --- |
+| 1 (enabled, polled once the league is) | `uflnewshub`, `yahoo-sports-ufl` | Live feeds, permission documented, `poll_interval: 1h`, shadow reviewed |
+| 2 | `oursportscentral-ufl` | Several probes on different days parse, then a probe from the ingest host and a shadow review |
+
+To drop one source, set its `enabled: false`. Never delete it or change its ID.
+
 ## Gaps and next steps
 
-- **Sources (ML-14).** No UFL feed is registered. Audit theufl.com and the outlets that cover the league (terms,
-  feed scope), register them, then run the shadow review with the league enabled in a local registry copy
-  (`HSC_LEAGUES_FILE=… huddlescope relevance shadow --source <id> --items`).
+- **Sources.** Registered by #392 ([Sources](#sources)). There is no official feed, and OurSports Central is malformed.
+  Before enabling, repeat the source check from the ingest host, and run the shadow review in season
+  (`HSC_LEAGUES_FILE=… huddlescope relevance shadow --source uflnewshub,yahoo-sports-ufl --items`).
 - **Enabling and site launch (ML-15).** Flip `enabled: true` in its own pull request and follow
   [multi-league-release.md](multi-league-release.md#rollout-by-league-flag). Rolling back is setting it to false again.
 - **Reference catalog.** No player or coach registry is needed to launch. `huddlescope catalog build --league ufl` builds
