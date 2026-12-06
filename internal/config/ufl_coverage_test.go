@@ -11,11 +11,11 @@ import (
 	"github.com/HuddleScope/huddlescope.github.io/internal/domain"
 )
 
-// UFL registration (issue #391, ML-13): the committed configuration
-// registers the UFL disabled with its eight 2027 teams under stable ufl:
-// identities and season affiliations. Disabled, the UFL's vocabulary is
-// unsupported evidence exactly as before; enabled (a local copy of the
-// registry, as the shadow review does), UFL news is classified UFL, NFL
+// UFL registration (issue #391, ML-13) and launch (issue #393, ML-15): the
+// committed configuration enables the UFL with its eight 2027 teams under
+// stable ufl: identities and season affiliations. Rolled back (a copy of
+// the registry with enabled: false), the UFL's vocabulary is unsupported
+// evidence exactly as before #391; enabled, UFL news is classified UFL, NFL
 // stories that mention the UFL incidentally stay NFL stories, and the
 // UFL's ordinary-word nicknames never land on an NFL story's teams
 // (docs/ufl-coverage.md).
@@ -33,36 +33,47 @@ var uflTeams = map[string][]string{
 	"ufl:st-louis-battlehawks":  {"2026", "2027"},
 }
 
-// loadUFLEnabledConfig loads the committed configuration with the UFL
-// switched on in a copy of conf/leagues.yaml.
+// loadUFLEnabledConfig loads the committed configuration, where the UFL is
+// enabled (issue #393, ML-15).
 func loadUFLEnabledConfig(t *testing.T) Config {
+	t.Helper()
+	cfg := loadCommittedConfig(t)
+	if !cfg.Competitions.IsActive("ufl") {
+		t.Fatal("conf/leagues.yaml: ufl is not active")
+	}
+	return cfg
+}
+
+// loadUFLDisabledConfig loads the committed configuration with the UFL
+// switched off in a copy of conf/leagues.yaml: the rollback state.
+func loadUFLDisabledConfig(t *testing.T) Config {
 	t.Helper()
 	data, err := os.ReadFile(filepath.Join("..", "..", "conf", "leagues.yaml"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	const off = "  - id: ufl\n    name: United Football League\n    short_name: UFL\n    kind: league\n    enabled: false\n"
-	if !strings.Contains(string(data), off) {
-		t.Fatal("conf/leagues.yaml: the disabled ufl entry was not found")
+	const on = "  - id: ufl\n    name: United Football League\n    short_name: UFL\n    kind: league\n    enabled: true\n"
+	if !strings.Contains(string(data), on) {
+		t.Fatal("conf/leagues.yaml: the enabled ufl entry was not found")
 	}
-	on := strings.Replace(string(data), off, strings.Replace(off, "enabled: false", "enabled: true", 1), 1)
+	off := strings.Replace(string(data), on, strings.Replace(on, "enabled: true", "enabled: false", 1), 1)
 	loadCommittedConfig(t) // sets every other committed file
-	t.Setenv("HSC_LEAGUES_FILE", writeFile(t, "leagues.yaml", on))
-	enabled, err := Load("")
+	t.Setenv("HSC_LEAGUES_FILE", writeFile(t, "leagues.yaml", off))
+	disabled, err := Load("")
 	if err != nil {
-		t.Fatalf("config with the UFL enabled: %v", err)
+		t.Fatalf("config with the UFL disabled: %v", err)
 	}
-	if !enabled.Competitions.IsActive("ufl") {
-		t.Fatal("ufl is not active in the enabled copy")
+	if disabled.Competitions.IsActive("ufl") {
+		t.Fatal("ufl is active in the disabled copy")
 	}
-	return enabled
+	return disabled
 }
 
-func TestUFL_RegisteredDisabledWithSeasonAwareTeams(t *testing.T) {
+func TestUFL_RegisteredEnabledWithSeasonAwareTeams(t *testing.T) {
 	cfg := loadCommittedConfig(t)
 	c, ok := cfg.Competitions.Get("ufl")
-	if !ok || c.Kind != domain.CompetitionLeague || c.Enabled || cfg.Competitions.IsActive("ufl") {
-		t.Fatalf("ufl = %+v, want a registered, disabled league", c)
+	if !ok || c.Kind != domain.CompetitionLeague || !c.Enabled || !cfg.Competitions.IsActive("ufl") {
+		t.Fatalf("ufl = %+v, want a registered, enabled league", c)
 	}
 	if !reflect.DeepEqual(c.Seasons, []string{"2026", "2027"}) || len(c.Conferences) != 0 {
 		t.Fatalf("ufl seasons %v conferences %v, want [2026 2027] and none", c.Seasons, c.Conferences)
@@ -98,9 +109,10 @@ func TestUFL_RegisteredDisabledWithSeasonAwareTeams(t *testing.T) {
 			}
 		}
 	}
-	// No UFL source is polled while the league is disabled.
-	for _, s := range cfg.Sources {
-		if slicesContain(s.Leagues, "ufl") && cfg.SourceActive(s) {
+	// Rolled back (enabled: false), no UFL source is polled.
+	off := loadUFLDisabledConfig(t)
+	for _, s := range off.Sources {
+		if slicesContain(s.Leagues, "ufl") && off.SourceActive(s) {
 			t.Errorf("%s: polled for a disabled league", s.ID)
 		}
 	}
@@ -147,7 +159,7 @@ func TestUFL_ClassificationDisabledAndEnabled(t *testing.T) {
 	for _, state := range []struct {
 		name string
 		cfg  Config
-	}{{"disabled", loadCommittedConfig(t)}, {"enabled", loadUFLEnabledConfig(t)}} {
+	}{{"disabled", loadUFLDisabledConfig(t)}, {"enabled", loadUFLEnabledConfig(t)}} {
 		comp, err := state.cfg.CompetitionClassifier()
 		if err != nil || comp == nil {
 			t.Fatalf("%s: competition classifier: %v", state.name, err)

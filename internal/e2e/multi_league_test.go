@@ -16,8 +16,8 @@ import (
 )
 
 // Issue #317 (ML-12): deterministic multi-league integration fixtures. The
-// real binary ingests one feed per competition (NFL, CFL, NCAA FBS and FCS)
-// plus a mixed-sport feed, with the committed registry, rulesets and teams,
+// real binary ingests one feed per competition (NFL, CFL, NCAA FBS and FCS,
+// and the UFL since issue #393) plus a mixed-sport feed, with the committed registry, rulesets and teams,
 // and exports the snapshot. The tests prove, offline:
 //   - every enabled league publishes its own stories and nothing else;
 //   - withheld (ambiguous, unsupported) entries reach no exported file;
@@ -64,6 +64,7 @@ var mlFeeds = map[string]string{
 	"/nfl.xml": mlFeed("NFL Wire",
 		mlItem("mlnfla", "Buffalo Bills clinch the AFC East with a late field goal mlnfla", "https://nfl.example/nfl/bills/mlnfla-bills-clinch", "", "", 8),
 		mlItem("mlnflb", "Week 7 injury report roundup mlnflb", "https://nfl.example/nfl/mlnflb-week-7-injury-report", "", "", 9),
+		mlItem("mlxfer", "Kansas City Chiefs sign UFL MVP to a futures contract mlxfer", "https://wire.example/news/mlxfer-chiefs-sign-ufl-mvp", "", "", 13),
 	),
 	"/cfl.xml": mlFeed("CFL Wire",
 		mlItem("mlcfla", "Argonauts edge Alouettes to reach the Grey Cup mlcfla", "https://cfl.example/cfl/mlcfla-argonauts-edge-alouettes", "", "", 8),
@@ -76,6 +77,15 @@ var mlFeeds = map[string]string{
 		mlItem("mlfcsb", "Harvard football beats Yale to clinch a share of the Ivy League title mlfcsb", "https://college.example/news/mlfcsb-harvard-beats-yale", "", "", 11),
 		mlItem("mlheldcollege", "College football coaching carousel heats up mlheldcollege", "https://college.example/news/mlheldcollege-carousel", "", "", 11),
 		mlItem("mlheldbb", "Kentucky basketball lands five-star point guard mlheldbb", "https://college.example/news/mlheldbb-kentucky-basketball", "", "", 12),
+	),
+	// The UFL (issue #393, ML-15): its own news, a nickname-only headline
+	// that stays withheld, and the NFL/UFL transaction the NFL wire also
+	// carries under the same canonical link: one story of both leagues.
+	"/ufl.xml": mlFeed("UFL Wire",
+		mlItem("mlufla", "Louisville Kings win the United Bowl mlufla", "https://ufl.example/ufl/mlufla-kings-win-united-bowl", "", "", 8),
+		mlItem("mluflb", "Rick Neuheisel named first head coach of the Colorado Stampede mluflb", "https://ufl.example/news/mluflb-stampede-hire-neuheisel", "", "", 9),
+		mlItem("mlheldstorm", "Storm sign former practice squad receiver mlheldstorm", "https://ufl.example/news/mlheldstorm-storm-sign-receiver", "", "", 10),
+		mlItem("mlxfer", "Kansas City Chiefs sign UFL MVP to a futures contract mlxfer", "https://wire.example/news/mlxfer-chiefs-sign-ufl-mvp", "", "", 13),
 	),
 	"/mixed.xml": mlFeed("Mixed Sports Daily",
 		mlItem("mlcross", "Buffalo Bills sign CFL sack leader to a two-year deal mlcross", "https://mixed.example/articles/mlcross-bills-sign-cfl-sack-leader", "", "", 12),
@@ -91,10 +101,12 @@ var mlExpected = map[string][]string{
 	"mlcfla": {"cfl"}, "mlcflb": {"cfl"},
 	"mlfbsa": {"ncaa-fbs"}, "mlfbsb": {"ncaa-fbs"},
 	"mlfcsa": {"ncaa-fcs"}, "mlfcsb": {"ncaa-fcs"},
+	"mlufla": {"ufl"}, "mluflb": {"ufl"},
 	"mlcross": {"nfl", "cfl"},
+	"mlxfer":  {"nfl", "ufl"},
 }
 
-var mlWithheld = []string{"mlheldcollege", "mlheldbb", "mlheldweak", "mlheldsoccer", "mlheldhockey"}
+var mlWithheld = []string{"mlheldcollege", "mlheldbb", "mlheldweak", "mlheldsoccer", "mlheldhockey", "mlheldstorm"}
 
 // mlServer serves the fixture feeds; a path can be switched to an HTTP
 // failure or to an empty channel at run time.
@@ -162,6 +174,7 @@ func mlSources(url string, extra string) string {
 		src("nfl-wire", "/nfl.xml", "[nfl]", "dedicated", "nfl_dedicated") +
 		src("cfl-wire", "/cfl.xml", "[cfl]", "dedicated", "strict") +
 		src("ncaa-wire", "/ncaa.xml", "[ncaa]", "mixed", "strict") +
+		src("ufl-wire", "/ufl.xml", "[ufl]", "mixed", "strict") +
 		src("mixed-wire", "/mixed.xml", "[nfl, cfl, ncaa]", "mixed", "strict") + extra
 }
 
@@ -357,6 +370,21 @@ func assertLeagues(t *testing.T, got map[string][]string, want map[string][]stri
 	}
 }
 
+// assertOneStory fails unless exactly one story carries the marker: an
+// article several sources carry under one canonical link is one story.
+func assertOneStory(t *testing.T, snap mlSnapshot, marker string) {
+	t.Helper()
+	n := 0
+	for _, st := range snap.Stories {
+		if strings.Contains(strings.ToLower(st.Title), marker) {
+			n++
+		}
+	}
+	if n != 1 {
+		t.Errorf("story %s appears %d times in the snapshot, want once", marker, n)
+	}
+}
+
 func assertNoWithheld(t *testing.T, ws mlWorkspace) {
 	t.Helper()
 	files := gateWorkspace{work: ws.work}.allBytes(t)
@@ -383,19 +411,18 @@ func TestBinaryMultiLeague_RefreshesAndBudgets(t *testing.T) {
 	snap1, raw1 := ws.snapshot(t)
 	assertLeagues(t, snap1.storyLeagues(), mlExpected)
 	assertNoWithheld(t, ws)
-	for _, l := range []string{"nfl", "cfl", "ncaa-fbs", "ncaa-fcs"} {
+	for _, l := range []string{"nfl", "cfl", "ncaa-fbs", "ncaa-fcs", "ufl"} {
 		if state, n := snap1.section(l); state != "active" || n < 2 {
 			t.Errorf("section %s = %s with %d stories, want active with >= 2", l, state, n)
 		}
 	}
+	assertOneStory(t, snap1, "mlxfer")
 
 	st := ws.status(t)
-	// The UFL is registered disabled (issue #391): it is reported inactive,
-	// never stale or failed, and every enabled league is fresh.
-	disabled := map[string]bool{"ufl": true}
+	// Every enabled league, the UFL included (issue #393), is fresh.
 	for l, state := range st.states() {
-		if want := map[bool]string{true: "inactive", false: "fresh"}[disabled[l]]; state != want {
-			t.Errorf("league %s state = %s after a successful refresh, want %s", l, state, want)
+		if state != "fresh" {
+			t.Errorf("league %s state = %s after a successful refresh, want fresh", l, state)
 		}
 	}
 	if st.Catalog.Ruleset == "" || st.Catalog.Digest == "" || st.LastAttempt.Digest != st.Catalog.Digest {
@@ -407,12 +434,14 @@ func TestBinaryMultiLeague_RefreshesAndBudgets(t *testing.T) {
 			counts[l.League] = [4]int{l.LastAttempt.Classified, l.LastAttempt.Accepted, l.LastAttempt.Rejected, l.LastAttempt.Ambiguous}
 		}
 	}
-	// The counters describe each league's feeds: nfl = nfl-wire (2 accepted)
-	// + mixed-wire (1 accepted, 2 rejected, 1 ambiguous); cfl alike; each
-	// NCAA league = ncaa-wire (4 accepted, 1 rejected, 1 ambiguous) +
-	// mixed-wire, which also covers the ncaa grouping.
+	// The counters describe each league's feeds: nfl = nfl-wire (3 accepted)
+	// + mixed-wire (1 accepted, 2 rejected, 1 ambiguous); cfl = cfl-wire (2
+	// accepted) + mixed-wire; each NCAA league = ncaa-wire (4 accepted, 1
+	// rejected, 1 ambiguous) + mixed-wire, which also covers the ncaa
+	// grouping; ufl = ufl-wire (3 accepted, 1 ambiguous).
 	want := map[string][4]int{
-		"nfl": {6, 3, 2, 1}, "cfl": {6, 3, 2, 1}, "ncaa-fbs": {10, 5, 3, 2}, "ncaa-fcs": {10, 5, 3, 2},
+		"nfl": {7, 4, 2, 1}, "cfl": {6, 3, 2, 1}, "ncaa-fbs": {10, 5, 3, 2}, "ncaa-fcs": {10, 5, 3, 2},
+		"ufl": {4, 3, 0, 1},
 	}
 	for l, w := range want {
 		if counts[l] != w {
@@ -526,6 +555,69 @@ func TestBinaryMultiLeague_FailureIsolation(t *testing.T) {
 		assertLeagues(t, snap.storyLeagues(), mlExpected)
 	})
 
+	t.Run("quiet UFL", func(t *testing.T) {
+		// A reachable UFL feed with nothing new (the off-season) keeps the
+		// published UFL stories and blocks no other league.
+		s.set("/ufl.xml", 0, true)
+		defer s.set("/ufl.xml", 0, false)
+		if code := ws.refresh(t); code != 0 {
+			t.Fatalf("a quiet UFL feed is not a failure (exit %d)", code)
+		}
+		snap, _ := ws.snapshot(t)
+		assertLeagues(t, snap.storyLeagues(), mlExpected)
+		if state, n := snap.section("ufl"); state != "active" || n < 2 {
+			t.Errorf("quiet ufl section = %s with %d stories, want active with >= 2", state, n)
+		}
+	})
+
+	t.Run("UFL disabled and re-enabled", func(t *testing.T) {
+		// Rollback is enabled: false in conf/leagues.yaml: the UFL feed is
+		// no longer polled, the other leagues publish as before, and the
+		// UFL comes back with its stories once it is enabled again.
+		env := map[string]string{}
+		for k, v := range ws.env {
+			env[k] = v
+		}
+		env["HSC_LEAGUES_FILE"] = writeLeagueDisabled(t, ws.work, "ufl")
+		off := mlWorkspace{env: env, work: ws.work, dataDir: ws.dataDir, dbPath: ws.dbPath}
+		if code := off.refresh(t); code != 0 {
+			t.Fatalf("refresh with the UFL disabled exit = %d", code)
+		}
+		snap, _ := off.snapshot(t)
+		got := snap.storyLeagues()
+		for marker, leagues := range mlExpected {
+			if slicesHas(leagues, "ufl") && len(leagues) == 1 {
+				continue
+			}
+			if _, ok := got[marker]; !ok {
+				t.Errorf("story %s (%v) dropped by disabling the UFL", marker, leagues)
+			}
+		}
+		for _, l := range []string{"nfl", "cfl", "ncaa-fbs", "ncaa-fcs"} {
+			if state, n := snap.section(l); state != "active" || n < 2 {
+				t.Errorf("section %s = %s with %d stories with the UFL disabled", l, state, n)
+			}
+		}
+		// Already published UFL news is kept, and the section explains the
+		// pause ("disabled") instead of disappearing.
+		if state, _ := snap.section("ufl"); state != "disabled" {
+			t.Errorf("ufl section with the UFL disabled = %s, want disabled", state)
+		}
+		if states := off.status(t).states(); states["ufl"] != "inactive" || states["nfl"] != "fresh" {
+			t.Errorf("with the UFL disabled: ufl = %s, nfl = %s; want inactive and fresh", states["ufl"], states["nfl"])
+		}
+
+		if code := ws.refresh(t); code != 0 {
+			t.Fatalf("refresh with the UFL re-enabled exit = %d", code)
+		}
+		snap, _ = ws.snapshot(t)
+		assertLeagues(t, snap.storyLeagues(), mlExpected)
+		assertOneStory(t, snap, "mlxfer")
+		if state, n := snap.section("ufl"); state != "active" || n < 2 {
+			t.Errorf("re-enabled ufl section = %s with %d stories, want active with >= 2", state, n)
+		}
+	})
+
 	t.Run("missing competition catalog", func(t *testing.T) {
 		env := map[string]string{}
 		for k, v := range ws.env {
@@ -574,6 +666,13 @@ func TestBinaryMultiLeague_FailureIsolation(t *testing.T) {
 // state of the catalog before issue #316.
 func writeStaleCatalog(t *testing.T, dir string) string {
 	t.Helper()
+	return writeLeagueDisabled(t, dir, "ncaa-fcs")
+}
+
+// writeLeagueDisabled writes the committed registry with one league
+// switched off, the rollback of its enabling pull request.
+func writeLeagueDisabled(t *testing.T, dir, league string) string {
+	t.Helper()
 	src, err := findRepoFile("conf/leagues.yaml")
 	if err != nil {
 		t.Fatal(err)
@@ -583,16 +682,16 @@ func writeStaleCatalog(t *testing.T, dir string) string {
 		t.Fatal(err)
 	}
 	text := string(data)
-	i := strings.Index(text, "  - id: ncaa-fcs")
+	i := strings.Index(text, "  - id: "+league+"\n")
 	if i < 0 {
-		t.Fatal("conf/leagues.yaml has no ncaa-fcs entry")
+		t.Fatalf("conf/leagues.yaml has no %s entry", league)
 	}
 	j := i + strings.Index(text[i:], "    enabled: true")
 	if j < i {
-		t.Fatal("ncaa-fcs has no enabled: true")
+		t.Fatalf("%s has no enabled: true", league)
 	}
 	text = text[:j] + "    enabled: false" + text[j+len("    enabled: true"):]
-	path := filepath.Join(dir, "leagues-stale.yaml")
+	path := filepath.Join(dir, "leagues-without-"+league+".yaml")
 	if err := os.WriteFile(path, []byte(text), 0o600); err != nil {
 		t.Fatal(err)
 	}
@@ -641,6 +740,15 @@ const (
     admission: strict
 `
 )
+
+func slicesHas(list []string, v string) bool {
+	for _, x := range list {
+		if x == v {
+			return true
+		}
+	}
+	return false
+}
 
 func appendConf(t *testing.T, dir, rel, extra string) string {
 	t.Helper()

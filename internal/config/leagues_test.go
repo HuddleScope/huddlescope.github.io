@@ -212,8 +212,8 @@ func TestLeagues_ValidateRejectsUnresolvedSourceLeagues(t *testing.T) {
 }
 
 // The committed conf/leagues.yaml is valid; the NFL, the CFL (issue #314,
-// ML-09), NCAA FBS (issue #315, ML-10) and NCAA FCS (issue #316, ML-11) are
-// active.
+// ML-09), NCAA FBS (issue #315, ML-10), NCAA FCS (issue #316, ML-11) and
+// the UFL (issue #393, ML-15) are active.
 func TestLeagues_RepositoryFile(t *testing.T) {
 	data, err := os.ReadFile(filepath.Join("..", "..", "conf", "leagues.yaml"))
 	if err != nil {
@@ -223,19 +223,16 @@ func TestLeagues_RepositoryFile(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := reg.Active(); !reflect.DeepEqual(got, []string{"nfl", "cfl", "ncaa-fbs", "ncaa-fcs"}) {
-		t.Fatalf("active = %v, want [nfl cfl ncaa-fbs ncaa-fcs]", got)
+	if got := reg.Active(); !reflect.DeepEqual(got, []string{"nfl", "cfl", "ncaa-fbs", "ncaa-fcs", "ufl"}) {
+		t.Fatalf("active = %v, want [nfl cfl ncaa-fbs ncaa-fcs ufl]", got)
 	}
-	for _, id := range []string{"nfl", "cfl", "ncaa-fbs", "ncaa-fcs"} {
+	for _, id := range []string{"nfl", "cfl", "ncaa-fbs", "ncaa-fcs", "ufl"} {
 		if c, ok := reg.Get(id); !ok || c.Kind != domain.CompetitionLeague {
 			t.Errorf("league %q missing", id)
 		}
 	}
 	if c, ok := reg.Get("ncaa"); !ok || c.Kind != domain.CompetitionGrouping {
 		t.Error("ncaa must be a grouping")
-	}
-	if c, ok := reg.Get("ufl"); !ok || c.Kind != domain.CompetitionLeague || c.Enabled || reg.IsActive("ufl") {
-		t.Errorf("ufl = %+v, want a registered, disabled league", c)
 	}
 	if got := reg.Defaults(); !reflect.DeepEqual(got, []string{"nfl"}) {
 		t.Fatalf("defaults = %v", got)

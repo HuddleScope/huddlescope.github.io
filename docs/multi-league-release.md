@@ -58,21 +58,23 @@ grouping covers both NCAA leagues.
 | cfl | 1 | 3 |
 | ncaa-fbs | 5 | 6 |
 | ncaa-fcs | 5 | 6 |
+| ufl | 2 | 1 |
 
-There are 59 enabled sources out of 96 registered. The CFL depends on one source (3DownNation), so an outage of that
+There are 61 enabled sources out of 99 registered. The UFL's two (UFL News Hub and Yahoo Sports' UFL section) are
+polled since issue #393; OurSports Central stays disabled until its feed parses ([ufl-coverage.md](ufl-coverage.md#sources)). The CFL depends on one source (3DownNation), so an outage of that
 feed leaves the CFL section with only mixed-feed coverage. `ingest status` then reports the CFL as `failing`, unless a
 mixed source served CFL news in the same run.
 
 ### Fixture run (offline)
 
-Measured by `TestBinaryMultiLeague_RefreshesAndBudgets` on a developer machine (darwin/arm64), with 4 sources and
-16 entries across 4 leagues. These numbers pin the order of magnitude, not production load.
+Measured by `TestBinaryMultiLeague_RefreshesAndBudgets` on a developer machine (darwin/arm64), with 5 sources and
+19 entries across 5 leagues (the UFL feed and an NFL/UFL transaction carried by two feeds since issue #393). These numbers pin the order of magnitude, not production load.
 
 | Metric | Value |
 |---|---:|
-| Snapshot (`homepage.json`) | 87 KB |
-| SQLite database after one refresh | 299 KB |
-| Ingest + export wall time | 3.4 s |
+| Snapshot (`homepage.json`) | 94 KB |
+| SQLite database after one refresh | 307 KB |
+| Ingest + export wall time | 4.4 s |
 | Peak RSS of the ingest or export process | 28 MiB |
 
 ### Production baseline (before multi-league)
@@ -149,7 +151,7 @@ by a mixed source covering the NFL and the NCAA is counted for every league that
 
 Each league is switched by its `enabled:` flag in `conf/leagues.yaml`. Its sources start or stop with it and its
 section appears or shows "Coverage paused". The phases follow the merge order. Every phase needs the checks below
-before the next one is enabled. The flags are already merged as enabled (#314, #315, #316). If a phase fails its
+before the next one is enabled. The flags are already merged as enabled (#314, #315, #316), and the UFL's by issue #393. If a phase fails its
 checks, roll that league back by flag (see [Rollback](#rollback)) and keep the earlier phases.
 
 | Phase | Flag | Merged |
@@ -158,6 +160,7 @@ checks, roll that league back by flag (see [Rollback](#rollback)) and keep the e
 | 1 | `cfl` | #385, 2026-12-06 |
 | 2 | `ncaa-fbs` (with `ncaa`) | #387, 2026-12-06 |
 | 3 | `ncaa-fcs` | #388, 2026-12-06 |
+| 4 | `ufl` | issue #393 (ML-15) |
 
 Checks for each phase:
 
@@ -199,7 +202,7 @@ gh api repos/HuddleScope/huddlescope.github.io/actions/runs/<RUN_ID>/artifacts \
 huddlescope ingest status --output json | jq '{catalog, league_freshness}'
 huddlescope ingest sources --output json | jq '.leagues'
 # 4. Sections live
-for p in / /nfl/ /cfl/ /ncaa/ /ncaa/fbs/ /ncaa/fcs/; do
+for p in / /nfl/ /cfl/ /ncaa/ /ncaa/fbs/ /ncaa/fcs/ /ufl/; do
   curl -s -o /dev/null -w "%{http_code} $p\n" "https://huddlescope.github.io$p"; done
 # 5. Resources on the ingest host during one run
 systemctl show huddlescope-ingest.service -p MemoryPeak -p CPUUsageNSec   # systemd >= 253
@@ -221,6 +224,7 @@ Fill one row per check, with run links. A blank row means the check has not been
 | 1 CFL | | | | | | |
 | 2 FBS | | | | | | |
 | 3 FCS (all four enabled) | [47658928551](https://github.com/HuddleScope/huddlescope.github.io/actions/runs/47658928551), 2026-12-06 14:07, refresh/build 10 min 09 s | [47659302667](https://github.com/HuddleScope/huddlescope.github.io/actions/runs/47659302667), 2026-12-06 14:10, refresh/build 8 min 11 s | `/`, `/nfl/`, `/cfl/`, `/ncaa/`, `/ncaa/fbs/`, `/ncaa/fcs/` all HTTP 200 (2026-12-06) | | | |
+| 4 UFL (all five enabled) | | | | | | |
 
 ### Failure drills
 
@@ -234,21 +238,21 @@ Fill one row per check, with run links. A blank row means the check has not been
 
 ### Resources and cost
 
-| Metric | NFL baseline | After FCS | Budget |
-|---|---:|---:|---:|
-| Site snapshot artifact | 4.69 MB | 5.00 MB (+7%) | 15 MB |
-| Rendered site artifact | 28.7 MB | 32.9 MB (+15%) | — |
-| Refresh and build job | 7 min 08 s | 10 min 09 s, 8 min 11 s | 15 min |
-| Ingest run wall time (Pi/VPS) | | | 10 min |
-| Ingest peak memory (Pi/VPS) | | | 256 MiB |
-| Turso storage | | | free tier |
-| Turso rows read / written per day | | | free tier |
-| GitHub Actions minutes per day | | | free tier (public repo) |
-| Paid APIs | none | | none |
+| Metric | NFL baseline | After FCS | After UFL | Budget |
+|---|---:|---:|---:|---:|
+| Site snapshot artifact | 4.69 MB | 5.00 MB (+7%) | | 15 MB |
+| Rendered site artifact | 28.7 MB | 32.9 MB (+15%) | | — |
+| Refresh and build job | 7 min 08 s | 10 min 09 s, 8 min 11 s | | 15 min |
+| Ingest run wall time (Pi/VPS) | | | | 10 min |
+| Ingest peak memory (Pi/VPS) | | | | 256 MiB |
+| Turso storage | | | | free tier |
+| Turso rows read / written per day | | | | free tier |
+| GitHub Actions minutes per day | | | | free tier (public repo) |
+| Paid APIs | none | | none | none |
 
 No league adds a paid API, a binary or a generated-data pull request. The catalogs are GitHub Release assets
 ([reference-catalogs.md](reference-catalogs.md)), and every source is an RSS feed polled within its `poll_interval`.
 
 ## Adding a league
 
-See [adding-a-league.md](adding-a-league.md). The UFL is registered disabled (issue #391, [ufl-coverage.md](ufl-coverage.md)); U Sports is not registered.
+See [adding-a-league.md](adding-a-league.md). The UFL was registered disabled (issue #391) and is enabled by issue #393 ([ufl-coverage.md](ufl-coverage.md)); U Sports is not registered.
