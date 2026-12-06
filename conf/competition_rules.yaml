@@ -25,6 +25,10 @@
 #   weak_terms      hints only (multi-sport programs and conferences)
 #   weak_team_names the full names of the competition's teams are weak too
 #                   (a college's full name also names its basketball team)
+#   team_sport_qualifiers
+#                   sport words that, right after a team's full name or one
+#                   of its aliases (never its short name), are explicit
+#                   evidence: "Nebraska football" (issue #315)
 #
 # A grouping (ncaa) only resolves to one of its leagues when weak hints point
 # to exactly one of them; a division is never assigned arbitrarily.
@@ -45,8 +49,32 @@
 #      Ligue canadienne de football, Coupe Grey) and French U Sports
 #      championship names. Accents are normalized away, so "Coupe Grey" and
 #      "Ligue canadienne de football" need no translation.
+#   3  FBS onboarding (issue #315, ML-10): team_sport_qualifiers [football]
+#      for FBS ("Nebraska football" is explicit, "Nebraska" stays weak);
+#      conference football and championship-game phrases, Power Four /
+#      Group of Six and the bowl games as explicit FBS terms; "cfb" and
+#      "college gameday" as NCAA terms; more college-sport vocabulary
+#      (wrestling, gymnastics, swimming, track and field, hoops, point guard,
+#      pitcher) as unsupported, so a shared school name never carries another
+#      sport's story into FBS.
+#   4  FCS onboarding (issue #316, ML-11): team_sport_qualifiers [football]
+#      for FCS; "division i football championship" (the FCS title's
+#      official name), the FCS conferences' football phrases, the FCS awards, the
+#      Celebration Bowl, the SWAC championship game and the HBCU classics
+#      (Bayou, Magic City, Florida) as explicit FCS terms; "caa football",
+#      "missouri valley football conference" and "pioneer football league"
+#      moved from weak to explicit (each names football only); "socon",
+#      "northeast conference", "ohio valley conference" and the CAA's full
+#      name as weak terms. "HBCU" stays no evidence: it also names Division II.
+#   5  UFL registration (issue #391, ML-13), league disabled: "ufl", "united
+#      football league" and the United Bowl as explicit UFL terms (so
+#      unsupported evidence while the league is disabled, as before), /ufl/
+#      as its URL section, and the historical XFL/USFL names and pro spring
+#      football phrases as weak UFL hints: they name the league's past or its
+#      season, never a story's subject. Team nicknames that are ordinary words
+#      or other sports' teams (Kings, Storm, Defenders) stay weak.
 
-version: "2"
+version: "5"
 
 relevance_league: nfl
 
@@ -80,6 +108,18 @@ unsupported:
     - vanier cup
     - coupe vanier
     - hec crighton
+    # College sports other than football (issue #315): a school name is
+    # shared by every sport the school plays.
+    - wrestling
+    - gymnastics
+    - swimming
+    - swimming and diving
+    - track and field
+    - cross country
+    - rowing
+    - hoops
+    - point guard
+    - pitcher
   path_segments:
     - basketball
     - mens-basketball
@@ -121,6 +161,8 @@ competitions:
       - ncaaf
       - heisman
       - heisman trophy
+      - cfb
+      - college gameday
     path_segments:
       - college
       - college-football
@@ -131,23 +173,91 @@ competitions:
       - ncaa
       - transfer portal
 
+  # FBS (enabled by issue #315). A team's full name and aliases stay weak
+  # (they also name the school's other sports) unless followed by
+  # "football". Every 2026 FBS conference plays football only in FBS, so
+  # "<conference> football" and the football championship games are
+  # explicit; the bare conference names stay weak.
   - id: ncaa-fbs
     weak_team_names: true
+    team_sport_qualifiers: [football]
     terms:
       - fbs
       - football bowl subdivision
       - college football playoff
       - cfp
+      - power four
+      - power 4
+      - group of six
+      - group of five
+      - big ten football
+      - big 10 football
+      - big 12 football
+      - sec football
+      - acc football
+      - pac 12 football
+      - mountain west football
+      - mw football
+      - sun belt football
+      - mac football
+      - cusa football
+      - conference usa football
+      - american conference football
+      - aac football
+      - big ten championship game
+      - sec championship game
+      - acc championship game
+      - big 12 championship game
+      - pac 12 championship game
+      - mac championship game
+      - sun belt championship game
+      - mountain west championship game
+      - cusa championship game
+      - american football championship
+      # Bowl games (FBS postseason)
       - rose bowl
       - sugar bowl
       - orange bowl
       - cotton bowl
       - fiesta bowl
       - peach bowl
+      - citrus bowl
+      - reliaquest bowl
+      - gator bowl
+      - alamo bowl
+      - holiday bowl
+      - las vegas bowl
+      - music city bowl
+      - texas bowl
+      - liberty bowl
+      - sun bowl
+      - pinstripe bowl
+      - fenway bowl
+      - military bowl
+      - armed forces bowl
+      - independence bowl
+      - birmingham bowl
+      - gasparilla bowl
+      - first responder bowl
+      - new mexico bowl
+      - la bowl
+      - hawaii bowl
+      - boca raton bowl
+      - frisco bowl
+      - myrtle beach bowl
+      - camellia bowl
+      - famous idaho potato bowl
+      - new orleans bowl
+      - arizona bowl
+      - bahamas bowl
+      - pop tarts bowl
+      - dukes mayo bowl
+      - bowl projections
     path_segments:
       - fbs
     weak_terms:
       - big ten
+      - big 10
       - big 12
       - sec
       - acc
@@ -156,23 +266,91 @@ competitions:
       - sun belt
       - conference usa
       - american athletic conference
+      - american conference
+      - mid american conference
 
+  # FCS (enabled by issue #316). As for FBS, a team's full name and aliases
+  # stay weak (they also name the school's other sports) unless followed by
+  # "football". The FCS-only football conferences' "<conference> football",
+  # the playoffs, the FCS awards, the Celebration Bowl and the SWAC
+  # championship game are explicit. Bare conference names stay weak:
+  # basketball shares them. "HBCU" is never FCS evidence: the HBCU outlets
+  # also cover Division II (CIAA, SIAC) programs, which are not in the
+  # catalog.
   - id: ncaa-fcs
     weak_team_names: true
+    team_sport_qualifiers: [football]
     terms:
       - fcs
       - football championship subdivision
       - fcs playoffs
+      # The FCS title is officially the NCAA Division I Football
+      # Championship; FBS has no NCAA championship (the CFP).
+      - division i football championship
+      - walter payton award
+      - buck buchanan award
+      - jerry rice award
+      - celebration bowl
+      - swac championship game
+      - swac football championship
+      - meac football
+      - swac football
+      - big sky football
+      - caa football
+      - missouri valley football conference
+      - mvfc
+      - ivy league football
+      - patriot league football
+      - pioneer football league
+      - southland football
+      - socon football
+      - nec football
+      - ovc football
+      - uac football
+      - bayou classic
+      - magic city classic
+      - florida classic
     path_segments:
       - fcs
     weak_terms:
       - big sky
-      - caa football
-      - missouri valley football conference
-      - southland conference
       - swac
       - meac
       - ivy league
       - patriot league
-      - pioneer football league
+      - southland conference
+      - southern conference
+      - socon
+      - northeast conference
+      - ohio valley conference
       - united athletic conference
+      - coastal athletic association
+
+  # UFL (registered by issue #391, disabled). Its name, abbreviation and
+  # championship are explicit; while the league is disabled they are
+  # unsupported evidence, exactly as "ufl" in conf/nfl_relevance.yaml was.
+  # Team full names ("St. Louis Battlehawks") are explicit; nicknames stay
+  # weak, as Kings, Storm and Defenders name other teams or ordinary words.
+  # XFL and USFL name the leagues the UFL merged from (2024) and their own
+  # past seasons (1980s USFL, 2001 XFL): an "XFL" or "USFL" story is not UFL
+  # news on that word alone, so they are weak hints. They stay other-sport
+  # evidence for the NFL. "Spring football" alone is college spring
+  # practice, so only the pro spring football phrases are hints. "UFL" also
+  # names other organizations (the Philippine soccer league, the Ultimate
+  # Fighting League): those stories are soccer or combat sports and carry
+  # that sport's unsupported vocabulary.
+  - id: ufl
+    terms:
+      - ufl
+      - united football league
+      - united bowl
+    path_segments:
+      - ufl
+    weak_terms:
+      - xfl
+      - usfl
+      - xfl conference
+      - usfl conference
+      - spring football league
+      - pro spring football
+      - spring pro football

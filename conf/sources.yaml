@@ -1,4 +1,4 @@
-# HuddleScope NFL Feed Sources Configuration
+# HuddleScope Feed Sources Configuration (NFL, CFL, NCAA FBS and FCS, UFL)
 # 
 # This file defines all NFL RSS/Atom feed sources for HuddleScope.
 # Sources are polled in priority order (lower number polled first).
@@ -264,6 +264,8 @@ sources:
     acceptable_use: allowed
 
   # Enabled 2026-12-02 by RSS-ACCESS-05 (#330), wave 1; see docs/feed-recovery.md.
+  # Also covers ncaa since ML-10 (#315): college football media stories are
+  # kept when classified FBS (FBS wave 1, docs/ncaa-fbs-coverage.md).
   - id: awfulannouncing
     name: Awful Announcing — all sports
     publication: Awful Announcing
@@ -272,6 +274,8 @@ sources:
     enabled: true
     verification: requires_nfl_filter
     admission: strict
+    scope: mixed
+    leagues: [nfl, ncaa]
     priority: 30
     poll_interval: 1h
     max_entries: 100
@@ -358,7 +362,9 @@ sources:
 
   # Mixed content (GATE-01, #334): PFN publishes NBA, WNBA and college
   # football under /nba/, /wnba/ and /cfb/. The strict policy admits only
-  # entries the classifier accepts as NFL news.
+  # entries the classifier accepts as NFL news. Since ML-10 (#315) it also
+  # covers ncaa: its /cfb/ items are kept when the competition classifier
+  # accepts them as FBS (FBS wave 1, docs/ncaa-fbs-coverage.md).
   - id: pfn
     name: Pro Football Network
     publication: Pro Football Network
@@ -367,8 +373,11 @@ sources:
     enabled: true
     verification: confirmed_xml
     admission: strict
+    scope: mixed
+    leagues: [nfl, ncaa]
     priority: 1
     acceptable_use: allowed
+    license: Headline, summary and link to the publisher only; full articles stay on the publisher site
 
   - id: pfrumors
     name: Pro Football Rumors
@@ -1319,3 +1328,308 @@ sources:
     priority: 30
     acceptable_use: restricted
     license: "Terms forbid compiling extracts, even with a link"
+
+  # === NCAA Division I FBS (issue #315, ML-10) ===
+  # Audited 2026-12-06 from a developer workstation with the default
+  # HuddleScope identity (docs/ncaa-fbs-coverage.md). "FBS wave 1" sources
+  # are enabled: permission documented, live dated items, strict admission,
+  # hourly polling. Every FBS source covers the ncaa grouping: an entry is
+  # FBS only on its own evidence, never because of the feed (FCS is not
+  # enabled). Two existing sources, pfn and awfulannouncing, also list ncaa
+  # now (one endpoint, one source).
+
+  # FBS wave 1. College football section feed; 50 items, newest minutes
+  # old; partner items (Heavy) included, so mixed. Yahoo's terms
+  # (legal.yahoo.com, updated 2026-11-01) permit displaying RSS content
+  # unmodified, with attribution and a link to the full article, and no
+  # advertising in it: the site shows headline, summary and link, no ads.
+  - id: yahoo-college-football
+    name: Yahoo Sports — College Football
+    publication: Yahoo Sports
+    url: https://sports.yahoo.com/college-football/rss/
+    category: national
+    enabled: true
+    verification: confirmed_xml
+    admission: strict
+    scope: mixed
+    leagues: [ncaa]
+    priority: 20
+    poll_interval: 1h
+    max_entries: 50
+    acceptable_use: allowed
+    license: "Yahoo RSS terms: display feed content unmodified, attribute and link to the full article, no advertising in Yahoo RSS content"
+
+  # FBS wave 1. College football section feed advertised by the
+  # nbcsports.com/college-football page (<link rel="alternate">, Atom);
+  # 11 items, dated. robots.txt allows it; the NBCUniversal terms
+  # (updated 2024-12-24) have no RSS clause. Also carries betting previews:
+  # mixed.
+  - id: nbcsports-college-football
+    name: NBC Sports — College Football
+    publication: NBC Sports
+    url: https://www.nbcsports.com/college-football.atom
+    category: national
+    enabled: true
+    verification: confirmed_xml
+    admission: strict
+    scope: mixed
+    leagues: [ncaa]
+    priority: 20
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Advertised feed (page autodiscovery), robots.txt allows it, terms have no RSS clause; only headline, sanitized summary and link are published"
+
+  # FBS wave 1. FanSided's national college football site; 90 items, dated.
+  # Advertised by homepage autodiscovery, robots.txt blocks only tracking
+  # parameters, and the FanSided terms state that its outgoing RSS feed may
+  # be published by third parties outside the service.
+  - id: saturdayblitz
+    name: Saturday Blitz
+    publication: Saturday Blitz
+    url: https://saturdayblitz.com/feed
+    category: national
+    enabled: true
+    verification: confirmed_xml
+    admission: strict
+    scope: mixed
+    leagues: [ncaa]
+    priority: 20
+    poll_interval: 1h
+    max_entries: 50
+    acceptable_use: allowed
+    license: "Advertised WordPress feed; FanSided terms expect third parties to publish its RSS feed; only headline, sanitized summary and link are published"
+
+  # Restricted. The official FBS feed, listed in NCAA.com's RSS directory
+  # (ncaa.com/rss); 20 items, dated. The NCAA.com terms (last updated
+  # 2023-02-21) forbid copying, redistribution, retransmission or
+  # publication of NCAA Content without the Operator's express permission,
+  # with no RSS exception.
+  - id: ncaa-com-fbs
+    name: NCAA.com — FBS Football
+    publication: NCAA.com
+    url: https://www.ncaa.com/news/football/fbs/rss.xml
+    category: national
+    enabled: false
+    verification: restricted
+    admission: strict
+    scope: dedicated
+    leagues: [ncaa-fbs]
+    priority: 10
+    poll_interval: 1h
+    acceptable_use: restricted
+    license: "Terms forbid publication of NCAA Content without express permission"
+
+  # Restricted. Listed on CBS Sports' feed page (cbssports.com/xml/rss); 36
+  # items, dated. The CBS Interactive terms (effective 2025-05-27) limit the
+  # content to personal, non-commercial viewing and forbid displaying or
+  # disseminating it, or creating an index of it, without written
+  # authorization. Kept disabled until that authorization exists.
+  - id: cbs-college-football
+    name: CBS Sports — College Football
+    publication: CBS Sports
+    url: https://www.cbssports.com/rss/headlines/college-football/
+    category: national
+    enabled: false
+    verification: restricted
+    admission: strict
+    scope: dedicated
+    leagues: [ncaa]
+    priority: 10
+    poll_interval: 1h
+    acceptable_use: restricted
+    license: "Terms forbid display, dissemination or indexing without written authorization"
+
+  # Staged, not enabled. On3 site-wide feed (football, basketball and
+  # recruiting); 30 items, dated. Its terms pages answered 403 to the
+  # HuddleScope identity, so permission is undocumented.
+  - id: on3
+    name: On3
+    publication: On3
+    url: https://www.on3.com/feed/
+    category: national
+    enabled: false
+    verification: confirmed_xml
+    admission: strict
+    scope: mixed
+    leagues: [ncaa]
+    priority: 20
+    poll_interval: 1h
+    acceptable_use: unknown
+
+  # === NCAA Division I FCS (issue #316, ML-11) ===
+  # Audited 2026-12-06 from a developer workstation with the default
+  # HuddleScope identity (docs/ncaa-fcs-coverage.md). FCS is polled through
+  # the FBS wave 1 sources, which cover the ncaa grouping (yahoo-college-
+  # football, nbcsports-college-football, saturdayblitz, pfn,
+  # awfulannouncing): an entry is FCS only on its own evidence. Every
+  # FCS-specific feed found is restricted by its terms or has unreadable
+  # terms, so each is registered disabled until permission is documented.
+
+  # Restricted. The official FCS feed, listed in NCAA.com's RSS directory;
+  # 20 items, newest 2026-12-06 (playoffs, Celebration Bowl, SWAC title
+  # game). Same NCAA.com terms as ncaa-com-fbs (last updated 2023-02-21): no
+  # publication of NCAA Content without express permission, no RSS
+  # exception.
+  - id: ncaa-com-fcs
+    name: NCAA.com — FCS Football
+    publication: NCAA.com
+    url: https://www.ncaa.com/news/football/fcs/rss.xml
+    category: national
+    enabled: false
+    verification: restricted
+    admission: strict
+    scope: dedicated
+    leagues: [ncaa-fcs]
+    priority: 10
+    poll_interval: 1h
+    acceptable_use: restricted
+    license: "Terms forbid publication of NCAA Content without express permission"
+
+  # Restricted. HBCU football (SWAC, MEAC) and other HBCU sports, Division II
+  # included; advertised WordPress feed, 50 items, dated. The Rashad
+  # Interactive terms limit the content to "personal and non-commercial use".
+  - id: hbcugameday
+    name: HBCU Gameday
+    publication: HBCU Gameday
+    url: https://hbcugameday.com/feed/
+    category: national
+    enabled: false
+    verification: restricted
+    admission: strict
+    scope: mixed
+    leagues: [ncaa]
+    priority: 20
+    poll_interval: 1h
+    max_entries: 50
+    acceptable_use: restricted
+    license: "Terms: personal and non-commercial use only"
+
+  # Restricted. HBCU sports news, Division II included; advertised WordPress
+  # feed, 10 items, dated. The Rashad Media terms limit the content to
+  # "personal and non-commercial use".
+  - id: hbcusports
+    name: HBCU Sports
+    publication: HBCU Sports
+    url: https://hbcusports.com/feed/
+    category: national
+    enabled: false
+    verification: restricted
+    admission: strict
+    scope: mixed
+    leagues: [ncaa]
+    priority: 20
+    poll_interval: 1h
+    acceptable_use: restricted
+    license: "Terms: personal and non-commercial use only"
+
+  # Staged, not enabled. Coaching news at every level (NFL, FBS, FCS, high
+  # school); advertised by page autodiscovery (/rss), 10 items, dated.
+  # robots.txt allows /rss. The terms page renders client-side and its text
+  # could not be read, so permission is undocumented.
+  - id: footballscoop
+    name: FootballScoop
+    publication: FootballScoop
+    url: https://www.footballscoop.com/rss
+    category: national
+    enabled: false
+    verification: confirmed_xml
+    admission: strict
+    scope: mixed
+    leagues: [ncaa]
+    priority: 20
+    poll_interval: 1h
+    acceptable_use: unknown
+
+  # === UFL (issue #392, ML-14) ===
+  # Audited 2026-12-06 from a developer workstation with the default
+  # HuddleScope identity and Accept header, one request per URL; evidence,
+  # rejected candidates and gaps are in docs/ufl-coverage.md. theufl.com
+  # (which also hosts every team page) serves no RSS/Atom: /feed, /rss,
+  # /rss.xml, /feed.xml, /atom.xml, /news/rss, /news/rss.xml, /news/feed and
+  # /rss/news all return 404 and the homepage has no feed <link>, so nothing
+  # official is registered. Every UFL source lists `leagues: [ufl]`: while
+  # the UFL is disabled in conf/leagues.yaml none of them is polled, and
+  # switching it off again stops all of them. Never mark a source verified
+  # without a dated probe.
+
+  # Staged, not enabled: malformed XML. OurSports Central's United Football
+  # League feed: the league's and the teams' own press releases (signings,
+  # draft, showcases, schedule), redistributed by OurSports Central. Also
+  # carries its multi-sport "Weekly Sports League and Franchise Report", so
+  # mixed. 2026-12-06: HTTP 200 application/xml, RSS 2.0, 15 items, all
+  # dated, newest 1 day old; advertised by the league page's <link
+  # rel="alternate">. Permission is documented (its RSS page: feeds "are
+  # also available for website use, free of charge"; robots.txt allows the
+  # feed with Crawl-delay: 5), but the feed does not parse: a release
+  # description carries an unescaped "<" (a quoted e-mail header) and
+  # `ingest sources check` reports malformed_feed ("XML syntax error on line
+  # 85"). The publisher does not escape descriptions, so any release can
+  # break the whole feed. A malformed feed is never repaired by hand: enable
+  # it only after repeated probes parse (docs/ufl-coverage.md).
+  - id: oursportscentral-ufl
+    name: OurSports Central — UFL
+    publication: OurSports Central
+    url: https://www.oursportscentral.com/feeds/l279.xml
+    category: national
+    enabled: false
+    verification: malformed_xml
+    admission: strict
+    scope: mixed
+    leagues: [ufl]
+    language: en
+    priority: 20
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "OurSports Central RSS page: feeds available for website use, free of charge; only headline, sanitized summary and link are published"
+
+  # UFL wave 1. Independent UFL outlet (UFL News Hub, "not affiliated with"
+  # the league). The site feed also carries Indoor Football League items
+  # under /ifl/; the publisher's documented category filter (?category=ufl,
+  # listed in its llms.txt feed section) keeps only its UFL category.
+  # 2026-12-06: HTTP 200 application/rss+xml, RSS 2.0, 50 items, all dated,
+  # newest 3 days old (off-season); the homepage advertises /rss.xml.
+  # robots.txt allows / (only /api/, /admin and account pages, and the
+  # ?s=, ?post_types= and ?feed_id= queries are disallowed). The site's
+  # policy asks readers that quote or summarize its reporting to link back
+  # to the article; no terms forbid RSS use. Items carry full text
+  # (content:encoded), which is never published: only headline, summary
+  # and link.
+  - id: uflnewshub
+    name: UFL News Hub
+    publication: UFL News Hub
+    url: https://uflnewshub.com/rss.xml?category=ufl
+    category: national
+    enabled: true
+    verification: confirmed_xml
+    admission: strict
+    scope: mixed
+    leagues: [ufl]
+    language: en
+    priority: 20
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Advertised site feed (homepage autodiscovery, robots.txt allows it); the publisher asks for a link back to the article; only headline, sanitized summary and link are published"
+
+  # UFL wave 1. Yahoo Sports' UFL section feed, discovered by the same
+  # section pattern as the registered /nfl/rss/ and /college-football/rss/.
+  # 2026-12-06 (off-season): HTTP 200 application/xml, RSS 2.0, 50 items,
+  # dated; most items are syndicated NFL stories about former UFL players
+  # (several also in yahoo-sports-nfl, the same canonical URL, so one
+  # story), and 2 were UFL news (the 2027 UFL Draft). Mixed and strict:
+  # NFL items need the NFL gate's accept_nfl and become NFL stories only.
+  # Same Yahoo RSS terms as yahoo-college-football.
+  - id: yahoo-sports-ufl
+    name: Yahoo Sports — UFL
+    publication: Yahoo Sports
+    url: https://sports.yahoo.com/ufl/rss/
+    category: national
+    enabled: true
+    verification: confirmed_xml
+    admission: strict
+    scope: mixed
+    leagues: [ufl]
+    priority: 20
+    poll_interval: 1h
+    max_entries: 50
+    acceptable_use: allowed
+    license: "Yahoo RSS terms: display feed content unmodified, attribute and link to the full article, no advertising in Yahoo RSS content"

@@ -75,6 +75,10 @@ const (
 	ReasonExplicitUnsupported  = "explicit_unsupported_evidence"
 	ReasonNoSupportedEvidence  = "no_supported_evidence"
 	ReasonCompetitionWithheld  = "competition_withheld"
+	// ReasonRelevancePolicyOverridden: a dedicated feed's trust admitted the
+	// relevance league without evidence of its own, but another active
+	// competition names the subject (issue #315).
+	ReasonRelevancePolicyOverridden = "relevance_league_policy_overridden"
 )
 
 // CompetitionTermSet is the vocabulary of one competition of the registry
@@ -95,6 +99,14 @@ type CompetitionTermSet struct {
 	// conf/teams.yaml weak evidence (a college program's full name also
 	// names its basketball team). Short names and aliases are always weak.
 	WeakTeamNames bool
+	// TeamSportQualifiers are sport words ("football") that, written right
+	// after a team's full name or one of its aliases, name that team's
+	// program in this competition (issue #315): "Nebraska football" is
+	// explicit evidence where "Nebraska" alone also names a basketball team.
+	// The short name is never qualified: a nickname shared with another
+	// league ("Eagles football") would turn that league's story into this
+	// competition's. Leagues only.
+	TeamSportQualifiers []string
 }
 
 // CompetitionRules is the versioned competition ruleset.
@@ -259,6 +271,9 @@ func NewCompetitionClassifier(rules CompetitionRules, relevance RelevanceRules, 
 		if c.Kind == CompetitionGrouping && set.WeakTeamNames {
 			return nil, errf("competition %q: weak_team_names applies to leagues only", id)
 		}
+		if c.Kind == CompetitionGrouping && len(set.TeamSportQualifiers) > 0 {
+			return nil, errf("competition %q: team_sport_qualifiers applies to leagues only", id)
+		}
 		byID[id] = set
 	}
 
@@ -285,6 +300,9 @@ func NewCompetitionClassifier(rules CompetitionRules, relevance RelevanceRules, 
 			if strings.TrimSpace(alias) != "" {
 				teamWeak[tm.League] = append(teamWeak[tm.League], alias)
 			}
+		}
+		if set := byID[tm.League]; set != nil {
+			teamTerms[tm.League] = append(teamTerms[tm.League], qualifiedTeamNames(tm, set.TeamSportQualifiers)...)
 		}
 	}
 
@@ -586,7 +604,8 @@ func (c *CompetitionClassifier) maskIncidental(text string) (string, []string) {
 // leagueEvidence is what was found for one competition.
 type leagueEvidence struct {
 	primary, summary, section, slug, weak bool
-	titleWeak                             bool // a weak hint in the headline
+	titleWeak                             bool     // a weak hint in the headline
+	weakHits                              []string // the weak phrases matched, in vocabulary order
 }
 
 func (e leagueEvidence) any() bool { return e.primary || e.summary || e.section || e.slug || e.weak }
@@ -699,18 +718,23 @@ func (c *CompetitionClassifier) Classify(in CompetitionInput) CompetitionResult 
 			}
 		}
 		for _, p := range v.weak {
+			hit := false
 			for _, f := range []struct{ name, text string }{{"title", title}, {"summary", summary}, {"slug", slug}} {
 				if hasRelevancePhrase(f.text, p) {
-					e.weak = true
+					hit = true
 					e.titleWeak = e.titleWeak || f.name == "title"
 					note(ReasonLeagueWeak, v.id, f.name, p)
 				}
 			}
 			for _, tag := range tags {
 				if hasRelevancePhrase(tag, p) {
-					e.weak = true
+					hit = true
 					note(ReasonLeagueWeak, v.id, "tag", p)
 				}
+			}
+			if hit {
+				e.weak = true
+				e.weakHits = append(e.weakHits, p)
 			}
 		}
 	}
@@ -785,16 +809,23 @@ func (c *CompetitionClassifier) Classify(in CompetitionInput) CompetitionResult 
 		}
 	}
 	for _, g := range groupings {
-		for i, v := range c.vocabs {
-			if v.grouping || !v.active || !found[i].weak {
-				continue
-			}
-			for _, leaf := range c.vocabs[c.vocabIndex(g)].leaves {
-				if leaf == v.id {
-					groupingWeak[g] = append(groupingWeak[g], v.id)
-				}
-			}
-		}
+		groupingWeak[g] = c.discriminatingLeaves(g, found)
+	}
+
+	// A dedicated feed is trusted to be about the relevance league only
+	// while nothing names another subject (issue #315). Enabling a
+	// competition releases its terms from the NFL ruleset's other-sport
+	// lists, so "Heisman Trophy finalists announced" in an NFL section feed
+	// no longer trips the policy's negative check. When the relevance league
+	// has no evidence of its own (only the policy admitted it) and another
+	// active competition or grouping has primary evidence, the entry is that
+	// competition's: the relevance league falls back to its strict decision.
+	if relAccepted && rel.Decision != RelevanceAcceptNFL && (len(primaryLeagues) > 0 || c.groupingPrimary(found)) {
+		relAccepted = false
+		delete(reasons, ReasonRelevanceAdmitted)
+		reasons[ReasonRelevancePolicyOverridden] = true
+		relAdmit = AdmissionStrict.Admit(rel)
+		relGeneric = relAdmit == RelevanceAmbiguous && genericRelevanceAmbiguity(rel)
 	}
 
 	// Corroborated evidence of another league that generic-only relevance
@@ -1048,4 +1079,77 @@ func (c *CompetitionCounts) Add(r CompetitionResult) {
 	if code := r.OutcomeReason(); code != "" {
 		c.Outcomes = incr(c.Outcomes, code)
 	}
+}
+
+// qualifiedTeamNames returns the team's full name and aliases, but not its
+// short name, each followed by every sport qualifier ("nebraska cornhuskers
+// football", "nebraska football"). An alias equal to the short name is
+// skipped as well.
+func qualifiedTeamNames(tm Team, qualifiers []string) []string {
+	if len(qualifiers) == 0 {
+		return nil
+	}
+	short := NormalizeRelevanceText(tm.ShortName)
+	var out []string
+	for _, name := range append([]string{tm.Name}, tm.Aliases...) {
+		n := NormalizeRelevanceText(name)
+		if n == "" || n == short {
+			continue
+		}
+		for _, q := range qualifiers {
+			if q = NormalizeRelevanceText(q); q != "" {
+				out = append(out, n+" "+q)
+			}
+		}
+	}
+	return out
+}
+
+// groupingPrimary reports whether an active grouping (NCAA) has primary
+// evidence: "Heisman", "college football" in a headline or category.
+func (c *CompetitionClassifier) groupingPrimary(found []leagueEvidence) bool {
+	for i, v := range c.vocabs {
+		if v.grouping && v.active && found[i].primary {
+			return true
+		}
+	}
+	return false
+}
+
+// discriminatingLeaves returns the active leagues of grouping g that have a
+// weak hint no other active league of g shares (issue #316). A nickname two
+// divisions share ("Bulldogs": Georgia in FBS, Yale and Samford in FCS)
+// cannot choose a division, while "Georgia" or "Georgia Bulldogs" in the same
+// entry still can. With only shared hints no division is chosen.
+func (c *CompetitionClassifier) discriminatingLeaves(g string, found []leagueEvidence) []string {
+	leaves := map[string]bool{}
+	for _, leaf := range c.vocabs[c.vocabIndex(g)].leaves {
+		leaves[leaf] = true
+	}
+	matched := map[string]int{} // weak phrase -> leaves of g that matched it
+	for i, v := range c.vocabs {
+		if v.grouping || !v.active || !leaves[v.id] {
+			continue
+		}
+		seen := map[string]bool{} // a phrase several teams of one league share counts once
+		for _, p := range found[i].weakHits {
+			if !seen[p] {
+				seen[p] = true
+				matched[p]++
+			}
+		}
+	}
+	var out []string
+	for i, v := range c.vocabs {
+		if v.grouping || !v.active || !leaves[v.id] {
+			continue
+		}
+		for _, p := range found[i].weakHits {
+			if matched[p] == 1 {
+				out = append(out, v.id)
+				break
+			}
+		}
+	}
+	return out
 }

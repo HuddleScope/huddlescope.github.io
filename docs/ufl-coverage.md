@@ -1,0 +1,252 @@
+# UFL coverage
+
+Issue #391 (ML-13) and issue #392 (ML-14). This page records how the United Football League is registered: the team
+directory and its season provenance, the classifier vocabulary, what changes while the league is disabled and once it is
+enabled, the audited news sources, and what is still missing. Everything here is configuration, plus one attribution rule that applies to every league (see
+[Ordinary-word nicknames](#ordinary-word-nicknames)). No UFL-specific code exists.
+
+| File | What it holds for the UFL |
+| --- | --- |
+| `conf/leagues.yaml` | `ufl` **disabled**, seasons 2026 and 2027, `season_months` March–June, no conferences |
+| `conf/teams.yaml` | The eight 2027 teams, `ufl:<slug>` identities, season affiliations |
+| `conf/competition_rules.yaml` | UFL vocabulary, ruleset version 5 |
+| `conf/sources.yaml` | Two enabled sources (wave 1) and one staged, disabled source, all `leagues: [ufl]` ([Sources](#sources)) |
+
+The league is registered disabled, as [adding-a-league.md](adding-a-league.md) requires. Its sources are registered, but
+no source is polled for it while it is disabled. It has no site section and no team pages, and its vocabulary is
+unsupported evidence. Enabling it is a separate pull request
+after the shadow review.
+
+## Sources of truth
+
+Verified on 2026-12-06 against theufl.com:
+
+- [About](https://www.theufl.com/about): the league "will feature eight teams in 2027" and lists them. Oklahoma and Utah
+  are listed under "New Markets" for 2028.
+- [UFL enters next phase of growth: Rhode Island and Colorado join UFL in 2027](https://www.theufl.com/news/ufl-enters-next-phase-of-growth-rhode-island-and-colorado-join-ufl-in-2027)
+  (2026-09-23).
+- [UFL names head coaches for 2027 expansion markets](https://www.theufl.com/news/ufl-names-head-coaches-for-2027-expansion-markets)
+  (2026-09-30): AJ McCarron (Rhode Island), Rick Neuheisel (Colorado) and Kevin Sumlin (Dallas), with the roster moves
+  below.
+- [Standings](https://www.theufl.com/standings): the 2026 table, a single "United Football League" table of eight
+  teams.
+
+Re-verify them before enabling the league: team names were announced in the autumn of 2026, and the schedule, venues
+and any alignment for 2027 may still change.
+
+## Team directory
+
+| Slug | Name | Abbr. | 2026 | 2027 |
+| --- | --- | --- | :-: | :-: |
+| `colorado-stampede` | Colorado Stampede | COS | | ✓ |
+| `columbus-aviators` | Columbus Aviators | CLB | ✓ | ✓ |
+| `dallas-renegades` | Dallas Renegades | DALR | ✓ | ✓ |
+| `dc-defenders` | DC Defenders | DCD | ✓ | ✓ |
+| `louisville-kings` | Louisville Kings | LOUK | ✓ | ✓ |
+| `orlando-storm` | Orlando Storm | ORLS | ✓ | ✓ |
+| `rhode-island-breakers` | Rhode Island Breakers | RIBK | | ✓ |
+| `st-louis-battlehawks` | St. Louis Battlehawks | STLB | ✓ | ✓ |
+
+Each team's identity is `ufl:<slug>`. It records one `affiliations:` entry per season played under that identity
+(league `ufl`, no conference), so a later move or rename adds an affiliation, never a new identity.
+
+**Roster transfers are not identity.** For 2027 the league moved three 2026 rosters: Birmingham Stallions to Rhode
+Island, Dallas Renegades to Colorado, and Houston Gamblers to Dallas, which keeps the Renegades name. The league calls
+Rhode Island and Colorado new teams in their "inaugural season". So they get new identities with only a 2027
+affiliation, and Dallas stays `ufl:dallas-renegades` for both seasons. Louisville won the 2026 United Bowl in its own
+inaugural season.
+
+**Not registered:**
+
+- The 2026 Birmingham Stallions and Houston Gamblers did not continue into 2027. The team model has no "former team"
+  state: a team without an affiliation for a season counts as playing in its league now
+  (`catalog.ConfigProvider.Teams`), so registering them would list them as 2027 teams. A story about them is
+  classified by the league's vocabulary ("UFL") and gets no team page.
+- Oklahoma (MAPS 4 stadium, Oklahoma City) and Utah (America First Field, Sandy) join in 2028. Their names are not
+  announced, and they are not 2027 teams.
+
+**No conferences.** The standings publish one league table and no alignment. The site menu groups the eight teams under
+an "XFL Conference" heading, but that is no standings group, so no NFL-style conference is assumed. If the league
+announces an alignment, add it under `conferences:` and record it in each team's 2027 affiliation.
+
+**Abbreviations.** The UFL publishes none. The keys above are HuddleScope's own. They repeat no NFL, CFL, FBS or FCS
+abbreviation (DAL, LOU and COLO are taken) and avoid upper-case tokens of ordinary football news ("DC" is a defensive
+coordinator, "STL" the baseball Cardinals). Abbreviations attribute a team only in upper case and with league context.
+
+**No city aliases.** City or state names would be the only candidate in "Dallas wins again" and would attribute the UFL
+team in other leagues' stories. Dallas names the Cowboys, Colorado the Buffaloes, Louisville the Cardinals and Rhode
+Island the Rams. St. Louis, DC, Orlando and Columbus name other teams and places. The teams match by full name
+("D.C. Defenders" and "St Louis Battlehawks" normalize to it), qualified aliases ("STL Battlehawks", "Saint Louis
+Battlehawks"), nickname or abbreviation.
+
+**Other sports.** `other_sport_names` masks teams that share a nickname: Sacramento, Los Angeles and LA Kings (NBA,
+NHL), Seattle Storm (WNBA), Las Vegas Aviators and Hudson Valley Renegades (minor-league baseball) and the Calgary
+Stampede (rodeo).
+
+## Classifier vocabulary (ruleset 5)
+
+| Kind | Phrases | Why |
+| --- | --- | --- |
+| Explicit `terms` | `ufl`, `united football league`, `united bowl` | The league's name, abbreviation and championship |
+| `path_segments` | `ufl` | Publisher UFL sections |
+| Team full names | the eight above | Explicit, as for the CFL |
+| `weak_terms` | `xfl`, `usfl`, `xfl conference`, `usfl conference` | The UFL formed from the XFL and the USFL (2024), so those names are its history. They also name those leagues' own past (1980s USFL, 2001 XFL), so they are never evidence of a story's subject. |
+| `weak_terms` | `spring football league`, `pro spring football`, `spring pro football` | Spring-football context. A bare "spring football" is college spring practice and is no hint. |
+| Weak team names | Stampede, Aviators, Renegades, Defenders, Kings, Storm, Breakers, Battlehawks | Short names are always weak. Kings, Storm and Defenders are ordinary words or other teams. |
+
+"UFL" also names unrelated organizations, such as a former Philippine soccer league. Their stories carry that sport's
+vocabulary and are withheld (`conflicting_primary_topic`), never accepted as UFL news. Without any other-sport word, an
+"UFL" headline about another organization would be accepted. That is a known gap, and the shadow review must check for
+it.
+
+`ufl`, `xfl` and `usfl` stay in the NFL ruleset's `non_nfl_terms` (`conf/nfl_relevance.yaml`). Enabling the UFL releases
+only its explicit terms (`ufl`). XFL and USFL stay other-sport evidence for the NFL, and as active weak hints they are not
+unsupported evidence for the other leagues.
+
+## Disabled (committed) and enabled behaviour
+
+Pinned by `internal/config/ufl_coverage_test.go` with the committed registry and a copy with the UFL enabled. The
+golden corpus (`internal/domain/testdata/competition/golden.yaml`, cases `ufl-01` to `ufl-28`) pins the enabled
+classification.
+
+| Entry | Disabled | Enabled |
+| --- | --- | --- |
+| "Louisville Kings win the United Bowl" | unsupported | accepted `[ufl]` |
+| "Former UFL quarterback leads New York Jets to comeback win" | accepted `[nfl]` | accepted `[nfl]` (`former UFL` is incidental) |
+| "Kansas City Chiefs sign UFL MVP to a futures contract" | withheld, as before #391 | accepted `[nfl, ufl]`, primary from the source |
+| "Detroit Lions promote …", summary: "… spent two seasons with the DC Defenders …" | accepted `[nfl]` | accepted `[nfl]`: a summary mention never adds a league |
+| "Storm sign former practice squad receiver" | unsupported | withheld (nickname only), accepted with a `/ufl/` URL section |
+| "Remembering the 1985 USFL championship game" | unsupported | withheld (weak only) |
+| "Sacramento Kings rally past the Lakers" (NBA) | unsupported | unsupported |
+
+While disabled, every UFL phrase that was unsupported before #391 still is (`ufl` from the NFL ruleset, the league's
+terms and team names as an inactive competition), so the committed classification of NFL, CFL and NCAA stories does not
+change. `TestCompetition_NFLOnlyMatchesRelevanceGate` and the other leagues' golden cases pass unchanged.
+
+## Ordinary-word nicknames
+
+Short names are always attribution aliases. A nickname only one team declares used to name that team in any admitted
+story. With the UFL teams configured (even disabled), "Bills weather the storm" would have landed on the Orlando Storm's
+page, and "Chiefs defenders swarm" on the DC Defenders'. Since #391, an unshared nickname, city or abbreviation of a team
+outside the story's competitions is not attributed (reason `out_of_league_alias`). Full names still are
+([team-identity.md](team-identity.md#shared-names)). Ingest and the export pass the story's stored competitions, and
+`relevance reclassify` passes the NFL gate's league for the rows it admits. The rule applies to every league: an NFL
+story's "Argos" or "Buckeyes" no longer attributes the CFL or FBS team.
+
+## Sources
+
+Issue #392 (ML-14). Audited on 2026-12-06, in the off-season, from a developer workstation (residential EU network). The
+probe used the default identity `HuddleScope/1.0 (+https://huddlescope.github.io)` and the default Accept header, with
+one request per URL and no retries, browser identity or workarounds. The primary ingest host was **not** used: repeat
+`huddlescope ingest sources check --source <id>` there before enabling the league.
+
+Every UFL source lists `leagues: [ufl]` and uses `admission: strict` and `scope: mixed`. While `ufl` is disabled in
+`conf/leagues.yaml`, none of them is polled (`config check --league ufl` lists them as `not_polled`), so registering
+them changes nothing in production. Enabling the league (ML-15) starts polling the enabled ones, and disabling it again
+stops all of them.
+
+### Registered
+
+| Source | Endpoint | HTTP / feed (2026-12-06) | Content | Permission | Status |
+| --- | --- | --- | --- | --- | --- |
+| `uflnewshub` | `https://uflnewshub.com/rss.xml?category=ufl` | 200 `application/rss+xml`, RSS 2.0, 50 items, all dated, newest 3 days old | Independent UFL outlet ("not affiliated with" the league). The unfiltered feed also carries Indoor Football League items under `/ifl/`. The publisher documents a `?category=` filter, and `ufl` keeps only its UFL category (0 IFL items). | The homepage advertises `/rss.xml` (`<link rel="alternate">`). `robots.txt` allows `/` and disallows only `/api/`, admin and account pages and the `?s=`, `?post_types=` and `?feed_id=` queries. The publisher asks for a link back to the article when its reporting is quoted or summarized. No terms page restricts RSS use (`/terms-of-service` serves the privacy policy). Items carry full text (`content:encoded`), and only headline, sanitized summary and link are published. | **Enabled, wave 1** |
+| `yahoo-sports-ufl` | `https://sports.yahoo.com/ufl/rss/` | 200 `application/xml`, RSS 2.0, 50 items, dated, newest 2 days old | Yahoo Sports' UFL section (the same pattern as the registered `/nfl/rss/` and `/college-football/rss/`). In the off-season it is mostly syndicated NFL stories about former UFL players. 3 of 50 items were UFL news (the 2027 UFL Draft). | The same Yahoo RSS terms as `yahoo-college-football`: display unmodified, attribute and link, no advertising in the content | **Enabled, wave 1** |
+| `oursportscentral-ufl` | `https://www.oursportscentral.com/feeds/l279.xml` | 200 `application/xml`, RSS 2.0, 15 items, all dated, newest 1 day old. **Does not parse.** | The league's and the teams' own press releases (signings, draft, showcases, schedule), redistributed by OurSports Central, plus its multi-sport "Weekly Sports League and Franchise Report" | The RSS page says the feeds "are also available for website use, free of charge". `robots.txt` allows the feed with `Crawl-delay: 5`. | Disabled, `verification: malformed_xml` |
+
+**Why OurSports Central is disabled.** A release description contains an unescaped `<` (a quoted e-mail header,
+`< press@theufl.com >`). The shared parser rejects the whole feed: `ingest sources check` reports `malformed_feed`
+("XML syntax error on line 85: expected element name after <"). The publisher does not escape descriptions, so any
+release can break the feed again. A malformed feed is not repaired by hand ([source-onboarding.md](source-onboarding.md)).
+Enable it only after several probes on different days parse. It is the closest thing to official coverage: the releases
+come from the league and the teams.
+
+### Candidates not registered
+
+| Candidate | Finding (2026-12-06) |
+| --- | --- |
+| theufl.com (official, also hosts every team page) | No RSS/Atom. `/feed`, `/rss`, `/rss.xml`, `/feed.xml`, `/atom.xml`, `/news/rss`, `/news/rss.xml`, `/news/feed` and `/rss/news` all return 404, and the homepage has no feed `<link>`. `robots.txt` is empty. The team pages have no domains of their own to probe. |
+| FOX Sports UFL (`api.foxsports.com/v2/content/optimized-rss?…&tags=fs/ufl`, listed at foxsports.com/rss-feeds) | Restricted. `api.foxsports.com/robots.txt` is `Disallow: /` for every agent, as for the disabled `fox-nfl` ([feed-access-audit.md](feed-access-audit.md)). The directory page says the feeds "are free of charge to use for individuals and non-profit organizations for non-commercial use" with attribution. The URL also embeds a partner key with no evidence that it was issued to HuddleScope. |
+| UFL Board (uflboard.com) | Closed. The site serves a "Goodbye!" page: "UFLBoard/XFLBoard is closed". |
+| CBS Sports | `/rss/headlines/ufl/` returns 404. |
+| Sports Illustrated | `/ufl/feed` and `/ufl/rss` return 404. |
+
+Nothing above was marked verified, and no dead or guessed URL is in `conf/sources.yaml`. `TestUFL_SourceRegistration`
+(`internal/config/ufl_sources_test.go`) fails in these cases:
+
+- a theufl.com or api.foxsports.com URL is registered;
+- a restricted source is enabled;
+- an enabled UFL source lacks `acceptable_use: allowed`, `verification: confirmed_xml`, a license note, strict admission,
+  mixed scope or a poll interval;
+- an enabled source is polled while the league is disabled, or not polled once it is enabled;
+- fewer than two independent publishers are enabled.
+
+### Existing generalist feeds
+
+On 2026-12-06, 430 items of twelve enabled feeds were sampled: `3downnation`, `awfulannouncing`, `cbs-nfl`, `espn-nfl`,
+`nbcsports-college-football`, `pff`, `pfn`, `pfrumors`, `saturdayblitz`, `yahoo-college-football`, `yahoo-sports-nfl` and
+`yardbarker-nfl`. `nfltraderrumors` did not answer. One item mentioned the UFL: a 3DownNation CFL workout story. No
+generalist feed gets `ufl` in its `leagues:`.
+
+A source's leagues are hints that pick the primary league and the sources of a selective `ingest run --league ufl`. They
+are not admission: once the UFL is enabled, a UFL story in any feed is classified UFL on its own evidence. Add `ufl` to a
+generalist only when a shadow review in season shows it regularly carries UFL news.
+
+### Shadow review and offline fixtures
+
+`testdata/ufl/` (under `internal/config`) holds the three feeds as probed: headline, link, date, categories and the
+publisher's excerpt, without full text or media. `TestUFL_SourceFixtures` reads them through the shared RSS fetcher and
+classifies them with the UFL enabled. This is the same decision as
+`HSC_LEAGUES_FILE=<copy with ufl enabled> huddlescope relevance shadow --source uflnewshub,yahoo-sports-ufl --items`,
+which was run live with the same result:
+
+| Source | Fetched | Accepted UFL | Also or only NFL | Other | Withheld |
+| --- | --: | --: | --: | --: | --: |
+| `uflnewshub` | 50 | 50 | 8 also NFL | 0 | 0 |
+| `yahoo-sports-ufl` | 50 | 3 (2 also NFL) | 36 NFL only | 1 FBS (a Florida State coaching story) | 10 |
+
+- No NBA, MLB, soccer or other-sport item is admitted. "Zach LaVine: Raiders fan, but riding with the Seahawks" (NBA) is
+  withheld. "From XFL to NFL Prominence…" is withheld because XFL history is only a weak hint.
+- `yahoo-sports-ufl`'s NFL items are NFL stories under the NFL gate's `accept_nfl`, as from any strict feed. When the
+  same article is in `yahoo-sports-nfl`, both share one canonical URL and form one story. That is why the feed is
+  `mixed`, never `dedicated`.
+- **Known limit, for the ML-15 review.** Two UFL News Hub stories are also listed for the NFL only because their summary
+  names the NFL Draft: "UFL Teams Add 50 Free Agents…" ("Five former NFL Draft picks headline…") and "PARKS: UFL hits
+  solid double with first televised draft" ("…what the NFL Draft has become"). With the UFL enabled, `ufl` is no longer
+  other-sport evidence for the NFL gate, so a summary NFL term is enough there. The other six NFL co-listings are about
+  UFL players in the NFL (the "UFL-To-NFL Pipeline" and "UFL Alumni Watch" series, a UFL punter signed by Miami), which
+  is right. The fixture test pins all eight, so a classifier change that removes the two shows up as a diff.
+
+### Coverage against the goal
+
+The goal was official coverage plus at least two independent usable publishers.
+
+- **Official: gap.** theufl.com publishes no feed. The league's releases reach OurSports Central, whose feed is
+  permitted but malformed today.
+- **Independent: two usable** (UFL News Hub and Yahoo Sports' UFL section). Yahoo carries little UFL news off-season.
+- **Off-season activity** (July–February). UFL News Hub published 50 UFL items in the three weeks before the probe (the
+  draft, showcases and signings). Yahoo's section had 3 UFL items in 50. Once the league is enabled, a reachable source
+  with nothing new is `off_season` outside March–June, not an outage. A failing source is reported as an `outage` in any
+  month ([source-onboarding.md](source-onboarding.md#health-per-source-and-league)).
+
+### Rollout
+
+| Wave | Sources | Condition |
+| --- | --- | --- |
+| 1 (enabled, polled once the league is) | `uflnewshub`, `yahoo-sports-ufl` | Live feeds, permission documented, `poll_interval: 1h`, shadow reviewed |
+| 2 | `oursportscentral-ufl` | Several probes on different days parse, then a probe from the ingest host and a shadow review |
+
+To drop one source, set its `enabled: false`. Never delete it or change its ID.
+
+## Gaps and next steps
+
+- **Sources.** Registered by #392 ([Sources](#sources)). There is no official feed, and OurSports Central is malformed.
+  Before enabling, repeat the source check from the ingest host, and run the shadow review in season
+  (`HSC_LEAGUES_FILE=… huddlescope relevance shadow --source uflnewshub,yahoo-sports-ufl --items`).
+- **Enabling and site launch (ML-15).** Flip `enabled: true` in its own pull request and follow
+  [multi-league-release.md](multi-league-release.md#rollout-by-league-flag). Rolling back is setting it to false again.
+- **Reference catalog.** No player or coach registry is needed to launch. `huddlescope catalog build --league ufl` builds
+  the 2027 team catalog (eight teams) from this configuration offline. It is published with the other leagues' catalogs
+  once the league is active ([reference-catalogs.md](reference-catalogs.md)).
+- **Season dates.** Season months come from the 2027 home openers (April 2 and April 11) and the league's "next March"
+  kickoff. The league has not published the regular-season end or the United Bowl date. Check them before enabling.
+- **2028 expansion.** Register Oklahoma and Utah with a 2028 affiliation once they are named.

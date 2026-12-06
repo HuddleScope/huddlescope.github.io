@@ -271,7 +271,7 @@ func ApplyCorrections(groups []StoryGroup, rules []CorrectionRule) ([]StoryGroup
 	for i := range work {
 		work[i].ID = computeGroupID(work[i].Articles)
 	}
-	uniqueGroupIDs(work)
+	EnsureUniqueGroupIDs(work)
 
 	return work, nil
 }

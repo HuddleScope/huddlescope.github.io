@@ -131,8 +131,11 @@ func TestTeams_IdentityValidation(t *testing.T) {
 }
 
 // The committed teams file keeps every NFL slug and gives each team an
-// nfl: identity (migration of the pre-#308 table), and registers the nine
-// CFL clubs under cfl: identities (issue #314).
+// nfl: identity (migration of the pre-#308 table), registers the nine CFL
+// clubs under cfl: identities (issue #314), and the 138 FBS (issue #315) and
+// 127 FCS (issue #316) programs under ncaa: identities with a 2026
+// affiliation, and the eight 2027 UFL teams (issue #391) under ufl:
+// identities with a 2027 affiliation.
 func TestTeams_CommittedFileHasNFLIdentities(t *testing.T) {
 	teamsFile, _ := filepath.Abs("../../conf/teams.yaml")
 	leaguesFile, _ := filepath.Abs("../../conf/leagues.yaml")
@@ -151,11 +154,28 @@ func TestTeams_CommittedFileHasNFLIdentities(t *testing.T) {
 	byLeague := map[string]int{}
 	for _, team := range reg.All() {
 		byLeague[team.League]++
-		if got, ok := reg.GetByID(team.League + ":" + team.Slug); !ok || got.Slug != team.Slug {
+		want := team.League + ":" + team.Slug
+		if team.League == "ncaa-fbs" || team.League == "ncaa-fcs" {
+			// NCAA identities are namespaced by the grouping, keyed by the
+			// NCAA.com school key, and carry the season separately.
+			want = team.Identity()
+			if !strings.HasPrefix(want, "ncaa:") {
+				t.Errorf("team %s: identity %q, want ncaa:<key>", team.Slug, want)
+			}
+			if a, ok := team.AffiliationFor("2026"); !ok || a.League != team.League || a.Conference == "" {
+				t.Errorf("team %s: 2026 affiliation %+v", team.Slug, a)
+			}
+		}
+		if team.League == "ufl" {
+			if a, ok := team.AffiliationFor("2027"); !ok || a.League != "ufl" {
+				t.Errorf("team %s: 2027 affiliation %+v", team.Slug, a)
+			}
+		}
+		if got, ok := reg.GetByID(want); !ok || got.Slug != team.Slug {
 			t.Errorf("team %s: identity %q league %q", team.Slug, team.Identity(), team.League)
 		}
 	}
-	if byLeague["nfl"] != 32 || byLeague["cfl"] != 9 || len(byLeague) != 2 {
-		t.Fatalf("teams by league = %v, want 32 nfl and 9 cfl", byLeague)
+	if byLeague["nfl"] != 32 || byLeague["cfl"] != 9 || byLeague["ncaa-fbs"] != 138 || byLeague["ncaa-fcs"] != 127 || byLeague["ufl"] != 8 || len(byLeague) != 5 {
+		t.Fatalf("teams by league = %v, want 32 nfl, 9 cfl, 138 ncaa-fbs, 127 ncaa-fcs and 8 ufl", byLeague)
 	}
 }

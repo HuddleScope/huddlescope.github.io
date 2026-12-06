@@ -329,17 +329,28 @@ func WithLookback(window time.Duration) Option {
 // coach") never do, and a team never overrides a rejected or ambiguous
 // admission decision because withheld entries never reach this point. Feed
 // team hints are kept only when they name a configured team.
-func extractTeams(story domain.Story, registry *domain.TeamRegistry) domain.Story {
+//
+// gateLeague is the league of the admission gate that admitted the story
+// ("nfl", or "" when unknown). It is the story's league when the story has
+// no competition membership (no competition classifier, no source hints), so
+// a nickname another competition shares ("Bengals": Cincinnati and Idaho
+// State, issue #316) still resolves to the gate's team, as `relevance trace`
+// and `relevance reclassify` do (issue #315).
+func extractTeams(story domain.Story, registry *domain.TeamRegistry, gateLeague string) domain.Story {
 	if registry == nil {
 		return story
 	}
 
+	leagues := storyLeagues(story)
+	if leagues == nil && gateLeague != "" {
+		leagues = []string{gateLeague}
+	}
 	// Teams come only from the registry loaded from conf/teams.yaml (#263).
 	attributed := registry.Attribute(domain.TeamAttributionInput{
 		Title:      story.Display(),
 		Summary:    story.Summary,
 		NFLContext: true,
-		Leagues:    storyLeagues(story),
+		Leagues:    leagues,
 	})
 	story.Teams = domain.MergeTeamSlugs(registry.Known(story.Teams), attributed.Teams)
 	// The attribution is complete for this text: storage replaces the
@@ -440,7 +451,7 @@ func (a *Application) RunIngest(ctx context.Context) domain.IngestionResult {
 
 			// If a custom team registry is configured, re-extract teams
 			// Extract teams if custom registry is configured
-			story = extractTeams(story, a.teamRegistry)
+			story = extractTeams(story, a.teamRegistry, a.gateLeague())
 
 			status, err := a.repo.Upsert(story)
 			if err != nil {
@@ -510,7 +521,7 @@ func (a *Application) runIngestWithRegistry(ctx context.Context, result domain.I
 			}
 
 			// If a custom team registry is configured, re-extract teams
-			story = extractTeams(story, a.teamRegistry)
+			story = extractTeams(story, a.teamRegistry, a.gateLeague())
 
 			status, err := a.repo.Upsert(story)
 			if err != nil {
@@ -893,7 +904,7 @@ func (a *Application) runIngestPipeline(ctx context.Context, record domain.RunRe
 			story := withSourceImagePolicy(domain.Story{}.Canonicalize(entry), src)
 
 			// Re-extract teams if custom registry configured
-			story = extractTeams(story, a.teamRegistry)
+			story = extractTeams(story, a.teamRegistry, a.gateLeague())
 
 			status, err := a.repo.Upsert(story)
 			if err != nil {
@@ -1114,4 +1125,13 @@ func withSourceImagePolicy(story domain.Story, src domain.FeedSource) domain.Sto
 		story.ImagesAuthoritative = true
 	}
 	return story
+}
+
+// gateLeague returns the league the NFL admission gate decides for ("nfl"),
+// or "" without a gate or in legacy single-league mode.
+func (a *Application) gateLeague() string {
+	if a.relevance == nil {
+		return ""
+	}
+	return a.relevance.League()
 }

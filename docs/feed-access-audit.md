@@ -310,7 +310,9 @@ independence, scope and league fields) is in
 
 An official NCAA candidate was seen in ESPN's RSS directory while auditing
 ESPN: College Football Headlines, `https://www.espn.com/espn/rss/ncf/news`. It
-falls under the same ESPN terms. It has not been probed and belongs to #315.
+falls under the same ESPN terms. Probed for #315 on 2026-12-06: HTTP 404, and no
+other ESPN college football feed path answered
+([ncaa-fbs-coverage.md](ncaa-fbs-coverage.md)).
 
 ## Follow-ups
 

@@ -57,7 +57,7 @@ func loadRelevanceTestClassifier(t *testing.T) *RelevanceClassifier {
 		if tt.League != "" && tt.League != tf.League {
 			continue
 		}
-		teams = append(teams, Team{Name: tt.Name, ShortName: tt.ShortName, Abbreviation: tt.Abbreviation, Aliases: tt.Aliases})
+		teams = append(teams, Team{Name: tt.Name, ShortName: tt.ShortName, Abbreviation: tt.Abbreviation, Aliases: tt.Aliases, League: tf.League})
 	}
 	c, err := NewRelevanceClassifier(RelevanceRules{
 		Version:            rf.Version,

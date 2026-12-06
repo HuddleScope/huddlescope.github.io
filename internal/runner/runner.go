@@ -327,8 +327,12 @@ func (r *Runner) RunIngestLeagues(ctx context.Context, mode string, staleAfter t
 		result.Error = fmt.Errorf("failed to build competition classifier: %w", err)
 		return result
 	}
+	// Issue #317: the run records which ruleset and catalog admitted its
+	// entries (ingest status, JSON run log).
+	var catalogRuleset, catalogDigest string
 	if competitions != nil {
 		appOpts = append(appOpts, application.WithCompetitionClassifier(competitions))
+		catalogRuleset, catalogDigest = competitions.Version(), competitions.CatalogDigest()
 	}
 
 	// Add clusterer and scorer (required for pipeline)
@@ -453,6 +457,7 @@ func (r *Runner) RunIngestLeagues(ctx context.Context, mode string, staleAfter t
 		finished.RunID = startedRun.RunID // preserve the registered run id
 		finished.Leagues = runLeagueOutcomes(cfg, *result.Result)
 		finished.LeagueScope = leagueScope
+		finished.CompetitionRuleset, finished.CatalogDigest = catalogRuleset, catalogDigest
 		fctx, fcancel := context.WithTimeout(context.Background(), 30*time.Second)
 		defer fcancel()
 		if ferr := runsRepo.Finish(fctx, finished); ferr != nil {
@@ -550,7 +555,9 @@ func (r *Runner) RunIngestLeagues(ctx context.Context, mode string, staleAfter t
 			StartedAt: nowFn().UTC(),
 			Status:    domain.IngestRunRunning,
 
-			LeagueScope: leagueScope,
+			LeagueScope:        leagueScope,
+			CompetitionRuleset: catalogRuleset,
+			CatalogDigest:      catalogDigest,
 		}
 		if cerr := runsRepo.Create(context.Background(), startedRun); cerr != nil {
 			_, _ = fmt.Fprintf(r.err, "Warning: failed to register ingest run: %v\n", cerr)
@@ -680,13 +687,16 @@ func (r *Runner) RunIngestLeagues(ctx context.Context, mode string, staleAfter t
 	// Field whitelist only: time, run_id, origin, command, status, exit_code,
 	// and a few counters. Never includes tokens, DSNs, or other secrets.
 	if cfg.ShouldJSONLog() {
-		if line, jerr := buildJSONRunLog(result.Result, cfg.RunnerOrigin, result.ExitCode); jerr == nil {
+		if line, jerr := buildJSONRunLog(result.Result, cfg.RunnerOrigin, result.ExitCode, runLogExtras{
+			Leagues: runLeagueOutcomes(cfg, *result.Result), Ruleset: catalogRuleset, Catalog: catalogDigest,
+		}); jerr == nil {
 			_, _ = fmt.Fprintln(r.err, string(line))
 		}
 	}
 
 	// Build summary
-	result.Summary = buildIngestSummary(result.Result)
+	result.Summary = buildIngestSummary(result.Result) +
+		leagueSummary(runLeagueOutcomes(cfg, *result.Result), catalogRuleset, catalogDigest)
 
 	// Set exit code based on status
 	if result.Result.Status.IsCritical() {
@@ -907,7 +917,15 @@ func ingestRunStatusToRunStatus(s domain.IngestRunStatus) domain.RunStatus {
 // exit_code, and a few integer counters) so no secret (Turso token, DSN, etc.)
 // can ever appear in the output. The counters are integers; strings come only
 // from sanitized, non-secret config fields (origin) or run metadata.
-func buildJSONRunLog(rec *domain.RunRecord, origin string, exitCode int) ([]byte, error) {
+// runLogExtras are the multi-league fields of the JSON run log (issue #317):
+// the competition catalog and the per-league outcomes, counts only.
+type runLogExtras struct {
+	Leagues []domain.LeagueRunOutcome
+	Ruleset string
+	Catalog string
+}
+
+func buildJSONRunLog(rec *domain.RunRecord, origin string, exitCode int, extras runLogExtras) ([]byte, error) {
 	if rec == nil {
 		return nil, errors.New("nil run record")
 	}
@@ -924,6 +942,10 @@ func buildJSONRunLog(rec *domain.RunRecord, origin string, exitCode int) ([]byte
 		Updated   int    `json:"stories_updated"`
 		Skipped   int    `json:"stories_skipped"`
 		Errors    int    `json:"errors"`
+		// Issue #317: omitted in the legacy single-league mode.
+		Ruleset string                    `json:"competition_ruleset,omitempty"`
+		Catalog string                    `json:"catalog_digest,omitempty"`
+		Leagues []domain.LeagueRunOutcome `json:"leagues,omitempty"`
 	}{
 		Time:      rec.StartedAt.UTC().Format(time.RFC3339),
 		RunID:     rec.RunID.String(),
@@ -937,6 +959,9 @@ func buildJSONRunLog(rec *domain.RunRecord, origin string, exitCode int) ([]byte
 		Updated:   rec.StoriesUpdated,
 		Skipped:   rec.StoriesSkipped,
 		Errors:    len(rec.Errors),
+		Ruleset:   extras.Ruleset,
+		Catalog:   extras.Catalog,
+		Leagues:   extras.Leagues,
 	}
 	return json.Marshal(payload)
 }
@@ -986,6 +1011,23 @@ func holderIDOf(l *domain.Lease) string {
 }
 
 // buildIngestSummary builds a summary string for the ingest result.
+// leagueSummary renders the per-league part of the ingest summary (issue
+// #317): the competition catalog, then each league's sources and admission
+// counters. Empty in the legacy single-league mode.
+func leagueSummary(outcomes []domain.LeagueRunOutcome, ruleset, digest string) string {
+	if len(outcomes) == 0 && ruleset == "" {
+		return ""
+	}
+	buf := &strings.Builder{}
+	fmt.Fprintf(buf, "\nLeagues (competition ruleset=%s catalog=%s):\n", orNone(ruleset), orNone(digest))
+	for _, o := range outcomes {
+		fmt.Fprintf(buf, "  %s: status=%s sources=%d/%d fetched=%d created=%d updated=%d classified=%d accepted=%d rejected=%d ambiguous=%d\n",
+			o.League, o.Status, o.SourcesSucceeded, o.SourcesChecked, o.EntriesFetched, o.StoriesCreated, o.StoriesUpdated,
+			o.Classified, o.Accepted, o.Rejected, o.Ambiguous)
+	}
+	return buf.String()
+}
+
 func buildIngestSummary(result *domain.RunRecord) string {
 	buf := &strings.Builder{}
 

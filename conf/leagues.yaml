@@ -89,18 +89,85 @@ competitions:
     kind: grouping
     enabled: true
 
+  # Enabled by ML-10 (#315), rollout wave 1: only the sources marked "FBS
+  # wave 1" in conf/sources.yaml are polled. FCS vocabulary is FCS evidence
+  # (enabled by ML-11, #316), never FBS, and an NCAA story without a division
+  # is withheld, never assigned to FBS. Roll back by setting enabled: false
+  # (its sources stop being polled, /ncaa/fbs/ shows "Coverage paused").
+  # The 2026 conferences and independents, verified against the NCAA.com FBS
+  # standings on 2026-12-06; teams record theirs as season affiliations in
+  # conf/teams.yaml. Sources, evidence and gaps: docs/ncaa-fbs-coverage.md.
   - id: ncaa-fbs
     name: NCAA Division I Football Bowl Subdivision
     short_name: FBS
     kind: league
     parent: ncaa
-    enabled: false
+    enabled: true
+    seasons: ["2026"]
     season_months: [8, 9, 10, 11, 12, 1]
+    conferences:
+      - { id: acc, name: Atlantic Coast Conference }
+      - { id: american, name: American Conference }
+      - { id: big-12, name: Big 12 Conference }
+      - { id: big-ten, name: Big Ten Conference }
+      - { id: cusa, name: Conference USA }
+      - { id: mac, name: Mid-American Conference }
+      - { id: mountain-west, name: Mountain West Conference }
+      - { id: pac-12, name: Pac-12 Conference }
+      - { id: sec, name: Southeastern Conference }
+      - { id: sun-belt, name: Sun Belt Conference }
+      - { id: independent, name: FBS Independents }
 
+  # Enabled by ML-11 (#316), rollout wave 1. The FCS shares the NCAA sources
+  # of FBS wave 1 (they cover the ncaa grouping): an entry is FCS only on its
+  # own evidence, and an NCAA story without a division stays withheld. Every
+  # FCS-specific feed found is restricted by its terms (NCAA.com, the
+  # conferences, the HBCU outlets) or has unreadable terms, so they are
+  # registered disabled. Roll back by setting enabled: false (/ncaa/fcs/ shows
+  # "Coverage paused"; the shared sources keep serving FBS). The 2026
+  # conferences and independents, verified against the NCAA.com FCS standings
+  # on 2026-12-06; teams record theirs as season affiliations in
+  # conf/teams.yaml. Sources, evidence and gaps: docs/ncaa-fcs-coverage.md.
   - id: ncaa-fcs
     name: NCAA Division I Football Championship Subdivision
     short_name: FCS
     kind: league
     parent: ncaa
-    enabled: false
+    enabled: true
+    seasons: ["2026"]
     season_months: [8, 9, 10, 11, 12, 1]
+    conferences:
+      - { id: big-sky, name: Big Sky Conference }
+      - { id: caa, name: Coastal Athletic Association Football }
+      - { id: ivy-league, name: The Ivy League }
+      - { id: meac, name: Mid-Eastern Athletic Conference }
+      - { id: mvfc, name: Missouri Valley Football Conference }
+      - { id: nec, name: Northeast Conference }
+      - { id: ovc, name: Ohio Valley Conference }
+      - { id: patriot, name: Patriot League }
+      - { id: pioneer, name: Pioneer Football League }
+      - { id: socon, name: Southern Conference }
+      - { id: southland, name: Southland Conference }
+      - { id: swac, name: Southwestern Athletic Conference }
+      - { id: uac, name: United Athletic Conference }
+      - { id: independent, name: FCS Independents }
+
+  # Registered by ML-13 (#391), disabled: no UFL source is polled and the
+  # UFL's vocabulary stays unsupported evidence until a separate pull
+  # request enables it after review (docs/adding-a-league.md). While
+  # disabled the league has no section and no team pages.
+  # Verified against theufl.com on 2026-12-06 (docs/ufl-coverage.md): eight
+  # teams played the 2026 season and eight are announced for 2027. The
+  # league publishes one table ("United Football League" standings) and no
+  # conference or division alignment, so none is modelled; the site menu's
+  # "XFL Conference" heading is no standings group. The 2027 home openers
+  # are in April (Rhode Island April 2, Colorado April 11) and play starts
+  # "next March"; the season runs March to June. Oklahoma and Utah join in
+  # 2028 and are not registered until named.
+  - id: ufl
+    name: United Football League
+    short_name: UFL
+    kind: league
+    enabled: false
+    seasons: ["2026", "2027"]
+    season_months: [3, 4, 5, 6]

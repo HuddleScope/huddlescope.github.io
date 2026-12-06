@@ -2,15 +2,20 @@
 #
 # Reviewed, labelled cases for the competition classifier
 # (conf/competition_rules.yaml, internal/domain/competition_classifier.go)
-# with every competition of conf/leagues.yaml enabled (NFL, CFL, FBS, FCS).
+# with every competition of conf/leagues.yaml enabled (NFL, CFL, FBS, FCS,
+# and the UFL, registered disabled by issue #391).
 # NFL-only behaviour is pinned separately: every case of the NFL relevance
 # golden corpus (../nfl_relevance/golden) must get the NFL-only gate's
 # decision under the committed, NFL-only registry.
 #
 # Headlines and summaries are invented unless a case says otherwise; only the
 # URL shapes are real. The catalog is the committed rulesets and teams (the
-# NFL and, since issue #314, the nine CFL clubs) plus the test teams below,
-# so shared nicknames (Lions, Tigers, Wildcats) exist across competitions.
+# NFL, since issue #314 the nine CFL clubs, since issue #315 the 138 FBS
+# programs, since issue #316 the 127 FCS programs of 2026 and since issue
+# #391 the eight 2027 UFL teams), so shared
+# nicknames (Lions, Tigers, Wildcats, Bobcats, Texans) exist across
+# competitions. Cases marked "Real headline" were read from the feeds audited
+# for docs/ncaa-fcs-coverage.md on 2026-12-06.
 #
 # Bump corpus_version with every case change, and update catalog_digest and
 # ruleset_version when the rulesets or the test teams change: a catalog change
@@ -19,16 +24,19 @@
 # Case fields: id, scenario, title, summary, url, tags, hints (source leagues),
 # policy (default strict), and the expected outcome, leagues (strongest
 # first), primary, groupings and reasons (sorted, complete).
-corpus_version: 2
-ruleset_version: "2"
-catalog_digest: "121e6e623cfc6c32"
+#
+# truth (issue #317, ML-12) is the competition a reviewer says the entry is
+# about, set only where it differs from the expected classification: a real
+# CFL, FBS or FCS story the classifier withholds on purpose (weak evidence is
+# never guessed). Without it the truth is the expected leagues of an accepted
+# case and none otherwise. Precision and recall per league are measured
+# against it and held to quality_budgets (TestCompetitionGolden_Quality).
+# A case whose division is unknowable (college_only) has no truth.
+corpus_version: 7
+ruleset_version: "5"
+catalog_digest: "d509e91a32849d4b"
 
-teams:
-  - { name: LSU Tigers, short_name: Tigers, league: ncaa-fbs }
-  - { name: Ohio State Buckeyes, short_name: Buckeyes, aliases: [ohio state], league: ncaa-fbs }
-  - { name: Kentucky Wildcats, short_name: Wildcats, league: ncaa-fbs }
-  - { name: North Dakota State Bison, short_name: Bison, aliases: [north dakota state], league: ncaa-fcs }
-  - { name: Villanova Wildcats, short_name: Wildcats, aliases: [villanova], league: ncaa-fcs }
+teams: []
 
 cases:
   # --- NFL ---------------------------------------------------------------
@@ -125,13 +133,13 @@ cases:
     outcome: accepted
     leagues: [ncaa-fbs]
     primary: ncaa-fbs
-    reasons: [grouping_corroborated, grouping_evidence, league_primary_evidence, league_url_section, league_weak_evidence]
+    reasons: [corroborated_league_evidence, grouping_evidence, league_primary_evidence, league_secondary_evidence, league_url_section, league_weak_evidence]
 
   # --- FCS ---------------------------------------------------------------
   - id: fcs-01
     scenario: fcs
-    title: North Dakota State opens the FCS playoffs at home
-    url: https://www.si.com/college/fcs/ndsu-opens-playoffs
+    title: Montana State opens the FCS playoffs at home
+    url: https://www.si.com/college/fcs/montana-state-opens-playoffs
     outcome: accepted
     leagues: [ncaa-fcs]
     primary: ncaa-fcs
@@ -218,7 +226,7 @@ cases:
     outcome: accepted
     leagues: [nfl]
     primary: nfl
-    reasons: [incidental_league_mention, league_evidence, relevance_league_admitted]
+    reasons: [incidental_league_mention, league_evidence, league_weak_evidence, relevance_league_admitted]
 
   # --- Ambiguous aliases --------------------------------------------------
   - id: alias-01
@@ -240,6 +248,7 @@ cases:
     title: Argos fans pack the stadium for the home finale
     note: A CFL nickname alone is a weak hint.
     outcome: ambiguous
+    truth: [cfl]
     reasons: [league_weak_evidence, weak_evidence_only]
 
   # --- Unrelated sports and competitions not enabled -----------------------
@@ -375,6 +384,7 @@ cases:
       entry is withheld (never published in the wrong league); a draft
       headline naming the CFL or a team in full is accepted (cfl-draft-01).
     outcome: ambiguous
+    truth: [cfl]
     reasons: [competition_withheld, league_secondary_evidence, league_weak_evidence, relevance_league_ambiguous, unsupported_secondary_evidence]
 
   - id: cfl-offseason-01
@@ -410,7 +420,7 @@ cases:
     outcome: accepted
     leagues: [cfl]
     primary: cfl
-    reasons: [league_evidence, league_primary_evidence, league_secondary_evidence, league_weak_evidence]
+    reasons: [incidental_league_mention, league_evidence, league_primary_evidence, league_secondary_evidence, league_weak_evidence]
 
   - id: cfl-offseason-04
     scenario: cfl_offseason
@@ -473,6 +483,7 @@ cases:
     hints: [cfl, nfl]
     note: A French team nickname alone is weak evidence, as in English.
     outcome: ambiguous
+    truth: [cfl]
     reasons: [league_weak_evidence, weak_evidence_only]
 
   - id: cfl-usports-01
@@ -493,6 +504,825 @@ cases:
     outcome: unsupported
     reasons: [explicit_unsupported_evidence, unsupported_primary_evidence, unsupported_secondary_evidence]
 
+  # --- FBS onboarding (issue #315, ML-10) ----------------------------------
+  # Real headlines from the audited feeds (2026-12-06) unless noted.
+  - id: fbs-conf-01
+    scenario: fbs_conference
+    title: Indiana Downs UCLA, 31-21, to Claim Big Ten Football Championship
+    url: http://bigten.org/news/2026/12/6/indiana-wins-2026-discover-big-ten-football-championship-game.aspx
+    tags: [Football]
+    hints: [ncaa-fbs]
+    outcome: accepted
+    leagues: [ncaa-fbs]
+    primary: ncaa-fbs
+    reasons: [league_evidence, league_primary_evidence, league_secondary_evidence, league_weak_evidence]
+
+  - id: fbs-conf-02
+    scenario: fbs_conference
+    title: Toledo Wins 2026 MAC Football Championship Title
+    url: http://getsomemaction.com/news/2026/12/5/toledo-wins-2026-mac-football-championship-title.aspx
+    tags: [Football]
+    hints: [ncaa-fbs]
+    outcome: accepted
+    leagues: [ncaa-fbs]
+    primary: ncaa-fbs
+    reasons: [league_evidence, league_primary_evidence, league_secondary_evidence, league_weak_evidence, relevance_league_ambiguous]
+
+  - id: fbs-conf-03
+    scenario: fbs_conference
+    title: UTSA outlasts North Texas with OT AAC win
+    url: https://sports.yahoo.com/college-football/articles/utsa-outlasts-north-texas-ot-082902933.html
+    tags: [NCAA Football]
+    hints: [ncaa]
+    outcome: accepted
+    leagues: [ncaa-fbs]
+    primary: ncaa-fbs
+    reasons: [grouping_corroborated, grouping_evidence, league_primary_evidence, league_url_section, league_weak_evidence]
+
+  - id: fbs-school-01
+    scenario: fbs_school
+    title: Nebraska Football has started hot, but are the Cornhuskers legitimate Big Ten contenders?
+    url: https://saturdayblitz.com/nebraska-football-has-started-hot
+    hints: [ncaa]
+    outcome: accepted
+    leagues: [ncaa-fbs]
+    primary: ncaa-fbs
+    reasons: [league_evidence, league_primary_evidence, league_secondary_evidence, league_weak_evidence]
+
+  - id: fbs-school-02
+    scenario: fbs_school
+    title: "Notre Dame Football: Making the Case for Jonaz Walton to Win the Shaun Alexander Award"
+    url: https://saturdayblitz.com/notre-dame-football-making-the-case-for-jonaz-walton
+    hints: [ncaa]
+    note: Notre Dame is an FBS independent.
+    outcome: accepted
+    leagues: [ncaa-fbs]
+    primary: ncaa-fbs
+    reasons: [league_evidence, league_primary_evidence, league_secondary_evidence, league_weak_evidence]
+
+  - id: fbs-school-03
+    scenario: ambiguous_alias
+    title: Joe Moorhead announces decision to step down as Akron's head coach
+    url: https://saturdayblitz.com/joe-moorhead-announces-decision-to-step-down-as-akron-s-head-coach
+    hints: [ncaa]
+    note: A school name alone also names its basketball program; withheld.
+    outcome: ambiguous
+    truth: [ncaa-fbs]
+    reasons: [league_weak_evidence, weak_evidence_only]
+
+  - id: fbs-school-04
+    scenario: fbs_school
+    title: Kirby Smart calls Heisman Trophy 'a travesty' if quarterback Gunner Stockton isn't finalist
+    tags: [On3, On3 Football, Georgia Bulldogs Network]
+    hints: [ncaa]
+    note: The publisher's category names the program in full.
+    outcome: accepted
+    leagues: [ncaa-fbs]
+    primary: ncaa-fbs
+    reasons: [grouping_corroborated, grouping_evidence, league_primary_evidence, league_weak_evidence]
+
+  - id: fbs-realign-01
+    scenario: fbs_realignment
+    note: Invented. Texas State plays in the Pac-12 from 2026.
+    title: Texas State opens Pac-12 football era with a win over Utah State
+    hints: [ncaa]
+    outcome: accepted
+    leagues: [ncaa-fbs]
+    primary: ncaa-fbs
+    reasons: [league_evidence, league_primary_evidence, league_weak_evidence]
+
+  - id: fbs-realign-02
+    scenario: fbs_realignment
+    title: New Mexico to Host North Dakota State in 2026 MW Football Championship
+    url: http://themw.com/news/2026/11/29/new-mexico-to-host-north-dakota-state-in-2026-mw-football-championship.aspx
+    tags: [Football]
+    hints: [ncaa-fbs]
+    note: North Dakota State joined the Mountain West (FBS) in 2026.
+    outcome: accepted
+    leagues: [ncaa-fbs]
+    primary: ncaa-fbs
+    reasons: [league_evidence, league_primary_evidence, league_secondary_evidence, league_weak_evidence, relevance_league_ambiguous]
+
+  - id: fbs-indep-01
+    scenario: fbs_independent
+    note: Invented.
+    title: UConn football accepts invitation to the Fenway Bowl
+    hints: [ncaa]
+    outcome: accepted
+    leagues: [ncaa-fbs]
+    primary: ncaa-fbs
+    reasons: [league_evidence, league_primary_evidence, league_weak_evidence, relevance_league_ambiguous]
+
+  - id: fbs-post-01
+    scenario: fbs_postseason
+    title: "College Football Playoff selection show live stream: Watch online, TV channel, time, 2026 bowl games"
+    url: https://www.cbssports.com/college-football/news/college-football-playoff-selection-show-stream
+    hints: [ncaa]
+    outcome: accepted
+    leagues: [ncaa-fbs]
+    primary: ncaa-fbs
+    reasons: [grouping_evidence, league_evidence, league_primary_evidence, league_secondary_evidence, league_url_section]
+
+  - id: fbs-post-02
+    scenario: fbs_postseason
+    title: UNLV Football Accepts Invite To Sheraton Hawai'i Bowl
+    url: http://themw.com/news/2026/12/3/unlv-football-accepts-invite-to-sheraton-hawai-i-bowl.aspx
+    tags: [Football]
+    hints: [ncaa-fbs]
+    outcome: accepted
+    leagues: [ncaa-fbs]
+    primary: ncaa-fbs
+    reasons: [league_evidence, league_primary_evidence, league_weak_evidence, relevance_league_ambiguous]
+
+  - id: fbs-coach-01
+    scenario: fbs_coaching
+    title: Maryland hires Western Michigan's Lance Taylor as its new football coach
+    url: https://www.nbcsports.com/college-football/news/maryland-hires-western-michigans-lance-taylor
+    hints: [ncaa]
+    outcome: accepted
+    leagues: [ncaa-fbs]
+    primary: ncaa-fbs
+    reasons: [grouping_corroborated, grouping_evidence, league_url_section, league_weak_evidence]
+
+  - id: fbs-portal-01
+    scenario: fbs_transfer_portal
+    title: Minnesota quarterback Drake Lindsey enters the transfer portal after disappointing season
+    url: https://www.nbcsports.com/college-football/news/minnesota-quarterback-drake-lindsey-enters-the-transfer-portal
+    hints: [ncaa]
+    outcome: ambiguous
+    truth: [ncaa-fbs]
+    groupings: [ncaa]
+    reasons: [grouping_evidence, grouping_only, league_url_section, league_weak_evidence]
+
+  - id: fbs-recruit-01
+    scenario: fbs_recruiting
+    note: Invented.
+    title: Alabama football lands commitment from five-star quarterback
+    hints: [ncaa]
+    outcome: accepted
+    leagues: [ncaa-fbs]
+    primary: ncaa-fbs
+    reasons: [league_evidence, league_primary_evidence, league_weak_evidence, relevance_league_ambiguous]
+
+  - id: fbs-nfl-01
+    scenario: fbs_nfl_prospect
+    note: >-
+      Invented. Listed in the NFL section only: FBS joins an NFL story when
+      the summary or URL carries FBS evidence of its own; "college football"
+      names the NCAA grouping, not a division.
+    title: Ohio State receiver Jeremiah Smith tops first NFL mock draft
+    summary: The Buckeyes star leads the 2027 NFL Draft class after another All-America college football season.
+    hints: [ncaa]
+    outcome: accepted
+    leagues: [nfl]
+    primary: nfl
+    reasons: [grouping_evidence, league_evidence, league_secondary_evidence, league_weak_evidence, relevance_league_admitted]
+
+  - id: fbs-nfl-02
+    scenario: mixed_league
+    note: >-
+      Invented. The NFL gate withholds a headline that names a college
+      program with an NFL nickname (college_terms, conf/nfl_relevance.yaml),
+      as before #315; never FBS news.
+    title: Bears sign former Alabama Crimson Tide linebacker
+    hints: [nfl]
+    outcome: ambiguous
+    truth: [nfl]
+    reasons: [competition_withheld, incidental_league_mention, league_weak_evidence, relevance_league_ambiguous]
+
+  - id: fbs-alias-01
+    scenario: ambiguous_alias
+    note: Invented. Bobcats names Ohio, Texas State (FBS) and Montana State (FCS).
+    title: "College football: Bobcats win in double overtime"
+    hints: [ncaa]
+    outcome: ambiguous
+    groupings: [ncaa]
+    reasons: [competition_withheld, grouping_evidence, league_primary_evidence, league_weak_evidence, relevance_league_ambiguous]
+
+  - id: fbs-bb-01
+    scenario: ncaa_basketball
+    title: Bill Self to miss Missouri game after undergoing heart procedure
+    summary: The Kansas basketball coach will not travel with the Jayhawks.
+    hints: [ncaa]
+    outcome: ambiguous
+    reasons: [league_weak_evidence, unsupported_secondary_evidence, weak_evidence_only]
+
+  - id: fbs-bb-02
+    scenario: ncaa_basketball
+    note: Invented. A school name in a basketball story.
+    title: Kentucky beats Tennessee in SEC showdown
+    summary: The Wildcats' hoops team won its conference opener in Rupp Arena.
+    hints: [ncaa]
+    outcome: ambiguous
+    reasons: [league_weak_evidence, unsupported_secondary_evidence, weak_evidence_only]
+
+  - id: fbs-bb-03
+    scenario: ncaa_basketball
+    note: Invented.
+    title: Kentucky basketball lands five-star point guard
+    hints: [ncaa]
+    outcome: unsupported
+    reasons: [explicit_unsupported_evidence, league_weak_evidence, unsupported_primary_evidence]
+
+  - id: fbs-base-01
+    scenario: ncaa_baseball
+    note: Invented.
+    title: LSU sweeps Ole Miss behind dominant pitcher outing
+    hints: [ncaa]
+    outcome: unsupported
+    reasons: [explicit_unsupported_evidence, league_weak_evidence, unsupported_primary_evidence]
+
+  - id: fbs-fcs-01
+    scenario: fcs
+    note: Invented. FCS vocabulary decides the division; never FBS.
+    title: Montana State Bobcats win the FCS national championship
+    hints: [ncaa]
+    outcome: accepted
+    leagues: [ncaa-fcs]
+    primary: ncaa-fcs
+    reasons: [league_evidence, league_primary_evidence, league_weak_evidence]
+
+  # An NFL section feed is trusted only while no other active competition
+  # names the subject (issue #315): FBS terms are released from the NFL
+  # ruleset, so the dedicated policy alone must not make a college story NFL.
+  - id: fbs-dedicated-01
+    scenario: college_only
+    title: Heisman Trophy finalists announced
+    hints: [nfl]
+    policy: nfl_dedicated
+    outcome: ambiguous
+    groupings: [ncaa]
+    reasons: [grouping_evidence, grouping_only, league_primary_evidence, relevance_league_policy_overridden]
+
+  - id: fbs-dedicated-02
+    scenario: fbs_postseason
+    title: "College Football Playoff rankings: Indiana stays No. 1"
+    hints: [nfl]
+    policy: nfl_dedicated
+    outcome: accepted
+    leagues: [ncaa-fbs]
+    primary: ncaa-fbs
+    reasons: [grouping_evidence, league_evidence, league_primary_evidence, league_weak_evidence, relevance_league_policy_overridden]
+
+  - id: fbs-dedicated-03
+    scenario: mixed_league
+    title: Buffalo Bills sign CFL sack leader to a two-year deal
+    hints: [nfl]
+    policy: nfl_dedicated
+    note: NFL evidence of its own keeps the relevance league.
+    outcome: accepted
+    leagues: [nfl, cfl]
+    primary: nfl
+    reasons: [league_primary_evidence, multi_league, relevance_league_admitted]
+
+  # --- FCS (issue #316, ML-11) -------------------------------------------
+  - id: fcs-playoffs-01
+    scenario: fcs_playoffs
+    note: Real headline (NCAA.com FCS feed, 2026-12-05).
+    title: WILD ending to Austin Peay-Lamar in FCS playoffs second round
+    url: https://www.ncaa.com/video/football/2026-12-05/wild-ending-austin-peay-lamar-fcs-playoffs-second-round
+    hints: [ncaa]
+    outcome: accepted
+    leagues: [ncaa-fcs]
+    primary: ncaa-fcs
+    reasons: [league_evidence, league_primary_evidence, league_secondary_evidence, league_weak_evidence]
+
+  - id: fcs-playoffs-02
+    scenario: fcs_playoffs
+    note: Real headline (NCAA.com FCS feed, 2026-12-05).
+    title: All five Beau Brungard TDs from Youngstown State's second round FCS playoff win
+    hints: [ncaa]
+    outcome: accepted
+    leagues: [ncaa-fcs]
+    primary: ncaa-fcs
+    reasons: [league_evidence, league_primary_evidence, league_weak_evidence]
+
+  - id: fcs-championship-01
+    scenario: fcs_championship
+    note: Real headline (NCAA.com FCS feed, 2026-12-06).
+    title: "2026 FCS football championship: Bracket, schedule, scores for the playoffs"
+    hints: [ncaa]
+    outcome: accepted
+    leagues: [ncaa-fcs]
+    primary: ncaa-fcs
+    reasons: [league_evidence, league_primary_evidence, relevance_league_ambiguous]
+
+  - id: fcs-championship-02
+    scenario: fcs_championship
+    note: >-
+      Real headline (NCAA.com FCS feed, 2026-12-05). The Celebration Bowl
+      (MEAC v SWAC) is FCS postseason: a bowl, but never FBS.
+    title: "2026 Celebration Bowl: Date, time, location, TV channel, history"
+    hints: [ncaa]
+    outcome: accepted
+    leagues: [ncaa-fcs]
+    primary: ncaa-fcs
+    reasons: [league_evidence, league_primary_evidence]
+
+  - id: fcs-championship-03
+    scenario: fcs_championship
+    note: Real headline (HBCU Gameday, 2026-11-25). The Walter Payton Award is the FCS player of the year.
+    title: Three HBCU football stars named finalists for Walter Payton Award
+    hints: [ncaa]
+    outcome: accepted
+    leagues: [ncaa-fcs]
+    primary: ncaa-fcs
+    reasons: [league_evidence, league_primary_evidence, relevance_league_ambiguous]
+
+  - id: fcs-championship-04
+    scenario: fcs_championship
+    note: >-
+      Real headline (NCAA.com FCS feed, 2026-12). The NCAA Division I
+      Football Championship is the FCS title; FBS has the CFP.
+    title: 2026 NCAA Division I football championship field announced
+    hints: [ncaa]
+    outcome: accepted
+    leagues: [ncaa-fcs]
+    primary: ncaa-fcs
+    reasons: [league_evidence, league_primary_evidence, league_weak_evidence]
+
+  - id: fcs-conference-01
+    scenario: fcs_conference
+    note: Real headline (NCAA.com FCS feed, 2026-12-05).
+    title: "2026 SWAC Football Championship Game: Date, time, location, TV channel, history"
+    hints: [ncaa]
+    outcome: accepted
+    leagues: [ncaa-fcs]
+    primary: ncaa-fcs
+    reasons: [league_evidence, league_primary_evidence, league_weak_evidence, relevance_league_ambiguous]
+
+  - id: fcs-conference-02
+    scenario: fcs_conference
+    note: >-
+      Real headline (HBCU Gameday, 2026-12-05). A school name and a bare
+      conference name are weak (basketball shares both): withheld, never
+      guessed.
+    title: Prairie View A&M wins SWAC championship in triple-overtime thriller
+    hints: [ncaa]
+    outcome: ambiguous
+    truth: [ncaa-fcs]
+    reasons: [league_weak_evidence, weak_evidence_only]
+
+  - id: fcs-conference-03
+    scenario: fcs_conference
+    note: Invented. Ivy League football is FCS.
+    title: Harvard football beats Yale to clinch a share of the Ivy League title
+    hints: [ncaa]
+    outcome: accepted
+    leagues: [ncaa-fcs]
+    primary: ncaa-fcs
+    reasons: [league_evidence, league_primary_evidence, league_weak_evidence]
+
+  - id: fcs-school-01
+    scenario: fcs_school
+    note: Invented. "<school> football" is explicit FCS evidence.
+    title: Jackson State football hires a new defensive coordinator
+    hints: [ncaa]
+    outcome: accepted
+    leagues: [ncaa-fcs]
+    primary: ncaa-fcs
+    reasons: [league_evidence, league_primary_evidence, league_weak_evidence, relevance_league_ambiguous]
+
+  - id: fcs-school-02
+    scenario: fcs_school
+    note: >-
+      Real headline (FootballScoop, 2026-12-05). A school name alone could be
+      any sport: withheld.
+    title: Indiana State hiring New Mexico assistant Erik Link as head coach
+    hints: [ncaa]
+    outcome: ambiguous
+    truth: [ncaa-fcs]
+    reasons: [league_weak_evidence, weak_evidence_only]
+
+  - id: fcs-transfer-01
+    scenario: fcs_transfer_portal
+    note: Invented.
+    title: North Dakota football quarterback enters the transfer portal
+    hints: [ncaa]
+    outcome: accepted
+    leagues: [ncaa-fcs]
+    primary: ncaa-fcs
+    reasons: [league_evidence, league_primary_evidence, league_weak_evidence]
+
+  - id: fcs-transfer-02
+    scenario: fcs_transfer_portal
+    note: >-
+      Real headline (HBCU Gameday, 2026-12-04). "Southern" is a common word,
+      not an alias: college-only, never a division.
+    title: Southern Star Running Back Trey Holly Enters Transfer Portal After Record-Breaking Season
+    hints: [ncaa]
+    outcome: unsupported
+    truth: [ncaa-fcs]
+    reasons: [league_weak_evidence, no_supported_evidence]
+
+  - id: fcs-crossover-01
+    scenario: fcs_crossover
+    note: Invented. An FBS v FCS game names both programs' football teams.
+    title: Montana State football stuns Oregon State football in the season opener
+    hints: [ncaa]
+    outcome: accepted
+    leagues: [ncaa-fbs, ncaa-fcs]
+    primary: ncaa-fbs
+    reasons: [league_primary_evidence, league_weak_evidence, multi_league]
+
+  - id: fcs-crossover-02
+    scenario: fcs_crossover
+    note: >-
+      Invented. North Dakota State moved to FBS in 2026; "North Dakota" (FCS)
+      inside its name is not FCS evidence.
+    title: North Dakota State football clinches the Mountain West title
+    hints: [ncaa]
+    outcome: accepted
+    leagues: [ncaa-fbs]
+    primary: ncaa-fbs
+    reasons: [league_evidence, league_primary_evidence, league_weak_evidence]
+
+  - id: fcs-crossover-03
+    scenario: fcs_crossover
+    note: Invented. An FCS opponent named only as a school stays out of an FBS story.
+    title: Big Ten football opener set as Ohio State hosts Youngstown State
+    hints: [ncaa]
+    outcome: accepted
+    leagues: [ncaa-fbs]
+    primary: ncaa-fbs
+    reasons: [league_evidence, league_primary_evidence, league_weak_evidence]
+
+  - id: fcs-alias-01
+    scenario: fcs_ambiguous_school
+    note: >-
+      Real headline (Awful Announcing, 2026-12-06). Howard is a person's
+      name here, so it is not an alias of Howard (FCS).
+    title: Desmond Howard continues knocking Jeremiah Smith's Heisman case, Kirk Herbstreit pushes back
+    hints: [ncaa]
+    outcome: ambiguous
+    truth: [ncaa-fbs]
+    groupings: [ncaa]
+    reasons: [grouping_evidence, grouping_only, league_primary_evidence]
+
+  - id: fcs-alias-02
+    scenario: fcs_ambiguous_school
+    note: Invented. Bulldogs names Georgia (FBS) and Yale, Samford, Drake (FCS).
+    title: "College football: Bulldogs rally to win in overtime"
+    hints: [ncaa]
+    outcome: ambiguous
+    groupings: [ncaa]
+    reasons: [grouping_evidence, grouping_only, league_primary_evidence, league_weak_evidence]
+
+  - id: fcs-alias-03
+    scenario: fcs_ambiguous_school
+    note: >-
+      Invented. Texans names Houston (NFL) and Tarleton State (FCS): an NFL
+      story stays NFL only.
+    title: Texans clinch the AFC South with a win over the Colts
+    hints: [nfl]
+    outcome: accepted
+    leagues: [nfl]
+    primary: nfl
+    reasons: [league_evidence, league_weak_evidence, relevance_league_admitted]
+
+  - id: fcs-alias-04
+    scenario: fcs_ambiguous_school
+    note: Invented. The full name of the FCS program is not NFL evidence.
+    title: Tarleton State Texans football clinches the UAC title
+    hints: [ncaa]
+    outcome: accepted
+    leagues: [ncaa-fcs]
+    primary: ncaa-fcs
+    reasons: [league_evidence, league_primary_evidence, league_weak_evidence, relevance_league_ambiguous]
+
+  - id: fcs-alias-05
+    scenario: fcs_ambiguous_school
+    note: >-
+      Invented. Georgia Bulldogs names one FBS team even though Bulldogs is
+      shared with FCS (fbs-school-04 has the real headline).
+    title: "College football: Georgia Bulldogs hold off a late rally"
+    hints: [ncaa]
+    outcome: accepted
+    leagues: [ncaa-fbs]
+    primary: ncaa-fbs
+    reasons: [grouping_corroborated, grouping_evidence, league_primary_evidence, league_weak_evidence]
+
+  - id: fcs-hbcu-01
+    scenario: fcs_hbcu
+    note: >-
+      Real headline (HBCU Gameday, 2026-12-05). Virginia State is a Division
+      II program: "HBCU" is never FCS evidence.
+    title: Virginia State stays perfect, dominate Chris Paul HBCU Classic
+    hints: [ncaa]
+    outcome: ambiguous
+    reasons: [league_weak_evidence, weak_evidence_only]
+
+  - id: fcs-hbcu-02
+    scenario: fcs_hbcu
+    note: Real headline (HBCU Gameday, 2026-12-04). Basketball at an FCS school.
+    title: Howard University takes wins in BET return to HBCU basketball
+    hints: [ncaa]
+    outcome: unsupported
+    reasons: [explicit_unsupported_evidence, unsupported_primary_evidence]
+
+  - id: fcs-hbcu-03
+    scenario: fcs_hbcu
+    note: Real headline (HBCU Sports, 2026-12-03). A coaching move between two FCS programs.
+    title: Bethune-Cookman hires DeSean Jackson after two seasons at Delaware State
+    hints: [ncaa]
+    outcome: ambiguous
+    truth: [ncaa-fcs]
+    reasons: [league_weak_evidence, weak_evidence_only]
+
+  - id: fcs-hbcu-04
+    scenario: fcs_hbcu
+    note: Real headline (HBCU Gameday, 2026-11-28).
+    title: Southern overcomes Trey Holly's absence to win Bayou Classic thriller
+    hints: [ncaa]
+    outcome: accepted
+    leagues: [ncaa-fcs]
+    primary: ncaa-fcs
+    reasons: [league_evidence, league_primary_evidence]
+
+  # --- UFL (issue #391, ML-13) --------------------------------------------
+  # The UFL is registered disabled; this corpus enables every competition,
+  # so these cases pin its classification once enabled (the disabled
+  # behaviour is pinned by internal/config/ufl_coverage_test.go). Team names
+  # are the eight 2027 teams; "Real headline" cases were read on theufl.com
+  # on 2026-12-06.
+  - id: ufl-01
+    scenario: ufl_draft
+    title: "UFL Draft: Battlehawks take a Big 12 quarterback first overall"
+    url: https://www.theufl.com/news/ufl-draft-battlehawks-first-overall
+    hints: [ufl]
+    outcome: accepted
+    leagues: [ufl]
+    primary: ufl
+    reasons: [league_evidence, league_primary_evidence, league_secondary_evidence, league_weak_evidence]
+
+  - id: ufl-02
+    scenario: ufl_draft
+    title: Defenders select edge rusher in the 2027 UFL Draft
+    url: https://www.theufl.com/news/defenders-select-edge-rusher
+    hints: [ufl]
+    outcome: accepted
+    leagues: [ufl]
+    primary: ufl
+    reasons: [league_evidence, league_primary_evidence, league_weak_evidence, relevance_league_ambiguous]
+
+  - id: ufl-03
+    scenario: ufl_expansion
+    title: "UFL Enters Next Phase Of Growth: Rhode Island And Colorado Join UFL In 2027"
+    url: https://www.theufl.com/news/ufl-enters-next-phase-of-growth-rhode-island-and-colorado-join-ufl-in-2027
+    hints: [ufl]
+    note: Real headline (theufl.com, 2026-09-23).
+    outcome: accepted
+    leagues: [ufl]
+    primary: ufl
+    reasons: [league_evidence, league_primary_evidence, league_secondary_evidence, league_weak_evidence]
+
+  - id: ufl-04
+    scenario: ufl_expansion
+    title: Oklahoma City and Utah to join the United Football League in 2028
+    url: https://www.si.com/onsi/ufl-oklahoma-utah-2028
+    hints: [nfl]
+    outcome: accepted
+    leagues: [ufl]
+    primary: ufl
+    reasons: [league_evidence, league_primary_evidence, league_secondary_evidence, league_weak_evidence, relevance_league_ambiguous]
+
+  - id: ufl-05
+    scenario: ufl_expansion
+    title: Rick Neuheisel named first head coach of the Colorado Stampede
+    url: https://www.theufl.com/news/neuheisel-colorado-head-coach
+    hints: [ufl]
+    outcome: accepted
+    leagues: [ufl]
+    primary: ufl
+    reasons: [league_evidence, league_primary_evidence, league_weak_evidence]
+
+  - id: ufl-06
+    scenario: ufl_transaction
+    title: St. Louis Battlehawks re-sign quarterback Manny Wilkins
+    url: https://www.theufl.com/news/battlehawks-re-sign-wilkins
+    hints: [ufl]
+    outcome: accepted
+    leagues: [ufl]
+    primary: ufl
+    reasons: [league_evidence, league_primary_evidence, league_weak_evidence, relevance_league_ambiguous]
+
+  - id: ufl-07
+    scenario: ufl_transaction
+    title: Louisville Kings release veteran linebacker
+    url: https://www.si.com/onsi/louisville-kings-release-linebacker
+    hints: [nfl]
+    outcome: accepted
+    leagues: [ufl]
+    primary: ufl
+    reasons: [league_evidence, league_primary_evidence, league_secondary_evidence, league_weak_evidence, relevance_league_ambiguous]
+
+  - id: ufl-08
+    scenario: ufl_transaction
+    title: Storm sign former practice squad receiver
+    url: https://www.si.com/ufl/storm-sign-receiver
+    hints: [ufl]
+    note: A nickname corroborated by the publisher's /ufl/ section.
+    outcome: accepted
+    leagues: [ufl]
+    primary: ufl
+    reasons: [corroborated_league_evidence, league_url_section, league_weak_evidence]
+
+  - id: ufl-09
+    scenario: ufl_game
+    title: Battlehawks beat Defenders 24-17 in front of 40,000 in St. Louis
+    url: https://www.theufl.com/news/battlehawks-beat-defenders
+    tags: [UFL]
+    hints: [ufl]
+    outcome: accepted
+    leagues: [ufl]
+    primary: ufl
+    reasons: [league_evidence, league_primary_evidence, league_weak_evidence]
+
+  - id: ufl-10
+    scenario: ufl_game
+    title: Louisville Kings win the United Bowl in their inaugural season
+    url: https://www.theufl.com/news/kings-win-united-bowl
+    hints: [ufl]
+    outcome: accepted
+    leagues: [ufl]
+    primary: ufl
+    reasons: [league_evidence, league_primary_evidence, league_secondary_evidence, league_weak_evidence]
+
+  - id: ufl-11
+    scenario: ufl_game
+    title: "DC Defenders vs. Orlando Storm: how to watch, odds and preview"
+    url: https://www.si.com/onsi/defenders-storm-preview
+    hints: [nfl]
+    outcome: accepted
+    leagues: [ufl]
+    primary: ufl
+    reasons: [league_evidence, league_primary_evidence, league_weak_evidence]
+
+  - id: ufl-12
+    scenario: ufl_incidental
+    title: Former UFL quarterback leads New York Jets to comeback win
+    url: https://www.si.com/nfl/jets/former-ufl-qb-comeback
+    hints: [nfl]
+    note: A former UFL player now in the NFL is NFL news only.
+    outcome: accepted
+    leagues: [nfl]
+    primary: nfl
+    reasons: [incidental_league_mention, league_evidence, league_secondary_evidence, relevance_league_admitted]
+
+  - id: ufl-13
+    scenario: ufl_incidental
+    title: Detroit Lions promote practice squad cornerback
+    summary: The former UFL standout spent two seasons with the DC Defenders before signing with Detroit.
+    url: https://www.si.com/nfl/lions/promote-cornerback
+    hints: [nfl]
+    outcome: accepted
+    leagues: [nfl]
+    primary: nfl
+    reasons: [incidental_league_mention, league_evidence, league_secondary_evidence, league_weak_evidence, relevance_league_admitted]
+
+  - id: ufl-14
+    scenario: ufl_incidental
+    title: Ex-Battlehawks receiver earns a Pittsburgh Steelers roster spot
+    url: https://www.si.com/nfl/steelers/ex-battlehawks-roster-spot
+    hints: [nfl]
+    outcome: accepted
+    leagues: [nfl]
+    primary: nfl
+    reasons: [incidental_league_mention, league_evidence, league_weak_evidence, relevance_league_admitted]
+
+  - id: ufl-15
+    scenario: ufl_incidental
+    title: Winter storm forces Buffalo Bills practice indoors
+    url: https://www.si.com/nfl/bills/winter-storm-practice
+    hints: [nfl]
+    note: '"Storm" is weather here, never the Orlando Storm.'
+    outcome: accepted
+    leagues: [nfl]
+    primary: nfl
+    reasons: [league_evidence, league_weak_evidence, relevance_league_admitted]
+
+  - id: ufl-16
+    scenario: ufl_incidental
+    title: Kansas City Chiefs defenders swarm in win over the Las Vegas Raiders
+    url: https://www.si.com/nfl/chiefs/defenders-swarm
+    hints: [nfl]
+    outcome: accepted
+    leagues: [nfl]
+    primary: nfl
+    reasons: [league_evidence, league_weak_evidence, relevance_league_admitted]
+
+  - id: ufl-17
+    scenario: ufl_cross_league
+    title: Kansas City Chiefs sign UFL MVP to a futures contract
+    url: https://www.si.com/nfl/chiefs/sign-ufl-mvp
+    hints: [nfl]
+    note: A real move between leagues concerns both; the NFL source keeps NFL primary.
+    outcome: accepted
+    leagues: [nfl, ufl]
+    primary: nfl
+    reasons: [league_primary_evidence, league_secondary_evidence, league_weak_evidence, multi_league, relevance_league_admitted]
+
+  - id: ufl-18
+    scenario: ufl_cross_league
+    title: St. Louis Battlehawks sign former Kansas City Chiefs receiver
+    url: https://www.theufl.com/news/battlehawks-sign-former-chiefs-receiver
+    hints: [ufl]
+    outcome: accepted
+    leagues: [ufl]
+    primary: ufl
+    reasons: [incidental_league_mention, league_evidence, league_primary_evidence, league_weak_evidence, relevance_league_ambiguous]
+
+  - id: ufl-19
+    scenario: ufl_cross_league
+    title: Ottawa Redblacks sign Orlando Storm quarterback
+    url: https://3downnation.com/2027/01/10/redblacks-sign-storm-quarterback/
+    hints: [cfl]
+    outcome: accepted
+    leagues: [cfl, ufl]
+    primary: cfl
+    reasons: [league_primary_evidence, league_weak_evidence, multi_league, relevance_league_ambiguous]
+
+  - id: ufl-20
+    scenario: ufl_history
+    title: Remembering the 1985 USFL championship game
+    url: https://www.si.com/onsi/remembering-1985-usfl-championship
+    hints: [nfl]
+    outcome: ambiguous
+    reasons: [league_weak_evidence, weak_evidence_only]
+
+  - id: ufl-21
+    scenario: ufl_history
+    title: "XFL 2001: the documentary revisits He Hate Me"
+    url: https://www.si.com/onsi/xfl-2001-documentary
+    hints: [nfl]
+    outcome: ambiguous
+    reasons: [league_weak_evidence, weak_evidence_only]
+
+  - id: ufl-22
+    scenario: ufl_ambiguous_alias
+    title: Storm sign former practice squad receiver
+    url: https://www.theufl.com/news/storm-sign-receiver
+    hints: [ufl]
+    note: A nickname alone never accepts, even from the league's own site.
+    truth: [ufl]
+    outcome: ambiguous
+    reasons: [league_weak_evidence, weak_evidence_only]
+
+  - id: ufl-23
+    scenario: ufl_ambiguous_alias
+    title: Kings and Defenders meet Sunday with first place at stake
+    url: https://www.si.com/onsi/kings-defenders-first-place
+    hints: [nfl]
+    truth: [ufl]
+    outcome: ambiguous
+    reasons: [league_weak_evidence, weak_evidence_only]
+
+  - id: ufl-24
+    scenario: ufl_ambiguous_alias
+    title: Dallas beat Colorado in Sunday's opener
+    url: https://www.si.com/onsi/dallas-beat-colorado
+    hints: [nfl]
+    note: City names are no team of any league on their own.
+    outcome: ambiguous
+    reasons: [league_weak_evidence, weak_evidence_only]
+
+  - id: ufl-25
+    scenario: ufl_other_sport
+    title: Sacramento Kings rally past the Lakers
+    url: https://www.si.com/nba/kings/rally-past-lakers
+    tags: [NBA]
+    hints: [nfl]
+    outcome: unsupported
+    reasons: [explicit_unsupported_evidence, league_weak_evidence, unsupported_primary_evidence, unsupported_secondary_evidence]
+
+  - id: ufl-26
+    scenario: ufl_other_sport
+    title: Seattle Storm re-sign All-Star forward
+    url: https://www.si.com/wnba/storm/re-sign-forward
+    tags: [WNBA]
+    hints: [nfl]
+    outcome: unsupported
+    reasons: [explicit_unsupported_evidence, league_weak_evidence, unsupported_primary_evidence, unsupported_secondary_evidence]
+
+  - id: ufl-27
+    scenario: ufl_other_sport
+    title: Colorado Avalanche top Dallas Stars in overtime
+    url: https://www.si.com/nhl/avalanche-top-stars
+    tags: [NHL]
+    hints: [nfl]
+    outcome: unsupported
+    reasons: [explicit_unsupported_evidence, league_weak_evidence, unsupported_primary_evidence, unsupported_secondary_evidence]
+
+  - id: ufl-28
+    scenario: ufl_other_sport
+    title: "UFL: Kaya clinch the Philippine title on the final day"
+    url: https://www.example.com/soccer/ufl-kaya-clinch-title
+    tags: [Soccer]
+    hints: [nfl]
+    note: Another league named UFL (Philippine soccer) is withheld, never UFL news.
+    outcome: ambiguous
+    reasons: [conflicting_primary_topic, league_primary_evidence, league_secondary_evidence, unsupported_primary_evidence, unsupported_secondary_evidence]
+
   # --- Malformed --------------------------------------------------------
   - id: malformed-01
     scenario: malformed
@@ -500,3 +1330,13 @@ cases:
     url: "javascript:alert(1)"
     outcome: ambiguous
     reasons: [empty_input, relevance_league_ambiguous]
+
+# Quality floors (issue #317), measured by TestCompetitionGolden_Quality on
+# corpus 7 / ruleset 5 (docs/multi-league-release.md). Precision must stay
+# perfect: no entry may reach a league it is not about.
+quality_budgets:
+  max_wrong_league: 0
+  min_precision: {nfl: 1.0, cfl: 1.0, ncaa-fbs: 1.0, ncaa-fcs: 1.0, ufl: 1.0}
+  # Recall measured: nfl 16/17, cfl 20/23, ncaa-fbs 23/26, ncaa-fcs 17/21,
+  # ufl 14/16 (the two withheld UFL stories name only nicknames).
+  min_recall: {nfl: 0.90, cfl: 0.86, ncaa-fbs: 0.88, ncaa-fcs: 0.80, ufl: 0.87}

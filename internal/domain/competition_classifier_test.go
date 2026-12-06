@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"sort"
 	"strings"
 	"testing"
@@ -21,7 +22,7 @@ const competitionGoldenFile = "testdata/competition/golden.yaml"
 
 // competitionGoldenVersion is the corpus version the test expects; bump it
 // with the corpus_version of the file on every case change.
-const competitionGoldenVersion = 2
+const competitionGoldenVersion = 7
 
 // competitionScenarios must each be covered by at least one golden case.
 var competitionScenarios = []string{
@@ -29,12 +30,29 @@ var competitionScenarios = []string{
 	"ncaa_basketball", "ncaa_baseball", "soccer", "hockey", "u_sports", "unrelated", "malformed",
 	// CFL onboarding (issue #314, ML-09): representative CFL news.
 	"cfl_trade", "cfl_grey_cup", "cfl_draft", "cfl_offseason", "cfl_french",
+	// FBS onboarding (issue #315, ML-10): conference feeds, "<school>
+	// football", realignment, independents, postseason, coaching, transfer
+	// portal, recruiting and NFL draft prospects.
+	"fbs_conference", "fbs_school", "fbs_realignment", "fbs_independent", "fbs_postseason",
+	"fbs_coaching", "fbs_transfer_portal", "fbs_recruiting", "fbs_nfl_prospect",
+	// FCS onboarding (issue #316, ML-11): playoffs and championship,
+	// conference feeds, "<school> football", transfers, FBS/FCS crossover
+	// games, ambiguous school names and HBCU coverage (Division II included).
+	"fcs_playoffs", "fcs_championship", "fcs_conference", "fcs_school", "fcs_transfer_portal",
+	"fcs_crossover", "fcs_ambiguous_school", "fcs_hbcu",
+	// UFL registration (issue #391, ML-13): draft, expansion, transactions
+	// and games; NFL stories with incidental UFL words or former UFL
+	// players; real moves between leagues; XFL/USFL history; ambiguous
+	// nicknames and cities; other sports' Kings, Storm and UFL.
+	"ufl_draft", "ufl_expansion", "ufl_transaction", "ufl_game", "ufl_incidental",
+	"ufl_cross_league", "ufl_history", "ufl_ambiguous_alias", "ufl_other_sport",
 }
 
 // competitionNeverAccepted are scenarios no reviewed label may accept.
 var competitionNeverAccepted = map[string]bool{
 	"college_only": true, "ambiguous_alias": true, "ncaa_basketball": true, "ncaa_baseball": true,
 	"soccer": true, "hockey": true, "u_sports": true, "unrelated": true, "malformed": true,
+	"ufl_history": true, "ufl_ambiguous_alias": true, "ufl_other_sport": true,
 }
 
 func readConfYAML(t *testing.T, name string, v any) {
@@ -89,6 +107,7 @@ func loadCompetitionTestRules(t *testing.T) CompetitionRules {
 			PathSegments  []string `yaml:"path_segments"`
 			WeakTerms     []string `yaml:"weak_terms"`
 			WeakTeamNames bool     `yaml:"weak_team_names"`
+			Qualifiers    []string `yaml:"team_sport_qualifiers"`
 		} `yaml:"competitions"`
 	}
 	readConfYAML(t, "competition_rules.yaml", &raw)
@@ -99,6 +118,7 @@ func loadCompetitionTestRules(t *testing.T) CompetitionRules {
 	for _, c := range raw.Competitions {
 		rules.Competitions = append(rules.Competitions, CompetitionTermSet{
 			ID: c.ID, Terms: c.Terms, PathSegments: c.PathSegments, WeakTerms: c.WeakTerms, WeakTeamNames: c.WeakTeamNames,
+			TeamSportQualifiers: c.Qualifiers,
 		})
 	}
 	return rules
@@ -180,6 +200,8 @@ type competitionGoldenCase struct {
 	Groupings []string `yaml:"groupings"`
 	Reasons   []string `yaml:"reasons"`
 	Note      string   `yaml:"note"`
+	// Truth (issue #317) is the reviewed competition of a withheld case.
+	Truth []string `yaml:"truth"`
 }
 
 func (gc competitionGoldenCase) input() CompetitionInput {
@@ -204,7 +226,8 @@ type competitionGolden struct {
 		Aliases   []string `yaml:"aliases"`
 		League    string   `yaml:"league"`
 	} `yaml:"teams"`
-	Cases []competitionGoldenCase `yaml:"cases"`
+	Cases          []competitionGoldenCase `yaml:"cases"`
+	QualityBudgets competitionBudgets      `yaml:"quality_budgets"`
 }
 
 func loadCompetitionGolden(t *testing.T) competitionGolden {
@@ -503,6 +526,7 @@ func TestCompetitionClassifier_RulesetValidation(t *testing.T) {
 		{"unsupported segment claimed", func(r *CompetitionRules) { r.UnsupportedPathSegments = []string{"cfl"} }, nil, "unsupported path segment"},
 		{"empty term", func(r *CompetitionRules) { r.Competitions[0].Terms = []string{"--"} }, nil, "empty terms"},
 		{"weak team names on grouping", func(r *CompetitionRules) { r.Competitions[1].WeakTeamNames = true }, nil, "leagues only"},
+		{"sport qualifiers on grouping", func(r *CompetitionRules) { r.Competitions[1].TeamSportQualifiers = []string{"football"} }, nil, "leagues only"},
 		{"prefix is a term", func(r *CompetitionRules) { r.IncidentalPrefixes = []string{"fbs"} }, nil, "incidental prefix"},
 		{"no registry", func(r *CompetitionRules) {}, (*CompetitionRegistry)(nil), "registry"},
 	} {
@@ -603,5 +627,84 @@ func TestValidAdmissionRecord_Competition(t *testing.T) {
 	unversioned.Competition = &CompetitionRecord{Outcome: CompetitionAccepted, Leagues: []string{"cfl"}}
 	if ValidAdmissionRecord(&unversioned) {
 		t.Error("a competition record without a ruleset version must not be valid")
+	}
+}
+
+// TestCompetitionClassifier_TeamSportQualifiers (issue #315): a team's full
+// name or alias followed by a sport qualifier is explicit evidence of its
+// league, while the name alone stays weak and the short name is never
+// qualified ("Eagles football" must not turn an NFL story into FBS news).
+func TestCompetitionClassifier_TeamSportQualifiers(t *testing.T) {
+	rel := loadRelevanceTestRules(t)
+	reg := loadTestCompetitionRegistry(t, true)
+	rules := CompetitionRules{Version: "1", RelevanceLeague: "nfl", Competitions: []CompetitionTermSet{
+		{ID: "ncaa", Terms: []string{"college football"}},
+		{ID: "ncaa-fbs", Terms: []string{"fbs"}, WeakTeamNames: true, TeamSportQualifiers: []string{"Football"}},
+	}}
+	teams := []Team{
+		{Slug: "nebraska-cornhuskers", Name: "Nebraska Cornhuskers", ShortName: "Cornhuskers", Aliases: []string{"nebraska", "huskers"}, League: "ncaa-fbs"},
+		{Slug: "boston-college-eagles", Name: "Boston College Eagles", ShortName: "Eagles", Aliases: []string{"boston college"}, League: "ncaa-fbs"},
+	}
+	c, err := NewCompetitionClassifier(rules, rel, reg, teams)
+	if err != nil {
+		t.Fatal(err)
+	}
+	classify := func(title string) CompetitionResult {
+		return c.Classify(CompetitionInput{RelevanceInput: RelevanceInput{Title: title}, Hints: []string{"ncaa"}, Policy: AdmissionStrict})
+	}
+	for _, title := range []string{
+		"Nebraska football lands a four-star quarterback",
+		"Huskers football opens spring practice",
+		"Boston College Eagles football hires a coordinator",
+		"Boston College football hires a coordinator",
+	} {
+		if res := classify(title); res.Outcome != CompetitionAccepted || !reflect.DeepEqual(res.Leagues, []string{"ncaa-fbs"}) {
+			t.Errorf("%q: %s %v (%v), want accepted [ncaa-fbs]", title, res.Outcome, res.Leagues, res.Reasons)
+		}
+	}
+	for _, title := range []string{"Nebraska hires a new coach", "Eagles football operations chief steps down"} {
+		if res := classify(title); res.Outcome == CompetitionAccepted && slices.Contains(res.Leagues, "ncaa-fbs") {
+			t.Errorf("%q accepted as FBS (%v)", title, res.Reasons)
+		}
+	}
+	if got := qualifiedTeamNames(teams[1], []string{"football", " "}); !reflect.DeepEqual(got, []string{"boston college eagles football", "boston college football"}) {
+		t.Errorf("qualified names = %v", got)
+	}
+}
+
+// TestCompetitionClassifier_SharedWeakHintsNeverChooseADivision (issue #316):
+// NCAA evidence without a division resolves only on a weak hint that one
+// division alone matches. A nickname FBS and FCS share ("Bulldogs") never
+// chooses, while a nickname several teams of one division share ("Tigers")
+// still points to that division.
+func TestCompetitionClassifier_SharedWeakHintsNeverChooseADivision(t *testing.T) {
+	rules := CompetitionRules{Version: "1", RelevanceLeague: "nfl", Competitions: []CompetitionTermSet{
+		{ID: "ncaa", Terms: []string{"college football"}},
+		{ID: "ncaa-fbs", Terms: []string{"fbs"}, WeakTeamNames: true},
+		{ID: "ncaa-fcs", Terms: []string{"fcs"}, WeakTeamNames: true},
+	}}
+	teams := []Team{
+		{Slug: "lsu-tigers", Name: "LSU Tigers", ShortName: "Tigers", Aliases: []string{"lsu"}, League: "ncaa-fbs"},
+		{Slug: "auburn-tigers", Name: "Auburn Tigers", ShortName: "Tigers", Aliases: []string{"auburn"}, League: "ncaa-fbs"},
+		{Slug: "georgia-bulldogs", Name: "Georgia Bulldogs", ShortName: "Bulldogs", Aliases: []string{"georgia"}, League: "ncaa-fbs"},
+		{Slug: "yale-bulldogs", Name: "Yale Bulldogs", ShortName: "Bulldogs", Aliases: []string{"yale"}, League: "ncaa-fcs"},
+	}
+	c, err := NewCompetitionClassifier(rules, loadRelevanceTestRules(t), loadTestCompetitionRegistry(t, true), teams)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for title, want := range map[string][]string{
+		"College football: Bulldogs rally to win in overtime":         nil,
+		"College football: Georgia Bulldogs rally to win in overtime": {"ncaa-fbs"},
+		"College football: Yale Bulldogs rally to win in overtime":    {"ncaa-fcs"},
+		"College football: Tigers rally to win in overtime":           {"ncaa-fbs"},
+	} {
+		res := c.Classify(CompetitionInput{RelevanceInput: RelevanceInput{Title: title}, Hints: []string{"ncaa"}, Policy: AdmissionStrict})
+		if !reflect.DeepEqual(res.Leagues, want) {
+			t.Errorf("%q: %s %v (%v), want %v", title, res.Outcome, res.Leagues, res.Reasons, want)
+		}
+		if want == nil && !reflect.DeepEqual(res.Groupings, []string{"ncaa"}) {
+			t.Errorf("%q: groupings %v, want [ncaa]", title, res.Groupings)
+		}
 	}
 }

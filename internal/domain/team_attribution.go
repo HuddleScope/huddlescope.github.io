@@ -86,7 +86,11 @@ const (
 	TeamReasonGameParticipant    = "game_participant"
 	// TeamReasonAmbiguous is an alias several teams share ("Lions") that
 	// the story's leagues and evidence do not resolve to one (#308).
-	TeamReasonAmbiguous         = "ambiguous_alias"
+	TeamReasonAmbiguous = "ambiguous_alias"
+	// TeamReasonOutOfLeague is an unshared nickname, city or abbreviation
+	// of a team outside the story's leagues (#391): "storm" or "Kings" in
+	// an NFL story is a word or another sport's team, not a UFL team.
+	TeamReasonOutOfLeague       = "out_of_league_alias"
 	teamEventCueScore           = "score"
 	defaultContextCueGap        = 2
 	maxScoreValue               = 99
@@ -127,6 +131,13 @@ type TeamAttributionRules struct {
 	GameEventCues        []string
 	InjuryEventCues      []string
 	TransactionEventCues []string
+	// ProgramNameLeagues are leagues whose teams are named after a program
+	// rather than a city (colleges, issue #315): the place part of the name
+	// ("Indiana" for "Indiana Hoosiers") is attributed on its own, like a
+	// nickname, but only in a headline of a story of the team's own league. Elsewhere it
+	// stays a city alias that only corroborates, so "Bears sign Alabama
+	// product" never attributes the college.
+	ProgramNameLeagues []string
 }
 
 // TeamAttributionInput is the story text attribution reads.
@@ -207,6 +218,7 @@ type teamAttributor struct {
 	comparisons   [][]string            // comparison cues (#342)
 	cueGap        int                   // tokens allowed between cue and team
 	events        []eventCues           // event cues, in priority order
+	programNames  map[string]bool       // leagues attributed by program name
 }
 
 // eventCues are the cue phrases of one event kind.
@@ -256,7 +268,12 @@ func classifyAlias(t *Team, alias string) TeamAliasKind {
 // depend on input order.
 func newTeamAttributor(teams map[string]*Team, rules TeamAttributionRules) (*teamAttributor, error) {
 	a := &teamAttributor{teams: teams, abbreviations: map[string][]string{}, cities: map[string][][]string{},
-		maxGap: rules.MaxClauseGap, cueGap: rules.MaxCueGap}
+		maxGap: rules.MaxClauseGap, cueGap: rules.MaxCueGap, programNames: map[string]bool{}}
+	for _, l := range rules.ProgramNameLeagues {
+		if l = strings.TrimSpace(l); l != "" {
+			a.programNames[l] = true
+		}
+	}
 	if a.maxGap < 0 {
 		return nil, fmt.Errorf("team attribution: max_clause_gap must be >= 0")
 	}
@@ -427,7 +444,10 @@ func (a *teamAttributor) attribute(in TeamAttributionInput) TeamAttribution {
 	attributed := map[string]bool{}
 	for i := range mentions {
 		m := &mentions[i]
-		if m.Attributed && m.Kind == TeamAliasCity && !named[m.Slug] {
+		// A program name (issue #315) stands on its own only in the
+		// headline: "in Charlotte, North Carolina" in a summary is a place.
+		program := m.Field == teamFieldTitle && a.programNamed(m.Slug, in.Leagues)
+		if m.Attributed && m.Kind == TeamAliasCity && !named[m.Slug] && !program {
 			m.Attributed, m.Reason = false, TeamReasonCityUncorroborated
 		}
 		if m.Attributed {
@@ -652,6 +672,29 @@ func strongerAliasKind(a, b TeamAliasKind) TeamAliasKind {
 	return a
 }
 
+// dropOutOfLeague leaves unresolved every unshared nickname, city or
+// abbreviation mention of a team that plays outside the story's leagues
+// (issue #391). A shared alias already drops such candidates; an unshared
+// one names the only team that declares it, so a nickname that is an
+// ordinary word ("storm", "defenders") would otherwise attribute another
+// league's team to every story using the word. A full name ("Orlando
+// Storm") still names its team in any story.
+func (a *teamAttributor) dropOutOfLeague(mentions []TeamMention, leagues map[string]bool) {
+	for i := range mentions {
+		m := &mentions[i]
+		if len(m.Candidates) > 0 || m.Slug == "" || m.Kind == TeamAliasFullName {
+			continue
+		}
+		if t := a.teams[m.Slug]; t == nil || t.inLeague(leagues) {
+			continue
+		}
+		m.Slug = ""
+		if m.Attributed {
+			m.Attributed, m.Reason = false, TeamReasonOutOfLeague
+		}
+	}
+}
+
 // resolveCandidates decides which team each shared-alias mention names
 // (issue #308), deterministically, from the story's evidence:
 //
@@ -664,13 +707,17 @@ func strongerAliasKind(a, b TeamAliasKind) TeamAliasKind {
 //
 // The single best-scoring candidate wins. A tie, or no evidence at all,
 // leaves the mention unresolved: it is traced with its candidates and never
-// attributed.
+// attributed. With story leagues, an unshared alias other than a full name
+// of a team outside them is unresolved too (dropOutOfLeague).
 func (a *teamAttributor) resolveCandidates(mentions []TeamMention, in TeamAttributionInput) {
 	leagues := map[string]bool{}
 	for _, l := range in.Leagues {
 		if l = strings.TrimSpace(l); l != "" {
 			leagues[l] = true
 		}
+	}
+	if len(leagues) > 0 {
+		a.dropOutOfLeague(mentions, leagues)
 	}
 	named := map[string]bool{}
 	namedLeagues := map[string]bool{}
@@ -860,7 +907,13 @@ func TraceAttribution(c *RelevanceClassifier, policy AdmissionPolicy, reg *TeamR
 	res := c.Classify(in)
 	tr := AttributionTrace{Relevance: res, Policy: policy, Admission: policy.Admit(res), Teams: []string{}}
 	admitted := tr.Admission == RelevanceAcceptNFL
-	attr := reg.Attribute(TeamAttributionInput{Title: in.Title, Summary: SanitizeHTML(in.Summary, 1024), NFLContext: admitted})
+	var leagues []string
+	if admitted {
+		// An admitted entry is news of the classifier's league: a nickname
+		// another competition shares resolves to that league's team.
+		leagues = c.admittedLeagues()
+	}
+	attr := reg.Attribute(TeamAttributionInput{Title: in.Title, Summary: SanitizeHTML(in.Summary, 1024), NFLContext: admitted, Leagues: leagues})
 	tr.Mentions = attr.Mentions
 	tr.Event, tr.EventCue = attr.Event, attr.EventCue
 	if admitted {
@@ -874,4 +927,20 @@ func TraceAttribution(c *RelevanceClassifier, policy AdmissionPolicy, reg *TeamR
 		}
 	}
 	return tr
+}
+
+// programNamed reports whether slug's city alias names its program in a
+// story of leagues: the team plays in a ProgramNameLeagues league and the
+// story belongs to that league (issue #315).
+func (a *teamAttributor) programNamed(slug string, leagues []string) bool {
+	t := a.teams[slug]
+	if t == nil || !a.programNames[t.League] {
+		return false
+	}
+	for _, l := range leagues {
+		if l == t.League {
+			return true
+		}
+	}
+	return false
 }

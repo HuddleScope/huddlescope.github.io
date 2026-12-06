@@ -413,7 +413,8 @@ Available fields:
 
 Each endpoint is registered once, whatever the number of leagues it covers. Registration rules and the onboarding
 checklist: [docs/source-onboarding.md](docs/source-onboarding.md). CFL sources, evidence and gaps:
-[docs/cfl-coverage.md](docs/cfl-coverage.md).
+[docs/cfl-coverage.md](docs/cfl-coverage.md). NCAA FBS registry, sources, evidence and gaps:
+[docs/ncaa-fbs-coverage.md](docs/ncaa-fbs-coverage.md); NCAA FCS: [docs/ncaa-fcs-coverage.md](docs/ncaa-fcs-coverage.md); UFL (registered disabled): [docs/ufl-coverage.md](docs/ufl-coverage.md).
 - `timeout`: HTTP timeout in seconds (default: 0 = global)
 - `license`: License or acceptable-use notes (optional)
 - `acceptable_use`: allowed/restricted/unknown (default: unknown)
@@ -513,6 +514,10 @@ competition (`/nfl/`, `/cfl/`, `/ncaa/fbs/`, ...) with its stories, teams
 and conferences, built from the snapshot; the publish gate keeps an
 unexpectedly empty league from wiping a populated section. See
 [docs/site-sections.md](docs/site-sections.md).
+The multi-league release gate (measurements, regression budgets, per-league
+freshness in `ingest status`, rollout and rollback by league flag) is
+[docs/multi-league-release.md](docs/multi-league-release.md); adding a
+league is configuration only, see [docs/adding-a-league.md](docs/adding-a-league.md).
 
 #### Environment Variable Configuration (Legacy)
 

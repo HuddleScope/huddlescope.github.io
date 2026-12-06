@@ -3,6 +3,7 @@ package cli
 import (
 	"encoding/json"
 	"fmt"
+	"io"
 	"strings"
 	"time"
 
@@ -55,7 +56,85 @@ func formatRunJSON(run domain.IngestRun) map[string]any {
 	// Issue #310: a selective run names its leagues; a full run has none.
 	out["league_scope"] = nonNilStrings(run.LeagueScope)
 	out["leagues"] = nonNilOutcomes(run.Leagues)
+	// Issue #317: the competition catalog that admitted the run's entries.
+	out["competition_ruleset"] = run.CompetitionRuleset
+	out["catalog_digest"] = run.CatalogDigest
 	return out
+}
+
+// catalogJSON is the competition catalog a configuration compiles to.
+type catalogJSON struct {
+	CompetitionRuleset string `json:"competition_ruleset"`
+	CatalogDigest      string `json:"catalog_digest"`
+}
+
+// configuredCatalog returns the competition catalog of the loaded
+// configuration (zero without a competition ruleset).
+func configuredCatalog(cfg config.Config) (catalogJSON, error) {
+	c, err := cfg.CompetitionClassifier()
+	if err != nil || c == nil {
+		return catalogJSON{}, err
+	}
+	return catalogJSON{CompetitionRuleset: c.Version(), CatalogDigest: c.CatalogDigest()}, nil
+}
+
+// leagueFreshness reports every registry league (or the selected ones) from
+// recent runs (issue #317). Nil in legacy single-league mode or when the
+// repository cannot list runs.
+func leagueFreshness(cmd *cobra.Command, repo domain.IngestRunRepository, cfg config.Config, selection []string,
+	now time.Time, staleAfter time.Duration) ([]domain.LeagueFreshness, error) {
+	history, ok := repo.(domain.IngestRunHistory)
+	if cfg.Competitions == nil || !ok {
+		return nil, nil
+	}
+	runs, err := history.RecentRuns(cmd.Context(), domain.LeagueFreshnessHistory)
+	if err != nil {
+		return nil, fmt.Errorf("query recent runs: %w", err)
+	}
+	ids := selection
+	if len(ids) == 0 {
+		ids = cfg.Competitions.Leagues()
+	}
+	configured := map[string]int{}
+	for _, src := range cfg.SourceRegistry().All() {
+		if !src.Enabled {
+			continue
+		}
+		for _, l := range src.Leagues {
+			configured[l]++
+		}
+	}
+	inputs := make([]domain.LeagueFreshnessInput, 0, len(ids))
+	for _, l := range ids {
+		inputs = append(inputs, domain.LeagueFreshnessInput{League: l, Active: cfg.Competitions.IsActive(l), SourcesConfigured: configured[l]})
+	}
+	return domain.LeagueFreshnessReport(runs, inputs, now, staleAfter), nil
+}
+
+// printLeagueFreshness writes the text form of the per-league report.
+func printLeagueFreshness(out io.Writer, catalog catalogJSON, last *domain.IngestRun, leagues []domain.LeagueFreshness) {
+	if catalog.CompetitionRuleset != "" {
+		_, _ = fmt.Fprintf(out, "Catalog:       competition_ruleset=%s catalog_digest=%s", catalog.CompetitionRuleset, catalog.CatalogDigest)
+		if last != nil && last.CatalogDigest != "" && last.CatalogDigest != catalog.CatalogDigest {
+			_, _ = fmt.Fprintf(out, " (last attempt ran with competition_ruleset=%s catalog_digest=%s)", last.CompetitionRuleset, last.CatalogDigest)
+		}
+		_, _ = fmt.Fprintln(out)
+	}
+	if len(leagues) == 0 {
+		return
+	}
+	_, _ = fmt.Fprintln(out, "League freshness:")
+	for _, h := range leagues {
+		_, _ = fmt.Fprintf(out, "  %s: state=%s sources_configured=%d", h.League, h.State, h.SourcesConfigured)
+		if h.LastSuccessAt != nil {
+			_, _ = fmt.Fprintf(out, " last_success=%s age=%s", h.LastSuccessAt.UTC().Format(time.RFC3339), h.Age)
+		}
+		if o := h.LastAttempt; o != nil {
+			_, _ = fmt.Fprintf(out, " last_attempt=%s sources=%d/%d accepted=%d rejected=%d ambiguous=%d",
+				o.Status.String(), o.SourcesSucceeded, o.SourcesChecked, o.Accepted, o.Rejected, o.Ambiguous)
+		}
+		_, _ = fmt.Fprintln(out)
+	}
 }
 
 func nonNilStrings(v []string) []string {
@@ -107,6 +186,13 @@ func runIngestStatus(cmd *cobra.Command, d *Deps, output string) error {
 	}
 	defer func() { _ = repo.Close() }() //nolint:errcheck
 
+	staleAfter := 75 * time.Minute
+	if raw, _ := cmd.Flags().GetString("stale-after"); raw != "" {
+		if staleAfter, err = time.ParseDuration(raw); err != nil || staleAfter <= 0 {
+			return fmt.Errorf("invalid stale-after duration %q", raw)
+		}
+	}
+
 	var selection []string
 	if flags, _ := cmd.Flags().GetStringSlice("league"); len(flags) > 0 {
 		if selection, err = cfg.SelectLeagues(flags); err != nil {
@@ -153,6 +239,15 @@ func runIngestStatus(cmd *cobra.Command, d *Deps, output string) error {
 		}
 	}
 
+	leagues, lerr := leagueFreshness(cmd, repo, cfg, selection, now, staleAfter)
+	if lerr != nil {
+		return lerr
+	}
+	catalog, cerr := configuredCatalog(cfg)
+	if cerr != nil {
+		return fmt.Errorf("build competition classifier: %w", cerr)
+	}
+
 	var executionSource string
 	if lastAttempt != nil {
 		executionSource = lastAttempt.Origin
@@ -168,6 +263,10 @@ func runIngestStatus(cmd *cobra.Command, d *Deps, output string) error {
 			"state":            state,
 			"execution_source": executionSource,
 			"storage_backend":  cfg.StorageBackend,
+			// Issue #317: the catalog this configuration compiles to and
+			// each league's freshness.
+			"catalog":          catalog,
+			"league_freshness": nonNilFreshness(leagues),
 		}
 		if lastAttempt != nil {
 			payload["last_attempt"] = formatRunJSON(*lastAttempt)
@@ -212,7 +311,15 @@ func runIngestStatus(cmd *cobra.Command, d *Deps, output string) error {
 	} else {
 		_, _ = fmt.Fprintln(out, "Last success:  (none)")
 	}
+	printLeagueFreshness(out, catalog, lastAttempt, leagues)
 	return nil
+}
+
+func nonNilFreshness(v []domain.LeagueFreshness) []domain.LeagueFreshness {
+	if v == nil {
+		return []domain.LeagueFreshness{}
+	}
+	return v
 }
 
 // shouldRunJSON is the stable JSON contract for `ingest should-run` (AC-5).

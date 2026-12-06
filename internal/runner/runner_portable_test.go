@@ -293,7 +293,7 @@ func TestBuildJSONRunLogNoSecrets(t *testing.T) {
 		StoriesCreated: 2,
 		Errors:         []error{fmt.Errorf("feed A failed")},
 	}
-	b, err := buildJSONRunLog(rec, "vps", 0)
+	b, err := buildJSONRunLog(rec, "vps", 0, runLogExtras{})
 	if err != nil {
 		t.Fatalf("buildJSONRunLog: %v", err)
 	}
@@ -319,5 +319,49 @@ func TestBuildJSONRunLogNoSecrets(t *testing.T) {
 		if strings.Contains(strings.ToLower(s), secret) {
 			t.Errorf("JSON log contains secret-like substring %q: %s", secret, s)
 		}
+	}
+}
+
+// TestBuildJSONRunLogLeagues (issue #317): the run log carries the
+// competition catalog and per-league counters, and nothing else.
+func TestBuildJSONRunLogLeagues(t *testing.T) {
+	rec := &domain.RunRecord{RunID: domain.NewRunID(), Status: domain.RunStatusOK, StartedAt: time.Now().UTC()}
+	b, err := buildJSONRunLog(rec, "raspberry", 0, runLogExtras{Ruleset: "4", Catalog: "1ae10b9f270cf208",
+		Leagues: []domain.LeagueRunOutcome{{League: "cfl", Status: domain.IngestRunOK, SourcesChecked: 1, SourcesSucceeded: 1, Classified: 9, Accepted: 6, Rejected: 2, Ambiguous: 1}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var m struct {
+		Ruleset string                    `json:"competition_ruleset"`
+		Catalog string                    `json:"catalog_digest"`
+		Leagues []domain.LeagueRunOutcome `json:"leagues"`
+	}
+	if err := json.Unmarshal(b, &m); err != nil {
+		t.Fatal(err)
+	}
+	if m.Ruleset != "4" || m.Catalog != "1ae10b9f270cf208" || len(m.Leagues) != 1 || m.Leagues[0].Accepted != 6 || m.Leagues[0].Ambiguous != 1 {
+		t.Fatalf("log = %s", b)
+	}
+}
+
+func TestLeagueSummary(t *testing.T) {
+	if leagueSummary(nil, "", "") != "" {
+		t.Fatal("legacy single-league mode prints no league section")
+	}
+	got := leagueSummary([]domain.LeagueRunOutcome{
+		{League: "nfl", Status: domain.IngestRunOK, SourcesChecked: 3, SourcesSucceeded: 3, EntriesFetched: 40, Classified: 40, Accepted: 31, Rejected: 6, Ambiguous: 3},
+		{League: "cfl", Status: domain.IngestRunFailed, SourcesChecked: 1},
+	}, "4", "1ae10b9f270cf208")
+	for _, want := range []string{
+		"Leagues (competition ruleset=4 catalog=1ae10b9f270cf208):",
+		"  nfl: status=ok sources=3/3 fetched=40 created=0 updated=0 classified=40 accepted=31 rejected=6 ambiguous=3",
+		"  cfl: status=failed sources=0/1",
+	} {
+		if !strings.Contains(got, want) {
+			t.Errorf("summary misses %q:\n%s", want, got)
+		}
+	}
+	if !strings.Contains(leagueSummary(nil, "4", ""), "catalog=none") {
+		t.Error("a missing digest is shown as none")
 	}
 }
