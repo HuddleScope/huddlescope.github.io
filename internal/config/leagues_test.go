@@ -234,6 +234,9 @@ func TestLeagues_RepositoryFile(t *testing.T) {
 	if c, ok := reg.Get("ncaa"); !ok || c.Kind != domain.CompetitionGrouping {
 		t.Error("ncaa must be a grouping")
 	}
+	if c, ok := reg.Get("ufl"); !ok || c.Kind != domain.CompetitionLeague || c.Enabled || reg.IsActive("ufl") {
+		t.Errorf("ufl = %+v, want a registered, disabled league", c)
+	}
 	if got := reg.Defaults(); !reflect.DeepEqual(got, []string{"nfl"}) {
 		t.Fatalf("defaults = %v", got)
 	}

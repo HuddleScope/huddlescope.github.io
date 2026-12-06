@@ -127,6 +127,47 @@ func TestTeamAttribution_ResolvesSharedAliases(t *testing.T) {
 	}
 }
 
+// An unshared nickname or abbreviation of a team outside the story's
+// leagues is not that team (issue #391): "storm" in an NFL story is the
+// weather. Its full name still names it, and without story leagues nothing
+// changes.
+func TestTeamAttribution_OutOfLeagueAliasIsNotAttributed(t *testing.T) {
+	reg := NewTeamRegistry(append(multiLeagueTeams(),
+		Team{Slug: "orlando-storm", Name: "Orlando Storm", ShortName: "Storm", Abbreviation: "ORLS", League: "ufl"})...)
+	for _, tc := range []struct {
+		name, title string
+		leagues     []string
+		teams       []string
+	}{
+		{"nickname outside the story's leagues", "Packers weather the storm", []string{"nfl"}, []string{"green-bay-packers"}},
+		{"abbreviation outside the story's leagues", "Packers top ORLS in scrimmage", []string{"nfl"}, []string{"green-bay-packers"}},
+		{"nickname inside the story's leagues", "Storm sign a receiver", []string{"ufl"}, []string{"orlando-storm"}},
+		{"full name outside the story's leagues", "Packers sign Orlando Storm receiver", []string{"nfl"}, []string{"green-bay-packers", "orlando-storm"}},
+		{"no story leagues", "Storm sign a receiver", nil, []string{"orlando-storm"}},
+		{"another league's unshared nickname", "Argos sign a receiver", []string{"nfl"}, []string{}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			got := reg.Attribute(TeamAttributionInput{Title: tc.title, NFLContext: true, Leagues: tc.leagues})
+			if !reflect.DeepEqual(got.Teams, tc.teams) {
+				t.Fatalf("Teams = %v, want %v (mentions %+v)", got.Teams, tc.teams, got.Mentions)
+			}
+			for _, m := range got.Mentions {
+				if m.Reason == TeamReasonOutOfLeague && (m.Slug != "" || m.Attributed) {
+					t.Errorf("out-of-league mention = %+v, want no slug and not attributed", m)
+				}
+			}
+		})
+	}
+	got := reg.Attribute(TeamAttributionInput{Title: "Packers weather the storm", NFLContext: true, Leagues: []string{"nfl"}})
+	found := false
+	for _, m := range got.Mentions {
+		found = found || (m.Matched == "storm" && m.Reason == TeamReasonOutOfLeague)
+	}
+	if !found {
+		t.Errorf("the storm mention is not traced as %s: %+v", TeamReasonOutOfLeague, got.Mentions)
+	}
+}
+
 func TestTeamAttribution_IndependentOfTeamOrder(t *testing.T) {
 	teams := multiLeagueTeams()
 	reversed := make([]Team, len(teams))

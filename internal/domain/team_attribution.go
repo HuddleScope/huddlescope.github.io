@@ -86,7 +86,11 @@ const (
 	TeamReasonGameParticipant    = "game_participant"
 	// TeamReasonAmbiguous is an alias several teams share ("Lions") that
 	// the story's leagues and evidence do not resolve to one (#308).
-	TeamReasonAmbiguous         = "ambiguous_alias"
+	TeamReasonAmbiguous = "ambiguous_alias"
+	// TeamReasonOutOfLeague is an unshared nickname, city or abbreviation
+	// of a team outside the story's leagues (#391): "storm" or "Kings" in
+	// an NFL story is a word or another sport's team, not a UFL team.
+	TeamReasonOutOfLeague       = "out_of_league_alias"
 	teamEventCueScore           = "score"
 	defaultContextCueGap        = 2
 	maxScoreValue               = 99
@@ -668,6 +672,29 @@ func strongerAliasKind(a, b TeamAliasKind) TeamAliasKind {
 	return a
 }
 
+// dropOutOfLeague leaves unresolved every unshared nickname, city or
+// abbreviation mention of a team that plays outside the story's leagues
+// (issue #391). A shared alias already drops such candidates; an unshared
+// one names the only team that declares it, so a nickname that is an
+// ordinary word ("storm", "defenders") would otherwise attribute another
+// league's team to every story using the word. A full name ("Orlando
+// Storm") still names its team in any story.
+func (a *teamAttributor) dropOutOfLeague(mentions []TeamMention, leagues map[string]bool) {
+	for i := range mentions {
+		m := &mentions[i]
+		if len(m.Candidates) > 0 || m.Slug == "" || m.Kind == TeamAliasFullName {
+			continue
+		}
+		if t := a.teams[m.Slug]; t == nil || t.inLeague(leagues) {
+			continue
+		}
+		m.Slug = ""
+		if m.Attributed {
+			m.Attributed, m.Reason = false, TeamReasonOutOfLeague
+		}
+	}
+}
+
 // resolveCandidates decides which team each shared-alias mention names
 // (issue #308), deterministically, from the story's evidence:
 //
@@ -680,13 +707,17 @@ func strongerAliasKind(a, b TeamAliasKind) TeamAliasKind {
 //
 // The single best-scoring candidate wins. A tie, or no evidence at all,
 // leaves the mention unresolved: it is traced with its candidates and never
-// attributed.
+// attributed. With story leagues, an unshared alias other than a full name
+// of a team outside them is unresolved too (dropOutOfLeague).
 func (a *teamAttributor) resolveCandidates(mentions []TeamMention, in TeamAttributionInput) {
 	leagues := map[string]bool{}
 	for _, l := range in.Leagues {
 		if l = strings.TrimSpace(l); l != "" {
 			leagues[l] = true
 		}
+	}
+	if len(leagues) > 0 {
+		a.dropOutOfLeague(mentions, leagues)
 	}
 	named := map[string]bool{}
 	namedLeagues := map[string]bool{}

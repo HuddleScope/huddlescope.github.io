@@ -390,9 +390,12 @@ func TestBinaryMultiLeague_RefreshesAndBudgets(t *testing.T) {
 	}
 
 	st := ws.status(t)
+	// The UFL is registered disabled (issue #391): it is reported inactive,
+	// never stale or failed, and every enabled league is fresh.
+	disabled := map[string]bool{"ufl": true}
 	for l, state := range st.states() {
-		if state != "fresh" {
-			t.Errorf("league %s state = %s after a successful refresh", l, state)
+		if want := map[bool]string{true: "inactive", false: "fresh"}[disabled[l]]; state != want {
+			t.Errorf("league %s state = %s after a successful refresh, want %s", l, state, want)
 		}
 	}
 	if st.Catalog.Ruleset == "" || st.Catalog.Digest == "" || st.LastAttempt.Digest != st.Catalog.Digest {

@@ -66,8 +66,15 @@
 #      moved from weak to explicit (each names football only); "socon",
 #      "northeast conference", "ohio valley conference" and the CAA's full
 #      name as weak terms. "HBCU" stays no evidence: it also names Division II.
+#   5  UFL registration (issue #391, ML-13), league disabled: "ufl", "united
+#      football league" and the United Bowl as explicit UFL terms (so
+#      unsupported evidence while the league is disabled, as before), /ufl/
+#      as its URL section, and the historical XFL/USFL names and pro spring
+#      football phrases as weak UFL hints: they name the league's past or its
+#      season, never a story's subject. Team nicknames that are ordinary words
+#      or other sports' teams (Kings, Storm, Defenders) stay weak.
 
-version: "4"
+version: "5"
 
 relevance_league: nfl
 
@@ -318,3 +325,32 @@ competitions:
       - ohio valley conference
       - united athletic conference
       - coastal athletic association
+
+  # UFL (registered by issue #391, disabled). Its name, abbreviation and
+  # championship are explicit; while the league is disabled they are
+  # unsupported evidence, exactly as "ufl" in conf/nfl_relevance.yaml was.
+  # Team full names ("St. Louis Battlehawks") are explicit; nicknames stay
+  # weak, as Kings, Storm and Defenders name other teams or ordinary words.
+  # XFL and USFL name the leagues the UFL merged from (2024) and their own
+  # past seasons (1980s USFL, 2001 XFL): an "XFL" or "USFL" story is not UFL
+  # news on that word alone, so they are weak hints. They stay other-sport
+  # evidence for the NFL. "Spring football" alone is college spring
+  # practice, so only the pro spring football phrases are hints. "UFL" also
+  # names other organizations (the Philippine soccer league, the Ultimate
+  # Fighting League): those stories are soccer or combat sports and carry
+  # that sport's unsupported vocabulary.
+  - id: ufl
+    terms:
+      - ufl
+      - united football league
+      - united bowl
+    path_segments:
+      - ufl
+    weak_terms:
+      - xfl
+      - usfl
+      - xfl conference
+      - usfl conference
+      - spring football league
+      - pro spring football
+      - spring pro football

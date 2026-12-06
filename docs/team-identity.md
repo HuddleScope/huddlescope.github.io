@@ -50,6 +50,13 @@ The single best candidate wins. Its mention records `candidates` and the decidin
 `geography` or `co_mentioned_league`. A tie, or no evidence at all, leaves the mention **unresolved**. It stays in the
 trace with its candidates and reason `ambiguous_alias`, and it never attributes a team or drops a stored one.
 
+An **unshared** nickname, city or abbreviation of a team outside the story's competitions is not attributed either
+(issue #391). It names the only team that declares it, so without this rule a nickname that is an ordinary word would
+land another league's team on every story using the word: "Bills weather the storm" is not the Orlando Storm (UFL),
+"Chiefs defenders" not the DC Defenders. The mention stays in the trace without a team, with reason
+`out_of_league_alias`. A full name ("Orlando Storm") still names its team in any story, and a story without
+competitions is unchanged.
+
 `other_sport_names` still masks another sport's team that shares a nickname. A name that is itself a configured team is
 never masked: with the BC Lions configured, "BC Lions" is that team, not noise for the Detroit Lions.
 
