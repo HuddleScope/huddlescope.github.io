@@ -328,6 +328,9 @@ type YAMLTeamAttribution struct {
 	ComparisonCues []string          `yaml:"comparison_cues"`
 	MaxCueGap      int               `yaml:"max_cue_gap"`
 	EventCues      YAMLTeamEventCues `yaml:"event_cues"`
+	// ProgramNameLeagues (issue #315): leagues whose teams are attributed by
+	// their program (school) name alone in that league's stories.
+	ProgramNameLeagues []string `yaml:"program_name_leagues"`
 }
 
 // YAMLTeamEventCues are the cue phrases of each event kind (issue #342).
@@ -349,6 +352,7 @@ func (y YAMLTeamAttribution) Rules() domain.TeamAttributionRules {
 		GameEventCues:        y.EventCues.Game,
 		InjuryEventCues:      y.EventCues.Injury,
 		TransactionEventCues: y.EventCues.Transaction,
+		ProgramNameLeagues:   y.ProgramNameLeagues,
 	}
 }
 
@@ -426,6 +430,9 @@ type Config struct {
 	// when the file, the competition registry or the relevance ruleset is
 	// missing (the NFL relevance gate then decides alone, as before #309).
 	CompetitionRules *domain.CompetitionRules
+	// teamsFileLeague is the top-level `league:` of the teams file, the
+	// league of every team that names none (issue #315).
+	teamsFileLeague string
 	// EvidenceFile holds the article evidence ruleset (issue #340, default
 	// conf/evidence.yaml).
 	EvidenceFile string
@@ -1504,6 +1511,7 @@ func (c *Config) loadTeamsFromYAML() ([]Team, domain.TeamAttributionRules, error
 	// Validate and convert to Team
 	teams := make([]Team, 0, len(cfg.Teams))
 	seenSlugs := make(map[string]bool)
+	c.teamsFileLeague = strings.TrimSpace(cfg.League)
 
 	for i, yt := range cfg.Teams {
 		if yt.Slug == "" {

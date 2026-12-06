@@ -80,8 +80,10 @@ func (c Config) RelevanceClassifier() (*domain.RelevanceClassifier, error) {
 // exactly as in the competition classifier, so the export, `relevance trace`
 // and `relevance reclassify` decide like the ingest gate. The relevance
 // league is the competition ruleset's relevance_league, else the registry's
-// single default league; without either (legacy single-league mode) every
-// team counts, as before.
+// single default league, else (legacy single-league mode, no registry) the
+// teams file's top-level league: a teams file that also lists the clubs of
+// other competitions (CFL, FBS) keeps legacy mode NFL-only (issue #315).
+// Without any of them every team counts, as before.
 func (c Config) relevanceTeams() []domain.Team {
 	teams := c.ToDomainTeams()
 	league := ""
@@ -92,6 +94,9 @@ func (c Config) relevanceTeams() []domain.Team {
 		if d := c.Competitions.Defaults(); len(d) == 1 {
 			league = d[0]
 		}
+	}
+	if league == "" && c.Competitions == nil {
+		league = c.teamsFileLeague
 	}
 	if league == "" {
 		return teams

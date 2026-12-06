@@ -127,6 +127,13 @@ type TeamAttributionRules struct {
 	GameEventCues        []string
 	InjuryEventCues      []string
 	TransactionEventCues []string
+	// ProgramNameLeagues are leagues whose teams are named after a program
+	// rather than a city (colleges, issue #315): the place part of the name
+	// ("Indiana" for "Indiana Hoosiers") is attributed on its own, like a
+	// nickname, but only in a headline of a story of the team's own league. Elsewhere it
+	// stays a city alias that only corroborates, so "Bears sign Alabama
+	// product" never attributes the college.
+	ProgramNameLeagues []string
 }
 
 // TeamAttributionInput is the story text attribution reads.
@@ -207,6 +214,7 @@ type teamAttributor struct {
 	comparisons   [][]string            // comparison cues (#342)
 	cueGap        int                   // tokens allowed between cue and team
 	events        []eventCues           // event cues, in priority order
+	programNames  map[string]bool       // leagues attributed by program name
 }
 
 // eventCues are the cue phrases of one event kind.
@@ -256,7 +264,12 @@ func classifyAlias(t *Team, alias string) TeamAliasKind {
 // depend on input order.
 func newTeamAttributor(teams map[string]*Team, rules TeamAttributionRules) (*teamAttributor, error) {
 	a := &teamAttributor{teams: teams, abbreviations: map[string][]string{}, cities: map[string][][]string{},
-		maxGap: rules.MaxClauseGap, cueGap: rules.MaxCueGap}
+		maxGap: rules.MaxClauseGap, cueGap: rules.MaxCueGap, programNames: map[string]bool{}}
+	for _, l := range rules.ProgramNameLeagues {
+		if l = strings.TrimSpace(l); l != "" {
+			a.programNames[l] = true
+		}
+	}
 	if a.maxGap < 0 {
 		return nil, fmt.Errorf("team attribution: max_clause_gap must be >= 0")
 	}
@@ -427,7 +440,10 @@ func (a *teamAttributor) attribute(in TeamAttributionInput) TeamAttribution {
 	attributed := map[string]bool{}
 	for i := range mentions {
 		m := &mentions[i]
-		if m.Attributed && m.Kind == TeamAliasCity && !named[m.Slug] {
+		// A program name (issue #315) stands on its own only in the
+		// headline: "in Charlotte, North Carolina" in a summary is a place.
+		program := m.Field == teamFieldTitle && a.programNamed(m.Slug, in.Leagues)
+		if m.Attributed && m.Kind == TeamAliasCity && !named[m.Slug] && !program {
 			m.Attributed, m.Reason = false, TeamReasonCityUncorroborated
 		}
 		if m.Attributed {
@@ -860,7 +876,13 @@ func TraceAttribution(c *RelevanceClassifier, policy AdmissionPolicy, reg *TeamR
 	res := c.Classify(in)
 	tr := AttributionTrace{Relevance: res, Policy: policy, Admission: policy.Admit(res), Teams: []string{}}
 	admitted := tr.Admission == RelevanceAcceptNFL
-	attr := reg.Attribute(TeamAttributionInput{Title: in.Title, Summary: SanitizeHTML(in.Summary, 1024), NFLContext: admitted})
+	var leagues []string
+	if admitted {
+		// An admitted entry is news of the classifier's league: a nickname
+		// another competition shares resolves to that league's team.
+		leagues = c.admittedLeagues()
+	}
+	attr := reg.Attribute(TeamAttributionInput{Title: in.Title, Summary: SanitizeHTML(in.Summary, 1024), NFLContext: admitted, Leagues: leagues})
 	tr.Mentions = attr.Mentions
 	tr.Event, tr.EventCue = attr.Event, attr.EventCue
 	if admitted {
@@ -874,4 +896,20 @@ func TraceAttribution(c *RelevanceClassifier, policy AdmissionPolicy, reg *TeamR
 		}
 	}
 	return tr
+}
+
+// programNamed reports whether slug's city alias names its program in a
+// story of leagues: the team plays in a ProgramNameLeagues league and the
+// story belongs to that league (issue #315).
+func (a *teamAttributor) programNamed(slug string, leagues []string) bool {
+	t := a.teams[slug]
+	if t == nil || !a.programNames[t.League] {
+		return false
+	}
+	for _, l := range leagues {
+		if l == t.League {
+			return true
+		}
+	}
+	return false
 }

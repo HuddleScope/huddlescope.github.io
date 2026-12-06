@@ -1,6 +1,7 @@
 package config
 
 import (
+	"os"
 	"path/filepath"
 	"reflect"
 	"strings"
@@ -126,26 +127,33 @@ func TestRegistration_TeamMustBelongToTheSourceLeagues(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Setenv("HSC_TEAMS_FILE", teams)
+	// The committed teams carry season affiliations to the committed
+	// registry's conferences (FBS, issue #315): load them against it.
+	registry, err := os.ReadFile("../../conf/leagues.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	leagues := string(registry)
 	ok := `
 sources:
   - { id: a, name: A, url: https://a.example/rss, enabled: true, admission: team_dedicated, admission_reason: x, team: MIA }
   - { id: b, name: B, url: https://b.example/rss, enabled: true, admission: team_dedicated, admission_reason: x, team: miami-dolphins }
 `
-	if _, err := loadLeagueConfig(t, leaguesYAML(true, false), ok); err != nil {
+	if _, err := loadLeagueConfig(t, leagues, ok); err != nil {
 		t.Fatalf("valid team references rejected: %v", err)
 	}
 	bad := `
 sources:
   - { id: a, name: A, url: https://a.example/rss, enabled: true, admission: team_dedicated, admission_reason: x, team: WAS }
 `
-	if _, err := loadLeagueConfig(t, leaguesYAML(true, false), bad); err == nil || !strings.Contains(err.Error(), `team "WAS" is not a team of its leagues`) {
+	if _, err := loadLeagueConfig(t, leagues, bad); err == nil || !strings.Contains(err.Error(), `team "WAS" is not a team of its leagues`) {
 		t.Fatalf("unknown team accepted: %v", err)
 	}
 	otherLeague := `
 sources:
   - { id: a, name: A, url: https://a.example/rss, enabled: true, admission: strict, leagues: [cfl], team: MIA }
 `
-	if _, err := loadLeagueConfig(t, leaguesYAML(true, false), otherLeague); err == nil || !strings.Contains(err.Error(), "is not a team of its leagues [cfl]") {
+	if _, err := loadLeagueConfig(t, leagues, otherLeague); err == nil || !strings.Contains(err.Error(), "is not a team of its leagues [cfl]") {
 		t.Fatalf("team of another league accepted: %v", err)
 	}
 }

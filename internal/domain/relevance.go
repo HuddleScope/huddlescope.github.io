@@ -214,6 +214,7 @@ type RelevanceClassifier struct {
 	abbreviations []string        // team abbreviations, matched case-sensitively
 	incidental    [][]string      // normalized incidental prefixes, as tokens
 	maskPhrases   []maskPhrase    // phrases an incidental prefix can introduce, longest first
+	league        string          // the league of its teams, when they share one
 }
 
 // maskPhrase is a sport-identifying phrase an incidental prefix can turn into
@@ -370,7 +371,24 @@ func NewRelevanceClassifier(rules RelevanceRules, teams []Team) (*RelevanceClass
 	sortTerms(c.collegeTerms)
 	sortTerms(c.weakTerms)
 	sort.Strings(c.abbreviations)
+	c.league = sharedLeague(teams)
 	return c, nil
+}
+
+// sharedLeague returns the league every team with a league plays in, or ""
+// when there is none or more than one (legacy single-league mode).
+func sharedLeague(teams []Team) string {
+	league := ""
+	for _, t := range teams {
+		switch {
+		case t.League == "":
+		case league == "":
+			league = t.League
+		case t.League != league:
+			return ""
+		}
+	}
+	return league
 }
 
 func sortTerms(ts []relevanceTerm) {
@@ -384,6 +402,21 @@ func sortTerms(ts []relevanceTerm) {
 
 // Version returns the ruleset version.
 func (c *RelevanceClassifier) Version() string { return c.version }
+
+// League returns the league the classifier decides for (the league of its
+// teams, "nfl"), or "" in legacy single-league mode. An entry it admits
+// belongs to that league, which resolves nicknames other competitions share
+// ("Falcons", issue #315).
+func (c *RelevanceClassifier) League() string { return c.league }
+
+// admittedLeagues returns the story leagues of an entry the classifier
+// admitted: its league, or none when unknown.
+func (c *RelevanceClassifier) admittedLeagues() []string {
+	if c == nil || c.league == "" {
+		return nil
+	}
+	return []string{c.league}
+}
 
 // NormalizeRelevanceText turns free text into the canonical token string the
 // classifier matches on: HTML tags and entities removed, Unicode compatibility
