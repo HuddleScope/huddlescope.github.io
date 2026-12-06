@@ -155,6 +155,10 @@ func ValidateRenderedSite(publicDir string, candidate *domain.Snapshot, m *Deplo
 	}
 	if len(candidate.Competitions) > 0 {
 		checks = append(checks, "league sections rendered without out-of-league cards")
+		if reason := verifyLeagueOverview(indexHTML, candidate); reason != "" {
+			return fail("%s", reason)
+		}
+		checks = append(checks, "homepage league overview lists the top-level sections")
 	}
 
 	// 4c. Internal links (issue #313): no rendered page links to a page of

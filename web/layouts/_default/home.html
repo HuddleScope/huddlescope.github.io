@@ -20,17 +20,19 @@
       {{ end }}
     </header>
 
-    {{/* League overview (issue #313): one entry per league section with
-         its story count and state, so a quiet, off-season or paused league
+    {{/* League overview (issue #313): one entry per top-level section (the
+         same hierarchy as the primary navigation, issue #394: NCAA once,
+         its subdivisions reached from its page) with the count and state
+         the export computed for it, so a quiet, off-season or paused league
          is explained instead of silently missing. */}}
-    {{ with $idx.sections }}
+    {{ with $idx.top }}
     <section class="league-overview" aria-labelledby="leagues-heading">
       <h2 class="visually-hidden" id="leagues-heading">Leagues</h2>
       <ul class="league-overview-list">
         {{ range . }}
           {{ $c := . }}
           {{ with partial "league/page.html" $c }}
-          <li class="league-overview-item" data-league="{{ $c.id }}" data-league-state="{{ $c.state }}">
+          <li class="league-overview-item" data-league="{{ $c.id }}" data-league-state="{{ $c.state }}" data-league-stories="{{ $c.stories }}">
             <a class="league-overview-link" href="{{ .RelPermalink }}">
               <span class="league-overview-name">{{ $c.shortName }}</span>
               <span class="league-overview-meta">
