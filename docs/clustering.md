@@ -193,3 +193,12 @@ algorithm. Take articles from a newer snapshot, keep each case a closed
   generated. After that, slugs are as stable as before. The slug and ID
   stability tests (`internal/domain/story_test.go`, `storypage_test.go`)
   are unchanged and pass.
+- Group IDs are unique within a partition. The ID hashes the titles and the
+  earliest publication time, so a syndicated copy that clustering keeps in
+  its own group (Yahoo republishing an SB Nation post with the same headline
+  and timestamp, kept apart by the entity-affinity guard) used to share the
+  original's ID, and the snapshot listed one story twice. Now, among groups
+  that share an ID, the one whose sorted article IDs come first keeps it, and
+  each other one gets an ID derived from the shared ID and its own article
+  IDs. A unique ID never changes, so correction rules and ranking history keep
+  resolving (`TestCluster_SyndicatedCopiesGetDistinctIDs`).

@@ -420,6 +420,70 @@ func computeGroupID(articles []Article) string {
 	return fmt.Sprintf("%x", sha256.Sum256([]byte(input)))[:16]
 }
 
+// uniqueGroupIDs gives every group of a partition a distinct ID.
+// computeGroupID hashes the titles and the earliest publication time, so
+// two groups the clusterer keeps apart can share it: a syndicated copy
+// (Yahoo republishing an SB Nation post) has the same headline and
+// timestamp but a different summary and entities, and the affinity guard
+// keeps it in its own group. Story IDs are snapshot, story page and
+// section keys, so a duplicate made the snapshot invalid.
+//
+// A group whose ID is unique keeps it unchanged, so existing story IDs,
+// correction rules and ranking history are unaffected. Among groups that
+// share an ID, the one whose sorted article IDs come first keeps it; each
+// other one gets an ID derived from the shared ID and its own article IDs.
+// The result depends only on the partition, never on its order.
+func uniqueGroupIDs(groups []StoryGroup) {
+	byID := make(map[string][]int, len(groups))
+	taken := make(map[string]bool, len(groups))
+	for i := range groups {
+		byID[groups[i].ID] = append(byID[groups[i].ID], i)
+		taken[groups[i].ID] = true
+	}
+	ids := make([]string, 0)
+	for id, idx := range byID {
+		if len(idx) > 1 {
+			ids = append(ids, id)
+		}
+	}
+	sort.Strings(ids)
+	for _, id := range ids {
+		idx := byID[id]
+		keys := make(map[int]string, len(idx))
+		for _, i := range idx {
+			keys[i] = groupMemberKey(groups[i].Articles)
+		}
+		sort.Slice(idx, func(a, b int) bool {
+			if keys[idx[a]] != keys[idx[b]] {
+				return keys[idx[a]] < keys[idx[b]]
+			}
+			return idx[a] < idx[b]
+		})
+		for _, i := range idx[1:] {
+			seed := id + "||" + keys[i]
+			for {
+				candidate := fmt.Sprintf("%x", sha256.Sum256([]byte(seed)))[:16]
+				if !taken[candidate] {
+					groups[i].ID = candidate
+					taken[candidate] = true
+					break
+				}
+				seed += "|"
+			}
+		}
+	}
+}
+
+// groupMemberKey is the sorted, joined article IDs of a group.
+func groupMemberKey(articles []Article) string {
+	ids := make([]string, len(articles))
+	for i, a := range articles {
+		ids[i] = a.ID
+	}
+	sort.Strings(ids)
+	return strings.Join(ids, "\x00")
+}
+
 // Clusterer groups articles into story groups.
 type Clusterer struct {
 	SimilarityThreshold float64
@@ -775,6 +839,7 @@ func (c *Clusterer) ClusterWithDecisions(articles []Article) ([]StoryGroup, []Jo
 		}
 	}
 
+	uniqueGroupIDs(groups)
 	return groups, decisions
 }
 
