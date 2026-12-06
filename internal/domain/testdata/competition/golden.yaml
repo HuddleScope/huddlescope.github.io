@@ -22,7 +22,15 @@
 # Case fields: id, scenario, title, summary, url, tags, hints (source leagues),
 # policy (default strict), and the expected outcome, leagues (strongest
 # first), primary, groupings and reasons (sorted, complete).
-corpus_version: 5
+#
+# truth (issue #317, ML-12) is the competition a reviewer says the entry is
+# about, set only where it differs from the expected classification: a real
+# CFL, FBS or FCS story the classifier withholds on purpose (weak evidence is
+# never guessed). Without it the truth is the expected leagues of an accepted
+# case and none otherwise. Precision and recall per league are measured
+# against it and held to quality_budgets (TestCompetitionGolden_Quality).
+# A case whose division is unknowable (college_only) has no truth.
+corpus_version: 6
 ruleset_version: "4"
 catalog_digest: "1ae10b9f270cf208"
 
@@ -238,6 +246,7 @@ cases:
     title: Argos fans pack the stadium for the home finale
     note: A CFL nickname alone is a weak hint.
     outcome: ambiguous
+    truth: [cfl]
     reasons: [league_weak_evidence, weak_evidence_only]
 
   # --- Unrelated sports and competitions not enabled -----------------------
@@ -373,6 +382,7 @@ cases:
       entry is withheld (never published in the wrong league); a draft
       headline naming the CFL or a team in full is accepted (cfl-draft-01).
     outcome: ambiguous
+    truth: [cfl]
     reasons: [competition_withheld, league_secondary_evidence, league_weak_evidence, relevance_league_ambiguous, unsupported_secondary_evidence]
 
   - id: cfl-offseason-01
@@ -471,6 +481,7 @@ cases:
     hints: [cfl, nfl]
     note: A French team nickname alone is weak evidence, as in English.
     outcome: ambiguous
+    truth: [cfl]
     reasons: [league_weak_evidence, weak_evidence_only]
 
   - id: cfl-usports-01
@@ -554,6 +565,7 @@ cases:
     hints: [ncaa]
     note: A school name alone also names its basketball program; withheld.
     outcome: ambiguous
+    truth: [ncaa-fbs]
     reasons: [league_weak_evidence, weak_evidence_only]
 
   - id: fbs-school-04
@@ -636,6 +648,7 @@ cases:
     url: https://www.nbcsports.com/college-football/news/minnesota-quarterback-drake-lindsey-enters-the-transfer-portal
     hints: [ncaa]
     outcome: ambiguous
+    truth: [ncaa-fbs]
     groupings: [ncaa]
     reasons: [grouping_evidence, grouping_only, league_url_section, league_weak_evidence]
 
@@ -672,6 +685,7 @@ cases:
     title: Bears sign former Alabama Crimson Tide linebacker
     hints: [nfl]
     outcome: ambiguous
+    truth: [nfl]
     reasons: [competition_withheld, incidental_league_mention, league_weak_evidence, relevance_league_ambiguous]
 
   - id: fbs-alias-01
@@ -844,6 +858,7 @@ cases:
     title: Prairie View A&M wins SWAC championship in triple-overtime thriller
     hints: [ncaa]
     outcome: ambiguous
+    truth: [ncaa-fcs]
     reasons: [league_weak_evidence, weak_evidence_only]
 
   - id: fcs-conference-03
@@ -874,6 +889,7 @@ cases:
     title: Indiana State hiring New Mexico assistant Erik Link as head coach
     hints: [ncaa]
     outcome: ambiguous
+    truth: [ncaa-fcs]
     reasons: [league_weak_evidence, weak_evidence_only]
 
   - id: fcs-transfer-01
@@ -894,6 +910,7 @@ cases:
     title: Southern Star Running Back Trey Holly Enters Transfer Portal After Record-Breaking Season
     hints: [ncaa]
     outcome: unsupported
+    truth: [ncaa-fcs]
     reasons: [league_weak_evidence, no_supported_evidence]
 
   - id: fcs-crossover-01
@@ -936,6 +953,7 @@ cases:
     title: Desmond Howard continues knocking Jeremiah Smith's Heisman case, Kirk Herbstreit pushes back
     hints: [ncaa]
     outcome: ambiguous
+    truth: [ncaa-fbs]
     groupings: [ncaa]
     reasons: [grouping_evidence, grouping_only, league_primary_evidence]
 
@@ -1006,6 +1024,7 @@ cases:
     title: Bethune-Cookman hires DeSean Jackson after two seasons at Delaware State
     hints: [ncaa]
     outcome: ambiguous
+    truth: [ncaa-fcs]
     reasons: [league_weak_evidence, weak_evidence_only]
 
   - id: fcs-hbcu-04
@@ -1025,3 +1044,12 @@ cases:
     url: "javascript:alert(1)"
     outcome: ambiguous
     reasons: [empty_input, relevance_league_ambiguous]
+
+# Quality floors (issue #317), measured by TestCompetitionGolden_Quality on
+# corpus 6 / ruleset 4 (docs/multi-league-release.md). Precision must stay
+# perfect: no entry may reach a league it is not about.
+quality_budgets:
+  max_wrong_league: 0
+  min_precision: {nfl: 1.0, cfl: 1.0, ncaa-fbs: 1.0, ncaa-fcs: 1.0}
+  # Recall measured: nfl 10/11, cfl 19/22, ncaa-fbs 23/26, ncaa-fcs 17/21.
+  min_recall: {nfl: 0.90, cfl: 0.86, ncaa-fbs: 0.88, ncaa-fcs: 0.80}

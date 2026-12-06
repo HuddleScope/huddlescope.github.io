@@ -18,8 +18,8 @@ func TestMigrate008CreatesIngestRuns(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Migrate: %v", err)
 	}
-	if len(versions) != 20 {
-		t.Fatalf("expected 20 migrations, got %d: %v", len(versions), versions)
+	if len(versions) != 21 {
+		t.Fatalf("expected 21 migrations, got %d: %v", len(versions), versions)
 	}
 
 	repo, err := NewRepository(dbPath)
@@ -115,9 +115,9 @@ func TestMigrate008CarryOver(t *testing.T) {
 	if err != nil {
 		t.Fatalf("MigrateDB: %v", err)
 	}
-	wantVersions := map[int]bool{8: true, 9: true, 10: true, 11: true, 12: true, 13: true, 14: true, 15: true, 16: true, 17: true, 18: true, 19: true, 20: true}
-	if len(versions) != 13 {
-		t.Errorf("expected migrations [8 9 10 11 12 13 14 15 16 17 18 19 20] applied, got %d: %v", len(versions), versions)
+	wantVersions := map[int]bool{8: true, 9: true, 10: true, 11: true, 12: true, 13: true, 14: true, 15: true, 16: true, 17: true, 18: true, 19: true, 20: true, 21: true}
+	if len(versions) != 14 {
+		t.Errorf("expected migrations [8 9 10 11 12 13 14 15 16 17 18 19 20 21] applied, got %d: %v", len(versions), versions)
 	}
 	for _, v := range versions {
 		if !wantVersions[v] {

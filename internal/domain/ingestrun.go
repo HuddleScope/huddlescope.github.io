@@ -121,6 +121,13 @@ type IngestRun struct {
 	// league. A selective run never counts as the last successful ingest,
 	// so it cannot make the data look fresh for leagues it did not poll.
 	LeagueScope []string
+	// CompetitionRuleset and CatalogDigest identify the competition
+	// classifier the run admitted entries with (issue #317): the
+	// conf/competition_rules.yaml version and the digest of the compiled
+	// catalog (active competitions, vocabularies, team names). Empty without
+	// a competition ruleset and in runs recorded before migration 021.
+	CompetitionRuleset string
+	CatalogDigest      string
 }
 
 // Selective reports whether the run polled only some leagues.
@@ -140,6 +147,16 @@ type LeagueRunOutcome struct {
 	EntriesFetched   int             `json:"entriesFetched"`
 	StoriesCreated   int             `json:"storiesCreated"`
 	StoriesUpdated   int             `json:"storiesUpdated"`
+	// Classified, Accepted, Rejected and Ambiguous are the admission gate's
+	// decisions on the entries of the league's sources (issue #317). A mixed
+	// source counts towards each league it covers, so an entry it withheld
+	// is counted for every one of them: the counters describe the league's
+	// feeds, not the league an entry was finally assigned to. Zero in runs
+	// recorded before issue #317.
+	Classified int `json:"classified"`
+	Accepted   int `json:"accepted"`
+	Rejected   int `json:"rejected"`
+	Ambiguous  int `json:"ambiguous"`
 }
 
 // LeagueRunOutcomes derives the per-league outcomes of a run from its
@@ -170,6 +187,12 @@ func LeagueRunOutcomes(rec RunRecord, leaguesOf func(sourceID string) []string, 
 			o.EntriesFetched += s.EntriesFetched
 			o.StoriesCreated += s.StoriesCreated
 			o.StoriesUpdated += s.StoriesUpdated
+			if g := s.Relevance; g != nil {
+				o.Classified += g.Classified
+				o.Accepted += g.Accepted
+				o.Rejected += g.Rejected
+				o.Ambiguous += g.Ambiguous
+			}
 		}
 	}
 	rank := map[string]int{}

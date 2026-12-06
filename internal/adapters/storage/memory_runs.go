@@ -98,6 +98,42 @@ func (r *MemoryIngestRunRepository) LastAttempt(_ context.Context) (*domain.Inge
 	return &c, true, nil
 }
 
+// RecentRuns implements domain.IngestRunHistory (issue #317): at most limit
+// runs, newest first by COALESCE(FinishedAt, StartedAt), then StartedAt.
+func (r *MemoryIngestRunRepository) RecentRuns(_ context.Context, limit int) ([]domain.IngestRun, error) {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	if limit <= 0 {
+		return nil, nil
+	}
+	runs := make([]domain.IngestRun, 0, len(r.runs))
+	for _, run := range r.runs {
+		runs = append(runs, run)
+	}
+	at := func(run domain.IngestRun) time.Time {
+		if run.FinishedAt != nil {
+			return *run.FinishedAt
+		}
+		return run.StartedAt
+	}
+	sort.SliceStable(runs, func(i, j int) bool {
+		ai, aj := at(runs[i]), at(runs[j])
+		if !ai.Equal(aj) {
+			return ai.After(aj)
+		}
+		if !runs[i].StartedAt.Equal(runs[j].StartedAt) {
+			return runs[i].StartedAt.After(runs[j].StartedAt)
+		}
+		return runs[i].RunID > runs[j].RunID
+	})
+	if len(runs) > limit {
+		runs = runs[:limit]
+	}
+	return runs, nil
+}
+
+var _ domain.IngestRunHistory = (*MemoryIngestRunRepository)(nil)
+
 // Close implements domain.IngestRunRepository (nothing to release).
 func (r *MemoryIngestRunRepository) Close() error {
 	return nil

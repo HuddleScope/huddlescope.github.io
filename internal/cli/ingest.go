@@ -80,7 +80,14 @@ Freshness (last success, age, state) only counts full runs: a selective
 'ingest run --league' run is shown as the last attempt with its league
 scope, never as a refresh of every league (issue #310). The per-league
 outcomes of the last attempt are listed; --league limits them to the
-selected leagues.`,
+selected leagues.
+
+Issue #317: each league's freshness is derived from recent runs (full and
+selective): when its sources last refreshed, its latest outcome (sources,
+admission counters) and a state (fresh, stale after --stale-after, failing,
+never, uncovered, inactive). The competition catalog of this configuration and
+the one the last attempt ran with are shown, so a coverage change can be traced
+to a ruleset or catalog change.`,
 		Annotations: map[string]string{
 			"commandType": "ingest_status",
 		},
@@ -92,6 +99,7 @@ selected leagues.`,
 
 	cmd.Flags().String("output", "text", "Output format (text/json)")
 	cmd.Flags().StringSlice("league", nil, "Show the per-league outcomes of these leagues or groupings only (default: every league)")
+	cmd.Flags().String("stale-after", "75m", "Age after which a league's last refresh is reported stale")
 	return cmd
 }
 

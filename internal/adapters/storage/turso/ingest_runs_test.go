@@ -131,3 +131,26 @@ func TestTursoIngestRuns_InitDSNBranch(t *testing.T) {
 		t.Error("inner repository not set after init")
 	}
 }
+
+// TestTursoIngestRuns_RecentRuns (issue #317): the Turso wrapper lists runs
+// through the shared sqlite queries, with their competition catalog.
+func TestTursoIngestRuns_RecentRuns(t *testing.T) {
+	repo := newTestIngestRunRepo(t)
+	t.Cleanup(func() { _ = repo.Close() })
+	ctx := context.Background()
+	started := time.Date(2026, 10, 15, 10, 0, 0, 0, time.UTC)
+	fin := started.Add(time.Minute)
+	if err := repo.Finish(ctx, domain.IngestRun{RunID: "t1", Origin: "vps", StartedAt: started, FinishedAt: &fin,
+		Status: domain.IngestRunOK, CompetitionRuleset: "4", CatalogDigest: "abc"}); err != nil {
+		t.Fatal(err)
+	}
+	runs, err := repo.RecentRuns(ctx, 5)
+	if err != nil || len(runs) != 1 || runs[0].CatalogDigest != "abc" || runs[0].CompetitionRuleset != "4" {
+		t.Fatalf("RecentRuns = %+v, %v", runs, err)
+	}
+	broken := &IngestRunRepository{initErr: context.Canceled}
+	broken.initOnce.Do(func() {})
+	if _, err := broken.RecentRuns(ctx, 5); err == nil {
+		t.Fatal("an init failure must surface")
+	}
+}

@@ -157,3 +157,10 @@ TestCompetitionGolden_Labels -v`.
 - Persisted feed-health counters keep the accepted, rejected and ambiguous totals. League-aware feed health is ML-05.
 - Reclassifying stored `review` memberships ([league-storage.md](league-storage.md)) with this classifier is a
   follow-up.
+
+## Quality budgets
+
+Issue #317 (ML-12). `TestCompetitionGolden_Quality` measures precision and recall per league on the golden corpus
+against each case's truth (the reviewed `truth` of a withheld real story, otherwise its expected leagues). It fails
+below the `quality_budgets` of the corpus. Precision is held at 1.00 and recall at the measured floor. Measurements and
+budgets: [multi-league-release.md](multi-league-release.md#classifier-quality).

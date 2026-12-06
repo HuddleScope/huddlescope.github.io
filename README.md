@@ -514,6 +514,10 @@ competition (`/nfl/`, `/cfl/`, `/ncaa/fbs/`, ...) with its stories, teams
 and conferences, built from the snapshot; the publish gate keeps an
 unexpectedly empty league from wiping a populated section. See
 [docs/site-sections.md](docs/site-sections.md).
+The multi-league release gate (measurements, regression budgets, per-league
+freshness in `ingest status`, rollout and rollback by league flag) is
+[docs/multi-league-release.md](docs/multi-league-release.md); adding a
+league is configuration only, see [docs/adding-a-league.md](docs/adding-a-league.md).
 
 #### Environment Variable Configuration (Legacy)
 
