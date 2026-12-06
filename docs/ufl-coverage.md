@@ -1,21 +1,21 @@
 # UFL coverage
 
-Issue #391 (ML-13) and issue #392 (ML-14). This page records how the United Football League is registered: the team
-directory and its season provenance, the classifier vocabulary, what changes while the league is disabled and once it is
-enabled, the audited news sources, and what is still missing. Everything here is configuration, plus one attribution rule that applies to every league (see
+Issue #391 (ML-13), issue #392 (ML-14) and issue #393 (ML-15). This page records how the United Football League is
+registered and launched: the team directory and its season provenance, the classifier vocabulary, what changes when the
+league is enabled and when it is rolled back, the audited news sources, and what is still missing. Everything here is configuration, plus one attribution rule that applies to every league (see
 [Ordinary-word nicknames](#ordinary-word-nicknames)). No UFL-specific code exists.
 
 | File | What it holds for the UFL |
 | --- | --- |
-| `conf/leagues.yaml` | `ufl` **disabled**, seasons 2026 and 2027, `season_months` March–June, no conferences |
+| `conf/leagues.yaml` | `ufl` **enabled** (#393), seasons 2026 and 2027, `season_months` March–June, no conferences |
 | `conf/teams.yaml` | The eight 2027 teams, `ufl:<slug>` identities, season affiliations |
 | `conf/competition_rules.yaml` | UFL vocabulary, ruleset version 5 |
 | `conf/sources.yaml` | Two enabled sources (wave 1) and one staged, disabled source, all `leagues: [ufl]` ([Sources](#sources)) |
 
-The league is registered disabled, as [adding-a-league.md](adding-a-league.md) requires. Its sources are registered, but
-no source is polled for it while it is disabled. It has no site section and no team pages, and its vocabulary is
-unsupported evidence. Enabling it is a separate pull request
-after the shadow review.
+The league was registered disabled, as [adding-a-league.md](adding-a-league.md) requires, and is enabled by its own pull
+request (issue #393, [Launch](#launch-ml-15)). Enabled, its wave-1 sources are polled, and the generic export and Hugo
+layouts give it the `/ufl/` section, its team pages, its menu and homepage-overview entry and global homepage stories.
+No UFL-specific code, workflow or template was added. Rolling back is `enabled: false`.
 
 ## Sources of truth
 
@@ -103,9 +103,9 @@ it.
 only its explicit terms (`ufl`). XFL and USFL stay other-sport evidence for the NFL, and as active weak hints they are not
 unsupported evidence for the other leagues.
 
-## Disabled (committed) and enabled behaviour
+## Enabled (committed) and rolled-back behaviour
 
-Pinned by `internal/config/ufl_coverage_test.go` with the committed registry and a copy with the UFL enabled. The
+Pinned by `internal/config/ufl_coverage_test.go` with the committed registry and a copy with the UFL disabled. The
 golden corpus (`internal/domain/testdata/competition/golden.yaml`, cases `ufl-01` to `ufl-28`) pins the enabled
 classification.
 
@@ -119,7 +119,7 @@ classification.
 | "Remembering the 1985 USFL championship game" | unsupported | withheld (weak only) |
 | "Sacramento Kings rally past the Lakers" (NBA) | unsupported | unsupported |
 
-While disabled, every UFL phrase that was unsupported before #391 still is (`ufl` from the NFL ruleset, the league's
+Rolled back (disabled), every UFL phrase that was unsupported before #391 still is (`ufl` from the NFL ruleset, the league's
 terms and team names as an inactive competition), so the committed classification of NFL, CFL and NCAA stories does not
 change. `TestCompetition_NFLOnlyMatchesRelevanceGate` and the other leagues' golden cases pass unchanged.
 
@@ -140,10 +140,9 @@ probe used the default identity `HuddleScope/1.0 (+https://huddlescope.github.io
 one request per URL and no retries, browser identity or workarounds. The primary ingest host was **not** used: repeat
 `huddlescope ingest sources check --source <id>` there before enabling the league.
 
-Every UFL source lists `leagues: [ufl]` and uses `admission: strict` and `scope: mixed`. While `ufl` is disabled in
-`conf/leagues.yaml`, none of them is polled (`config check --league ufl` lists them as `not_polled`), so registering
-them changes nothing in production. Enabling the league (ML-15) starts polling the enabled ones, and disabling it again
-stops all of them.
+Every UFL source lists `leagues: [ufl]` and uses `admission: strict` and `scope: mixed`. With `ufl` enabled (#393),
+`config check --league ufl` lists `polled=[uflnewshub,yahoo-sports-ufl] not_polled=[oursportscentral-ufl]`. Disabling
+the league again stops all of them.
 
 ### Registered
 
@@ -237,16 +236,43 @@ The goal was official coverage plus at least two independent usable publishers.
 
 To drop one source, set its `enabled: false`. Never delete it or change its ID.
 
+## Launch (ML-15)
+
+Issue #393 sets `enabled: true` on `ufl` in `conf/leagues.yaml`. Nothing else changes: the export, Hugo layouts,
+publication workflow, storage and retention are the generic multi-league ones ([site-sections.md](site-sections.md),
+[multi-league-release.md](multi-league-release.md)).
+
+Verified offline on every pull request:
+
+| Check | Where |
+| --- | --- |
+| The UFL is active, its wave-1 sources are polled, and a rolled-back copy polls none and classifies as before #391 | `TestUFL_RegisteredEnabledWithSeasonAwareTeams`, `TestUFL_SourceRegistration`, `TestUFL_ClassificationDisabledAndEnabled` |
+| UFL stories publish in the `/ufl/` section; a nickname-only headline is withheld | `TestBinaryMultiLeague_RefreshesAndBudgets` (`internal/e2e/multi_league_test.go`) |
+| An NFL/UFL transaction carried by an NFL feed and a UFL feed under one canonical link is **one** story with memberships `[nfl, ufl]` | same, `assertOneStory` |
+| Two consecutive refreshes keep the same story IDs; the UFL is `fresh` in `ingest status` | same |
+| A quiet (empty) UFL feed keeps the published UFL stories and blocks no other league | `TestBinaryMultiLeague_FailureIsolation/quiet_UFL` |
+| Disabling the UFL keeps every other section `active`, keeps published stories, shows `/ufl/` as paused (`disabled`), and re-enabling restores it with the transaction still one story | `TestBinaryMultiLeague_FailureIsolation/UFL_disabled_and_re-enabled` |
+| Menu and homepage overview list a new top-level league next to NFL, CFL and NCAA, with FBS/FCS inside NCAA | `scripts/site-test.sh` (ML-16), `internal/application/htmlverify_leagues_test.go` |
+
+**Live evidence: not yet recorded.** The checks below need the production ingest host and `publish-site.yml` after this
+change is merged. Record them in [multi-league-release.md](multi-league-release.md#live-evidence) (row "4 UFL") and on
+issues #393 and #317. Until they are recorded, the launch is not proven:
+
+1. `huddlescope ingest sources check --source uflnewshub,yahoo-sports-ufl` from the ingest host.
+2. Two consecutive scheduled publications with `/ufl/` live, `huddlescope ingest status` showing `ufl` fresh (or
+   `off_season` with a reason) and `ingest sources --league ufl` healthy.
+3. A code-only deploy (`scripts/deploy.sh`) that keeps the catalog digest and loses no story.
+4. A UFL provider outage drill, and a disable/re-enable drill, with the other leagues `fresh`.
+5. Source counts, classifier decisions, runtime, memory, Turso growth and snapshot size in the "After UFL" column.
+
 ## Gaps and next steps
 
 - **Sources.** Registered by #392 ([Sources](#sources)). There is no official feed, and OurSports Central is malformed.
-  Before enabling, repeat the source check from the ingest host, and run the shadow review in season
-  (`HSC_LEAGUES_FILE=… huddlescope relevance shadow --source uflnewshub,yahoo-sports-ufl --items`).
-- **Enabling and site launch (ML-15).** Flip `enabled: true` in its own pull request and follow
-  [multi-league-release.md](multi-league-release.md#rollout-by-league-flag). Rolling back is setting it to false again.
+  Repeat the source check from the ingest host (see [Launch](#launch-ml-15)), and run the shadow review again in season
+  (`huddlescope relevance shadow --source uflnewshub,yahoo-sports-ufl --items`).
 - **Reference catalog.** No player or coach registry is needed to launch. `huddlescope catalog build --league ufl` builds
   the 2027 team catalog (eight teams) from this configuration offline. It is published with the other leagues' catalogs
   once the league is active ([reference-catalogs.md](reference-catalogs.md)).
 - **Season dates.** Season months come from the 2027 home openers (April 2 and April 11) and the league's "next March"
-  kickoff. The league has not published the regular-season end or the United Bowl date. Check them before enabling.
+  kickoff. The league has not published the regular-season end or the United Bowl date. Check them before the 2027 season starts.
 - **2028 expansion.** Register Oklahoma and Utah with a 2028 affiliation once they are named.

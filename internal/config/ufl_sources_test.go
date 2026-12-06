@@ -28,8 +28,8 @@ import (
 var uflEnabledSources = []string{"uflnewshub", "yahoo-sports-ufl"}
 
 func TestUFL_SourceRegistration(t *testing.T) {
-	cfg := loadCommittedConfig(t)
-	on := loadUFLEnabledConfig(t)
+	cfg := loadUFLEnabledConfig(t)
+	off := loadUFLDisabledConfig(t)
 	var enabled []string
 	publications := map[string]bool{}
 	for _, s := range cfg.Sources {
@@ -61,10 +61,10 @@ func TestUFL_SourceRegistration(t *testing.T) {
 			t.Errorf("%s: enabled with acceptable_use %q, verification %q, license %q", s.ID, s.AcceptableUse, s.Verification, s.License)
 		}
 		// Disabled league: never polled. Enabled league: polled.
-		if cfg.SourceActive(s) {
+		if off.SourceActive(s) {
 			t.Errorf("%s: polled while the UFL is disabled", s.ID)
 		}
-		if !on.SourceActive(s) {
+		if !cfg.SourceActive(s) {
 			t.Errorf("%s: not polled with the UFL enabled", s.ID)
 		}
 	}
