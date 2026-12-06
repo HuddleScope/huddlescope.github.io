@@ -1,4 +1,4 @@
-# HuddleScope Teams Configuration (NFL, CFL, NCAA FBS and FCS)
+# HuddleScope Teams Configuration (NFL, CFL, NCAA FBS and FCS, UFL)
 #
 # This file defines the teams of every competition for entity extraction and grouping.
 # Each team has a unique slug (used in URLs), official name, short name,
@@ -3715,3 +3715,115 @@ teams:
       - west georgia
     affiliations:
       - {season: "2026", league: ncaa-fcs, conference: uac}
+
+  # === UFL (issue #391, ML-13) ===
+  # The eight teams announced for the 2027 season, verified on 2026-12-06
+  # against theufl.com (About page, standings, the 2026-09-23 expansion and
+  # 2026-09-30 head coach announcements). The UFL is registered disabled in
+  # conf/leagues.yaml. Identities are ufl:<slug>. A season affiliation records each
+  # season a team played under that identity: the six teams of 2026 that
+  # continue in 2027 carry both, the two 2027 expansion teams 2027 only.
+  # Roster transfers are not identity: the 2026 Birmingham Stallions roster
+  # moved to Rhode Island, the 2026 Dallas Renegades roster to Colorado and
+  # the 2026 Houston Gamblers roster to Dallas (which keeps the Renegades
+  # name), yet Rhode Island and Colorado are new teams ("inaugural season")
+  # and Dallas stays ufl:dallas-renegades. The Stallions and Gamblers did not
+  # continue into 2027 and are not registered: a team with no affiliation for
+  # a season counts as playing in its league now, so a defunct team would
+  # show up as a 2027 team. Oklahoma and Utah (2028) are unnamed and not
+  # registered. The league has no conferences (none are modelled).
+  # The UFL publishes no team abbreviations: these are HuddleScope keys that
+  # repeat no other team's and avoid uppercase tokens of ordinary news ("DC"
+  # is a defensive coordinator, "STL" the baseball Cardinals). City and state
+  # names are never aliases: Dallas (the Cowboys), Colorado (the Buffaloes),
+  # Louisville (the Cardinals), Rhode Island (the Rams) and St. Louis, DC,
+  # Orlando and Columbus name other teams and places. Nicknames that are
+  # ordinary words or another sport's team (Kings, Storm, Defenders,
+  # Stampede) are weak evidence only; other sports' teams are masked. Sources,
+  # evidence and gaps: docs/ufl-coverage.md.
+  - slug: colorado-stampede
+    name: Colorado Stampede
+    short_name: Stampede
+    abbreviation: COS
+    league: ufl
+    other_sport_names:
+      - calgary stampede
+    affiliations:
+      - {season: "2027", league: ufl}
+
+  - slug: columbus-aviators
+    name: Columbus Aviators
+    short_name: Aviators
+    abbreviation: CLB
+    league: ufl
+    other_sport_names:
+      - las vegas aviators
+    affiliations:
+      - {season: "2026", league: ufl}
+      - {season: "2027", league: ufl}
+
+  - slug: dallas-renegades
+    name: Dallas Renegades
+    short_name: Renegades
+    abbreviation: DALR
+    league: ufl
+    other_sport_names:
+      - hudson valley renegades
+    affiliations:
+      - {season: "2026", league: ufl}
+      - {season: "2027", league: ufl}
+
+  - slug: dc-defenders
+    name: DC Defenders
+    short_name: Defenders
+    abbreviation: DCD
+    league: ufl
+    aliases:
+      - d c defenders
+    affiliations:
+      - {season: "2026", league: ufl}
+      - {season: "2027", league: ufl}
+
+  - slug: louisville-kings
+    name: Louisville Kings
+    short_name: Kings
+    abbreviation: LOUK
+    league: ufl
+    other_sport_names:
+      - sacramento kings
+      - los angeles kings
+      - la kings
+    affiliations:
+      - {season: "2026", league: ufl}
+      - {season: "2027", league: ufl}
+
+  - slug: orlando-storm
+    name: Orlando Storm
+    short_name: Storm
+    abbreviation: ORLS
+    league: ufl
+    other_sport_names:
+      - seattle storm
+    affiliations:
+      - {season: "2026", league: ufl}
+      - {season: "2027", league: ufl}
+
+  - slug: rhode-island-breakers
+    name: Rhode Island Breakers
+    short_name: Breakers
+    abbreviation: RIBK
+    league: ufl
+    affiliations:
+      - {season: "2027", league: ufl}
+
+  - slug: st-louis-battlehawks
+    name: St. Louis Battlehawks
+    short_name: Battlehawks
+    abbreviation: STLB
+    league: ufl
+    aliases:
+      - saint louis battlehawks
+      - stl battlehawks
+    affiliations:
+      - {season: "2026", league: ufl}
+      - {season: "2027", league: ufl}

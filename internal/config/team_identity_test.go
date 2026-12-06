@@ -134,7 +134,8 @@ func TestTeams_IdentityValidation(t *testing.T) {
 // nfl: identity (migration of the pre-#308 table), registers the nine CFL
 // clubs under cfl: identities (issue #314), and the 138 FBS (issue #315) and
 // 127 FCS (issue #316) programs under ncaa: identities with a 2026
-// affiliation.
+// affiliation, and the eight 2027 UFL teams (issue #391) under ufl:
+// identities with a 2027 affiliation.
 func TestTeams_CommittedFileHasNFLIdentities(t *testing.T) {
 	teamsFile, _ := filepath.Abs("../../conf/teams.yaml")
 	leaguesFile, _ := filepath.Abs("../../conf/leagues.yaml")
@@ -165,11 +166,16 @@ func TestTeams_CommittedFileHasNFLIdentities(t *testing.T) {
 				t.Errorf("team %s: 2026 affiliation %+v", team.Slug, a)
 			}
 		}
+		if team.League == "ufl" {
+			if a, ok := team.AffiliationFor("2027"); !ok || a.League != "ufl" {
+				t.Errorf("team %s: 2027 affiliation %+v", team.Slug, a)
+			}
+		}
 		if got, ok := reg.GetByID(want); !ok || got.Slug != team.Slug {
 			t.Errorf("team %s: identity %q league %q", team.Slug, team.Identity(), team.League)
 		}
 	}
-	if byLeague["nfl"] != 32 || byLeague["cfl"] != 9 || byLeague["ncaa-fbs"] != 138 || byLeague["ncaa-fcs"] != 127 || len(byLeague) != 4 {
-		t.Fatalf("teams by league = %v, want 32 nfl, 9 cfl, 138 ncaa-fbs and 127 ncaa-fcs", byLeague)
+	if byLeague["nfl"] != 32 || byLeague["cfl"] != 9 || byLeague["ncaa-fbs"] != 138 || byLeague["ncaa-fcs"] != 127 || byLeague["ufl"] != 8 || len(byLeague) != 5 {
+		t.Fatalf("teams by league = %v, want 32 nfl, 9 cfl, 138 ncaa-fbs, 127 ncaa-fcs and 8 ufl", byLeague)
 	}
 }

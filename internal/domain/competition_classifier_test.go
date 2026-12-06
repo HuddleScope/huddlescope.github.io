@@ -22,7 +22,7 @@ const competitionGoldenFile = "testdata/competition/golden.yaml"
 
 // competitionGoldenVersion is the corpus version the test expects; bump it
 // with the corpus_version of the file on every case change.
-const competitionGoldenVersion = 6
+const competitionGoldenVersion = 7
 
 // competitionScenarios must each be covered by at least one golden case.
 var competitionScenarios = []string{
@@ -40,12 +40,19 @@ var competitionScenarios = []string{
 	// games, ambiguous school names and HBCU coverage (Division II included).
 	"fcs_playoffs", "fcs_championship", "fcs_conference", "fcs_school", "fcs_transfer_portal",
 	"fcs_crossover", "fcs_ambiguous_school", "fcs_hbcu",
+	// UFL registration (issue #391, ML-13): draft, expansion, transactions
+	// and games; NFL stories with incidental UFL words or former UFL
+	// players; real moves between leagues; XFL/USFL history; ambiguous
+	// nicknames and cities; other sports' Kings, Storm and UFL.
+	"ufl_draft", "ufl_expansion", "ufl_transaction", "ufl_game", "ufl_incidental",
+	"ufl_cross_league", "ufl_history", "ufl_ambiguous_alias", "ufl_other_sport",
 }
 
 // competitionNeverAccepted are scenarios no reviewed label may accept.
 var competitionNeverAccepted = map[string]bool{
 	"college_only": true, "ambiguous_alias": true, "ncaa_basketball": true, "ncaa_baseball": true,
 	"soccer": true, "hockey": true, "u_sports": true, "unrelated": true, "malformed": true,
+	"ufl_history": true, "ufl_ambiguous_alias": true, "ufl_other_sport": true,
 }
 
 func readConfYAML(t *testing.T, name string, v any) {

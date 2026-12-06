@@ -8,7 +8,7 @@ every competition. No code names a competition, so adding one is a new YAML entr
 
 | Field | Meaning |
 |---|---|
-| `id` | Stable ID (`nfl`, `cfl`, `ncaa-fbs`, `ncaa-fcs`): lowercase words joined by hyphens. Never rename one. |
+| `id` | Stable ID (`nfl`, `cfl`, `ncaa-fbs`, `ncaa-fcs`, `ufl`): lowercase words joined by hyphens. Never rename one. |
 | `kind` | `league` (a competition articles and stories belong to) or `grouping` (a parent only: `ncaa`). |
 | `parent` | The grouping a node belongs to. Only groupings can be parents. |
 | `enabled` | Required. A league is **active** only when it and every ancestor grouping are enabled. |
@@ -69,7 +69,8 @@ Without `conf/leagues.yaml` the engine runs in legacy single-league mode, exactl
 source hints, and every enabled source is polled. In that mode a source that lists `leagues:` is rejected. The committed
 registry enables the NFL, since issue #314 (ML-09) the CFL ([cfl-coverage.md](cfl-coverage.md)) and since issue #315
 (ML-10) NCAA FBS ([ncaa-fbs-coverage.md](ncaa-fbs-coverage.md)) and since issue #316 (ML-11) NCAA FCS
-([ncaa-fcs-coverage.md](ncaa-fcs-coverage.md)).
+([ncaa-fcs-coverage.md](ncaa-fcs-coverage.md)). The UFL is registered disabled since issue #391
+([ufl-coverage.md](ufl-coverage.md)).
 Persistence (ML-02), classification (ML-04) and
 league-aware feed health (ML-05) build on this model.
 

@@ -2,7 +2,8 @@
 #
 # Reviewed, labelled cases for the competition classifier
 # (conf/competition_rules.yaml, internal/domain/competition_classifier.go)
-# with every competition of conf/leagues.yaml enabled (NFL, CFL, FBS, FCS).
+# with every competition of conf/leagues.yaml enabled (NFL, CFL, FBS, FCS,
+# and the UFL, registered disabled by issue #391).
 # NFL-only behaviour is pinned separately: every case of the NFL relevance
 # golden corpus (../nfl_relevance/golden) must get the NFL-only gate's
 # decision under the committed, NFL-only registry.
@@ -10,7 +11,8 @@
 # Headlines and summaries are invented unless a case says otherwise; only the
 # URL shapes are real. The catalog is the committed rulesets and teams (the
 # NFL, since issue #314 the nine CFL clubs, since issue #315 the 138 FBS
-# programs and since issue #316 the 127 FCS programs of 2026), so shared
+# programs, since issue #316 the 127 FCS programs of 2026 and since issue
+# #391 the eight 2027 UFL teams), so shared
 # nicknames (Lions, Tigers, Wildcats, Bobcats, Texans) exist across
 # competitions. Cases marked "Real headline" were read from the feeds audited
 # for docs/ncaa-fcs-coverage.md on 2026-12-06.
@@ -30,9 +32,9 @@
 # case and none otherwise. Precision and recall per league are measured
 # against it and held to quality_budgets (TestCompetitionGolden_Quality).
 # A case whose division is unknowable (college_only) has no truth.
-corpus_version: 6
-ruleset_version: "4"
-catalog_digest: "1ae10b9f270cf208"
+corpus_version: 7
+ruleset_version: "5"
+catalog_digest: "d509e91a32849d4b"
 
 teams: []
 
@@ -1037,6 +1039,290 @@ cases:
     primary: ncaa-fcs
     reasons: [league_evidence, league_primary_evidence]
 
+  # --- UFL (issue #391, ML-13) --------------------------------------------
+  # The UFL is registered disabled; this corpus enables every competition,
+  # so these cases pin its classification once enabled (the disabled
+  # behaviour is pinned by internal/config/ufl_coverage_test.go). Team names
+  # are the eight 2027 teams; "Real headline" cases were read on theufl.com
+  # on 2026-12-06.
+  - id: ufl-01
+    scenario: ufl_draft
+    title: "UFL Draft: Battlehawks take a Big 12 quarterback first overall"
+    url: https://www.theufl.com/news/ufl-draft-battlehawks-first-overall
+    hints: [ufl]
+    outcome: accepted
+    leagues: [ufl]
+    primary: ufl
+    reasons: [league_evidence, league_primary_evidence, league_secondary_evidence, league_weak_evidence]
+
+  - id: ufl-02
+    scenario: ufl_draft
+    title: Defenders select edge rusher in the 2027 UFL Draft
+    url: https://www.theufl.com/news/defenders-select-edge-rusher
+    hints: [ufl]
+    outcome: accepted
+    leagues: [ufl]
+    primary: ufl
+    reasons: [league_evidence, league_primary_evidence, league_weak_evidence, relevance_league_ambiguous]
+
+  - id: ufl-03
+    scenario: ufl_expansion
+    title: "UFL Enters Next Phase Of Growth: Rhode Island And Colorado Join UFL In 2027"
+    url: https://www.theufl.com/news/ufl-enters-next-phase-of-growth-rhode-island-and-colorado-join-ufl-in-2027
+    hints: [ufl]
+    note: Real headline (theufl.com, 2026-09-23).
+    outcome: accepted
+    leagues: [ufl]
+    primary: ufl
+    reasons: [league_evidence, league_primary_evidence, league_secondary_evidence, league_weak_evidence]
+
+  - id: ufl-04
+    scenario: ufl_expansion
+    title: Oklahoma City and Utah to join the United Football League in 2028
+    url: https://www.si.com/onsi/ufl-oklahoma-utah-2028
+    hints: [nfl]
+    outcome: accepted
+    leagues: [ufl]
+    primary: ufl
+    reasons: [league_evidence, league_primary_evidence, league_secondary_evidence, league_weak_evidence, relevance_league_ambiguous]
+
+  - id: ufl-05
+    scenario: ufl_expansion
+    title: Rick Neuheisel named first head coach of the Colorado Stampede
+    url: https://www.theufl.com/news/neuheisel-colorado-head-coach
+    hints: [ufl]
+    outcome: accepted
+    leagues: [ufl]
+    primary: ufl
+    reasons: [league_evidence, league_primary_evidence, league_weak_evidence]
+
+  - id: ufl-06
+    scenario: ufl_transaction
+    title: St. Louis Battlehawks re-sign quarterback Manny Wilkins
+    url: https://www.theufl.com/news/battlehawks-re-sign-wilkins
+    hints: [ufl]
+    outcome: accepted
+    leagues: [ufl]
+    primary: ufl
+    reasons: [league_evidence, league_primary_evidence, league_weak_evidence, relevance_league_ambiguous]
+
+  - id: ufl-07
+    scenario: ufl_transaction
+    title: Louisville Kings release veteran linebacker
+    url: https://www.si.com/onsi/louisville-kings-release-linebacker
+    hints: [nfl]
+    outcome: accepted
+    leagues: [ufl]
+    primary: ufl
+    reasons: [league_evidence, league_primary_evidence, league_secondary_evidence, league_weak_evidence, relevance_league_ambiguous]
+
+  - id: ufl-08
+    scenario: ufl_transaction
+    title: Storm sign former practice squad receiver
+    url: https://www.si.com/ufl/storm-sign-receiver
+    hints: [ufl]
+    note: A nickname corroborated by the publisher's /ufl/ section.
+    outcome: accepted
+    leagues: [ufl]
+    primary: ufl
+    reasons: [corroborated_league_evidence, league_url_section, league_weak_evidence]
+
+  - id: ufl-09
+    scenario: ufl_game
+    title: Battlehawks beat Defenders 24-17 in front of 40,000 in St. Louis
+    url: https://www.theufl.com/news/battlehawks-beat-defenders
+    tags: [UFL]
+    hints: [ufl]
+    outcome: accepted
+    leagues: [ufl]
+    primary: ufl
+    reasons: [league_evidence, league_primary_evidence, league_weak_evidence]
+
+  - id: ufl-10
+    scenario: ufl_game
+    title: Louisville Kings win the United Bowl in their inaugural season
+    url: https://www.theufl.com/news/kings-win-united-bowl
+    hints: [ufl]
+    outcome: accepted
+    leagues: [ufl]
+    primary: ufl
+    reasons: [league_evidence, league_primary_evidence, league_secondary_evidence, league_weak_evidence]
+
+  - id: ufl-11
+    scenario: ufl_game
+    title: "DC Defenders vs. Orlando Storm: how to watch, odds and preview"
+    url: https://www.si.com/onsi/defenders-storm-preview
+    hints: [nfl]
+    outcome: accepted
+    leagues: [ufl]
+    primary: ufl
+    reasons: [league_evidence, league_primary_evidence, league_weak_evidence]
+
+  - id: ufl-12
+    scenario: ufl_incidental
+    title: Former UFL quarterback leads New York Jets to comeback win
+    url: https://www.si.com/nfl/jets/former-ufl-qb-comeback
+    hints: [nfl]
+    note: A former UFL player now in the NFL is NFL news only.
+    outcome: accepted
+    leagues: [nfl]
+    primary: nfl
+    reasons: [incidental_league_mention, league_evidence, league_secondary_evidence, relevance_league_admitted]
+
+  - id: ufl-13
+    scenario: ufl_incidental
+    title: Detroit Lions promote practice squad cornerback
+    summary: The former UFL standout spent two seasons with the DC Defenders before signing with Detroit.
+    url: https://www.si.com/nfl/lions/promote-cornerback
+    hints: [nfl]
+    outcome: accepted
+    leagues: [nfl]
+    primary: nfl
+    reasons: [incidental_league_mention, league_evidence, league_secondary_evidence, league_weak_evidence, relevance_league_admitted]
+
+  - id: ufl-14
+    scenario: ufl_incidental
+    title: Ex-Battlehawks receiver earns a Pittsburgh Steelers roster spot
+    url: https://www.si.com/nfl/steelers/ex-battlehawks-roster-spot
+    hints: [nfl]
+    outcome: accepted
+    leagues: [nfl]
+    primary: nfl
+    reasons: [incidental_league_mention, league_evidence, league_weak_evidence, relevance_league_admitted]
+
+  - id: ufl-15
+    scenario: ufl_incidental
+    title: Winter storm forces Buffalo Bills practice indoors
+    url: https://www.si.com/nfl/bills/winter-storm-practice
+    hints: [nfl]
+    note: '"Storm" is weather here, never the Orlando Storm.'
+    outcome: accepted
+    leagues: [nfl]
+    primary: nfl
+    reasons: [league_evidence, league_weak_evidence, relevance_league_admitted]
+
+  - id: ufl-16
+    scenario: ufl_incidental
+    title: Kansas City Chiefs defenders swarm in win over the Las Vegas Raiders
+    url: https://www.si.com/nfl/chiefs/defenders-swarm
+    hints: [nfl]
+    outcome: accepted
+    leagues: [nfl]
+    primary: nfl
+    reasons: [league_evidence, league_weak_evidence, relevance_league_admitted]
+
+  - id: ufl-17
+    scenario: ufl_cross_league
+    title: Kansas City Chiefs sign UFL MVP to a futures contract
+    url: https://www.si.com/nfl/chiefs/sign-ufl-mvp
+    hints: [nfl]
+    note: A real move between leagues concerns both; the NFL source keeps NFL primary.
+    outcome: accepted
+    leagues: [nfl, ufl]
+    primary: nfl
+    reasons: [league_primary_evidence, league_secondary_evidence, league_weak_evidence, multi_league, relevance_league_admitted]
+
+  - id: ufl-18
+    scenario: ufl_cross_league
+    title: St. Louis Battlehawks sign former Kansas City Chiefs receiver
+    url: https://www.theufl.com/news/battlehawks-sign-former-chiefs-receiver
+    hints: [ufl]
+    outcome: accepted
+    leagues: [ufl]
+    primary: ufl
+    reasons: [incidental_league_mention, league_evidence, league_primary_evidence, league_weak_evidence, relevance_league_ambiguous]
+
+  - id: ufl-19
+    scenario: ufl_cross_league
+    title: Ottawa Redblacks sign Orlando Storm quarterback
+    url: https://3downnation.com/2027/01/10/redblacks-sign-storm-quarterback/
+    hints: [cfl]
+    outcome: accepted
+    leagues: [cfl, ufl]
+    primary: cfl
+    reasons: [league_primary_evidence, league_weak_evidence, multi_league, relevance_league_ambiguous]
+
+  - id: ufl-20
+    scenario: ufl_history
+    title: Remembering the 1985 USFL championship game
+    url: https://www.si.com/onsi/remembering-1985-usfl-championship
+    hints: [nfl]
+    outcome: ambiguous
+    reasons: [league_weak_evidence, weak_evidence_only]
+
+  - id: ufl-21
+    scenario: ufl_history
+    title: "XFL 2001: the documentary revisits He Hate Me"
+    url: https://www.si.com/onsi/xfl-2001-documentary
+    hints: [nfl]
+    outcome: ambiguous
+    reasons: [league_weak_evidence, weak_evidence_only]
+
+  - id: ufl-22
+    scenario: ufl_ambiguous_alias
+    title: Storm sign former practice squad receiver
+    url: https://www.theufl.com/news/storm-sign-receiver
+    hints: [ufl]
+    note: A nickname alone never accepts, even from the league's own site.
+    truth: [ufl]
+    outcome: ambiguous
+    reasons: [league_weak_evidence, weak_evidence_only]
+
+  - id: ufl-23
+    scenario: ufl_ambiguous_alias
+    title: Kings and Defenders meet Sunday with first place at stake
+    url: https://www.si.com/onsi/kings-defenders-first-place
+    hints: [nfl]
+    truth: [ufl]
+    outcome: ambiguous
+    reasons: [league_weak_evidence, weak_evidence_only]
+
+  - id: ufl-24
+    scenario: ufl_ambiguous_alias
+    title: Dallas beat Colorado in Sunday's opener
+    url: https://www.si.com/onsi/dallas-beat-colorado
+    hints: [nfl]
+    note: City names are no team of any league on their own.
+    outcome: ambiguous
+    reasons: [league_weak_evidence, weak_evidence_only]
+
+  - id: ufl-25
+    scenario: ufl_other_sport
+    title: Sacramento Kings rally past the Lakers
+    url: https://www.si.com/nba/kings/rally-past-lakers
+    tags: [NBA]
+    hints: [nfl]
+    outcome: unsupported
+    reasons: [explicit_unsupported_evidence, league_weak_evidence, unsupported_primary_evidence, unsupported_secondary_evidence]
+
+  - id: ufl-26
+    scenario: ufl_other_sport
+    title: Seattle Storm re-sign All-Star forward
+    url: https://www.si.com/wnba/storm/re-sign-forward
+    tags: [WNBA]
+    hints: [nfl]
+    outcome: unsupported
+    reasons: [explicit_unsupported_evidence, league_weak_evidence, unsupported_primary_evidence, unsupported_secondary_evidence]
+
+  - id: ufl-27
+    scenario: ufl_other_sport
+    title: Colorado Avalanche top Dallas Stars in overtime
+    url: https://www.si.com/nhl/avalanche-top-stars
+    tags: [NHL]
+    hints: [nfl]
+    outcome: unsupported
+    reasons: [explicit_unsupported_evidence, league_weak_evidence, unsupported_primary_evidence, unsupported_secondary_evidence]
+
+  - id: ufl-28
+    scenario: ufl_other_sport
+    title: "UFL: Kaya clinch the Philippine title on the final day"
+    url: https://www.example.com/soccer/ufl-kaya-clinch-title
+    tags: [Soccer]
+    hints: [nfl]
+    note: Another league named UFL (Philippine soccer) is withheld, never UFL news.
+    outcome: ambiguous
+    reasons: [conflicting_primary_topic, league_primary_evidence, league_secondary_evidence, unsupported_primary_evidence, unsupported_secondary_evidence]
+
   # --- Malformed --------------------------------------------------------
   - id: malformed-01
     scenario: malformed
@@ -1046,10 +1332,11 @@ cases:
     reasons: [empty_input, relevance_league_ambiguous]
 
 # Quality floors (issue #317), measured by TestCompetitionGolden_Quality on
-# corpus 6 / ruleset 4 (docs/multi-league-release.md). Precision must stay
+# corpus 7 / ruleset 5 (docs/multi-league-release.md). Precision must stay
 # perfect: no entry may reach a league it is not about.
 quality_budgets:
   max_wrong_league: 0
-  min_precision: {nfl: 1.0, cfl: 1.0, ncaa-fbs: 1.0, ncaa-fcs: 1.0}
-  # Recall measured: nfl 10/11, cfl 19/22, ncaa-fbs 23/26, ncaa-fcs 17/21.
-  min_recall: {nfl: 0.90, cfl: 0.86, ncaa-fbs: 0.88, ncaa-fcs: 0.80}
+  min_precision: {nfl: 1.0, cfl: 1.0, ncaa-fbs: 1.0, ncaa-fcs: 1.0, ufl: 1.0}
+  # Recall measured: nfl 16/17, cfl 20/23, ncaa-fbs 23/26, ncaa-fcs 17/21,
+  # ufl 14/16 (the two withheld UFL stories name only nicknames).
+  min_recall: {nfl: 0.90, cfl: 0.86, ncaa-fbs: 0.88, ncaa-fcs: 0.80, ufl: 0.87}

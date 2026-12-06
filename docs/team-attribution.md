@@ -49,6 +49,10 @@ Carolina"), it stays a city alias that only corroborates: "Bears sign Alabama pr
 page through the school name. FCS schools whose name is also a person's name (Howard, Drake, Lamar) have no school
 alias at all ([ncaa-fcs-coverage.md](ncaa-fcs-coverage.md)).
 
+A nickname, city or abbreviation that only a team of another league declares is not attributed in a story with
+competitions that exclude that league (issue #391, reason `out_of_league_alias`): the UFL's Storm, Kings and Defenders
+are words or other teams in an NFL story ([team-identity.md](team-identity.md#shared-names)).
+
 `relevance trace` and `relevance reclassify` attribute an entry the NFL gate admitted as a story of the gate's league
 (issue #315). A nickname another competition shares ("Falcons": Atlanta, Air Force, Bowling Green) therefore resolves to
 the NFL team, as it does at ingest. Ingest does the same for a story that has no competition membership (issue #316):

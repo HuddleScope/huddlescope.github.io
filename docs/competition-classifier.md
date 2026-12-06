@@ -143,8 +143,10 @@ FCS (including, since issue #316, the playoffs and championship, the Celebration
 FBS/FCS crossover games, schools named like people, NFL nicknames shared with FCS programs and Division II HBCUs;
 FBS since issue #315: conference feeds, "<school> football", 2026 realignment, independents, bowls and the
 CFP, coaching changes, the transfer portal, recruiting, NFL draft prospects and NFL section feeds carrying college
-stories), the college-only state, mixed-league stories, ambiguous aliases, NCAA basketball and baseball, soccer, hockey,
-U Sports, unrelated stories and malformed input. It pins `ruleset_version` and `catalog_digest`, so a ruleset or team
+stories), the UFL (since issue #391: draft, expansion, transactions, games, NFL stories naming former UFL players or
+words that are UFL nicknames, real moves between leagues, XFL/USFL history, nicknames and cities without a league, and
+other sports' Kings, Storm and UFL), the college-only state, mixed-league stories, ambiguous aliases, NCAA basketball and
+baseball, soccer, hockey, U Sports, unrelated stories and malformed input. It pins `ruleset_version` and `catalog_digest`, so a ruleset or team
 change is always a reviewed, visible change. `go test ./internal/domain -run Competition` runs it offline. To print
 the current labels for review, use `HSC_DUMP_COMPETITION_LABELS=1 go test ./internal/domain -run
 TestCompetitionGolden_Labels -v`.

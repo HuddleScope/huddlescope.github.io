@@ -31,16 +31,17 @@ Two kinds of evidence are kept apart:
 ### Classifier quality
 
 Measured by `TestCompetitionGolden_Quality` on the golden corpus (`internal/domain/testdata/competition/golden.yaml`,
-corpus 6, ruleset 4, 100 reviewed cases, every competition enabled). Truth is the reviewed `truth` of a case, otherwise
+corpus 7, ruleset 5, 128 reviewed cases, every competition enabled, the UFL included). Truth is the reviewed `truth` of a case, otherwise
 its expected leagues when accepted, otherwise none. Run `HSC_DUMP_COMPETITION_QUALITY=1 go test ./internal/domain -run
 Quality` to print the table.
 
 | League | TP | FP | FN | Precision | Recall |
 |---|---:|---:|---:|---:|---:|
-| nfl | 10 | 0 | 1 | 1.000 | 0.909 |
-| cfl | 19 | 0 | 3 | 1.000 | 0.864 |
+| nfl | 16 | 0 | 1 | 1.000 | 0.941 |
+| cfl | 20 | 0 | 3 | 1.000 | 0.870 |
 | ncaa-fbs | 23 | 0 | 3 | 1.000 | 0.885 |
 | ncaa-fcs | 17 | 0 | 4 | 1.000 | 0.810 |
+| ufl | 14 | 0 | 2 | 1.000 | 0.875 |
 
 Every recall loss is a real story withheld on purpose: weak evidence (a nickname, a bare school name, a conference
 name shared with basketball) is never guessed. A withheld story is counted as `ambiguous` and never published in the
@@ -250,4 +251,4 @@ No league adds a paid API, a binary or a generated-data pull request. The catalo
 
 ## Adding a league
 
-See [adding-a-league.md](adding-a-league.md). Extra leagues (UFL, U Sports) are not enabled in this milestone.
+See [adding-a-league.md](adding-a-league.md). The UFL is registered disabled (issue #391, [ufl-coverage.md](ufl-coverage.md)); U Sports is not registered.
