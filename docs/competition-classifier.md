@@ -19,7 +19,7 @@ text. Identical input, ruleset and catalog always give byte-identical results, w
 | `relevance_league` | The league decided by `conf/nfl_relevance.yaml` and the source admission policies (`nfl`). |
 | `incidental_prefixes` | Words that make the next competition mention background ("former CFL star"). |
 | `unsupported` | `terms` and `path_segments` of sports and competitions that are never covered: other sports, NCAA basketball and baseball, U Sports. |
-| `competitions` | Per competition (`id` from the registry, league or grouping): explicit `terms`, URL `path_segments`, `weak_terms` and `weak_team_names`. |
+| `competitions` | Per competition (`id` from the registry, league or grouping): explicit `terms`, URL `path_segments`, `weak_terms`, `weak_team_names` and `team_sport_qualifiers` (leagues only). |
 
 Team names come from `conf/teams.yaml` by league. A team's full name is an explicit term, while its short name and aliases
 are weak. With `weak_team_names: true` (FBS, FCS) the full name is weak too, because "Kentucky Wildcats" also names a
@@ -51,6 +51,11 @@ unsupported evidence for the other competitions.
 
 The source's leagues (feed scope) are hints, never proof. They only choose the primary league among the accepted ones.
 
+With `team_sport_qualifiers: [football]` (FBS, issue #315) a team's full name or one of its aliases followed by the
+qualifier is an explicit term: "Nebraska football" names the football program, while "Nebraska" alone stays weak because
+it also names the basketball team. The short name is never qualified, so "Eagles football" in an NFL story can never
+become FBS evidence.
+
 ## Decision
 
 The rules are applied in order, and the first match wins:
@@ -60,7 +65,11 @@ The rules are applied in order, and the first match wins:
    `accepted` for all of them (`league_evidence`, or `multi_league` with more than one). A league whose team the headline
    names, and whose summary or URL confirms it, joins them; this covers draft, signing and transfer stories. Unsupported
    primary evidence withholds the other leagues (`conflicting_primary_topic`), and with no league left the entry is
-   `ambiguous`.
+   `ambiguous`. A dedicated feed's policy trust is overridden when the relevance league has no evidence of its own and another
+   active competition or grouping has primary evidence (`relevance_league_policy_overridden`, issue #315). Enabling a
+   competition releases its terms from the NFL ruleset, so without this rule "Heisman Trophy finalists announced" in an
+   NFL section feed would pass the dedicated policy's negative check and be NFL news. The relevance league then falls
+   back to its strict decision.
 3. The relevance league is ambiguous: `ambiguous` (`competition_withheld`). This does not apply when the ambiguity comes
    only from generic football words ("football", "quarterback"), which name no competition.
 4. Unsupported primary evidence: `unsupported` (`explicit_unsupported_evidence`).
@@ -128,7 +137,9 @@ evidence, never an NFL team name (issue #314).
 
 `internal/domain/testdata/competition/golden.yaml` contains reviewed cases with every competition enabled: NFL, CFL
 (including CFL trades, Grey Cup, Canadian draft, off-season roster moves and French-language items, issue #314), FBS,
-FCS, the college-only state, mixed-league stories, ambiguous aliases, NCAA basketball and baseball, soccer, hockey,
+FCS (including, since issue #315, conference feeds, "<school> football", 2026 realignment, independents, bowls and the
+CFP, coaching changes, the transfer portal, recruiting, NFL draft prospects and NFL section feeds carrying college
+stories), the college-only state, mixed-league stories, ambiguous aliases, NCAA basketball and baseball, soccer, hockey,
 U Sports, unrelated stories and malformed input. It pins `ruleset_version` and `catalog_digest`, so a ruleset or team
 change is always a reviewed, visible change. `go test ./internal/domain -run Competition` runs it offline. To print
 the current labels for review, use `HSC_DUMP_COMPETITION_LABELS=1 go test ./internal/domain -run

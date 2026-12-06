@@ -89,13 +89,34 @@ competitions:
     kind: grouping
     enabled: true
 
+  # Enabled by ML-10 (#315), rollout wave 1: only the sources marked "FBS
+  # wave 1" in conf/sources.yaml are polled. FCS stays disabled, so FCS
+  # vocabulary is unsupported evidence and an NCAA story without a division
+  # is withheld, never assigned to FBS. Roll back by setting enabled: false
+  # (its sources stop being polled, /ncaa/fbs/ shows "Coverage paused").
+  # The 2026 conferences and independents, verified against the NCAA.com FBS
+  # standings on 2026-12-06; teams record theirs as season affiliations in
+  # conf/teams.yaml. Sources, evidence and gaps: docs/ncaa-fbs-coverage.md.
   - id: ncaa-fbs
     name: NCAA Division I Football Bowl Subdivision
     short_name: FBS
     kind: league
     parent: ncaa
-    enabled: false
+    enabled: true
+    seasons: ["2026"]
     season_months: [8, 9, 10, 11, 12, 1]
+    conferences:
+      - { id: acc, name: Atlantic Coast Conference }
+      - { id: american, name: American Conference }
+      - { id: big-12, name: Big 12 Conference }
+      - { id: big-ten, name: Big Ten Conference }
+      - { id: cusa, name: Conference USA }
+      - { id: mac, name: Mid-American Conference }
+      - { id: mountain-west, name: Mountain West Conference }
+      - { id: pac-12, name: Pac-12 Conference }
+      - { id: sec, name: Southeastern Conference }
+      - { id: sun-belt, name: Sun Belt Conference }
+      - { id: independent, name: FBS Independents }
 
   - id: ncaa-fcs
     name: NCAA Division I Football Championship Subdivision

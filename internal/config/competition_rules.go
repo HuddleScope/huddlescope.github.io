@@ -43,6 +43,8 @@ func (c *Config) parseCompetitionRules() error {
 			PathSegments  []string `yaml:"path_segments"`
 			WeakTerms     []string `yaml:"weak_terms"`
 			WeakTeamNames bool     `yaml:"weak_team_names"`
+			// TeamSportQualifiers (issue #315): see domain.CompetitionTermSet.
+			TeamSportQualifiers []string `yaml:"team_sport_qualifiers"`
 		} `yaml:"competitions"`
 	}
 	dec := yaml.NewDecoder(bytes.NewReader(data))
@@ -69,6 +71,8 @@ func (c *Config) parseCompetitionRules() error {
 			PathSegments:  rc.PathSegments,
 			WeakTerms:     rc.WeakTerms,
 			WeakTeamNames: rc.WeakTeamNames,
+			// Issue #315: "Nebraska football" is explicit evidence.
+			TeamSportQualifiers: rc.TeamSportQualifiers,
 		})
 	}
 	if _, err := domain.NewCompetitionClassifier(rules, *c.Relevance, c.Competitions, c.ToDomainTeams()); err != nil {

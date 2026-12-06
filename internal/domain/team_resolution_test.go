@@ -222,3 +222,41 @@ func TestContextualTeamsNeverRaiseImportance(t *testing.T) {
 		t.Errorf("story page teams = %v, snapshot teams = %v", page.Teams, snapTeams)
 	}
 }
+
+// TestTeamAttribution_ProgramNameLeagues (issue #315): in a league named in
+// ProgramNameLeagues, the school part of a team's name attributes on its own
+// in that league's stories only; elsewhere it stays a city alias that only
+// corroborates.
+func TestTeamAttribution_ProgramNameLeagues(t *testing.T) {
+	teams := []Team{
+		{Slug: "indiana-hoosiers", Name: "Indiana Hoosiers", ShortName: "Hoosiers", Abbreviation: "IU", Aliases: []string{"indiana"}, League: "ncaa-fbs"},
+		{Slug: "green-bay-packers", Name: "Green Bay Packers", ShortName: "Packers", Abbreviation: "GB", Aliases: []string{"green bay"}, League: "nfl"},
+	}
+	reg, err := NewTeamRegistryWithRules(TeamAttributionRules{ProgramNameLeagues: []string{"ncaa-fbs"}}, teams...)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		title   string
+		leagues []string
+		want    []string
+	}{
+		{"Indiana wins the Big Ten title", []string{"ncaa-fbs"}, []string{"indiana-hoosiers"}},
+		{"Packers sign Indiana product", []string{"nfl"}, []string{"green-bay-packers"}},
+		{"Indiana wins the Big Ten title", nil, []string{}},
+		{"Green Bay weather delays practice", []string{"nfl"}, []string{}},
+	} {
+		got := reg.Attribute(TeamAttributionInput{Title: tc.title, NFLContext: true, Leagues: tc.leagues})
+		if got.Teams == nil {
+			got.Teams = []string{}
+		}
+		if !reflect.DeepEqual(got.Teams, tc.want) {
+			t.Errorf("%q (%v): teams %v, want %v", tc.title, tc.leagues, got.Teams, tc.want)
+		}
+	}
+	// In a summary the school name is a place unless the team is also named.
+	got := reg.Attribute(TeamAttributionInput{Title: "Big Ten title game sells out", Summary: "The game is played in Indianapolis, Indiana.", NFLContext: true, Leagues: []string{"ncaa-fbs"}})
+	if len(got.Teams) != 0 {
+		t.Errorf("summary place attributed %v", got.Teams)
+	}
+}

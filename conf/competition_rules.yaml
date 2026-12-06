@@ -25,6 +25,10 @@
 #   weak_terms      hints only (multi-sport programs and conferences)
 #   weak_team_names the full names of the competition's teams are weak too
 #                   (a college's full name also names its basketball team)
+#   team_sport_qualifiers
+#                   sport words that, right after a team's full name or one
+#                   of its aliases (never its short name), are explicit
+#                   evidence: "Nebraska football" (issue #315)
 #
 # A grouping (ncaa) only resolves to one of its leagues when weak hints point
 # to exactly one of them; a division is never assigned arbitrarily.
@@ -45,8 +49,16 @@
 #      Ligue canadienne de football, Coupe Grey) and French U Sports
 #      championship names. Accents are normalized away, so "Coupe Grey" and
 #      "Ligue canadienne de football" need no translation.
+#   3  FBS onboarding (issue #315, ML-10): team_sport_qualifiers [football]
+#      for FBS ("Nebraska football" is explicit, "Nebraska" stays weak);
+#      conference football and championship-game phrases, Power Four /
+#      Group of Six and the bowl games as explicit FBS terms; "cfb" and
+#      "college gameday" as NCAA terms; more college-sport vocabulary
+#      (wrestling, gymnastics, swimming, track and field, hoops, point guard,
+#      pitcher) as unsupported, so a shared school name never carries another
+#      sport's story into FBS.
 
-version: "2"
+version: "3"
 
 relevance_league: nfl
 
@@ -80,6 +92,18 @@ unsupported:
     - vanier cup
     - coupe vanier
     - hec crighton
+    # College sports other than football (issue #315): a school name is
+    # shared by every sport the school plays.
+    - wrestling
+    - gymnastics
+    - swimming
+    - swimming and diving
+    - track and field
+    - cross country
+    - rowing
+    - hoops
+    - point guard
+    - pitcher
   path_segments:
     - basketball
     - mens-basketball
@@ -121,6 +145,8 @@ competitions:
       - ncaaf
       - heisman
       - heisman trophy
+      - cfb
+      - college gameday
     path_segments:
       - college
       - college-football
@@ -131,23 +157,91 @@ competitions:
       - ncaa
       - transfer portal
 
+  # FBS (enabled by issue #315). A team's full name and aliases stay weak
+  # (they also name the school's other sports) unless followed by
+  # "football". Every 2026 FBS conference plays football only in FBS, so
+  # "<conference> football" and the football championship games are
+  # explicit; the bare conference names stay weak.
   - id: ncaa-fbs
     weak_team_names: true
+    team_sport_qualifiers: [football]
     terms:
       - fbs
       - football bowl subdivision
       - college football playoff
       - cfp
+      - power four
+      - power 4
+      - group of six
+      - group of five
+      - big ten football
+      - big 10 football
+      - big 12 football
+      - sec football
+      - acc football
+      - pac 12 football
+      - mountain west football
+      - mw football
+      - sun belt football
+      - mac football
+      - cusa football
+      - conference usa football
+      - american conference football
+      - aac football
+      - big ten championship game
+      - sec championship game
+      - acc championship game
+      - big 12 championship game
+      - pac 12 championship game
+      - mac championship game
+      - sun belt championship game
+      - mountain west championship game
+      - cusa championship game
+      - american football championship
+      # Bowl games (FBS postseason)
       - rose bowl
       - sugar bowl
       - orange bowl
       - cotton bowl
       - fiesta bowl
       - peach bowl
+      - citrus bowl
+      - reliaquest bowl
+      - gator bowl
+      - alamo bowl
+      - holiday bowl
+      - las vegas bowl
+      - music city bowl
+      - texas bowl
+      - liberty bowl
+      - sun bowl
+      - pinstripe bowl
+      - fenway bowl
+      - military bowl
+      - armed forces bowl
+      - independence bowl
+      - birmingham bowl
+      - gasparilla bowl
+      - first responder bowl
+      - new mexico bowl
+      - la bowl
+      - hawaii bowl
+      - boca raton bowl
+      - frisco bowl
+      - myrtle beach bowl
+      - camellia bowl
+      - famous idaho potato bowl
+      - new orleans bowl
+      - arizona bowl
+      - bahamas bowl
+      - pop tarts bowl
+      - dukes mayo bowl
+      - bowl projections
     path_segments:
       - fbs
     weak_terms:
       - big ten
+      - big 10
       - big 12
       - sec
       - acc
@@ -156,6 +250,8 @@ competitions:
       - sun belt
       - conference usa
       - american athletic conference
+      - american conference
+      - mid american conference
 
   - id: ncaa-fcs
     weak_team_names: true

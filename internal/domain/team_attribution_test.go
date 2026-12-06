@@ -19,7 +19,9 @@ func loadAttributionTestRegistry(t *testing.T) *TeamRegistry {
 		t.Fatal(err)
 	}
 	var tf struct {
-		Teams []struct {
+		League string `yaml:"league"`
+		Teams  []struct {
+			League          string   `yaml:"league"`
 			Slug            string   `yaml:"slug"`
 			Name            string   `yaml:"name"`
 			ShortName       string   `yaml:"short_name"`
@@ -39,6 +41,7 @@ func loadAttributionTestRegistry(t *testing.T) *TeamRegistry {
 				Injury      []string `yaml:"injury"`
 				Transaction []string `yaml:"transaction"`
 			} `yaml:"event_cues"`
+			ProgramNameLeagues []string `yaml:"program_name_leagues"`
 		} `yaml:"attribution"`
 	}
 	if err := yaml.Unmarshal(data, &tf); err != nil {
@@ -46,8 +49,12 @@ func loadAttributionTestRegistry(t *testing.T) *TeamRegistry {
 	}
 	teams := make([]Team, 0, len(tf.Teams))
 	for _, tt := range tf.Teams {
+		league := tt.League
+		if league == "" {
+			league = tf.League
+		}
 		teams = append(teams, Team{Slug: tt.Slug, Name: tt.Name, ShortName: tt.ShortName, Abbreviation: tt.Abbreviation,
-			Aliases: tt.Aliases, OtherSportNames: tt.OtherSportNames})
+			Aliases: tt.Aliases, OtherSportNames: tt.OtherSportNames, League: league})
 	}
 	reg, err := NewTeamRegistryWithRules(TeamAttributionRules{
 		BackgroundPrefixes:   tf.Attribution.BackgroundPrefixes,
@@ -58,6 +65,7 @@ func loadAttributionTestRegistry(t *testing.T) *TeamRegistry {
 		MaxCueGap:            tf.Attribution.MaxCueGap,
 		GameEventCues:        tf.Attribution.EventCues.Game,
 		InjuryEventCues:      tf.Attribution.EventCues.Injury,
+		ProgramNameLeagues:   tf.Attribution.ProgramNameLeagues,
 		TransactionEventCues: tf.Attribution.EventCues.Transaction,
 	}, teams...)
 	if err != nil {

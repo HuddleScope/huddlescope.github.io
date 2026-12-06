@@ -1,4 +1,4 @@
-# HuddleScope NFL Feed Sources Configuration
+# HuddleScope Feed Sources Configuration (NFL, CFL, NCAA FBS)
 # 
 # This file defines all NFL RSS/Atom feed sources for HuddleScope.
 # Sources are polled in priority order (lower number polled first).
@@ -264,6 +264,8 @@ sources:
     acceptable_use: allowed
 
   # Enabled 2026-12-02 by RSS-ACCESS-05 (#330), wave 1; see docs/feed-recovery.md.
+  # Also covers ncaa since ML-10 (#315): college football media stories are
+  # kept when classified FBS (FBS wave 1, docs/ncaa-fbs-coverage.md).
   - id: awfulannouncing
     name: Awful Announcing — all sports
     publication: Awful Announcing
@@ -272,6 +274,8 @@ sources:
     enabled: true
     verification: requires_nfl_filter
     admission: strict
+    scope: mixed
+    leagues: [nfl, ncaa]
     priority: 30
     poll_interval: 1h
     max_entries: 100
@@ -358,7 +362,9 @@ sources:
 
   # Mixed content (GATE-01, #334): PFN publishes NBA, WNBA and college
   # football under /nba/, /wnba/ and /cfb/. The strict policy admits only
-  # entries the classifier accepts as NFL news.
+  # entries the classifier accepts as NFL news. Since ML-10 (#315) it also
+  # covers ncaa: its /cfb/ items are kept when the competition classifier
+  # accepts them as FBS (FBS wave 1, docs/ncaa-fbs-coverage.md).
   - id: pfn
     name: Pro Football Network
     publication: Pro Football Network
@@ -367,8 +373,11 @@ sources:
     enabled: true
     verification: confirmed_xml
     admission: strict
+    scope: mixed
+    leagues: [nfl, ncaa]
     priority: 1
     acceptable_use: allowed
+    license: Headline, summary and link to the publisher only; full articles stay on the publisher site
 
   - id: pfrumors
     name: Pro Football Rumors
@@ -1319,3 +1328,130 @@ sources:
     priority: 30
     acceptable_use: restricted
     license: "Terms forbid compiling extracts, even with a link"
+
+  # === NCAA Division I FBS (issue #315, ML-10) ===
+  # Audited 2026-12-06 from a developer workstation with the default
+  # HuddleScope identity (docs/ncaa-fbs-coverage.md). "FBS wave 1" sources
+  # are enabled: permission documented, live dated items, strict admission,
+  # hourly polling. Every FBS source covers the ncaa grouping: an entry is
+  # FBS only on its own evidence, never because of the feed (FCS is not
+  # enabled). Two existing sources, pfn and awfulannouncing, also list ncaa
+  # now (one endpoint, one source).
+
+  # FBS wave 1. College football section feed; 50 items, newest minutes
+  # old; partner items (Heavy) included, so mixed. Yahoo's terms
+  # (legal.yahoo.com, updated 2026-11-01) permit displaying RSS content
+  # unmodified, with attribution and a link to the full article, and no
+  # advertising in it: the site shows headline, summary and link, no ads.
+  - id: yahoo-college-football
+    name: Yahoo Sports — College Football
+    publication: Yahoo Sports
+    url: https://sports.yahoo.com/college-football/rss/
+    category: national
+    enabled: true
+    verification: confirmed_xml
+    admission: strict
+    scope: mixed
+    leagues: [ncaa]
+    priority: 20
+    poll_interval: 1h
+    max_entries: 50
+    acceptable_use: allowed
+    license: "Yahoo RSS terms: display feed content unmodified, attribute and link to the full article, no advertising in Yahoo RSS content"
+
+  # FBS wave 1. College football section feed advertised by the
+  # nbcsports.com/college-football page (<link rel="alternate">, Atom);
+  # 11 items, dated. robots.txt allows it; the NBCUniversal terms
+  # (updated 2024-12-24) have no RSS clause. Also carries betting previews:
+  # mixed.
+  - id: nbcsports-college-football
+    name: NBC Sports — College Football
+    publication: NBC Sports
+    url: https://www.nbcsports.com/college-football.atom
+    category: national
+    enabled: true
+    verification: confirmed_xml
+    admission: strict
+    scope: mixed
+    leagues: [ncaa]
+    priority: 20
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Advertised feed (page autodiscovery), robots.txt allows it, terms have no RSS clause; only headline, sanitized summary and link are published"
+
+  # FBS wave 1. FanSided's national college football site; 90 items, dated.
+  # Advertised by homepage autodiscovery, robots.txt blocks only tracking
+  # parameters, and the FanSided terms state that its outgoing RSS feed may
+  # be published by third parties outside the service.
+  - id: saturdayblitz
+    name: Saturday Blitz
+    publication: Saturday Blitz
+    url: https://saturdayblitz.com/feed
+    category: national
+    enabled: true
+    verification: confirmed_xml
+    admission: strict
+    scope: mixed
+    leagues: [ncaa]
+    priority: 20
+    poll_interval: 1h
+    max_entries: 50
+    acceptable_use: allowed
+    license: "Advertised WordPress feed; FanSided terms expect third parties to publish its RSS feed; only headline, sanitized summary and link are published"
+
+  # Restricted. The official FBS feed, listed in NCAA.com's RSS directory
+  # (ncaa.com/rss); 20 items, dated. The NCAA.com terms (last updated
+  # 2023-02-21) forbid copying, redistribution, retransmission or
+  # publication of NCAA Content without the Operator's express permission,
+  # with no RSS exception.
+  - id: ncaa-com-fbs
+    name: NCAA.com — FBS Football
+    publication: NCAA.com
+    url: https://www.ncaa.com/news/football/fbs/rss.xml
+    category: national
+    enabled: false
+    verification: restricted
+    admission: strict
+    scope: dedicated
+    leagues: [ncaa-fbs]
+    priority: 10
+    poll_interval: 1h
+    acceptable_use: restricted
+    license: "Terms forbid publication of NCAA Content without express permission"
+
+  # Restricted. Listed on CBS Sports' feed page (cbssports.com/xml/rss); 36
+  # items, dated. The CBS Interactive terms (effective 2025-05-27) limit the
+  # content to personal, non-commercial viewing and forbid displaying or
+  # disseminating it, or creating an index of it, without written
+  # authorization. Kept disabled until that authorization exists.
+  - id: cbs-college-football
+    name: CBS Sports — College Football
+    publication: CBS Sports
+    url: https://www.cbssports.com/rss/headlines/college-football/
+    category: national
+    enabled: false
+    verification: restricted
+    admission: strict
+    scope: dedicated
+    leagues: [ncaa]
+    priority: 10
+    poll_interval: 1h
+    acceptable_use: restricted
+    license: "Terms forbid display, dissemination or indexing without written authorization"
+
+  # Staged, not enabled. On3 site-wide feed (football, basketball and
+  # recruiting); 30 items, dated. Its terms pages answered 403 to the
+  # HuddleScope identity, so permission is undocumented.
+  - id: on3
+    name: On3
+    publication: On3
+    url: https://www.on3.com/feed/
+    category: national
+    enabled: false
+    verification: confirmed_xml
+    admission: strict
+    scope: mixed
+    leagues: [ncaa]
+    priority: 20
+    poll_interval: 1h
+    acceptable_use: unknown

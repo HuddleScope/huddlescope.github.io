@@ -335,8 +335,10 @@ func (p ReclassifyPlanner) planDecision(r StoredRecord) ReclassifyItem {
 		// Stored teams carry the attribution of the ingest that wrote them;
 		// feed team hints are never set by the RSS adapter, so the current
 		// attribution of the stored text is the complete answer (#336).
+		// The row is admitted as news of the classifier's league, which
+		// resolves nicknames other competitions share (issue #315).
 		attr := p.Teams.Attribute(TeamAttributionInput{
-			Title: r.Title, Summary: r.Summary, NFLContext: true,
+			Title: r.Title, Summary: r.Summary, NFLContext: true, Leagues: p.Classifier.admittedLeagues(),
 		})
 		it.TeamsAfter = MergeTeamSlugs(nil, attr.Teams)
 		if !sliceEqual(it.TeamsBefore, it.TeamsAfter) {
