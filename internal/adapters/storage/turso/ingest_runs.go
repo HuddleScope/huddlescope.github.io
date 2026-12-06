@@ -125,6 +125,14 @@ func (r *IngestRunRepository) LastAttempt(ctx context.Context) (*domain.IngestRu
 	return r.inner.LastAttempt(ctx)
 }
 
+// RecentRuns implements domain.IngestRunHistory (issue #317).
+func (r *IngestRunRepository) RecentRuns(ctx context.Context, limit int) ([]domain.IngestRun, error) {
+	if err := r.init(); err != nil {
+		return nil, err
+	}
+	return r.inner.RecentRuns(ctx, limit)
+}
+
 // Close closes the underlying database handle.
 func (r *IngestRunRepository) Close() error {
 	if r.db == nil {

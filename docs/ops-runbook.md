@@ -1417,6 +1417,26 @@ WHERE COALESCE(finished_at, started_at) <
 
 These are different concepts and are intentionally not merged.
 
+### Per-league freshness (issue #317 / ML-12)
+
+Run-level freshness says nothing about one league: a run can succeed while
+every CFL source fails. `ingest status` therefore also lists
+`league_freshness` from the last 200 runs (full and selective). For each league
+it shows a `state` (`fresh`, `stale` after `--stale-after`, default 75m,
+`failing`, `never`, `uncovered`, `inactive`), the last refresh and the latest
+outcome with its admission counters (`classified`, `accepted`, `rejected`,
+`ambiguous`). It also reports the competition `catalog` of the configuration and
+the one each run recorded (migration 021), so a coverage change can be traced
+to a ruleset or catalog change.
+
+```bash
+huddlescope ingest status --output json | jq '{catalog, league_freshness}'
+huddlescope ingest status --league cfl --stale-after 3h
+```
+
+Release gate, budgets and rollback by league flag:
+[multi-league-release.md](multi-league-release.md).
+
 ### `should-run` caller contract (fail closed)
 
 `huddlescope ingest should-run` exits 0 on a correct query **regardless** of

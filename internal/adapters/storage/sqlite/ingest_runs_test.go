@@ -356,3 +356,58 @@ func TestLastSuccessIgnoresSelectiveRuns(t *testing.T) {
 		t.Errorf("league scope = %v, want %v", attempt.LeagueScope, want)
 	}
 }
+
+// TestRecentRunsAndCatalog (issue #317): runs come back newest first with
+// their per-league admission counters and the competition catalog that
+// admitted their entries.
+func TestRecentRunsAndCatalog(t *testing.T) {
+	repo, _ := newIngestRunsTestDB(t)
+	ctx := context.Background()
+	if runs, err := repo.RecentRuns(ctx, 10); err != nil || len(runs) != 0 {
+		t.Fatalf("empty RecentRuns = %v, %v", runs, err)
+	}
+	base := utcTime("2026-10-15T10:00:00Z")
+	for i, id := range []string{"r1", "r2", "r3"} {
+		started := base.Add(time.Duration(i) * 30 * time.Minute)
+		fin := started.Add(5 * time.Minute)
+		run := domain.IngestRun{RunID: id, Origin: "raspberry", StartedAt: started, Status: domain.IngestRunRunning,
+			CompetitionRuleset: "4", CatalogDigest: "1ae10b9f270cf208"}
+		if err := repo.Create(ctx, run); err != nil {
+			t.Fatal(err)
+		}
+		run.Status, run.FinishedAt = domain.IngestRunOK, &fin
+		run.Leagues = []domain.LeagueRunOutcome{{League: "cfl", Status: domain.IngestRunOK, SourcesChecked: 1, SourcesSucceeded: 1,
+			Classified: 10 + i, Accepted: 7, Rejected: 2, Ambiguous: 1 + i}}
+		if err := repo.Finish(ctx, run); err != nil {
+			t.Fatal(err)
+		}
+	}
+	// A finished run inserted without Create keeps its catalog too.
+	fin := base.Add(3 * time.Hour)
+	if err := repo.Finish(ctx, domain.IngestRun{RunID: "r4", Origin: "github-backup", StartedAt: fin.Add(-time.Minute),
+		FinishedAt: &fin, Status: domain.IngestRunFailed, CompetitionRuleset: "5", CatalogDigest: "ffff"}); err != nil {
+		t.Fatal(err)
+	}
+
+	runs, err := repo.RecentRuns(ctx, 3)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(runs) != 3 || runs[0].RunID != "r4" || runs[1].RunID != "r3" || runs[2].RunID != "r2" {
+		t.Fatalf("RecentRuns order = %+v", runs)
+	}
+	if runs[0].CompetitionRuleset != "5" || runs[0].CatalogDigest != "ffff" {
+		t.Errorf("inserted run catalog = %q/%q", runs[0].CompetitionRuleset, runs[0].CatalogDigest)
+	}
+	r3 := runs[1]
+	if r3.CompetitionRuleset != "4" || r3.CatalogDigest != "1ae10b9f270cf208" {
+		t.Errorf("catalog = %q/%q", r3.CompetitionRuleset, r3.CatalogDigest)
+	}
+	if len(r3.Leagues) != 1 || r3.Leagues[0].Classified != 12 || r3.Leagues[0].Accepted != 7 ||
+		r3.Leagues[0].Rejected != 2 || r3.Leagues[0].Ambiguous != 3 {
+		t.Errorf("league counters = %+v", r3.Leagues)
+	}
+	if runs, _ := repo.RecentRuns(ctx, 0); runs != nil {
+		t.Errorf("limit 0 = %v", runs)
+	}
+}

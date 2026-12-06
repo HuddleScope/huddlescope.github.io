@@ -134,3 +134,24 @@ func TestMemoryLastSuccessIgnoresSelectiveRuns(t *testing.T) {
 		t.Fatalf("LastSuccess = %+v, %v, %v; want the full run", got, ok, err)
 	}
 }
+
+func TestMemoryRecentRuns(t *testing.T) {
+	r := NewMemoryIngestRunRepository()
+	ctx := context.Background()
+	base := time.Date(2026, 10, 15, 10, 0, 0, 0, time.UTC)
+	f1, f3 := base.Add(time.Minute), base.Add(61*time.Minute)
+	_ = r.Finish(ctx, domain.IngestRun{RunID: "a", StartedAt: base, FinishedAt: &f1, Status: domain.IngestRunOK})
+	_ = r.Create(ctx, domain.IngestRun{RunID: "b", StartedAt: base.Add(30 * time.Minute)})
+	_ = r.Finish(ctx, domain.IngestRun{RunID: "c", StartedAt: base.Add(60 * time.Minute), FinishedAt: &f3, Status: domain.IngestRunFailed})
+	_ = r.Finish(ctx, domain.IngestRun{RunID: "d", StartedAt: base.Add(30 * time.Minute), FinishedAt: nil, Status: domain.IngestRunRunning})
+	runs, err := r.RecentRuns(ctx, 3)
+	if err != nil || len(runs) != 3 {
+		t.Fatalf("RecentRuns = %v, %v", runs, err)
+	}
+	if runs[0].RunID != "c" || runs[1].RunID != "d" || runs[2].RunID != "b" {
+		t.Fatalf("order = %s %s %s", runs[0].RunID, runs[1].RunID, runs[2].RunID)
+	}
+	if runs, _ := r.RecentRuns(ctx, 0); runs != nil {
+		t.Fatal("limit 0")
+	}
+}

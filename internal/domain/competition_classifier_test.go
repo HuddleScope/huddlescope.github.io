@@ -22,7 +22,7 @@ const competitionGoldenFile = "testdata/competition/golden.yaml"
 
 // competitionGoldenVersion is the corpus version the test expects; bump it
 // with the corpus_version of the file on every case change.
-const competitionGoldenVersion = 5
+const competitionGoldenVersion = 6
 
 // competitionScenarios must each be covered by at least one golden case.
 var competitionScenarios = []string{
@@ -193,6 +193,8 @@ type competitionGoldenCase struct {
 	Groupings []string `yaml:"groupings"`
 	Reasons   []string `yaml:"reasons"`
 	Note      string   `yaml:"note"`
+	// Truth (issue #317) is the reviewed competition of a withheld case.
+	Truth []string `yaml:"truth"`
 }
 
 func (gc competitionGoldenCase) input() CompetitionInput {
@@ -217,7 +219,8 @@ type competitionGolden struct {
 		Aliases   []string `yaml:"aliases"`
 		League    string   `yaml:"league"`
 	} `yaml:"teams"`
-	Cases []competitionGoldenCase `yaml:"cases"`
+	Cases          []competitionGoldenCase `yaml:"cases"`
+	QualityBudgets competitionBudgets      `yaml:"quality_budgets"`
 }
 
 func loadCompetitionGolden(t *testing.T) competitionGolden {

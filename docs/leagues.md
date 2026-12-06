@@ -72,3 +72,8 @@ registry enables the NFL, since issue #314 (ML-09) the CFL ([cfl-coverage.md](cf
 ([ncaa-fcs-coverage.md](ncaa-fcs-coverage.md)).
 Persistence (ML-02), classification (ML-04) and
 league-aware feed health (ML-05) build on this model.
+
+## Release gate and new leagues
+
+Measurements, regression budgets, per-league health reporting, rollout and rollback by flag (ML-12, #317):
+[multi-league-release.md](multi-league-release.md). Adding a competition: [adding-a-league.md](adding-a-league.md).

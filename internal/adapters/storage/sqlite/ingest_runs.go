@@ -48,7 +48,7 @@ func parseTime(s string) (time.Time, error) {
 
 var ingestRunColumns = `run_id, origin, started_at, finished_at, status,
 	sources_checked, sources_succeeded, entries_fetched, stories_created, stories_updated, error_summary,
-	league_outcomes, league_scope`
+	league_outcomes, league_scope, competition_ruleset, catalog_digest`
 
 // marshalLeagueScope encodes a selective run's leagues (issue #310); a full
 // run is stored as "".
@@ -93,7 +93,8 @@ func scanIngestRun(row interface{ Scan(...any) error }) (domain.IngestRun, error
 		scope      string
 	)
 	err := row.Scan(&run.RunID, &run.Origin, &startedAt, &finishedAt, &status,
-		&checked, &succeeded, &fetched, &created, &updated, &errSummary, &leagues, &scope)
+		&checked, &succeeded, &fetched, &created, &updated, &errSummary, &leagues, &scope,
+		&run.CompetitionRuleset, &run.CatalogDigest)
 	if err != nil {
 		return domain.IngestRun{}, err
 	}
@@ -138,10 +139,11 @@ func (r *IngestRunRepository) Create(ctx context.Context, run domain.IngestRun) 
 
 	_, err := r.db.ExecContext(ctx, `
 		INSERT OR REPLACE INTO ingest_runs (`+ingestRunColumns+`)
-		VALUES (?, ?, ?, NULL, 'running', ?, ?, ?, ?, ?, '', '', ?)`,
+		VALUES (?, ?, ?, NULL, 'running', ?, ?, ?, ?, ?, '', '', ?, ?, ?)`,
 		run.RunID, run.Origin, formatTime(run.StartedAt),
 		run.SourcesChecked, run.SourcesSucceeded, run.EntriesFetched,
-		run.StoriesCreated, run.StoriesUpdated, marshalLeagueScope(run.LeagueScope))
+		run.StoriesCreated, run.StoriesUpdated, marshalLeagueScope(run.LeagueScope),
+		run.CompetitionRuleset, run.CatalogDigest)
 	if err != nil {
 		return fmt.Errorf("create ingest run %s: %w", run.RunID, err)
 	}
@@ -165,11 +167,12 @@ func (r *IngestRunRepository) Finish(ctx context.Context, run domain.IngestRun) 
 		UPDATE ingest_runs
 		SET status = ?, finished_at = ?, sources_checked = ?, sources_succeeded = ?,
 			entries_fetched = ?, stories_created = ?, stories_updated = ?, error_summary = ?,
-			league_outcomes = ?, league_scope = ?
+			league_outcomes = ?, league_scope = ?, competition_ruleset = ?, catalog_digest = ?
 		WHERE run_id = ?`,
 		run.Status.String(), finishedAt, run.SourcesChecked, run.SourcesSucceeded,
 		run.EntriesFetched, run.StoriesCreated, run.StoriesUpdated, run.ErrorSummary,
-		marshalLeagueOutcomes(run.Leagues), marshalLeagueScope(run.LeagueScope), run.RunID)
+		marshalLeagueOutcomes(run.Leagues), marshalLeagueScope(run.LeagueScope),
+		run.CompetitionRuleset, run.CatalogDigest, run.RunID)
 	if err != nil {
 		return fmt.Errorf("finish ingest run %s: %w", run.RunID, err)
 	}
@@ -181,11 +184,11 @@ func (r *IngestRunRepository) Finish(ctx context.Context, run domain.IngestRun) 
 		// No row to update: record the finished run instead of losing it.
 		_, err = r.db.ExecContext(ctx, `
 			INSERT OR REPLACE INTO ingest_runs (`+ingestRunColumns+`)
-			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 			run.RunID, run.Origin, formatTime(run.StartedAt), finishedAt, run.Status.String(),
 			run.SourcesChecked, run.SourcesSucceeded, run.EntriesFetched,
 			run.StoriesCreated, run.StoriesUpdated, run.ErrorSummary, marshalLeagueOutcomes(run.Leagues),
-			marshalLeagueScope(run.LeagueScope))
+			marshalLeagueScope(run.LeagueScope), run.CompetitionRuleset, run.CatalogDigest)
 		if err != nil {
 			return fmt.Errorf("finish ingest run %s (insert): %w", run.RunID, err)
 		}
@@ -253,6 +256,39 @@ func (r *IngestRunRepository) LastAttempt(ctx context.Context) (*domain.IngestRu
 		return nil, false, err
 	}
 	return &run, true, nil
+}
+
+// RecentRuns implements domain.IngestRunHistory (issue #317): at most limit
+// runs of any status and scope, newest first, ordered like LastAttempt.
+func (r *IngestRunRepository) RecentRuns(ctx context.Context, limit int) ([]domain.IngestRun, error) {
+	if limit <= 0 {
+		return nil, nil
+	}
+	ctx, cancel := opCtx(ctx)
+	defer cancel()
+
+	rows, err := r.db.QueryContext(ctx, `
+		SELECT `+ingestRunColumns+`
+		FROM ingest_runs
+		ORDER BY COALESCE(finished_at, started_at) DESC, started_at DESC
+		LIMIT ?`, limit)
+	if err != nil {
+		return nil, fmt.Errorf("query recent runs: %w", err)
+	}
+	defer func() { _ = rows.Close() }()
+
+	var runs []domain.IngestRun
+	for rows.Next() {
+		run, err := scanIngestRun(rows)
+		if err != nil {
+			return nil, err
+		}
+		runs = append(runs, run)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("query recent runs: %w", err)
+	}
+	return runs, nil
 }
 
 // Close satisfies the domain.IngestRunRepository contract. The repository
