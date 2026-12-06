@@ -80,5 +80,5 @@ must show the league `fresh` and `huddlescope ingest sources --league <id>` must
 ## Not in this milestone
 
 U Sports is a candidate and is not registered: it is `unsupported` evidence today, so CFL feeds keep U Sports stories
-out of the CFL section. The UFL is registered disabled by issue #391 ([ufl-coverage.md](ufl-coverage.md)): its sources
-and its enabling pull request follow steps 4 and 6.
+out of the CFL section. The UFL is registered disabled by issue #391 and its sources by issue #392
+([ufl-coverage.md](ufl-coverage.md)). Its enabling pull request follows step 6.
