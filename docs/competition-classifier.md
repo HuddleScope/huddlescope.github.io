@@ -51,7 +51,7 @@ unsupported evidence for the other competitions.
 
 The source's leagues (feed scope) are hints, never proof. They only choose the primary league among the accepted ones.
 
-With `team_sport_qualifiers: [football]` (FBS, issue #315) a team's full name or one of its aliases followed by the
+With `team_sport_qualifiers: [football]` (FBS, issue #315; FCS, issue #316) a team's full name or one of its aliases followed by the
 qualifier is an explicit term: "Nebraska football" names the football program, while "Nebraska" alone stays weak because
 it also names the basketball team. The short name is never qualified, so "Eagles football" in an NFL story can never
 become FBS evidence.
@@ -77,7 +77,9 @@ The rules are applied in order, and the first match wins:
    hints: `accepted` (`corroborated_league_evidence`). It is `ambiguous` (`conflicting_evidence`) when there is also
    unsupported evidence or a second league.
 6. Evidence of an active grouping (NCAA): `accepted` for its league when weak hints point to exactly one of its active
-   leagues (`grouping_corroborated`), otherwise `ambiguous` (`grouping_only`) with `groupings: [ncaa]`.
+   leagues (`grouping_corroborated`), otherwise `ambiguous` (`grouping_only`) with `groupings: [ncaa]`. A weak hint that
+   several of those leagues match does not count (issue #316): "Bulldogs" names Georgia (FBS) and Yale (FCS), so it never
+   picks a division, while "Georgia" or "Georgia Bulldogs" in the same entry still points to FBS.
 7. Weak hints only, or a URL section or slug that nothing confirms: `ambiguous` (`weak_evidence_only`).
 8. Otherwise: `unsupported` (`explicit_unsupported_evidence` or `no_supported_evidence`).
 
@@ -137,7 +139,9 @@ evidence, never an NFL team name (issue #314).
 
 `internal/domain/testdata/competition/golden.yaml` contains reviewed cases with every competition enabled: NFL, CFL
 (including CFL trades, Grey Cup, Canadian draft, off-season roster moves and French-language items, issue #314), FBS,
-FCS (including, since issue #315, conference feeds, "<school> football", 2026 realignment, independents, bowls and the
+FCS (including, since issue #316, the playoffs and championship, the Celebration Bowl, FCS conference feeds, transfers,
+FBS/FCS crossover games, schools named like people, NFL nicknames shared with FCS programs and Division II HBCUs;
+FBS since issue #315: conference feeds, "<school> football", 2026 realignment, independents, bowls and the
 CFP, coaching changes, the transfer portal, recruiting, NFL draft prospects and NFL section feeds carrying college
 stories), the college-only state, mixed-league stories, ambiguous aliases, NCAA basketball and baseball, soccer, hockey,
 U Sports, unrelated stories and malformed input. It pins `ruleset_version` and `catalog_digest`, so a ruleset or team

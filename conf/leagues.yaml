@@ -90,8 +90,8 @@ competitions:
     enabled: true
 
   # Enabled by ML-10 (#315), rollout wave 1: only the sources marked "FBS
-  # wave 1" in conf/sources.yaml are polled. FCS stays disabled, so FCS
-  # vocabulary is unsupported evidence and an NCAA story without a division
+  # wave 1" in conf/sources.yaml are polled. FCS vocabulary is FCS evidence
+  # (enabled by ML-11, #316), never FBS, and an NCAA story without a division
   # is withheld, never assigned to FBS. Roll back by setting enabled: false
   # (its sources stop being polled, /ncaa/fbs/ shows "Coverage paused").
   # The 2026 conferences and independents, verified against the NCAA.com FBS
@@ -118,10 +118,36 @@ competitions:
       - { id: sun-belt, name: Sun Belt Conference }
       - { id: independent, name: FBS Independents }
 
+  # Enabled by ML-11 (#316), rollout wave 1. The FCS shares the NCAA sources
+  # of FBS wave 1 (they cover the ncaa grouping): an entry is FCS only on its
+  # own evidence, and an NCAA story without a division stays withheld. Every
+  # FCS-specific feed found is restricted by its terms (NCAA.com, the
+  # conferences, the HBCU outlets) or has unreadable terms, so they are
+  # registered disabled. Roll back by setting enabled: false (/ncaa/fcs/ shows
+  # "Coverage paused"; the shared sources keep serving FBS). The 2026
+  # conferences and independents, verified against the NCAA.com FCS standings
+  # on 2026-12-06; teams record theirs as season affiliations in
+  # conf/teams.yaml. Sources, evidence and gaps: docs/ncaa-fcs-coverage.md.
   - id: ncaa-fcs
     name: NCAA Division I Football Championship Subdivision
     short_name: FCS
     kind: league
     parent: ncaa
-    enabled: false
+    enabled: true
+    seasons: ["2026"]
     season_months: [8, 9, 10, 11, 12, 1]
+    conferences:
+      - { id: big-sky, name: Big Sky Conference }
+      - { id: caa, name: Coastal Athletic Association Football }
+      - { id: ivy-league, name: The Ivy League }
+      - { id: meac, name: Mid-Eastern Athletic Conference }
+      - { id: mvfc, name: Missouri Valley Football Conference }
+      - { id: nec, name: Northeast Conference }
+      - { id: ovc, name: Ohio Valley Conference }
+      - { id: patriot, name: Patriot League }
+      - { id: pioneer, name: Pioneer Football League }
+      - { id: socon, name: Southern Conference }
+      - { id: southland, name: Southland Conference }
+      - { id: swac, name: Southwestern Athletic Conference }
+      - { id: uac, name: United Athletic Conference }
+      - { id: independent, name: FCS Independents }

@@ -1,4 +1,4 @@
-# HuddleScope Teams Configuration (NFL, CFL, NCAA FBS)
+# HuddleScope Teams Configuration (NFL, CFL, NCAA FBS and FCS)
 #
 # This file defines the teams of every competition for entity extraction and grouping.
 # Each team has a unique slug (used in URLs), official name, short name,
@@ -74,13 +74,15 @@
 # summary only when the headline has none. Injury wins over transaction, and
 # both over game.
 attribution:
-  # Leagues whose teams are named after a program, not a city (issue #315):
+  # Leagues whose teams are named after a program, not a city (issues #315
+  # and #316, FBS and FCS):
   # in a story of that league the school name alone ("Indiana defeats
   # UCLA") attributes the team, like a nickname. In any other story it stays
   # a city alias that only corroborates, so an NFL story about an "Alabama
   # product" never lands on Alabama's FBS page through the school name.
   program_name_leagues:
     - ncaa-fbs
+    - ncaa-fcs
   # Words immediately before a team that make it a past affiliation.
   background_prefixes:
     - former
@@ -2322,3 +2324,1394 @@ teams:
       - louisiana monroe
     affiliations:
       - {season: "2026", league: ncaa-fbs, conference: sun-belt}
+
+  # === NCAA Division I FCS (issue #316, ML-11) ===
+  # The 127 FCS programs of the 2026 season. Membership and conference were
+  # verified on 2026-12-06 against the official NCAA.com FCS standings
+  # (https://www.ncaa.com/standings/football/fcs, "Last Updated Dec 06,
+  # 2026") and each nickname against the program's NCAA.com school page
+  # (four pages answered 404: Saint Francis, Incarnate Word, McNeese and East
+  # Texas A&M keep their long-standing nicknames). Identities are
+  # ncaa:<key>, the same namespace as FBS: a program moving between
+  # subdivisions (North Dakota State, Sacramento State in 2026) adds a
+  # season affiliation and keeps its id. Prior seasons are not backfilled:
+  # NCAA.com serves the current season only.
+  # The school name is an alias (city kind: headline only, in an FCS story)
+  # except where it is also a person's name (Howard, Drake, Lamar, Butler,
+  # Mercer, Campbell, Bryant, Elon, Wagner, Stetson, Furman, Davidson,
+  # Hampton, Brown, Robert Morris; "Desmond Howard", "Drake Lindsey"), a
+  # common word (Southern, Presbyterian), a city or state that names someone
+  # or something else (Montana, Columbia, Richmond, San Diego, Lafayette,
+  # St. Thomas, Saint Francis) or the prefix of another program (Penn, Penn
+  # State). Those programs match by full name, a qualified alias or their
+  # abbreviation. Abbreviations repeat no NFL, CFL or FBS one and avoid
+  # English words. Nicknames shared with the NFL (Texans, Raiders, Bengals,
+  # Vikings, Seahawks, Buccaneers, Cowboys, Eagles, Bears, Lions, Rams,
+  # Panthers, Cardinals, Jaguars) and with FBS resolve per story
+  # (docs/team-identity.md). Sources, evidence and gaps:
+  # docs/ncaa-fcs-coverage.md.
+  - slug: montana-state-bobcats
+    id: ncaa:montana-st
+    name: Montana State Bobcats
+    short_name: Bobcats
+    abbreviation: MTST
+    league: ncaa-fcs
+    aliases:
+      - montana state
+    affiliations:
+      - {season: "2026", league: ncaa-fcs, conference: big-sky}
+
+  - slug: northern-arizona-lumberjacks
+    id: ncaa:northern-ariz
+    name: Northern Arizona Lumberjacks
+    short_name: Lumberjacks
+    abbreviation: NAU
+    league: ncaa-fcs
+    aliases:
+      - northern arizona
+    affiliations:
+      - {season: "2026", league: ncaa-fcs, conference: big-sky}
+
+  - slug: weber-state-wildcats
+    id: ncaa:weber-st
+    name: Weber State Wildcats
+    short_name: Wildcats
+    abbreviation: WEBR
+    league: ncaa-fcs
+    aliases:
+      - weber state
+    affiliations:
+      - {season: "2026", league: ncaa-fcs, conference: big-sky}
+
+  - slug: uc-davis-aggies
+    id: ncaa:uc-davis
+    name: UC Davis Aggies
+    short_name: Aggies
+    abbreviation: UCD
+    league: ncaa-fcs
+    aliases:
+      - uc davis
+    affiliations:
+      - {season: "2026", league: ncaa-fcs, conference: big-sky}
+
+  - slug: montana-grizzlies
+    id: ncaa:montana
+    name: Montana Grizzlies
+    short_name: Grizzlies
+    abbreviation: MONT
+    league: ncaa-fcs
+    aliases:
+      - griz
+    affiliations:
+      - {season: "2026", league: ncaa-fcs, conference: big-sky}
+
+  - slug: idaho-vandals
+    id: ncaa:idaho
+    name: Idaho Vandals
+    short_name: Vandals
+    abbreviation: IDHO
+    league: ncaa-fcs
+    aliases:
+      - idaho
+    affiliations:
+      - {season: "2026", league: ncaa-fcs, conference: big-sky}
+
+  - slug: southern-utah-thunderbirds
+    id: ncaa:southern-utah
+    name: Southern Utah Thunderbirds
+    short_name: Thunderbirds
+    abbreviation: SUU
+    league: ncaa-fcs
+    aliases:
+      - southern utah
+    affiliations:
+      - {season: "2026", league: ncaa-fcs, conference: big-sky}
+
+  - slug: idaho-state-bengals
+    id: ncaa:idaho-st
+    name: Idaho State Bengals
+    short_name: Bengals
+    abbreviation: IDST
+    league: ncaa-fcs
+    aliases:
+      - idaho state
+    affiliations:
+      - {season: "2026", league: ncaa-fcs, conference: big-sky}
+
+  - slug: cal-poly-mustangs
+    id: ncaa:cal-poly
+    name: Cal Poly Mustangs
+    short_name: Mustangs
+    abbreviation: CPOLY
+    league: ncaa-fcs
+    aliases:
+      - cal poly
+    affiliations:
+      - {season: "2026", league: ncaa-fcs, conference: big-sky}
+
+  - slug: portland-state-vikings
+    id: ncaa:portland-st
+    name: Portland State Vikings
+    short_name: Vikings
+    abbreviation: PDXST
+    league: ncaa-fcs
+    aliases:
+      - portland state
+    affiliations:
+      - {season: "2026", league: ncaa-fcs, conference: big-sky}
+
+  - slug: eastern-washington-eagles
+    id: ncaa:eastern-wash
+    name: Eastern Washington Eagles
+    short_name: Eagles
+    abbreviation: EWU
+    league: ncaa-fcs
+    aliases:
+      - eastern washington
+    affiliations:
+      - {season: "2026", league: ncaa-fcs, conference: big-sky}
+
+  - slug: northern-colorado-bears
+    id: ncaa:northern-colo
+    name: Northern Colorado Bears
+    short_name: Bears
+    abbreviation: UNCO
+    league: ncaa-fcs
+    aliases:
+      - northern colorado
+    affiliations:
+      - {season: "2026", league: ncaa-fcs, conference: big-sky}
+
+  - slug: utah-tech-trailblazers
+    id: ncaa:utah-tech
+    name: Utah Tech Trailblazers
+    short_name: Trailblazers
+    abbreviation: UTU
+    league: ncaa-fcs
+    aliases:
+      - utah tech
+    affiliations:
+      - {season: "2026", league: ncaa-fcs, conference: big-sky}
+
+  - slug: monmouth-hawks
+    id: ncaa:monmouth
+    name: Monmouth Hawks
+    short_name: Hawks
+    abbreviation: MONM
+    league: ncaa-fcs
+    aliases:
+      - monmouth
+    affiliations:
+      - {season: "2026", league: ncaa-fcs, conference: caa}
+
+  - slug: bryant-bulldogs
+    id: ncaa:bryant
+    name: Bryant Bulldogs
+    short_name: Bulldogs
+    abbreviation: BRY
+    league: ncaa-fcs
+    affiliations:
+      - {season: "2026", league: ncaa-fcs, conference: caa}
+
+  - slug: ualbany-great-danes
+    id: ncaa:albany-ny
+    name: UAlbany Great Danes
+    short_name: Great Danes
+    abbreviation: UALB
+    league: ncaa-fcs
+    aliases:
+      - ualbany
+    affiliations:
+      - {season: "2026", league: ncaa-fcs, conference: caa}
+
+  - slug: campbell-fighting-camels
+    id: ncaa:campbell
+    name: Campbell Fighting Camels
+    short_name: Fighting Camels
+    abbreviation: CAMU
+    league: ncaa-fcs
+    affiliations:
+      - {season: "2026", league: ncaa-fcs, conference: caa}
+
+  - slug: stony-brook-seawolves
+    id: ncaa:stony-brook
+    name: Stony Brook Seawolves
+    short_name: Seawolves
+    abbreviation: STBK
+    league: ncaa-fcs
+    aliases:
+      - stony brook
+    affiliations:
+      - {season: "2026", league: ncaa-fcs, conference: caa}
+
+  - slug: elon-phoenix
+    id: ncaa:elon
+    name: Elon Phoenix
+    short_name: Phoenix
+    abbreviation: ELON
+    league: ncaa-fcs
+    affiliations:
+      - {season: "2026", league: ncaa-fcs, conference: caa}
+
+  - slug: sacred-heart-pioneers
+    id: ncaa:sacred-heart
+    name: Sacred Heart Pioneers
+    short_name: Pioneers
+    abbreviation: SHU
+    league: ncaa-fcs
+    aliases:
+      - sacred heart
+    affiliations:
+      - {season: "2026", league: ncaa-fcs, conference: caa}
+
+  - slug: new-hampshire-wildcats
+    id: ncaa:new-hampshire
+    name: New Hampshire Wildcats
+    short_name: Wildcats
+    abbreviation: UNH
+    league: ncaa-fcs
+    aliases:
+      - new hampshire
+    affiliations:
+      - {season: "2026", league: ncaa-fcs, conference: caa}
+
+  - slug: north-carolina-a-t-aggies
+    id: ncaa:nc-at
+    name: "North Carolina A&T Aggies"
+    short_name: Aggies
+    abbreviation: NCAT
+    league: ncaa-fcs
+    aliases:
+      - "north carolina a&t"
+      - "nc a&t"
+    affiliations:
+      - {season: "2026", league: ncaa-fcs, conference: caa}
+
+  - slug: towson-tigers
+    id: ncaa:towson
+    name: Towson Tigers
+    short_name: Tigers
+    abbreviation: TOWS
+    league: ncaa-fcs
+    aliases:
+      - towson
+    affiliations:
+      - {season: "2026", league: ncaa-fcs, conference: caa}
+
+  - slug: rhode-island-rams
+    id: ncaa:rhode-island
+    name: Rhode Island Rams
+    short_name: Rams
+    abbreviation: URI
+    league: ncaa-fcs
+    aliases:
+      - rhode island
+    affiliations:
+      - {season: "2026", league: ncaa-fcs, conference: caa}
+
+  - slug: maine-black-bears
+    id: ncaa:maine
+    name: Maine Black Bears
+    short_name: Black Bears
+    abbreviation: UME
+    league: ncaa-fcs
+    aliases:
+      - maine
+    affiliations:
+      - {season: "2026", league: ncaa-fcs, conference: caa}
+
+  - slug: hampton-pirates
+    id: ncaa:hampton
+    name: Hampton Pirates
+    short_name: Pirates
+    abbreviation: HAMP
+    league: ncaa-fcs
+    affiliations:
+      - {season: "2026", league: ncaa-fcs, conference: caa}
+
+  - slug: merrimack-warriors
+    id: ncaa:merrimack
+    name: Merrimack Warriors
+    short_name: Warriors
+    abbreviation: MRMK
+    league: ncaa-fcs
+    aliases:
+      - merrimack
+    affiliations:
+      - {season: "2026", league: ncaa-fcs, conference: independent}
+
+  - slug: chicago-state-cougars
+    id: ncaa:chicago-st
+    name: Chicago State Cougars
+    short_name: Cougars
+    abbreviation: CHIST
+    league: ncaa-fcs
+    aliases:
+      - chicago state
+    affiliations:
+      - {season: "2026", league: ncaa-fcs, conference: independent}
+
+  - slug: harvard-crimson
+    id: ncaa:harvard
+    name: Harvard Crimson
+    short_name: Crimson
+    abbreviation: HARV
+    league: ncaa-fcs
+    aliases:
+      - harvard
+    affiliations:
+      - {season: "2026", league: ncaa-fcs, conference: ivy-league}
+
+  - slug: yale-bulldogs
+    id: ncaa:yale
+    name: Yale Bulldogs
+    short_name: Bulldogs
+    abbreviation: YALE
+    league: ncaa-fcs
+    aliases:
+      - yale
+    affiliations:
+      - {season: "2026", league: ncaa-fcs, conference: ivy-league}
+
+  - slug: brown-bears
+    id: ncaa:brown
+    name: Brown Bears
+    short_name: Bears
+    abbreviation: BRWN
+    league: ncaa-fcs
+    affiliations:
+      - {season: "2026", league: ncaa-fcs, conference: ivy-league}
+
+  - slug: princeton-tigers
+    id: ncaa:princeton
+    name: Princeton Tigers
+    short_name: Tigers
+    abbreviation: PRIN
+    league: ncaa-fcs
+    aliases:
+      - princeton
+    affiliations:
+      - {season: "2026", league: ncaa-fcs, conference: ivy-league}
+
+  - slug: dartmouth-big-green
+    id: ncaa:dartmouth
+    name: Dartmouth Big Green
+    short_name: Big Green
+    abbreviation: DART
+    league: ncaa-fcs
+    aliases:
+      - dartmouth
+    affiliations:
+      - {season: "2026", league: ncaa-fcs, conference: ivy-league}
+
+  - slug: penn-quakers
+    id: ncaa:penn
+    name: Penn Quakers
+    short_name: Quakers
+    abbreviation: PENN
+    league: ncaa-fcs
+    aliases:
+      - upenn
+    affiliations:
+      - {season: "2026", league: ncaa-fcs, conference: ivy-league}
+
+  - slug: columbia-lions
+    id: ncaa:columbia
+    name: Columbia Lions
+    short_name: Lions
+    abbreviation: COLU
+    league: ncaa-fcs
+    affiliations:
+      - {season: "2026", league: ncaa-fcs, conference: ivy-league}
+
+  - slug: cornell-big-red
+    id: ncaa:cornell
+    name: Cornell Big Red
+    short_name: Big Red
+    abbreviation: CORN
+    league: ncaa-fcs
+    aliases:
+      - cornell
+    affiliations:
+      - {season: "2026", league: ncaa-fcs, conference: ivy-league}
+
+  - slug: south-carolina-state-bulldogs
+    id: ncaa:south-carolina-st
+    name: South Carolina State Bulldogs
+    short_name: Bulldogs
+    abbreviation: SCST
+    league: ncaa-fcs
+    aliases:
+      - south carolina state
+      - sc state
+    affiliations:
+      - {season: "2026", league: ncaa-fcs, conference: meac}
+
+  - slug: north-carolina-central-eagles
+    id: ncaa:nc-central
+    name: North Carolina Central Eagles
+    short_name: Eagles
+    abbreviation: NCCU
+    league: ncaa-fcs
+    aliases:
+      - north carolina central
+      - nc central
+    affiliations:
+      - {season: "2026", league: ncaa-fcs, conference: meac}
+
+  - slug: delaware-state-hornets
+    id: ncaa:delaware-st
+    name: Delaware State Hornets
+    short_name: Hornets
+    abbreviation: DSU
+    league: ncaa-fcs
+    aliases:
+      - delaware state
+    affiliations:
+      - {season: "2026", league: ncaa-fcs, conference: meac}
+
+  - slug: howard-bison
+    id: ncaa:howard
+    name: Howard Bison
+    short_name: Bison
+    abbreviation: HOWU
+    league: ncaa-fcs
+    affiliations:
+      - {season: "2026", league: ncaa-fcs, conference: meac}
+
+  - slug: morgan-state-bears
+    id: ncaa:morgan-st
+    name: Morgan State Bears
+    short_name: Bears
+    abbreviation: MORG
+    league: ncaa-fcs
+    aliases:
+      - morgan state
+    affiliations:
+      - {season: "2026", league: ncaa-fcs, conference: meac}
+
+  - slug: norfolk-state-spartans
+    id: ncaa:norfolk-st
+    name: Norfolk State Spartans
+    short_name: Spartans
+    abbreviation: NORF
+    league: ncaa-fcs
+    aliases:
+      - norfolk state
+    affiliations:
+      - {season: "2026", league: ncaa-fcs, conference: meac}
+
+  - slug: south-dakota-state-jackrabbits
+    id: ncaa:south-dakota-st
+    name: South Dakota State Jackrabbits
+    short_name: Jackrabbits
+    abbreviation: SDST
+    league: ncaa-fcs
+    aliases:
+      - south dakota state
+    affiliations:
+      - {season: "2026", league: ncaa-fcs, conference: mvfc}
+
+  - slug: south-dakota-coyotes
+    id: ncaa:south-dakota
+    name: South Dakota Coyotes
+    short_name: Coyotes
+    abbreviation: SDAK
+    league: ncaa-fcs
+    aliases:
+      - south dakota
+    affiliations:
+      - {season: "2026", league: ncaa-fcs, conference: mvfc}
+
+  - slug: youngstown-state-penguins
+    id: ncaa:youngstown-st
+    name: Youngstown State Penguins
+    short_name: Penguins
+    abbreviation: YSU
+    league: ncaa-fcs
+    aliases:
+      - youngstown state
+    affiliations:
+      - {season: "2026", league: ncaa-fcs, conference: mvfc}
+
+  - slug: north-dakota-fighting-hawks
+    id: ncaa:north-dakota
+    name: North Dakota Fighting Hawks
+    short_name: Fighting Hawks
+    abbreviation: UND
+    league: ncaa-fcs
+    aliases:
+      - north dakota
+    affiliations:
+      - {season: "2026", league: ncaa-fcs, conference: mvfc}
+
+  - slug: illinois-state-redbirds
+    id: ncaa:illinois-st
+    name: Illinois State Redbirds
+    short_name: Redbirds
+    abbreviation: ILST
+    league: ncaa-fcs
+    aliases:
+      - illinois state
+    affiliations:
+      - {season: "2026", league: ncaa-fcs, conference: mvfc}
+
+  - slug: southern-illinois-salukis
+    id: ncaa:southern-ill
+    name: Southern Illinois Salukis
+    short_name: Salukis
+    abbreviation: SIU
+    league: ncaa-fcs
+    aliases:
+      - southern illinois
+    affiliations:
+      - {season: "2026", league: ncaa-fcs, conference: mvfc}
+
+  - slug: northern-iowa-panthers
+    id: ncaa:uni
+    name: Northern Iowa Panthers
+    short_name: Panthers
+    abbreviation: UNI
+    league: ncaa-fcs
+    aliases:
+      - northern iowa
+    affiliations:
+      - {season: "2026", league: ncaa-fcs, conference: mvfc}
+
+  - slug: murray-state-racers
+    id: ncaa:murray-st
+    name: Murray State Racers
+    short_name: Racers
+    abbreviation: MUR
+    league: ncaa-fcs
+    aliases:
+      - murray state
+    affiliations:
+      - {season: "2026", league: ncaa-fcs, conference: mvfc}
+
+  - slug: indiana-state-sycamores
+    id: ncaa:indiana-st
+    name: Indiana State Sycamores
+    short_name: Sycamores
+    abbreviation: INST
+    league: ncaa-fcs
+    aliases:
+      - indiana state
+    affiliations:
+      - {season: "2026", league: ncaa-fcs, conference: mvfc}
+
+  - slug: central-connecticut-blue-devils
+    id: ncaa:central-conn-st
+    name: Central Connecticut Blue Devils
+    short_name: Blue Devils
+    abbreviation: CCSU
+    league: ncaa-fcs
+    aliases:
+      - central connecticut
+      - central connecticut state
+    affiliations:
+      - {season: "2026", league: ncaa-fcs, conference: nec}
+
+  - slug: duquesne-dukes
+    id: ncaa:duquesne
+    name: Duquesne Dukes
+    short_name: Dukes
+    abbreviation: DUQ
+    league: ncaa-fcs
+    aliases:
+      - duquesne
+    affiliations:
+      - {season: "2026", league: ncaa-fcs, conference: nec}
+
+  - slug: liu-sharks
+    id: ncaa:long-island
+    name: LIU Sharks
+    short_name: Sharks
+    abbreviation: LIU
+    league: ncaa-fcs
+    aliases:
+      - long island university
+    affiliations:
+      - {season: "2026", league: ncaa-fcs, conference: nec}
+
+  - slug: robert-morris-colonials
+    id: ncaa:robert-morris
+    name: Robert Morris Colonials
+    short_name: Colonials
+    abbreviation: RMU
+    league: ncaa-fcs
+    affiliations:
+      - {season: "2026", league: ncaa-fcs, conference: nec}
+
+  - slug: stonehill-skyhawks
+    id: ncaa:stonehill
+    name: Stonehill Skyhawks
+    short_name: Skyhawks
+    abbreviation: STON
+    league: ncaa-fcs
+    aliases:
+      - stonehill
+    affiliations:
+      - {season: "2026", league: ncaa-fcs, conference: nec}
+
+  - slug: wagner-seahawks
+    id: ncaa:wagner
+    name: Wagner Seahawks
+    short_name: Seahawks
+    abbreviation: WAGN
+    league: ncaa-fcs
+    affiliations:
+      - {season: "2026", league: ncaa-fcs, conference: nec}
+
+  - slug: mercyhurst-lakers
+    id: ncaa:mercyhurst
+    name: Mercyhurst Lakers
+    short_name: Lakers
+    abbreviation: MHU
+    league: ncaa-fcs
+    aliases:
+      - mercyhurst
+    affiliations:
+      - {season: "2026", league: ncaa-fcs, conference: nec}
+
+  - slug: saint-francis-red-flash
+    id: ncaa:st-francis-pa
+    name: Saint Francis Red Flash
+    short_name: Red Flash
+    abbreviation: SFPA
+    league: ncaa-fcs
+    affiliations:
+      - {season: "2026", league: ncaa-fcs, conference: nec}
+
+  - slug: western-illinois-leathernecks
+    id: ncaa:western-ill
+    name: Western Illinois Leathernecks
+    short_name: Leathernecks
+    abbreviation: WIU
+    league: ncaa-fcs
+    aliases:
+      - western illinois
+    affiliations:
+      - {season: "2026", league: ncaa-fcs, conference: ovc}
+
+  - slug: southeast-missouri-state-redhawks
+    id: ncaa:southeast-mo-st
+    name: Southeast Missouri State Redhawks
+    short_name: Redhawks
+    abbreviation: SEMO
+    league: ncaa-fcs
+    aliases:
+      - southeast missouri state
+      - southeast missouri
+    affiliations:
+      - {season: "2026", league: ncaa-fcs, conference: ovc}
+
+  - slug: ut-martin-skyhawks
+    id: ncaa:ut-martin
+    name: UT Martin Skyhawks
+    short_name: Skyhawks
+    abbreviation: UTM
+    league: ncaa-fcs
+    aliases:
+      - ut martin
+    affiliations:
+      - {season: "2026", league: ncaa-fcs, conference: ovc}
+
+  - slug: lindenwood-lions
+    id: ncaa:lindenwood-mo
+    name: Lindenwood Lions
+    short_name: Lions
+    abbreviation: LIND
+    league: ncaa-fcs
+    aliases:
+      - lindenwood
+    affiliations:
+      - {season: "2026", league: ncaa-fcs, conference: ovc}
+
+  - slug: eastern-illinois-panthers
+    id: ncaa:eastern-ill
+    name: Eastern Illinois Panthers
+    short_name: Panthers
+    abbreviation: EIU
+    league: ncaa-fcs
+    aliases:
+      - eastern illinois
+    affiliations:
+      - {season: "2026", league: ncaa-fcs, conference: ovc}
+
+  - slug: tennessee-state-tigers
+    id: ncaa:tennessee-st
+    name: Tennessee State Tigers
+    short_name: Tigers
+    abbreviation: TNST
+    league: ncaa-fcs
+    aliases:
+      - tennessee state
+    affiliations:
+      - {season: "2026", league: ncaa-fcs, conference: ovc}
+
+  - slug: gardner-webb-runnin-bulldogs
+    id: ncaa:gardner-webb
+    name: "Gardner-Webb Runnin' Bulldogs"
+    short_name: "Runnin' Bulldogs"
+    abbreviation: GWEB
+    league: ncaa-fcs
+    aliases:
+      - gardner webb
+    affiliations:
+      - {season: "2026", league: ncaa-fcs, conference: ovc}
+
+  - slug: charleston-southern-buccaneers
+    id: ncaa:charleston-so
+    name: Charleston Southern Buccaneers
+    short_name: Buccaneers
+    abbreviation: CHSO
+    league: ncaa-fcs
+    aliases:
+      - charleston southern
+    affiliations:
+      - {season: "2026", league: ncaa-fcs, conference: ovc}
+
+  - slug: lehigh-mountain-hawks
+    id: ncaa:lehigh
+    name: Lehigh Mountain Hawks
+    short_name: Mountain Hawks
+    abbreviation: LEH
+    league: ncaa-fcs
+    aliases:
+      - lehigh
+    affiliations:
+      - {season: "2026", league: ncaa-fcs, conference: patriot}
+
+  - slug: holy-cross-crusaders
+    id: ncaa:holy-cross
+    name: Holy Cross Crusaders
+    short_name: Crusaders
+    abbreviation: HCRS
+    league: ncaa-fcs
+    aliases:
+      - holy cross
+    affiliations:
+      - {season: "2026", league: ncaa-fcs, conference: patriot}
+
+  - slug: villanova-wildcats
+    id: ncaa:villanova
+    name: Villanova Wildcats
+    short_name: Wildcats
+    abbreviation: NOVA
+    league: ncaa-fcs
+    aliases:
+      - villanova
+    affiliations:
+      - {season: "2026", league: ncaa-fcs, conference: patriot}
+
+  - slug: colgate-raiders
+    id: ncaa:colgate
+    name: Colgate Raiders
+    short_name: Raiders
+    abbreviation: COLG
+    league: ncaa-fcs
+    aliases:
+      - colgate
+    affiliations:
+      - {season: "2026", league: ncaa-fcs, conference: patriot}
+
+  - slug: richmond-spiders
+    id: ncaa:richmond
+    name: Richmond Spiders
+    short_name: Spiders
+    abbreviation: RICH
+    league: ncaa-fcs
+    affiliations:
+      - {season: "2026", league: ncaa-fcs, conference: patriot}
+
+  - slug: fordham-rams
+    id: ncaa:fordham
+    name: Fordham Rams
+    short_name: Rams
+    abbreviation: FORD
+    league: ncaa-fcs
+    aliases:
+      - fordham
+    affiliations:
+      - {season: "2026", league: ncaa-fcs, conference: patriot}
+
+  - slug: lafayette-leopards
+    id: ncaa:lafayette
+    name: Lafayette Leopards
+    short_name: Leopards
+    abbreviation: LAF
+    league: ncaa-fcs
+    affiliations:
+      - {season: "2026", league: ncaa-fcs, conference: patriot}
+
+  - slug: georgetown-hoyas
+    id: ncaa:georgetown
+    name: Georgetown Hoyas
+    short_name: Hoyas
+    abbreviation: GTWN
+    league: ncaa-fcs
+    aliases:
+      - georgetown
+    affiliations:
+      - {season: "2026", league: ncaa-fcs, conference: patriot}
+
+  - slug: william-mary-tribe
+    id: ncaa:william-mary
+    name: "William & Mary Tribe"
+    short_name: Tribe
+    abbreviation: WMRY
+    league: ncaa-fcs
+    aliases:
+      - "william & mary"
+      - william and mary
+    affiliations:
+      - {season: "2026", league: ncaa-fcs, conference: patriot}
+
+  - slug: bucknell-bison
+    id: ncaa:bucknell
+    name: Bucknell Bison
+    short_name: Bison
+    abbreviation: BUCK
+    league: ncaa-fcs
+    aliases:
+      - bucknell
+    affiliations:
+      - {season: "2026", league: ncaa-fcs, conference: patriot}
+
+  - slug: stetson-hatters
+    id: ncaa:stetson
+    name: Stetson Hatters
+    short_name: Hatters
+    abbreviation: STET
+    league: ncaa-fcs
+    affiliations:
+      - {season: "2026", league: ncaa-fcs, conference: pioneer}
+
+  - slug: marist-red-foxes
+    id: ncaa:marist
+    name: Marist Red Foxes
+    short_name: Red Foxes
+    abbreviation: MRST
+    league: ncaa-fcs
+    aliases:
+      - marist
+    affiliations:
+      - {season: "2026", league: ncaa-fcs, conference: pioneer}
+
+  - slug: butler-bulldogs
+    id: ncaa:butler
+    name: Butler Bulldogs
+    short_name: Bulldogs
+    abbreviation: BUTL
+    league: ncaa-fcs
+    affiliations:
+      - {season: "2026", league: ncaa-fcs, conference: pioneer}
+
+  - slug: dayton-flyers
+    id: ncaa:dayton
+    name: Dayton Flyers
+    short_name: Flyers
+    abbreviation: DAYT
+    league: ncaa-fcs
+    aliases:
+      - dayton
+    affiliations:
+      - {season: "2026", league: ncaa-fcs, conference: pioneer}
+
+  - slug: st-thomas-tommies
+    id: ncaa:st-thomas-mn
+    name: St. Thomas Tommies
+    short_name: Tommies
+    abbreviation: STMN
+    league: ncaa-fcs
+    affiliations:
+      - {season: "2026", league: ncaa-fcs, conference: pioneer}
+
+  - slug: san-diego-toreros
+    id: ncaa:san-diego
+    name: San Diego Toreros
+    short_name: Toreros
+    abbreviation: SDTO
+    league: ncaa-fcs
+    affiliations:
+      - {season: "2026", league: ncaa-fcs, conference: pioneer}
+
+  - slug: valparaiso-beacons
+    id: ncaa:valparaiso
+    name: Valparaiso Beacons
+    short_name: Beacons
+    abbreviation: VALPO
+    league: ncaa-fcs
+    aliases:
+      - valparaiso
+      - valpo
+    affiliations:
+      - {season: "2026", league: ncaa-fcs, conference: pioneer}
+
+  - slug: presbyterian-blue-hose
+    id: ncaa:presbyterian
+    name: Presbyterian Blue Hose
+    short_name: Blue Hose
+    abbreviation: PRESB
+    league: ncaa-fcs
+    affiliations:
+      - {season: "2026", league: ncaa-fcs, conference: pioneer}
+
+  - slug: drake-bulldogs
+    id: ncaa:drake
+    name: Drake Bulldogs
+    short_name: Bulldogs
+    abbreviation: DRKE
+    league: ncaa-fcs
+    affiliations:
+      - {season: "2026", league: ncaa-fcs, conference: pioneer}
+
+  - slug: davidson-wildcats
+    id: ncaa:davidson
+    name: Davidson Wildcats
+    short_name: Wildcats
+    abbreviation: DAVC
+    league: ncaa-fcs
+    affiliations:
+      - {season: "2026", league: ncaa-fcs, conference: pioneer}
+
+  - slug: morehead-state-eagles
+    id: ncaa:morehead-st
+    name: Morehead State Eagles
+    short_name: Eagles
+    abbreviation: MORH
+    league: ncaa-fcs
+    aliases:
+      - morehead state
+    affiliations:
+      - {season: "2026", league: ncaa-fcs, conference: pioneer}
+
+  - slug: mercer-bears
+    id: ncaa:mercer
+    name: Mercer Bears
+    short_name: Bears
+    abbreviation: MERC
+    league: ncaa-fcs
+    affiliations:
+      - {season: "2026", league: ncaa-fcs, conference: socon}
+
+  - slug: tennessee-tech-golden-eagles
+    id: ncaa:tennessee-tech
+    name: Tennessee Tech Golden Eagles
+    short_name: Golden Eagles
+    abbreviation: TNTC
+    league: ncaa-fcs
+    aliases:
+      - tennessee tech
+    affiliations:
+      - {season: "2026", league: ncaa-fcs, conference: socon}
+
+  - slug: chattanooga-mocs
+    id: ncaa:chattanooga
+    name: Chattanooga Mocs
+    short_name: Mocs
+    abbreviation: CHA
+    league: ncaa-fcs
+    aliases:
+      - chattanooga
+    affiliations:
+      - {season: "2026", league: ncaa-fcs, conference: socon}
+
+  - slug: east-tennessee-state-buccaneers
+    id: ncaa:east-tenn-st
+    name: East Tennessee State Buccaneers
+    short_name: Buccaneers
+    abbreviation: ETSU
+    league: ncaa-fcs
+    aliases:
+      - east tennessee state
+    affiliations:
+      - {season: "2026", league: ncaa-fcs, conference: socon}
+
+  - slug: western-carolina-catamounts
+    id: ncaa:western-caro
+    name: Western Carolina Catamounts
+    short_name: Catamounts
+    abbreviation: WCU
+    league: ncaa-fcs
+    aliases:
+      - western carolina
+    affiliations:
+      - {season: "2026", league: ncaa-fcs, conference: socon}
+
+  - slug: samford-bulldogs
+    id: ncaa:samford
+    name: Samford Bulldogs
+    short_name: Bulldogs
+    abbreviation: SAMF
+    league: ncaa-fcs
+    aliases:
+      - samford
+    affiliations:
+      - {season: "2026", league: ncaa-fcs, conference: socon}
+
+  - slug: wofford-terriers
+    id: ncaa:wofford
+    name: Wofford Terriers
+    short_name: Terriers
+    abbreviation: WOF
+    league: ncaa-fcs
+    aliases:
+      - wofford
+    affiliations:
+      - {season: "2026", league: ncaa-fcs, conference: socon}
+
+  - slug: furman-paladins
+    id: ncaa:furman
+    name: Furman Paladins
+    short_name: Paladins
+    abbreviation: FURM
+    league: ncaa-fcs
+    affiliations:
+      - {season: "2026", league: ncaa-fcs, conference: socon}
+
+  - slug: the-citadel-bulldogs
+    id: ncaa:citadel
+    name: The Citadel Bulldogs
+    short_name: Bulldogs
+    abbreviation: CITA
+    league: ncaa-fcs
+    aliases:
+      - the citadel
+    affiliations:
+      - {season: "2026", league: ncaa-fcs, conference: socon}
+
+  - slug: vmi-keydets
+    id: ncaa:vmi
+    name: VMI Keydets
+    short_name: Keydets
+    abbreviation: VMI
+    league: ncaa-fcs
+    aliases:
+      - virginia military institute
+    affiliations:
+      - {season: "2026", league: ncaa-fcs, conference: socon}
+
+  - slug: stephen-f-austin-lumberjacks
+    id: ncaa:stephen-f-austin
+    name: Stephen F. Austin Lumberjacks
+    short_name: Lumberjacks
+    abbreviation: SFA
+    league: ncaa-fcs
+    aliases:
+      - stephen f austin
+    affiliations:
+      - {season: "2026", league: ncaa-fcs, conference: southland}
+
+  - slug: lamar-cardinals
+    id: ncaa:lamar
+    name: Lamar Cardinals
+    short_name: Cardinals
+    abbreviation: LAM
+    league: ncaa-fcs
+    affiliations:
+      - {season: "2026", league: ncaa-fcs, conference: southland}
+
+  - slug: incarnate-word-cardinals
+    id: ncaa:uiw
+    name: Incarnate Word Cardinals
+    short_name: Cardinals
+    abbreviation: UIW
+    league: ncaa-fcs
+    aliases:
+      - incarnate word
+    affiliations:
+      - {season: "2026", league: ncaa-fcs, conference: southland}
+
+  - slug: southeastern-louisiana-lions
+    id: ncaa:southeastern-la
+    name: Southeastern Louisiana Lions
+    short_name: Lions
+    abbreviation: SELA
+    league: ncaa-fcs
+    aliases:
+      - southeastern louisiana
+    affiliations:
+      - {season: "2026", league: ncaa-fcs, conference: southland}
+
+  - slug: utrgv-vaqueros
+    id: ncaa:utrgv
+    name: UTRGV Vaqueros
+    short_name: Vaqueros
+    abbreviation: UTRGV
+    league: ncaa-fcs
+    aliases:
+      - ut rio grande valley
+    affiliations:
+      - {season: "2026", league: ncaa-fcs, conference: southland}
+
+  - slug: houston-christian-huskies
+    id: ncaa:houston-christian
+    name: Houston Christian Huskies
+    short_name: Huskies
+    abbreviation: HCU
+    league: ncaa-fcs
+    aliases:
+      - houston christian
+    affiliations:
+      - {season: "2026", league: ncaa-fcs, conference: southland}
+
+  - slug: mcneese-cowboys
+    id: ncaa:mcneese
+    name: McNeese Cowboys
+    short_name: Cowboys
+    abbreviation: MCN
+    league: ncaa-fcs
+    aliases:
+      - mcneese
+      - mcneese state
+    affiliations:
+      - {season: "2026", league: ncaa-fcs, conference: southland}
+
+  - slug: nicholls-colonels
+    id: ncaa:nicholls-st
+    name: Nicholls Colonels
+    short_name: Colonels
+    abbreviation: NICH
+    league: ncaa-fcs
+    aliases:
+      - nicholls
+      - nicholls state
+    affiliations:
+      - {season: "2026", league: ncaa-fcs, conference: southland}
+
+  - slug: east-texas-a-m-lions
+    id: ncaa:tex-am-commerce
+    name: "East Texas A&M Lions"
+    short_name: Lions
+    abbreviation: ETAM
+    league: ncaa-fcs
+    aliases:
+      - "east texas a&m"
+    affiliations:
+      - {season: "2026", league: ncaa-fcs, conference: southland}
+
+  - slug: northwestern-state-demons
+    id: ncaa:northwestern-st
+    name: Northwestern State Demons
+    short_name: Demons
+    abbreviation: NWST
+    league: ncaa-fcs
+    aliases:
+      - northwestern state
+    affiliations:
+      - {season: "2026", league: ncaa-fcs, conference: southland}
+
+  - slug: alabama-a-m-bulldogs
+    id: ncaa:alabama-am
+    name: "Alabama A&M Bulldogs"
+    short_name: Bulldogs
+    abbreviation: AAMU
+    league: ncaa-fcs
+    aliases:
+      - "alabama a&m"
+    affiliations:
+      - {season: "2026", league: ncaa-fcs, conference: swac}
+
+  - slug: jackson-state-tigers
+    id: ncaa:jackson-st
+    name: Jackson State Tigers
+    short_name: Tigers
+    abbreviation: JSU
+    league: ncaa-fcs
+    aliases:
+      - jackson state
+    affiliations:
+      - {season: "2026", league: ncaa-fcs, conference: swac}
+
+  - slug: alabama-state-hornets
+    id: ncaa:alabama-st
+    name: Alabama State Hornets
+    short_name: Hornets
+    abbreviation: ALST
+    league: ncaa-fcs
+    aliases:
+      - alabama state
+    affiliations:
+      - {season: "2026", league: ncaa-fcs, conference: swac}
+
+  - slug: bethune-cookman-wildcats
+    id: ncaa:bethune-cookman
+    name: Bethune-Cookman Wildcats
+    short_name: Wildcats
+    abbreviation: BCU
+    league: ncaa-fcs
+    aliases:
+      - bethune cookman
+    affiliations:
+      - {season: "2026", league: ncaa-fcs, conference: swac}
+
+  - slug: florida-a-m-rattlers
+    id: ncaa:florida-am
+    name: "Florida A&M Rattlers"
+    short_name: Rattlers
+    abbreviation: FAMU
+    league: ncaa-fcs
+    aliases:
+      - "florida a&m"
+    affiliations:
+      - {season: "2026", league: ncaa-fcs, conference: swac}
+
+  - slug: mississippi-valley-state-delta-devils
+    id: ncaa:mississippi-val
+    name: Mississippi Valley State Delta Devils
+    short_name: Delta Devils
+    abbreviation: MVSU
+    league: ncaa-fcs
+    aliases:
+      - mississippi valley state
+    affiliations:
+      - {season: "2026", league: ncaa-fcs, conference: swac}
+
+  - slug: prairie-view-a-m-panthers
+    id: ncaa:prairie-view
+    name: "Prairie View A&M Panthers"
+    short_name: Panthers
+    abbreviation: PVAM
+    league: ncaa-fcs
+    aliases:
+      - "prairie view a&m"
+      - prairie view
+    affiliations:
+      - {season: "2026", league: ncaa-fcs, conference: swac}
+
+  - slug: arkansas-pine-bluff-golden-lions
+    id: ncaa:ark-pine-bluff
+    name: Arkansas-Pine Bluff Golden Lions
+    short_name: Golden Lions
+    abbreviation: UAPB
+    league: ncaa-fcs
+    aliases:
+      - arkansas pine bluff
+    affiliations:
+      - {season: "2026", league: ncaa-fcs, conference: swac}
+
+  - slug: southern-jaguars
+    id: ncaa:southern-u
+    name: Southern Jaguars
+    short_name: Jaguars
+    abbreviation: SOU
+    league: ncaa-fcs
+    aliases:
+      - southern university
+    affiliations:
+      - {season: "2026", league: ncaa-fcs, conference: swac}
+
+  - slug: alcorn-state-braves
+    id: ncaa:alcorn
+    name: Alcorn State Braves
+    short_name: Braves
+    abbreviation: ALCN
+    league: ncaa-fcs
+    aliases:
+      - alcorn state
+      - alcorn
+    affiliations:
+      - {season: "2026", league: ncaa-fcs, conference: swac}
+
+  - slug: grambling-state-tigers
+    id: ncaa:grambling
+    name: Grambling State Tigers
+    short_name: Tigers
+    abbreviation: GRAM
+    league: ncaa-fcs
+    aliases:
+      - grambling state
+      - grambling
+    affiliations:
+      - {season: "2026", league: ncaa-fcs, conference: swac}
+
+  - slug: texas-southern-tigers
+    id: ncaa:texas-southern
+    name: Texas Southern Tigers
+    short_name: Tigers
+    abbreviation: TXSO
+    league: ncaa-fcs
+    aliases:
+      - texas southern
+    affiliations:
+      - {season: "2026", league: ncaa-fcs, conference: swac}
+
+  - slug: tarleton-state-texans
+    id: ncaa:tarleton-st
+    name: Tarleton State Texans
+    short_name: Texans
+    abbreviation: TARL
+    league: ncaa-fcs
+    aliases:
+      - tarleton state
+      - tarleton
+    affiliations:
+      - {season: "2026", league: ncaa-fcs, conference: uac}
+
+  - slug: abilene-christian-wildcats
+    id: ncaa:abilene-christian
+    name: Abilene Christian Wildcats
+    short_name: Wildcats
+    abbreviation: ACU
+    league: ncaa-fcs
+    aliases:
+      - abilene christian
+    affiliations:
+      - {season: "2026", league: ncaa-fcs, conference: uac}
+
+  - slug: austin-peay-governors
+    id: ncaa:austin-peay
+    name: Austin Peay Governors
+    short_name: Governors
+    abbreviation: APSU
+    league: ncaa-fcs
+    aliases:
+      - austin peay
+    affiliations:
+      - {season: "2026", league: ncaa-fcs, conference: uac}
+
+  - slug: north-alabama-lions
+    id: ncaa:north-ala
+    name: North Alabama Lions
+    short_name: Lions
+    abbreviation: UNA
+    league: ncaa-fcs
+    aliases:
+      - north alabama
+    affiliations:
+      - {season: "2026", league: ncaa-fcs, conference: uac}
+
+  - slug: central-arkansas-bears
+    id: ncaa:central-ark
+    name: Central Arkansas Bears
+    short_name: Bears
+    abbreviation: UCA
+    league: ncaa-fcs
+    aliases:
+      - central arkansas
+    affiliations:
+      - {season: "2026", league: ncaa-fcs, conference: uac}
+
+  - slug: eastern-kentucky-colonels
+    id: ncaa:eastern-ky
+    name: Eastern Kentucky Colonels
+    short_name: Colonels
+    abbreviation: EKU
+    league: ncaa-fcs
+    aliases:
+      - eastern kentucky
+    affiliations:
+      - {season: "2026", league: ncaa-fcs, conference: uac}
+
+  - slug: west-georgia-wolves
+    id: ncaa:west-ga
+    name: West Georgia Wolves
+    short_name: Wolves
+    abbreviation: UWG
+    league: ncaa-fcs
+    aliases:
+      - west georgia
+    affiliations:
+      - {season: "2026", league: ncaa-fcs, conference: uac}

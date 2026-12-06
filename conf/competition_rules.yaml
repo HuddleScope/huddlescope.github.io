@@ -57,8 +57,17 @@
 #      (wrestling, gymnastics, swimming, track and field, hoops, point guard,
 #      pitcher) as unsupported, so a shared school name never carries another
 #      sport's story into FBS.
+#   4  FCS onboarding (issue #316, ML-11): team_sport_qualifiers [football]
+#      for FCS; "division i football championship" (the FCS title's
+#      official name), the FCS conferences' football phrases, the FCS awards, the
+#      Celebration Bowl, the SWAC championship game and the HBCU classics
+#      (Bayou, Magic City, Florida) as explicit FCS terms; "caa football",
+#      "missouri valley football conference" and "pioneer football league"
+#      moved from weak to explicit (each names football only); "socon",
+#      "northeast conference", "ohio valley conference" and the CAA's full
+#      name as weak terms. "HBCU" stays no evidence: it also names Division II.
 
-version: "3"
+version: "4"
 
 relevance_league: nfl
 
@@ -253,22 +262,59 @@ competitions:
       - american conference
       - mid american conference
 
+  # FCS (enabled by issue #316). As for FBS, a team's full name and aliases
+  # stay weak (they also name the school's other sports) unless followed by
+  # "football". The FCS-only football conferences' "<conference> football",
+  # the playoffs, the FCS awards, the Celebration Bowl and the SWAC
+  # championship game are explicit. Bare conference names stay weak:
+  # basketball shares them. "HBCU" is never FCS evidence: the HBCU outlets
+  # also cover Division II (CIAA, SIAC) programs, which are not in the
+  # catalog.
   - id: ncaa-fcs
     weak_team_names: true
+    team_sport_qualifiers: [football]
     terms:
       - fcs
       - football championship subdivision
       - fcs playoffs
+      # The FCS title is officially the NCAA Division I Football
+      # Championship; FBS has no NCAA championship (the CFP).
+      - division i football championship
+      - walter payton award
+      - buck buchanan award
+      - jerry rice award
+      - celebration bowl
+      - swac championship game
+      - swac football championship
+      - meac football
+      - swac football
+      - big sky football
+      - caa football
+      - missouri valley football conference
+      - mvfc
+      - ivy league football
+      - patriot league football
+      - pioneer football league
+      - southland football
+      - socon football
+      - nec football
+      - ovc football
+      - uac football
+      - bayou classic
+      - magic city classic
+      - florida classic
     path_segments:
       - fcs
     weak_terms:
       - big sky
-      - caa football
-      - missouri valley football conference
-      - southland conference
       - swac
       - meac
       - ivy league
       - patriot league
-      - pioneer football league
+      - southland conference
+      - southern conference
+      - socon
+      - northeast conference
+      - ohio valley conference
       - united athletic conference
+      - coastal athletic association

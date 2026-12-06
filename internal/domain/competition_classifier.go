@@ -604,7 +604,8 @@ func (c *CompetitionClassifier) maskIncidental(text string) (string, []string) {
 // leagueEvidence is what was found for one competition.
 type leagueEvidence struct {
 	primary, summary, section, slug, weak bool
-	titleWeak                             bool // a weak hint in the headline
+	titleWeak                             bool     // a weak hint in the headline
+	weakHits                              []string // the weak phrases matched, in vocabulary order
 }
 
 func (e leagueEvidence) any() bool { return e.primary || e.summary || e.section || e.slug || e.weak }
@@ -717,18 +718,23 @@ func (c *CompetitionClassifier) Classify(in CompetitionInput) CompetitionResult 
 			}
 		}
 		for _, p := range v.weak {
+			hit := false
 			for _, f := range []struct{ name, text string }{{"title", title}, {"summary", summary}, {"slug", slug}} {
 				if hasRelevancePhrase(f.text, p) {
-					e.weak = true
+					hit = true
 					e.titleWeak = e.titleWeak || f.name == "title"
 					note(ReasonLeagueWeak, v.id, f.name, p)
 				}
 			}
 			for _, tag := range tags {
 				if hasRelevancePhrase(tag, p) {
-					e.weak = true
+					hit = true
 					note(ReasonLeagueWeak, v.id, "tag", p)
 				}
+			}
+			if hit {
+				e.weak = true
+				e.weakHits = append(e.weakHits, p)
 			}
 		}
 	}
@@ -803,16 +809,7 @@ func (c *CompetitionClassifier) Classify(in CompetitionInput) CompetitionResult 
 		}
 	}
 	for _, g := range groupings {
-		for i, v := range c.vocabs {
-			if v.grouping || !v.active || !found[i].weak {
-				continue
-			}
-			for _, leaf := range c.vocabs[c.vocabIndex(g)].leaves {
-				if leaf == v.id {
-					groupingWeak[g] = append(groupingWeak[g], v.id)
-				}
-			}
-		}
+		groupingWeak[g] = c.discriminatingLeaves(g, found)
 	}
 
 	// A dedicated feed is trusted to be about the relevance league only
@@ -1117,4 +1114,42 @@ func (c *CompetitionClassifier) groupingPrimary(found []leagueEvidence) bool {
 		}
 	}
 	return false
+}
+
+// discriminatingLeaves returns the active leagues of grouping g that have a
+// weak hint no other active league of g shares (issue #316). A nickname two
+// divisions share ("Bulldogs": Georgia in FBS, Yale and Samford in FCS)
+// cannot choose a division, while "Georgia" or "Georgia Bulldogs" in the same
+// entry still can. With only shared hints no division is chosen.
+func (c *CompetitionClassifier) discriminatingLeaves(g string, found []leagueEvidence) []string {
+	leaves := map[string]bool{}
+	for _, leaf := range c.vocabs[c.vocabIndex(g)].leaves {
+		leaves[leaf] = true
+	}
+	matched := map[string]int{} // weak phrase -> leaves of g that matched it
+	for i, v := range c.vocabs {
+		if v.grouping || !v.active || !leaves[v.id] {
+			continue
+		}
+		seen := map[string]bool{} // a phrase several teams of one league share counts once
+		for _, p := range found[i].weakHits {
+			if !seen[p] {
+				seen[p] = true
+				matched[p]++
+			}
+		}
+	}
+	var out []string
+	for i, v := range c.vocabs {
+		if v.grouping || !v.active || !leaves[v.id] {
+			continue
+		}
+		for _, p := range found[i].weakHits {
+			if matched[p] == 1 {
+				out = append(out, v.id)
+				break
+			}
+		}
+	}
+	return out
 }

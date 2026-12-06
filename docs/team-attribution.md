@@ -35,7 +35,7 @@ Saints and "Parker Washington" (a Jaguars receiver) to the Commanders.
 | `nickname` | Falcons, Giants, Niners, atl falcons | NFL context (the entry was admitted) |
 | `abbreviation` | ATL, NO, NE | NFL context, written in upper case in the original text, not in an all-caps headline |
 | `city` | Green Bay, Washington, Kansas City | NFL context and the same team is also named by another alias |
-| `city` of a program-name league | Indiana, Georgia, Boise State (FBS) | in the headline of a story of the team's own league, on its own (issue #315) |
+| `city` of a program-name league | Indiana, Georgia, Boise State (FBS); Villanova, Jackson State (FCS) | in the headline of a story of the team's own league, on its own (issues #315, #316) |
 
 An alias qualified by the abbreviation ("NO Saints", "ATL Falcons") needs the
 qualifier in upper case. `other_sport_names` of a team ("Florida Panthers",
@@ -43,14 +43,16 @@ qualifier in upper case. `other_sport_names` of a team ("Florida Panthers",
 the NFL nickname inside them never matches.
 
 `attribution.program_name_leagues` in `conf/teams.yaml` lists the leagues whose teams are named after a program, not a
-city (`ncaa-fbs`). In a story of that league, the school part of the name in the headline attributes the team on its own,
+city (`ncaa-fbs`, and since issue #316 `ncaa-fcs`). In a story of that league, the school part of the name in the headline attributes the team on its own,
 so "Indiana defeats UCLA" lands on both team pages. In any other story, or in a summary ("in Charlotte, North
 Carolina"), it stays a city alias that only corroborates: "Bears sign Alabama product" never reaches Alabama's FBS
-page through the school name.
+page through the school name. FCS schools whose name is also a person's name (Howard, Drake, Lamar) have no school
+alias at all ([ncaa-fcs-coverage.md](ncaa-fcs-coverage.md)).
 
 `relevance trace` and `relevance reclassify` attribute an entry the NFL gate admitted as a story of the gate's league
 (issue #315). A nickname another competition shares ("Falcons": Atlanta, Air Force, Bowling Green) therefore resolves to
-the NFL team, as it does at ingest.
+the NFL team, as it does at ingest. Ingest does the same for a story that has no competition membership (issue #316):
+"Bengals sign kicker" resolves to Cincinnati, not Idaho State (FCS).
 
 ## Roles
 

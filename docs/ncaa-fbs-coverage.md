@@ -2,7 +2,8 @@
 
 Issue #315 (ML-10). This page records how NCAA Division I FBS college football was onboarded: the season-aware team and
 conference registry, the classifier and attribution changes, the sources that were audited (with dated evidence), the
-gaps that remain, and how FBS is rolled out and rolled back. FCS stays disabled.
+gaps that remain, and how FBS is rolled out and rolled back. FCS was onboarded afterwards by issue #316
+([ncaa-fcs-coverage.md](ncaa-fcs-coverage.md)).
 
 | File | What it holds for FBS |
 | --- | --- |
@@ -79,7 +80,8 @@ Ruleset version 3 (`conf/competition_rules.yaml`):
 - Other college sports are unsupported: wrestling, gymnastics, swimming, track and field, cross country, rowing, hoops,
   point guard and pitcher, in addition to basketball, baseball, softball, volleyball, March Madness, Final Four and the
   College World Series.
-- FCS is disabled, so FCS vocabulary is unsupported evidence: an FCS story is never FBS news.
+- FCS vocabulary is FCS evidence (enabled by issue #316) and was unsupported evidence before: either way an FCS story is
+  never FBS news.
 - **NFL section feeds.** Enabling FBS releases its terms from the NFL ruleset's other-sport lists. A dedicated NFL feed
   carrying "Heisman Trophy finalists announced" would then have passed its negative check and become NFL news. The
   classifier now overrides the dedicated policy when the NFL has no evidence of its own and another active competition

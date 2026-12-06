@@ -90,7 +90,7 @@ func TestExtractTeams(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			result := extractTeams(tt.story, tt.registry)
+			result := extractTeams(tt.story, tt.registry, "")
 
 			if !slicesEqual(result.Teams, tt.expectedEntities) {
 				t.Errorf("Entities mismatch: got %v, want %v", result.Teams, tt.expectedEntities)

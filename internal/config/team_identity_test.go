@@ -132,8 +132,9 @@ func TestTeams_IdentityValidation(t *testing.T) {
 
 // The committed teams file keeps every NFL slug and gives each team an
 // nfl: identity (migration of the pre-#308 table), registers the nine CFL
-// clubs under cfl: identities (issue #314) and the 138 FBS programs under
-// ncaa: identities with a 2026 affiliation (issue #315).
+// clubs under cfl: identities (issue #314), and the 138 FBS (issue #315) and
+// 127 FCS (issue #316) programs under ncaa: identities with a 2026
+// affiliation.
 func TestTeams_CommittedFileHasNFLIdentities(t *testing.T) {
 	teamsFile, _ := filepath.Abs("../../conf/teams.yaml")
 	leaguesFile, _ := filepath.Abs("../../conf/leagues.yaml")
@@ -153,14 +154,14 @@ func TestTeams_CommittedFileHasNFLIdentities(t *testing.T) {
 	for _, team := range reg.All() {
 		byLeague[team.League]++
 		want := team.League + ":" + team.Slug
-		if team.League == "ncaa-fbs" {
+		if team.League == "ncaa-fbs" || team.League == "ncaa-fcs" {
 			// NCAA identities are namespaced by the grouping, keyed by the
 			// NCAA.com school key, and carry the season separately.
 			want = team.Identity()
 			if !strings.HasPrefix(want, "ncaa:") {
 				t.Errorf("team %s: identity %q, want ncaa:<key>", team.Slug, want)
 			}
-			if a, ok := team.AffiliationFor("2026"); !ok || a.League != "ncaa-fbs" || a.Conference == "" {
+			if a, ok := team.AffiliationFor("2026"); !ok || a.League != team.League || a.Conference == "" {
 				t.Errorf("team %s: 2026 affiliation %+v", team.Slug, a)
 			}
 		}
@@ -168,7 +169,7 @@ func TestTeams_CommittedFileHasNFLIdentities(t *testing.T) {
 			t.Errorf("team %s: identity %q league %q", team.Slug, team.Identity(), team.League)
 		}
 	}
-	if byLeague["nfl"] != 32 || byLeague["cfl"] != 9 || byLeague["ncaa-fbs"] != 138 || len(byLeague) != 3 {
-		t.Fatalf("teams by league = %v, want 32 nfl, 9 cfl and 138 ncaa-fbs", byLeague)
+	if byLeague["nfl"] != 32 || byLeague["cfl"] != 9 || byLeague["ncaa-fbs"] != 138 || byLeague["ncaa-fcs"] != 127 || len(byLeague) != 4 {
+		t.Fatalf("teams by league = %v, want 32 nfl, 9 cfl, 138 ncaa-fbs and 127 ncaa-fcs", byLeague)
 	}
 }
