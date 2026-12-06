@@ -37,6 +37,7 @@ func reclassifyEnv(t *testing.T) (dbPath string, d *Deps) {
 	t.Setenv("HSC_STORAGE_BACKEND", "sqlite-file")
 	t.Setenv("HSC_STORAGE_PATH", dbPath)
 	t.Setenv("HSC_SOURCES_FILE", conf("sources.yaml"))
+	t.Setenv("HSC_LEAGUES_FILE", conf("leagues.yaml"))
 	t.Setenv("HSC_TEAMS_FILE", conf("teams.yaml"))
 	t.Setenv("HSC_RELEVANCE_FILE", conf("nfl_relevance.yaml"))
 	t.Setenv("HSC_CLUSTERING_FILE", conf("clustering.yaml"))

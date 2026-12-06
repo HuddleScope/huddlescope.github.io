@@ -131,7 +131,8 @@ func TestTeams_IdentityValidation(t *testing.T) {
 }
 
 // The committed teams file keeps every NFL slug and gives each team an
-// nfl: identity (migration of the pre-#308 table).
+// nfl: identity (migration of the pre-#308 table), and registers the nine
+// CFL clubs under cfl: identities (issue #314).
 func TestTeams_CommittedFileHasNFLIdentities(t *testing.T) {
 	teamsFile, _ := filepath.Abs("../../conf/teams.yaml")
 	leaguesFile, _ := filepath.Abs("../../conf/leagues.yaml")
@@ -147,12 +148,14 @@ func TestTeams_CommittedFileHasNFLIdentities(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if reg.Count() != 32 {
-		t.Fatalf("teams = %d, want 32", reg.Count())
-	}
+	byLeague := map[string]int{}
 	for _, team := range reg.All() {
-		if got, ok := reg.GetByID("nfl:" + team.Slug); !ok || got.Slug != team.Slug || team.League != "nfl" {
+		byLeague[team.League]++
+		if got, ok := reg.GetByID(team.League + ":" + team.Slug); !ok || got.Slug != team.Slug {
 			t.Errorf("team %s: identity %q league %q", team.Slug, team.Identity(), team.League)
 		}
+	}
+	if byLeague["nfl"] != 32 || byLeague["cfl"] != 9 || len(byLeague) != 2 {
+		t.Fatalf("teams by league = %v, want 32 nfl and 9 cfl", byLeague)
 	}
 }

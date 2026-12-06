@@ -64,12 +64,24 @@ competitions:
           - { id: nfc-south, name: NFC South }
           - { id: nfc-west, name: NFC West }
 
+  # Enabled by ML-09 (#314), rollout wave 1: only the sources marked
+  # "CFL wave 1" in conf/sources.yaml are polled. Roll back by setting
+  # enabled: false (its sources stop being polled, the /cfl/ section shows
+  # "Coverage paused"). Sources, evidence and gaps: docs/cfl-coverage.md.
+  # The two divisions are modelled as conferences; teams name theirs with
+  # `division:` in conf/teams.yaml (verified on cfl.ca standings, 2026-12-05).
   - id: cfl
     name: Canadian Football League
     short_name: CFL
     kind: league
-    enabled: false
+    enabled: true
+    seasons: ["2026"]
     season_months: [5, 6, 7, 8, 9, 10, 11]
+    conferences:
+      - id: east
+        name: East Division
+      - id: west
+        name: West Division
 
   - id: ncaa
     name: NCAA Division I Football

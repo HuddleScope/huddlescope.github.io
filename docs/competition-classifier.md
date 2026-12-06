@@ -114,15 +114,21 @@ grouping-only (college-only) withholdings and outcome codes.
 
 ## NFL-only mode
 
-The committed `conf/leagues.yaml` enables only the NFL. Then no term is released, no other competition is active, and
-the outcome maps exactly to the NFL gate under every admission policy: `accepted` ↔ `accept_nfl`, `ambiguous` ↔
-`ambiguous`, `unsupported` ↔ `reject_non_nfl`. An admitted entry is NFL only. `TestCompetition_NFLOnlyMatchesRelevanceGate`
-pins this over the NFL golden corpus and the competition corpus.
+With only the NFL enabled (the committed `conf/leagues.yaml` before the CFL was enabled by issue #314, ML-09), no term
+is released, no other competition is active, and the outcome maps exactly to the NFL gate under every admission policy:
+`accepted` ↔ `accept_nfl`, `ambiguous` ↔ `ambiguous`, `unsupported` ↔ `reject_non_nfl`. An admitted entry is NFL only.
+`TestCompetition_NFLOnlyMatchesRelevanceGate` pins this over the NFL golden corpus and the competition corpus, with the
+committed rulesets and teams and the registry forced to NFL-only.
+
+Only the relevance league's teams are NFL evidence. The competition classifier passes the NFL gate the NFL's teams, and
+so does `config.RelevanceClassifier` (export, `relevance trace`, `relevance reclassify`): "Toronto Argonauts" is CFL
+evidence, never an NFL team name (issue #314).
 
 ## Golden corpus
 
-`internal/domain/testdata/competition/golden.yaml` contains reviewed cases with every competition enabled: NFL, CFL,
-FBS, FCS, the college-only state, mixed-league stories, ambiguous aliases, NCAA basketball and baseball, soccer, hockey,
+`internal/domain/testdata/competition/golden.yaml` contains reviewed cases with every competition enabled: NFL, CFL
+(including CFL trades, Grey Cup, Canadian draft, off-season roster moves and French-language items, issue #314), FBS,
+FCS, the college-only state, mixed-league stories, ambiguous aliases, NCAA basketball and baseball, soccer, hockey,
 U Sports, unrelated stories and malformed input. It pins `ruleset_version` and `catalog_digest`, so a ruleset or team
 change is always a reviewed, visible change. `go test ./internal/domain -run Competition` runs it offline. To print
 the current labels for review, use `HSC_DUMP_COMPETITION_LABELS=1 go test ./internal/domain -run

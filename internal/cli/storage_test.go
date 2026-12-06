@@ -115,6 +115,18 @@ func TestStorageMemberships_FlagErrors(t *testing.T) {
 func TestStorageMemberships_NeedsRegistry(t *testing.T) {
 	_, d := membershipsEnv(t)
 	t.Setenv("HSC_LEAGUES_FILE", filepath.Join(t.TempDir(), "none.yaml"))
+	// Legacy mode rejects sources that list leagues (the committed CFL
+	// sources do, issue #314), so this run uses one plain NFL source.
+	legacySources := filepath.Join(t.TempDir(), "sources.yaml")
+	require.NoError(t, os.WriteFile(legacySources, []byte(`sources:
+  - id: espn-nfl
+    name: ESPN NFL
+    url: https://www.espn.com/espn/rss/nfl/news
+    category: national
+    enabled: true
+    admission: strict
+`), 0o600))
+	t.Setenv("HSC_SOURCES_FILE", legacySources)
 	_, err := runStorageCLI(t, d, "plan")
 	assert.Equal(t, 2, exitCode(err), "legacy single-league mode has no registry to backfill from")
 }

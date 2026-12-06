@@ -7,9 +7,10 @@
 # golden corpus (../nfl_relevance/golden) must get the NFL-only gate's
 # decision under the committed, NFL-only registry.
 #
-# Headlines and summaries are invented; only the URL shapes are real. The
-# catalog is the committed rulesets and teams plus the test teams below, so
-# shared nicknames (Lions, Tigers, Wildcats) exist across competitions.
+# Headlines and summaries are invented unless a case says otherwise; only the
+# URL shapes are real. The catalog is the committed rulesets and teams (the
+# NFL and, since issue #314, the nine CFL clubs) plus the test teams below,
+# so shared nicknames (Lions, Tigers, Wildcats) exist across competitions.
 #
 # Bump corpus_version with every case change, and update catalog_digest and
 # ruleset_version when the rulesets or the test teams change: a catalog change
@@ -18,14 +19,11 @@
 # Case fields: id, scenario, title, summary, url, tags, hints (source leagues),
 # policy (default strict), and the expected outcome, leagues (strongest
 # first), primary, groupings and reasons (sorted, complete).
-corpus_version: 1
-ruleset_version: "1"
-catalog_digest: "d3e6258a65a9b731"
+corpus_version: 2
+ruleset_version: "2"
+catalog_digest: "121e6e623cfc6c32"
 
 teams:
-  - { name: BC Lions, short_name: Lions, league: cfl }
-  - { name: Toronto Argonauts, short_name: Argonauts, aliases: [argos], league: cfl }
-  - { name: Saskatchewan Roughriders, short_name: Roughriders, league: cfl }
   - { name: LSU Tigers, short_name: Tigers, league: ncaa-fbs }
   - { name: Ohio State Buckeyes, short_name: Buckeyes, aliases: [ohio state], league: ncaa-fbs }
   - { name: Kentucky Wildcats, short_name: Wildcats, league: ncaa-fbs }
@@ -306,6 +304,194 @@ cases:
     note: A multi-sport conference alone is weak evidence, never an FBS story.
     outcome: ambiguous
     reasons: [league_weak_evidence, weak_evidence_only]
+
+  # --- CFL onboarding (issue #314, ML-09) ----------------------------------
+  # Shapes of real 3DownNation, Sportsnet and Radio-Canada items seen on
+  # 2026-12-05 (feed categories are the publisher's). Labels are reviewed.
+  - id: cfl-trade-01
+    scenario: cfl_trade
+    title: Toronto Argonauts trade receiver to Hamilton for 2027 draft pick
+    url: https://3downnation.com/2026/12/04/argonauts-trade-receiver-to-hamilton/
+    tags: [Toronto Argonauts, Hamilton Tiger-Cats, News, 3DownNation]
+    hints: [cfl]
+    outcome: accepted
+    leagues: [cfl]
+    primary: cfl
+    reasons: [league_evidence, league_primary_evidence, league_weak_evidence, relevance_league_ambiguous]
+
+  - id: cfl-trade-02
+    scenario: cfl_trade
+    title: Riders acquire veteran linebacker from Bombers
+    summary: The CFL trade sends a 2027 fourth-round pick to Winnipeg.
+    url: https://3downnation.com/2026/12/03/riders-acquire-veteran-linebacker/
+    hints: [cfl]
+    outcome: accepted
+    leagues: [cfl]
+    primary: cfl
+    reasons: [corroborated_league_evidence, league_secondary_evidence, league_weak_evidence, relevance_league_ambiguous]
+
+  - id: cfl-greycup-01
+    scenario: cfl_grey_cup
+    title: Fajardo, Elks cap resurgent season with Grey Cup victory over Alouettes
+    url: https://www.sportsnet.ca/cfl/article/fajardo-elks-cap-resurgent-season-with-grey-cup-victory-over-alouettes/
+    tags: [Alouettes, Elks, Game coverage - recap]
+    hints: [cfl]
+    outcome: accepted
+    leagues: [cfl]
+    primary: cfl
+    reasons: [league_evidence, league_primary_evidence, league_secondary_evidence, league_url_section, league_weak_evidence]
+
+  - id: cfl-greycup-02
+    scenario: cfl_grey_cup
+    title: Vancouver and the Lions to host the 116th Grey Cup in 2029
+    url: https://www.sportsnet.ca/cfl/article/cfl-announces-vancouver-b-c-lions-to-host-116th-grey-cup-in-2029/
+    tags: [news]
+    hints: [cfl]
+    note: '"Lions" is shared with the NFL; the Grey Cup decides the competition.'
+    outcome: accepted
+    leagues: [cfl]
+    primary: cfl
+    reasons: [league_evidence, league_primary_evidence, league_secondary_evidence, league_url_section, league_weak_evidence, relevance_league_ambiguous]
+
+  - id: cfl-draft-01
+    scenario: cfl_draft
+    title: Canadian prospects to watch ahead of the 2027 CFL Draft
+    url: https://3downnation.com/2026/12/02/canadian-prospects-2027-cfl-draft/
+    tags: [CFL Draft, News]
+    hints: [cfl]
+    outcome: accepted
+    leagues: [cfl]
+    primary: cfl
+    reasons: [league_evidence, league_primary_evidence, league_secondary_evidence, relevance_league_ambiguous]
+
+  - id: cfl-draft-02
+    scenario: cfl_draft
+    title: Lions select Canadian offensive lineman first overall
+    summary: B.C. opened the CFL draft with a U Sports all-Canadian from UBC.
+    url: https://3downnation.com/2026/05/01/lions-select-canadian-offensive-lineman-first-overall/
+    hints: [cfl]
+    note: >-
+      CFL evidence and U Sports evidence only in the summary conflict, so the
+      entry is withheld (never published in the wrong league); a draft
+      headline naming the CFL or a team in full is accepted (cfl-draft-01).
+    outcome: ambiguous
+    reasons: [competition_withheld, league_secondary_evidence, league_weak_evidence, relevance_league_ambiguous, unsupported_secondary_evidence]
+
+  - id: cfl-offseason-01
+    scenario: cfl_offseason
+    title: Edmonton Elks extend two-time Grey Cup champion Joe Robustelli through 2028
+    url: https://3downnation.com/2026/12/04/edmonton-elks-extend-two-time-grey-cup-champion-joe-robustelli-through-2028/
+    tags: [Edmonton Elks, News, 3Down, 3DownNation]
+    hints: [cfl]
+    outcome: accepted
+    leagues: [cfl]
+    primary: cfl
+    reasons: [league_evidence, league_primary_evidence, league_secondary_evidence, league_weak_evidence]
+
+  - id: cfl-offseason-02
+    scenario: cfl_offseason
+    title: Blue Bombers hire Anthony Calvillo as 31st head coach
+    url: https://www.sportsnet.ca/cfl/article/blue-bombers-hire-anthony-calvillo-as-31st-head-coach/
+    tags: [news]
+    hints: [cfl]
+    note: A nickname is weak; the publisher's /cfl/ section corroborates it.
+    outcome: accepted
+    leagues: [cfl]
+    primary: cfl
+    reasons: [corroborated_league_evidence, league_url_section, league_weak_evidence]
+
+  - id: cfl-offseason-03
+    scenario: cfl_offseason
+    title: Saskatchewan Roughriders sign former Michigan State receiver
+    url: https://3downnation.com/2026/12/04/saskatchewan-roughriders-sign-former-michigan-state-receiver/
+    tags: [Saskatchewan Roughriders, News, 3Down, 3DownNation]
+    hints: [cfl]
+    note: A former college is background, never FBS news.
+    outcome: accepted
+    leagues: [cfl]
+    primary: cfl
+    reasons: [league_evidence, league_primary_evidence, league_secondary_evidence, league_weak_evidence]
+
+  - id: cfl-offseason-04
+    scenario: cfl_offseason
+    title: Arizona Cardinals host Toronto Argonauts punter James Burnip for workout
+    url: https://3downnation.com/2026/12/04/arizona-cardinals-host-toronto-argonauts-punter-james-burnip-for-workout/
+    tags: [Toronto Argonauts, News, NFL, NFL Workout]
+    hints: [cfl]
+    note: A CFL player working out for an NFL team concerns both leagues.
+    outcome: accepted
+    leagues: [nfl, cfl]
+    primary: cfl
+    reasons: [league_primary_evidence, league_secondary_evidence, league_weak_evidence, multi_league, relevance_league_admitted]
+
+  - id: cfl-offseason-05
+    scenario: cfl_offseason
+    title: Lions release Sean Whyte, most accurate kicker in CFL history
+    url: https://www.sportsnet.ca/cfl/article/lions-release-sean-whyte-most-accurate-kicker-in-cfl-history/
+    tags: [Lions, news]
+    hints: [cfl]
+    outcome: accepted
+    leagues: [cfl]
+    primary: cfl
+    reasons: [league_evidence, league_primary_evidence, league_secondary_evidence, league_url_section, league_weak_evidence, relevance_league_ambiguous]
+
+  - id: cfl-fr-01
+    scenario: cfl_french
+    title: Edmonton accueillera le match de la Coupe Grey en 2028
+    url: https://ici.radio-canada.ca/sports/2302998/coupe-grey-edmonton-2028-lcf
+    hints: [cfl, nfl]
+    outcome: accepted
+    leagues: [cfl]
+    primary: cfl
+    reasons: [league_evidence, league_primary_evidence, league_secondary_evidence]
+
+  - id: cfl-fr-02
+    scenario: cfl_french
+    title: Les Alouettes congédient le coordonnateur défensif Noel Thorpe
+    summary: Le club de la LCF annonce un changement après la défaite en finale.
+    url: https://ici.radio-canada.ca/sports/2302157/alouettes-congediement-noel-thorpe
+    hints: [cfl, nfl]
+    outcome: accepted
+    leagues: [cfl]
+    primary: cfl
+    reasons: [corroborated_league_evidence, league_secondary_evidence, league_weak_evidence]
+
+  - id: cfl-fr-03
+    scenario: cfl_french
+    title: Les Elks d’Edmonton remportent la 113e Coupe Grey
+    url: https://ici.radio-canada.ca/sports/2301424/elks-champions-coupe-grey
+    hints: [cfl, nfl]
+    outcome: accepted
+    leagues: [cfl]
+    primary: cfl
+    reasons: [league_evidence, league_primary_evidence, league_secondary_evidence, league_weak_evidence]
+
+  - id: cfl-fr-04
+    scenario: cfl_french
+    title: Mustafa Johnson s’entend pour deux ans avec les Alouettes
+    url: https://ici.radio-canada.ca/sports/2304279/mustafa-johnson-alouettes-contrat-football
+    hints: [cfl, nfl]
+    note: A French team nickname alone is weak evidence, as in English.
+    outcome: ambiguous
+    reasons: [league_weak_evidence, weak_evidence_only]
+
+  - id: cfl-usports-01
+    scenario: u_sports
+    title: Laval Rouge et Or moving on from Hec Crighton Trophy winner Victor Charland
+    url: https://3downnation.com/2026/12/05/laval-rouge-et-or-moving-on-from-hec-crighton-trophy-winner-victor-charland/
+    tags: [U Sports, News, 3Down, 3DownNation]
+    hints: [cfl]
+    note: 3DownNation is mixed; a U Sports story is never CFL news.
+    outcome: unsupported
+    reasons: [explicit_unsupported_evidence, unsupported_primary_evidence, unsupported_secondary_evidence]
+
+  - id: cfl-usports-02
+    scenario: u_sports
+    title: Les Carabins champions de la Coupe Vanier
+    url: https://ici.radio-canada.ca/sports/2303790/les-carabins-champions-de-la-coupe-vanier
+    hints: [cfl, nfl]
+    outcome: unsupported
+    reasons: [explicit_unsupported_evidence, unsupported_primary_evidence, unsupported_secondary_evidence]
 
   # --- Malformed --------------------------------------------------------
   - id: malformed-01
