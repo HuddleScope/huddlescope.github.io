@@ -414,7 +414,7 @@ Available fields:
 Each endpoint is registered once, whatever the number of leagues it covers. Registration rules and the onboarding
 checklist: [docs/source-onboarding.md](docs/source-onboarding.md). CFL sources, evidence and gaps:
 [docs/cfl-coverage.md](docs/cfl-coverage.md). NCAA FBS registry, sources, evidence and gaps:
-[docs/ncaa-fbs-coverage.md](docs/ncaa-fbs-coverage.md).
+[docs/ncaa-fbs-coverage.md](docs/ncaa-fbs-coverage.md); NCAA FCS: [docs/ncaa-fcs-coverage.md](docs/ncaa-fcs-coverage.md).
 - `timeout`: HTTP timeout in seconds (default: 0 = global)
 - `license`: License or acceptable-use notes (optional)
 - `acceptable_use`: allowed/restricted/unknown (default: unknown)
