@@ -553,18 +553,18 @@ func (c Config) Storage() StorageConfig {
 }
 
 const (
-	defaultLogLevel             = "info"
-	defaultUserAgent            = domain.DefaultFeedUserAgent
-	defaultRequestTimeout       = 30 * time.Second
-	defaultHugoBaseURL          = "https://huddlescope.github.io/"
-	defaultStorageBackend       = "memory"
-	defaultStoragePath          = "data/huddlescope.db"
-	defaultTeamsFile            = "conf/teams.yaml"
+	defaultLogLevel       = "info"
+	defaultUserAgent      = domain.DefaultFeedUserAgent
+	defaultRequestTimeout = 30 * time.Second
+	defaultHugoBaseURL    = "https://huddlescope.github.io/"
+	defaultStorageBackend = "memory"
+	defaultStoragePath    = "data/huddlescope.db"
+	defaultTeamsFile      = "conf/teams.yaml"
 	// Issue #400: the sources registry defaults to a directory, one YAML file
 	// per league. The legacy single-file path stays valid as a default and for
 	// deployments that keep one file.
-	defaultSourcesDir = "conf/sources/"
-	legacySourcesFile = "conf/sources.yaml"
+	defaultSourcesDir           = "conf/sources/"
+	legacySourcesFile           = "conf/sources.yaml"
 	defaultEntitiesFile         = "conf/entities.yaml"
 	defaultClusteringFile       = "conf/clustering.yaml"
 	defaultRelevanceFile        = "conf/nfl_relevance.yaml"

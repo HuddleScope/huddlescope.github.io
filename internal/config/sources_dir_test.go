@@ -25,8 +25,8 @@ func writeSourcesDir(t *testing.T, files map[string]string) string {
 
 func TestLoadSourcesFromYAML_DirectoryMergesFiles(t *testing.T) {
 	dir := writeSourcesDir(t, map[string]string{
-		"a-nfl.yaml": "sources:\n  - id: first\n    url: https://a.example/rss\n    admission: strict\n",
-		"b-cfl.yaml": "sources:\n  - id: second\n    url: https://b.example/rss\n    admission: strict\n",
+		"a-nfl.yaml":  "sources:\n  - id: first\n    url: https://a.example/rss\n    admission: strict\n",
+		"b-cfl.yaml":  "sources:\n  - id: second\n    url: https://b.example/rss\n    admission: strict\n",
 		"health.yaml": "health:\n  window: 5\n",
 		"notes.md":    "not a yaml file, must be ignored\n",
 		"sub.yaml":    "sources:\n  - id: third\n    url: https://c.example/rss\n    admission: strict\n",
