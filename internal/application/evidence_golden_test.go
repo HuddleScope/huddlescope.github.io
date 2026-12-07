@@ -237,7 +237,7 @@ func newGoldenEnv(t *testing.T, corpus goldenCorpus, c goldenCase, entries []dom
 	require.NoError(t, err)
 	require.NotNil(t, evidence)
 	// Outlets come from the configured sources plus the declared ones, as
-	// production resolves them from conf/sources.yaml.
+	// production resolves them from conf/sources/ (issue #400).
 	outlets := domain.NewOutletResolver(append(cfg.ToDomain(), sources...))
 	build := func(policy domain.ScorePolicy) *application.Application {
 		return application.New(
