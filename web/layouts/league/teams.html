@@ -15,9 +15,11 @@
     </header>
     {{ partial "league/subnav.html" (dict "c" $c "page" .) }}
     {{ if $teams }}
-      {{ partial "league/team-groups.html" (dict "c" $c "teams" $teams "level" 2) }}
+      <div class="page-block page-directory">
+        {{ partial "league/team-groups.html" (dict "c" $c "teams" $teams "level" 2) }}
+      </div>
     {{ else }}
-    <div class="no-content">
+    <div class="page-block no-content">
       <p>No {{ $label }} teams are configured yet.</p>
     </div>
     {{ end }}

@@ -30,12 +30,18 @@
     </header>
     {{ partial "league/subnav.html" (dict "c" $c "page" .) }}
 
+    {{/* Issue #402: the directory and the news are separate page blocks.
+         The H1 already names the conference, so its team list is headed
+         "teams" and starts at the divisions. */}}
     {{ with $teams }}
-      {{ partial "league/team-groups.html" (dict "c" $c "teams" . "level" 2) }}
+    <section class="page-block page-directory" aria-labelledby="conference-teams-heading">
+      <div class="section-heading"><h2 id="conference-teams-heading">{{ $conf.name }} teams</h2><span class="section-line" aria-hidden="true"></span></div>
+      {{ partial "league/team-groups.html" (dict "c" $c "teams" . "level" 2 "titles" false) }}
+    </section>
     {{ end }}
 
     {{ with first $rankedN $stories }}
-    <section class="ranked-stories" aria-labelledby="conference-stories-heading">
+    <section class="page-block ranked-stories" aria-labelledby="conference-stories-heading">
       <div class="section-heading"><h2 id="conference-stories-heading">Top {{ $conf.name }} stories</h2><span class="section-line" aria-hidden="true"></span></div>
       <div class="story-grid">
         {{ range . }}
@@ -44,7 +50,7 @@
       </div>
     </section>
     {{ else }}
-    <div class="no-content">
+    <div class="page-block no-content">
       <p>No current story about a {{ $conf.name }} team. Stories appear here as soon as they are reported.</p>
     </div>
     {{ end }}
