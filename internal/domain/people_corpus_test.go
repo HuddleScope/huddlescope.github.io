@@ -12,7 +12,7 @@ import (
 )
 
 // loadPeopleTestConfig reads the real conf/entities.yaml, conf/teams.yaml and
-// the source names of conf/sources.yaml, so the corpus measures what runs in
+// the source names of conf/sources/, so the corpus measures what runs in
 // production.
 func loadPeopleTestConfig(t *testing.T) *PersonExtractor {
 	t.Helper()
@@ -55,7 +55,27 @@ func loadPeopleTestConfig(t *testing.T) *PersonExtractor {
 			Publication string `yaml:"publication"`
 		} `yaml:"sources"`
 	}
-	read("sources.yaml", &sf)
+	// Issue #400: the sources registry is a directory, one file per league.
+	sourceFiles, err := filepath.Glob(filepath.Join(root, "sources", "*.yaml"))
+	if err != nil || len(sourceFiles) == 0 {
+		t.Fatalf("read sources dir: %v (%d files)", err, len(sourceFiles))
+	}
+	for _, f := range sourceFiles {
+		var one struct {
+			Sources []struct {
+				Name        string `yaml:"name"`
+				Publication string `yaml:"publication"`
+			} `yaml:"sources"`
+		}
+		data, err := os.ReadFile(f) //nolint:gosec
+		if err != nil {
+			t.Fatalf("read %s: %v", f, err)
+		}
+		if err := yaml.Unmarshal(data, &one); err != nil {
+			t.Fatalf("parse %s: %v", f, err)
+		}
+		sf.Sources = append(sf.Sources, one.Sources...)
+	}
 	var names []string
 	for _, s := range sf.Sources {
 		names = append(names, s.Name, s.Publication)

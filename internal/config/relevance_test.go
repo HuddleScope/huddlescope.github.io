@@ -99,7 +99,7 @@ func TestSourcesVerificationRequiresNFLFilter(t *testing.T) {
 // TestCommittedAllSportsSourcesAreGated (#177): every committed mixed-sport
 // source is behind the gate.
 func TestCommittedAllSportsSourcesAreGated(t *testing.T) {
-	c := Config{SourcesFile: filepath.Join("..", "..", "conf", "sources.yaml")}
+	c := Config{SourcesFile: filepath.Join("..", "..", "conf", "sources")}
 	sources, err := c.loadSourcesFromYAML()
 	if err != nil {
 		t.Fatal(err)

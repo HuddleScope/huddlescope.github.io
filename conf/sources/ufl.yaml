@@ -1,0 +1,97 @@
+# HuddleScope Feed Sources — UFL (issue #392, ML-14)
+#
+# Every *.yaml file in this directory is loaded and the sources merged
+# (issue #400). Field reference: conf/sources/README.md.
+#
+# Audited 2026-12-06 from a developer workstation with the default
+# HuddleScope identity and Accept header, one request per URL; evidence,
+# rejected candidates and gaps are in docs/ufl-coverage.md. theufl.com
+# (which also hosts every team page) serves no RSS/Atom: /feed, /rss,
+# /rss.xml, /feed.xml, /atom.xml, /news/rss, /news/rss.xml, /news/feed and
+# /rss/news all return 404 and the homepage has no feed <link>, so nothing
+# official is registered. Every UFL source lists `leagues: [ufl]`: while
+# the UFL is disabled in conf/leagues.yaml none of them is polled, and
+# switching it off again stops all of them. Never mark a source verified
+# without a dated probe.
+sources:
+  # Staged, not enabled: malformed XML. OurSports Central's United Football
+  # League feed: the league's and the teams' own press releases (signings,
+  # draft, showcases, schedule), redistributed by OurSports Central. Also
+  # carries its multi-sport "Weekly Sports League and Franchise Report", so
+  # mixed. 2026-12-06: HTTP 200 application/xml, RSS 2.0, 15 items, all
+  # dated, newest 1 day old; advertised by the league page's <link
+  # rel="alternate">. Permission is documented (its RSS page: feeds "are
+  # also available for website use, free of charge"; robots.txt allows the
+  # feed with Crawl-delay: 5), but the feed does not parse: a release
+  # description carries an unescaped "<" (a quoted e-mail header) and
+  # `ingest sources check` reports malformed_feed ("XML syntax error on line
+  # 85"). The publisher does not escape descriptions, so any release can
+  # break the whole feed. A malformed feed is never repaired by hand: enable
+  # it only after repeated probes parse (docs/ufl-coverage.md).
+  - id: oursportscentral-ufl
+    name: OurSports Central — UFL
+    publication: OurSports Central
+    url: https://www.oursportscentral.com/feeds/l279.xml
+    category: national
+    enabled: false
+    verification: malformed_xml
+    admission: strict
+    scope: mixed
+    leagues: [ufl]
+    language: en
+    priority: 20
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "OurSports Central RSS page: feeds available for website use, free of charge; only headline, sanitized summary and link are published"
+
+  # UFL wave 1. Independent UFL outlet (UFL News Hub, "not affiliated with"
+  # the league). The site feed also carries Indoor Football League items
+  # under /ifl/; the publisher's documented category filter (?category=ufl,
+  # listed in its llms.txt feed section) keeps only its UFL category.
+  # 2026-12-06: HTTP 200 application/rss+xml, RSS 2.0, 50 items, all dated,
+  # newest 3 days old (off-season); the homepage advertises /rss.xml.
+  # robots.txt allows / (only /api/, /admin and account pages, and the
+  # ?s=, ?post_types= and ?feed_id= queries are disallowed). The site's
+  # policy asks readers that quote or summarize its reporting to link back
+  # to the article; no terms forbid RSS use. Items carry full text
+  # (content:encoded), which is never published: only headline, summary
+  # and link.
+  - id: uflnewshub
+    name: UFL News Hub
+    publication: UFL News Hub
+    url: https://uflnewshub.com/rss.xml?category=ufl
+    category: national
+    enabled: true
+    verification: confirmed_xml
+    admission: strict
+    scope: mixed
+    leagues: [ufl]
+    language: en
+    priority: 20
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Advertised site feed (homepage autodiscovery, robots.txt allows it); the publisher asks for a link back to the article; only headline, sanitized summary and link are published"
+
+  # UFL wave 1. Yahoo Sports' UFL section feed, discovered by the same
+  # section pattern as the registered /nfl/rss/ and /college-football/rss/.
+  # 2026-12-06 (off-season): HTTP 200 application/xml, RSS 2.0, 50 items,
+  # dated; most items are syndicated NFL stories about former UFL players
+  # (several also in yahoo-sports-nfl, the same canonical URL, so one
+  # story), and 2 were UFL news (the 2027 UFL Draft). Mixed and strict:
+  # NFL items need the NFL gate's accept_nfl and become NFL stories only.
+  # Same Yahoo RSS terms as yahoo-college-football.
+  - id: yahoo-sports-ufl
+    name: Yahoo Sports — UFL
+    publication: Yahoo Sports
+    url: https://sports.yahoo.com/ufl/rss/
+    category: national
+    enabled: true
+    verification: confirmed_xml
+    admission: strict
+    scope: mixed
+    leagues: [ufl]
+    priority: 20
+    poll_interval: 1h
+    max_entries: 50
+    acceptable_use: allowed
+    license: "Yahoo RSS terms: display feed content unmodified, attribute and link to the full article, no advertising in Yahoo RSS content"

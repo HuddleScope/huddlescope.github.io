@@ -183,7 +183,7 @@ headline), so review each hit before you treat it as a leak.
 
 ## Disable a source
 
-Set `enabled: false` on the source in `conf/sources.yaml` and merge it (ingest
+Set `enabled: false` on the source in `conf/sources/` and merge it (ingest
 stops at the next run). Its already-admitted stories stay published. To remove
 them too, run `relevance reclassify --source <id>` (dry run, then `--apply`
 with a backup) and republish. To roll back a ruleset, revert

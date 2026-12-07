@@ -8,7 +8,7 @@
 // Stories are built and ranked with the production pipeline: team
 // attribution (conf/teams.yaml), domain.BuildSnapshot with the configured
 // scorer (conf/scoring.yaml, conf/evidence.yaml, outlets from
-// conf/sources.yaml), Scorer.Diversify and domain.RankStories. Nothing is
+// conf/sources/), Scorer.Diversify and domain.RankStories. Nothing is
 // read from a database or the network, so a case gives the same ranking on
 // every run.
 package rankeval

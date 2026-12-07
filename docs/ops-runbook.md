@@ -471,7 +471,7 @@ in `docs/release-gate.md`.
 | Symptom | Likely cause | Action |
 |---------|--------------|--------|
 | Build job fails in "Decide whether backup ingest should run" / "Run backup ingest" with a redacted storage error | Missing/invalid `TURSO_DATABASE_URL` or `TURSO_AUTH_TOKEN` (validated at startup) | Re-set repo secrets (Initial provisioning §1); re-dispatch |
-| Build job fails in "Run backup ingest (when stale or forced)" with feed errors | RSS fetch failures (timeouts, network) | Per-source failures are isolated; a total feed failure fails the run. Check `conf/sources.yaml` `enabled` flags; re-dispatch after network issues |
+| Build job fails in "Run backup ingest (when stale or forced)" with feed errors | RSS fetch failures (timeouts, network) | Per-source failures are isolated; a total feed failure fails the run. Check `conf/sources/` `enabled` flags; re-dispatch after network issues |
 | Build job fails in "Export snapshot to Hugo data" | Export error (e.g., storage read failure), or more than `HSC_STORY_MAX_FAILURE_RATIO` (default 5%) of stories quarantined | Read the step log; verify Turso access; re-dispatch. For a quarantine failure, inspect the listed story IDs and reasons (issue #262) |
 | Run succeeds with a "Quarantined stories" warning annotation | A few stories failed per-story validation or story-page publication and were skipped (below the failure ratio) — the rest of the site is published | Not blocking. The IDs and reasons are in the annotation and in the `export` section of the `pages-diag-<run_id>` artifact; fix the source data or the feed (issue #262) |
 | Run succeeds but site unchanged; "Publish gate" verdict `deny` (zero stories) | Export produced 0 stories **while a prior real snapshot exists**: the gate intentionally skips the deploy | Not an incident: last-good content is retained by design (HS-056). Investigate why feeds yielded nothing (see export-empty row) |
@@ -559,7 +559,7 @@ To disable a feed source without deleting it permanently:
 
 1. **Disable in configuration**
    ```yaml
-   # conf/sources.yaml
+   # conf/sources/
    sources:
      - id: source-id
        name: Source Name
@@ -568,7 +568,7 @@ To disable a feed source without deleting it permanently:
    ```
 
 2. **Commit and deploy**
-   - Commit the change to `conf/sources.yaml` on `main`
+   - Commit the change to `conf/sources/` on `main`
    - The next scheduled refresh (≤30 min) stops polling the feed; no manual
      pipeline run is required in production (locally:
      `./dist/huddlescope ingest run` then `./dist/huddlescope export`)
@@ -609,7 +609,7 @@ outage apart from a lack of news:
 | `backing_off` | Failed `backoff_after` times in a row, or the publisher sent a `Retry-After`; skipped until `backoff_until` | if permanent (404, 403 anti-bot), disable the feed (below) |
 | `disabled` / `unknown` | Disabled in config / never attempted | — |
 
-Thresholds live in the `health:` block of `conf/sources.yaml`. A source can
+Thresholds live in the `health:` block of `conf/sources/`. A source can
 override `after`, `base` and `max` under its own `backoff:` key
 (`after: 0` turns backoff off). Backoff only waits: nothing retries a blocked
 source through another route, user agent or proxy. If the state cannot be
@@ -1298,7 +1298,7 @@ is published when it has a strong signal in sentence-cased text (role prefix
 such as `QB`/`coach`, team possessive such as `Titans' Cam Ward`, or a quote
 attribution), or when at least `min_sources` distinct sources mention it.
 Team names/cities (`conf/teams.yaml`) and publication names
-(`conf/sources.yaml`) are never people.
+(`conf/sources/`) are never people.
 
 To inspect or tune (read-only, needs Turso credentials):
 

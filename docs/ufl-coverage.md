@@ -10,7 +10,7 @@ league is enabled and when it is rolled back, the audited news sources, and what
 | `conf/leagues.yaml` | `ufl` **enabled** (#393), seasons 2026 and 2027, `season_months` March–June, no conferences |
 | `conf/teams.yaml` | The eight 2027 teams, `ufl:<slug>` identities, season affiliations |
 | `conf/competition_rules.yaml` | UFL vocabulary, ruleset version 5 |
-| `conf/sources.yaml` | Two enabled sources (wave 1) and one staged, disabled source, all `leagues: [ufl]` ([Sources](#sources)) |
+| `conf/sources/` | Two enabled sources (wave 1) and one staged, disabled source, all `leagues: [ufl]` ([Sources](#sources)) |
 
 The league was registered disabled, as [adding-a-league.md](adding-a-league.md) requires, and is enabled by its own pull
 request (issue #393, [Launch](#launch-ml-15)). Enabled, its wave-1 sources are polled, and the generic export and Hugo
@@ -169,7 +169,7 @@ come from the league and the teams.
 | CBS Sports | `/rss/headlines/ufl/` returns 404. |
 | Sports Illustrated | `/ufl/feed` and `/ufl/rss` return 404. |
 
-Nothing above was marked verified, and no dead or guessed URL is in `conf/sources.yaml`. `TestUFL_SourceRegistration`
+Nothing above was marked verified, and no dead or guessed URL is in `conf/sources/`. `TestUFL_SourceRegistration`
 (`internal/config/ufl_sources_test.go`) fails in these cases:
 
 - a theufl.com or api.foxsports.com URL is registered;

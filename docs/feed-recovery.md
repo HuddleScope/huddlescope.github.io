@@ -178,7 +178,7 @@ probe from an authorized environment, settings, ledger and exit criteria.
 
 Each feed rolls back on its own and needs no code change:
 
-1. In `conf/sources.yaml`, set `enabled: false` on that source only. Never
+1. In `conf/sources/`, set `enabled: false` on that source only. Never
    delete the entry or change its `id`.
 2. For a feed whose disposition changed, also set `verification` to
    `restricted` or `retired` (and `acceptable_use: restricted` for a

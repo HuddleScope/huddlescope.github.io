@@ -10,17 +10,17 @@ import (
 var slugLike = regexp.MustCompile(`^[a-z0-9]+(-[a-z0-9]+)*$`)
 
 // TestRepoSourcesHaveReadablePublisherLabels (#148): every source in the
-// committed conf/sources.yaml has a reader-facing publisher label. Cards show
+// committed conf/sources/ has a reader-facing publisher label. Cards show
 // it as-is, so it must not be the feed slug, carry a doubled space left by
 // stripped punctuation, or a feed suffix such as " official".
 func TestRepoSourcesHaveReadablePublisherLabels(t *testing.T) {
-	c := Config{SourcesFile: filepath.Join("..", "..", "conf", "sources.yaml")}
+	c := Config{SourcesFile: filepath.Join("..", "..", "conf", "sources")}
 	sources, err := c.loadSourcesFromYAML()
 	if err != nil {
-		t.Fatalf("conf/sources.yaml: %v", err)
+		t.Fatalf("conf/sources/: %v", err)
 	}
 	if len(sources) == 0 {
-		t.Fatal("conf/sources.yaml has no sources")
+		t.Fatal("conf/sources/ has no sources")
 	}
 	for _, s := range sources {
 		label := s.Publication

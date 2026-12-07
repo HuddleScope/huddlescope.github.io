@@ -11,10 +11,10 @@ import (
 // publisher restriction is bypassed by flipping `enabled` alone. Re-enabling
 // one needs new evidence and a changed disposition (docs/feed-recovery.md).
 func TestRepoEnabledSourcesAreNotRestricted(t *testing.T) {
-	c := Config{SourcesFile: filepath.Join("..", "..", "conf", "sources.yaml")}
+	c := Config{SourcesFile: filepath.Join("..", "..", "conf", "sources")}
 	sources, err := c.loadSourcesFromYAML()
 	if err != nil {
-		t.Fatalf("conf/sources.yaml: %v", err)
+		t.Fatalf("conf/sources/: %v", err)
 	}
 	for _, s := range sources {
 		if !s.Enabled {
@@ -32,10 +32,10 @@ func TestRepoEnabledSourcesAreNotRestricted(t *testing.T) {
 // TestRepoRecoveredFeedsArePolledConservatively pins the wave-1 settings of
 // the feeds re-enabled by #330: at most hourly, with license notes recorded.
 func TestRepoRecoveredFeedsArePolledConservatively(t *testing.T) {
-	c := Config{SourcesFile: filepath.Join("..", "..", "conf", "sources.yaml")}
+	c := Config{SourcesFile: filepath.Join("..", "..", "conf", "sources")}
 	sources, err := c.loadSourcesFromYAML()
 	if err != nil {
-		t.Fatalf("conf/sources.yaml: %v", err)
+		t.Fatalf("conf/sources/: %v", err)
 	}
 	byID := map[string]Source{}
 	for _, s := range sources {
@@ -44,7 +44,7 @@ func TestRepoRecoveredFeedsArePolledConservatively(t *testing.T) {
 	for _, id := range []string{"espn-nfl", "awfulannouncing"} {
 		s, ok := byID[id]
 		if !ok {
-			t.Fatalf("%s missing from conf/sources.yaml", id)
+			t.Fatalf("%s missing from conf/sources/", id)
 		}
 		if !s.Enabled {
 			continue // rolled back: disabling is always allowed

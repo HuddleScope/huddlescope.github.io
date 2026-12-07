@@ -18,7 +18,7 @@ All of them run offline in `make test` with no network access.
 ## 2. Shadow mode (before enabling a source)
 
 ```bash
-# Every strict-policy source in conf/sources.yaml (enabled or not); --source
+# Every strict-policy source in conf/sources/ (enabled or not); --source
 # evaluates any source under its own admission policy (issue #334):
 huddlescope relevance shadow
 # A publisher not registered yet, with every decision listed for review:
@@ -143,7 +143,7 @@ source, and after every ruleset change.
 
 One publisher at a time:
 
-1. The source is in `conf/sources.yaml` with `category: all-sports` and
+1. The source is in `conf/sources/` with `category: all-sports` and
    `verification: requires_nfl_filter`, `enabled: false`. All four
    publishers are registered this way (#175), under the ids of their golden
    files: `sportsillustrated`, `bleacherreport`, `frontofficesports` and
@@ -202,7 +202,7 @@ What to watch for:
 
 Each source rolls back on its own, with no code change:
 
-1. In `conf/sources.yaml`, set `enabled: false` on that source only. Do
+1. In `conf/sources/`, set `enabled: false` on that source only. Do
    **not** delete the entry or change its `id`. The id ties existing stories,
    publisher labels and feed-health history to the source.
 2. Commit and deploy. The next scheduled run stops polling the feed.

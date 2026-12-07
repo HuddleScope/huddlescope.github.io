@@ -32,7 +32,7 @@ Each competition with news (or enabled) gets a section of the static site at a r
 
 ## Sources
 
-A source's optional `leagues:` (in `conf/sources.yaml`) lists the competitions it may cover. Groupings expand to their
+A source's optional `leagues:` (in `conf/sources/`) lists the competitions it may cover. Groupings expand to their
 leagues, and an omitted list takes the registry default. An enabled source is polled only while at least one of its
 leagues is active. Switching a competition on or off in `conf/leagues.yaml` therefore starts or stops its sources without
 editing them.

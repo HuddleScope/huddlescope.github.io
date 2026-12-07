@@ -1,0 +1,100 @@
+# HuddleScope Feed Sources — CFL (issue #314, ML-09)
+#
+# Every *.yaml file in this directory is loaded and the sources merged
+# (issue #400). Field reference: conf/sources/README.md.
+#
+# Audited 2026-12-05 from a developer workstation with the default
+# HuddleScope identity; evidence, rejected candidates and coverage gaps
+# are in docs/cfl-coverage.md. No official feed exists: cfl.ca, lcf.ca and
+# all nine club sites moved to a new platform in September 2026 that
+# serves no RSS/Atom (every legacy /feed, /rss and /rss.xml path is a 404;
+# only sitemap.xml remains), so nothing official is registered. Every CFL
+# source lists `leagues: [cfl]`: switching the CFL off in conf/leagues.yaml
+# stops all of them. Never mark a source verified without a dated probe.
+sources:
+  # CFL wave 1 (enabled). Independent CFL outlet that also covers U Sports
+  # and CFL players in the NFL, so it is mixed: every entry is classified on
+  # its own; U Sports-only entries are rejected (unsupported: u sports) and
+  # NFL entries need the NFL gate's accept_nfl. 2026-12-05: HTTP 200
+  # text/xml, RSS 2.0, 10 items, newest 3 h old, all dated; the feed is
+  # advertised by the homepage's <link rel="alternate">; robots.txt
+  # disallows nothing; the terms of service contain no RSS clause.
+  - id: 3downnation
+    name: 3DownNation
+    publication: 3DownNation
+    url: https://3downnation.com/feed/
+    category: national
+    enabled: true
+    verification: confirmed_xml
+    admission: strict
+    scope: mixed
+    leagues: [cfl]
+    language: en-CA
+    priority: 20
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Publicly advertised WordPress feed (homepage autodiscovery, robots.txt allows all); only headline, sanitized summary and link are published"
+
+  # Staged, not enabled: publisher-scoped CFL section feed (every item is
+  # under /cfl/). 2026-12-05: HTTP 200 text/xml, RSS 2.0, 50 items, dated,
+  # plus undated-looking "?sn-collection=" collection entries; robots.txt
+  # allows the path with Crawl-delay: 10. Sportsnet's terms of use could not
+  # be located (no RSS terms page, footer rendered client-side), so
+  # permission is undocumented: acceptable_use stays unknown and the source
+  # stays disabled until the terms are confirmed (docs/cfl-coverage.md).
+  - id: sportsnet-cfl
+    name: Sportsnet — CFL
+    publication: Sportsnet
+    url: https://www.sportsnet.ca/cfl/feed/
+    category: national
+    enabled: false
+    verification: confirmed_xml
+    admission: strict
+    scope: dedicated
+    leagues: [cfl]
+    language: en-CA
+    priority: 20
+    poll_interval: 1h
+    max_entries: 30
+    acceptable_use: unknown
+
+  # Restricted (French). Football section feed (CFL/LCF, NFL, U Sports,
+  # CEGEP). 2026-12-05: HTTP 200, RSS 2.0, 50 items. Radio-Canada's RSS
+  # terms (ici.radio-canada.ca/rss) allow use "à titre personnel seulement"
+  # and require contacting distribution@radio-canada.ca for any other use,
+  # so it is never enabled without that written permission.
+  - id: radio-canada-football
+    name: Radio-Canada — Football
+    publication: Radio-Canada
+    url: https://ici.radio-canada.ca/info/rss/sous-theme/football
+    category: national
+    enabled: false
+    verification: restricted
+    admission: strict
+    scope: mixed
+    leagues: [cfl, nfl]
+    language: fr-CA
+    priority: 30
+    acceptable_use: restricted
+    license: "Personal use only; other use requires written permission (distribution@radio-canada.ca)"
+
+  # Restricted (French). Alouettes team feed. 2026-12-05: HTTP 200
+  # application/rss+xml, 15 items. The Journal de Montréal terms
+  # (journaldemontreal.com/conditions-utilisation) forbid compiling its
+  # content, "incluant par la reproduction et transmission d'un extrait des
+  # Contenus accompagné ou non d'un hyperlien".
+  - id: journaldemontreal-alouettes
+    name: Journal de Montréal — Alouettes
+    publication: Le Journal de Montréal
+    url: https://www.journaldemontreal.com/sports/football/alouettes/rss.xml
+    category: national
+    team: MTL
+    enabled: false
+    verification: restricted
+    admission: strict
+    scope: dedicated
+    leagues: [cfl]
+    language: fr-CA
+    priority: 30
+    acceptable_use: restricted
+    license: "Terms forbid compiling extracts, even with a link"

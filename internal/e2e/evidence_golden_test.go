@@ -117,24 +117,38 @@ func incidentFeeds(t *testing.T, corpusNow time.Time, arts []incidentArticle) ma
 }
 
 // writeIncidentSources declares every incident source with its production
-// entry from conf/sources.yaml (category, publication, admission policy),
+// entry from conf/sources/ (category, publication, admission policy),
 // pointed at the fixture server and enabled; publishers that are not
 // configured feeds use the corpus declaration under the strict policy.
 func writeIncidentSources(t *testing.T, path, base string, corpus incidentCorpus, feeds map[string][]byte) {
 	t.Helper()
-	confPath, err := findRepoFile("conf/sources.yaml")
+	// Issue #400: the sources registry is a directory, one file per league.
+	confDir, err := findRepoFile("conf/sources")
 	if err != nil {
 		t.Fatal(err)
 	}
-	b, err := os.ReadFile(confPath) //nolint:gosec // committed config
+	entries, err := os.ReadDir(confDir) //nolint:gosec // committed config
 	if err != nil {
 		t.Fatal(err)
 	}
 	var conf struct {
 		Sources []map[string]any `yaml:"sources"`
 	}
-	if err := yaml.Unmarshal(b, &conf); err != nil {
-		t.Fatal(err)
+	for _, e := range entries {
+		if e.IsDir() || !strings.HasSuffix(e.Name(), ".yaml") {
+			continue
+		}
+		b, err := os.ReadFile(filepath.Join(confDir, e.Name())) //nolint:gosec // committed config
+		if err != nil {
+			t.Fatal(err)
+		}
+		var one struct {
+			Sources []map[string]any `yaml:"sources"`
+		}
+		if err := yaml.Unmarshal(b, &one); err != nil {
+			t.Fatal(err)
+		}
+		conf.Sources = append(conf.Sources, one.Sources...)
 	}
 	byID := map[string]map[string]any{}
 	for _, s := range conf.Sources {

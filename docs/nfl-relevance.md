@@ -9,7 +9,7 @@ classifier before it is stored.
 ## Which sources are gated
 
 Every source (issue #334, GATE-01). Each source declares an explicit
-`admission:` policy in `conf/sources.yaml` (`strict`, `nfl_dedicated` or
+`admission:` policy in `conf/sources/` (`strict`, `nfl_dedicated` or
 `team_dedicated`). The policy decides what a classification means for that
 source: `strict` admits only `accept_nfl`, and a dedicated feed also admits
 entries the classifier cannot confirm unless they carry explicit evidence of

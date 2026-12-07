@@ -80,7 +80,10 @@ sudo install -m 0600 /tmp/huddlescope.env /etc/huddlescope/huddlescope.env
 sudo chown huddlescope:huddlescope /etc/huddlescope/huddlescope.env
 
 # Input files (absolute paths referenced by the env file).
-sudo install -m 0640 conf/sources.yaml /etc/huddlescope/sources.yaml
+# The sources registry is a directory, one YAML file per league (issue #400).
+sudo install -d -m 0750 /etc/huddlescope/sources
+sudo cp conf/sources/*.yaml /etc/huddlescope/sources/
+sudo chown huddlescope:huddlescope /etc/huddlescope/sources
 sudo install -m 0640 conf/teams.yaml   /etc/huddlescope/teams.yaml
 sudo install -m 0640 conf/entities.yaml   /etc/huddlescope/entities.yaml
 sudo install -m 0640 conf/clustering.yaml /etc/huddlescope/clustering.yaml
@@ -88,13 +91,14 @@ sudo install -m 0640 conf/nfl_relevance.yaml /etc/huddlescope/nfl_relevance.yaml
 sudo install -m 0640 conf/evidence.yaml /etc/huddlescope/evidence.yaml
 sudo install -m 0640 conf/scoring.yaml /etc/huddlescope/scoring.yaml
 sudo install -m 0640 conf/leagues.yaml /etc/huddlescope/leagues.yaml
-sudo chown huddlescope:huddlescope /etc/huddlescope/sources.yaml /etc/huddlescope/teams.yaml \
+sudo chown huddlescope:huddlescope /etc/huddlescope/sources /etc/huddlescope/teams.yaml \
   /etc/huddlescope/entities.yaml /etc/huddlescope/clustering.yaml \
   /etc/huddlescope/nfl_relevance.yaml /etc/huddlescope/evidence.yaml \
   /etc/huddlescope/scoring.yaml /etc/huddlescope/leagues.yaml
 ```
 
-The env file sets `HSC_SOURCES_FILE=/etc/huddlescope/sources.yaml`,
+The env file sets `HSC_SOURCES_FILE=/etc/huddlescope/sources` (the directory;
+issue #400),
 `HSC_TEAMS_FILE=/etc/huddlescope/teams.yaml`,
 `HSC_ENTITIES_FILE=/etc/huddlescope/entities.yaml` and
 `HSC_CLUSTERING_FILE=/etc/huddlescope/clustering.yaml` (story clustering

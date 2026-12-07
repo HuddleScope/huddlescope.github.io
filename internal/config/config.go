@@ -7,6 +7,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -410,7 +411,7 @@ type Team struct {
 // Config holds the application configuration.
 type Config struct {
 	ConfigFile  string
-	SourcesFile string // Path to YAML sources file (optional)
+	SourcesFile string // Path to the YAML sources file or directory (issue #400; optional)
 	TeamsFile   string // Path to YAML teams file (optional)
 	// New for issue #264: YAML file tuning dynamic people extraction.
 	EntitiesFile string
@@ -552,13 +553,18 @@ func (c Config) Storage() StorageConfig {
 }
 
 const (
-	defaultLogLevel             = "info"
-	defaultUserAgent            = domain.DefaultFeedUserAgent
-	defaultRequestTimeout       = 30 * time.Second
-	defaultHugoBaseURL          = "https://huddlescope.github.io/"
-	defaultStorageBackend       = "memory"
-	defaultStoragePath          = "data/huddlescope.db"
-	defaultTeamsFile            = "conf/teams.yaml"
+	defaultLogLevel       = "info"
+	defaultUserAgent      = domain.DefaultFeedUserAgent
+	defaultRequestTimeout = 30 * time.Second
+	defaultHugoBaseURL    = "https://huddlescope.github.io/"
+	defaultStorageBackend = "memory"
+	defaultStoragePath    = "data/huddlescope.db"
+	defaultTeamsFile      = "conf/teams.yaml"
+	// Issue #400: the sources registry defaults to a directory, one YAML file
+	// per league. The legacy single-file path stays valid as a default and for
+	// deployments that keep one file.
+	defaultSourcesDir           = "conf/sources/"
+	legacySourcesFile           = "conf/sources.yaml"
 	defaultEntitiesFile         = "conf/entities.yaml"
 	defaultClusteringFile       = "conf/clustering.yaml"
 	defaultRelevanceFile        = "conf/nfl_relevance.yaml"
@@ -889,15 +895,16 @@ func (c *Config) applyOverrides(o Overrides) {
 // parseSources parses sources from the parsed Sources field (set by loadFromEnv).
 // Sources are loaded in this priority order:
 //  1. HSC_SOURCES environment variable (highest priority)
-//  2. Sources file (from SourcesFile or default conf/sources.yaml)
+//  2. Sources registry (from SourcesFile or default conf/sources/; issue #400)
 //
 // If neither provides sources, c.Sources stays empty; `ingest run` fails fast
 // in that case. Export only uses sources to resolve publication names (#281)
 // and to exclude them from people extraction (#264); it never fetches feeds.
 //
-// A missing or empty sources file is not an error. A file that exists but fails
-// validation (duplicate id, bad URL, etc.) returns that error here so the user
-// sees the real cause instead of a misleading "no sources configured" message.
+// A missing or empty sources file or directory is not an error. A file that
+// exists but fails validation (duplicate id, bad URL, etc.) returns that error
+// here so the user sees the real cause instead of a misleading "no sources
+// configured" message.
 func (c *Config) parseSources() error {
 	if len(c.Sources) > 0 {
 		return nil // already parsed
@@ -905,7 +912,7 @@ func (c *Config) parseSources() error {
 
 	// Try HSC_SOURCES_FILE if no env sources
 	if c.SourcesFile == "" {
-		c.SourcesFile = "conf/sources.yaml"
+		c.SourcesFile = defaultSourcesDir
 	}
 
 	// env HSC_SOURCES takes priority over file sources
@@ -916,8 +923,9 @@ func (c *Config) parseSources() error {
 		return nil
 	}
 
-	// Load from the configured YAML file. A missing or empty file yields no
-	// sources (ingest fails fast); a malformed file surfaces its error.
+	// Load from the configured YAML file or directory. A missing or empty
+	// registry yields no sources (ingest fails fast); a malformed file
+	// surfaces its error.
 	sources, err := c.loadSourcesFromYAML()
 	if err != nil {
 		return err
@@ -1213,14 +1221,63 @@ func (c *Config) parseSourcesRaw(raw string) error {
 
 // loadSourcesFromYAML loads sources from a YAML file.
 // Returns empty slice if file doesn't exist or is empty.
-func (c *Config) loadSourcesFromYAML() ([]Source, error) {
-	data, err := os.ReadFile(c.SourcesFile)
-	if err != nil {
-		if os.IsNotExist(err) {
-			// File not found - return empty slice to allow fallback
-			return nil, nil
+// sourcesFiles resolves c.SourcesFile to the YAML files holding the sources
+// registry (issue #400). A directory yields every *.yaml/*.yml file inside
+// it, sorted by name; a single file yields itself. When the built-in default
+// directory is missing, the legacy single-file layout (conf/sources.yaml)
+// is used instead. A path that does not exist (other than the default
+// directory) yields no files.
+func (c *Config) sourcesFiles() ([]string, error) {
+	info, err := os.Stat(c.SourcesFile) // #nosec G304: operator-provided config path
+	if err == nil && info.IsDir() {
+		entries, err := os.ReadDir(c.SourcesFile) // #nosec G304: operator-provided config path
+		if err != nil {
+			return nil, fmt.Errorf("failed to read sources dir %q: %w", c.SourcesFile, err)
 		}
-		return nil, fmt.Errorf("failed to read sources file %q: %w", c.SourcesFile, err)
+		var files []string
+		for _, e := range entries {
+			if e.IsDir() {
+				continue
+			}
+			name := e.Name()
+			if strings.HasSuffix(name, ".yaml") || strings.HasSuffix(name, ".yml") {
+				files = append(files, filepath.Join(c.SourcesFile, name))
+			}
+		}
+		sort.Strings(files)
+		return files, nil
+	}
+	if err != nil && !os.IsNotExist(err) {
+		return nil, fmt.Errorf("failed to stat sources file %q: %w", c.SourcesFile, err)
+	}
+	// Legacy single-file layout: the default directory was removed in favor
+	// of conf/sources/ (issue #400); deployments that still keep one file at
+	// conf/sources.yaml keep working.
+	if err != nil && (c.SourcesFile == defaultSourcesDir || c.SourcesFile == strings.TrimSuffix(defaultSourcesDir, "/")) {
+		legacy := strings.TrimSuffix(c.SourcesFile, "/") + ".yaml"
+		if info, err := os.Stat(legacy); err == nil && !info.IsDir() {
+			return []string{legacy}, nil
+		}
+		return nil, nil
+	}
+	if err != nil {
+		return nil, nil // path not found - return empty slice to allow fallback
+	}
+	return []string{c.SourcesFile}, nil
+}
+
+// loadSourcesFromYAML loads the sources registry from c.SourcesFile (issue
+// #400). The path is a directory (the default conf/sources/, one file per
+// league): every *.yaml file is parsed and the `sources:` lists merged,
+// with at most one file defining the global `health:` block. It is also a
+// single YAML file (the legacy layout); that behavior is unchanged.
+func (c *Config) loadSourcesFromYAML() ([]Source, error) {
+	files, err := c.sourcesFiles()
+	if err != nil {
+		return nil, err
+	}
+	if len(files) == 0 {
+		return nil, nil // missing or empty registry
 	}
 
 	type YAMLSource struct {
@@ -1254,33 +1311,56 @@ func (c *Config) loadSourcesFromYAML() ([]Source, error) {
 		Sources []YAMLSource `yaml:"sources"`
 	}
 
-	var cfg YAMLConfig
-	if err := yaml.Unmarshal(data, &cfg); err != nil {
-		return nil, fmt.Errorf("failed to parse sources file %q: %w", c.SourcesFile, err)
+	// Parse every file first, then validate the merged list so duplicate
+	// ids and duplicate endpoints are detected across files, not just within
+	// one of them.
+	var health *yamlHealth
+	var ysources []YAMLSource
+	var ysourceFile []string // file holding ysources[i], for error messages
+	for _, path := range files {
+		data, err := os.ReadFile(path) // #nosec G304: operator-provided config path
+		if err != nil {
+			return nil, fmt.Errorf("failed to read sources file %q: %w", path, err)
+		}
+		var cfg YAMLConfig
+		if err := yaml.Unmarshal(data, &cfg); err != nil {
+			return nil, fmt.Errorf("failed to parse sources file %q: %w", path, err)
+		}
+		if cfg.Health != nil {
+			if health != nil {
+				return nil, fmt.Errorf("sources registry %q: health block defined in multiple files", c.SourcesFile)
+			}
+			health = cfg.Health
+		}
+		for _, ys := range cfg.Sources {
+			ysources = append(ysources, ys)
+			ysourceFile = append(ysourceFile, path)
+		}
 	}
 
-	if cfg.Health != nil {
-		policy, err := cfg.Health.apply(domain.DefaultSourceHealthPolicy())
+	if health != nil {
+		policy, err := health.apply(domain.DefaultSourceHealthPolicy())
 		if err != nil {
-			return nil, fmt.Errorf("sources file %q: %w", c.SourcesFile, err)
+			return nil, fmt.Errorf("sources registry %q: %w", c.SourcesFile, err)
 		}
 		c.HealthPolicy = &policy
 	}
 
-	if len(cfg.Sources) == 0 {
+	if len(ysources) == 0 {
 		return nil, nil
 	}
 
 	// Validate and convert to Source
-	sources := make([]Source, 0, len(cfg.Sources))
+	sources := make([]Source, 0, len(ysources))
 	seenIDs := make(map[string]bool)
 
-	for i, ys := range cfg.Sources {
+	for i, ys := range ysources {
+		where := ysourceFile[i]
 		if ys.ID == "" {
-			return nil, fmt.Errorf("source %d: missing required field 'id'", i+1)
+			return nil, fmt.Errorf("source %d in %s: missing required field 'id'", i+1, where)
 		}
 		if ys.URL == "" {
-			return nil, fmt.Errorf("source %d (%s): missing required field 'url'", i+1, ys.ID)
+			return nil, fmt.Errorf("source %d in %s (%s): missing required field 'url'", i+1, where, ys.ID)
 		}
 
 		if seenIDs[ys.ID] {
@@ -1291,35 +1371,35 @@ func (c *Config) loadSourcesFromYAML() ([]Source, error) {
 		// Validate URL scheme
 		u, err := url.Parse(ys.URL)
 		if err != nil {
-			return nil, fmt.Errorf("source %d (%s): invalid URL %q: %v", i+1, ys.ID, ys.URL, err)
+			return nil, fmt.Errorf("source %d in %s (%s): invalid URL %q: %v", i+1, where, ys.ID, ys.URL, err)
 		}
 		if u.Scheme != "http" && u.Scheme != "https" {
-			return nil, fmt.Errorf("source %d (%s): URL must use http or https, got %s", i+1, ys.ID, u.Scheme)
+			return nil, fmt.Errorf("source %d in %s (%s): URL must use http or https, got %s", i+1, where, ys.ID, u.Scheme)
 		}
 
 		// Validate AcceptableUse if provided
 		if ys.AcceptableUse != "" && ys.AcceptableUse != "allowed" && ys.AcceptableUse != "restricted" && ys.AcceptableUse != "unknown" {
-			return nil, fmt.Errorf("source %d (%s): acceptable_use must be allowed/restricted/unknown, got %s", i+1, ys.ID, ys.AcceptableUse)
+			return nil, fmt.Errorf("source %d in %s (%s): acceptable_use must be allowed/restricted/unknown, got %s", i+1, where, ys.ID, ys.AcceptableUse)
 		}
 
 		admission, err := validateAdmission(ys.Admission, ys.AdmissionWhy, ys.Category, ys.Verification, ys.Team)
 		if err != nil {
-			return nil, fmt.Errorf("source %d (%s): %w", i+1, ys.ID, err)
+			return nil, fmt.Errorf("source %d in %s (%s): %w", i+1, where, ys.ID, err)
 		}
 
 		scope, err := validateScope(ys.Scope, admission, ys.Category, ys.Verification)
 		if err != nil {
-			return nil, fmt.Errorf("source %d (%s): %w", i+1, ys.ID, err)
+			return nil, fmt.Errorf("source %d in %s (%s): %w", i+1, where, ys.ID, err)
 		}
 
 		backoff, err := ys.Backoff.toConfig(ys.ID)
 		if err != nil {
-			return nil, fmt.Errorf("source %d (%s): %w", i+1, ys.ID, err)
+			return nil, fmt.Errorf("source %d in %s (%s): %w", i+1, where, ys.ID, err)
 		}
 
 		pollInterval, err := parseYAMLDuration("source "+ys.ID+" poll_interval", ys.PollInterval)
 		if err != nil {
-			return nil, fmt.Errorf("source %d (%s): %w", i+1, ys.ID, err)
+			return nil, fmt.Errorf("source %d in %s (%s): %w", i+1, where, ys.ID, err)
 		}
 		var poll time.Duration
 		if pollInterval != nil {
@@ -1330,7 +1410,7 @@ func (c *Config) loadSourcesFromYAML() ([]Source, error) {
 		if ys.HTTP != nil {
 			httpProfile = domain.HTTPProfile{UserAgent: ys.HTTP.UserAgent, Accept: ys.HTTP.Accept}
 			if err := httpProfile.Validate(); err != nil {
-				return nil, fmt.Errorf("source %d (%s) http: %w", i+1, ys.ID, err)
+				return nil, fmt.Errorf("source %d in %s (%s) http: %w", i+1, where, ys.ID, err)
 			}
 		}
 
@@ -1339,7 +1419,7 @@ func (c *Config) loadSourcesFromYAML() ([]Source, error) {
 			images = ys.Images.policy
 		}
 		if err := validateImagePolicy(images, ys.AcceptableUse); err != nil {
-			return nil, fmt.Errorf("source %d (%s): %w", i+1, ys.ID, err)
+			return nil, fmt.Errorf("source %d in %s (%s): %w", i+1, where, ys.ID, err)
 		}
 
 		sources = append(sources, Source{
@@ -1374,7 +1454,7 @@ func (c *Config) loadSourcesFromYAML() ([]Source, error) {
 
 	// Issue #310: an endpoint is registered once, whatever leagues it covers.
 	if dups := domain.DuplicateEndpoints(toEndpointSources(sources)); len(dups) > 0 {
-		return nil, fmt.Errorf("sources file %q: %s", c.SourcesFile, strings.Join(dups, "; "))
+		return nil, fmt.Errorf("sources registry %q: %s", c.SourcesFile, strings.Join(dups, "; "))
 	}
 
 	// Reject per-source backoff overrides that make the policy invalid.
@@ -1979,7 +2059,9 @@ func (c Config) Validate() error {
 		}
 	}
 	errs = append(errs, c.validateSourceRegistration()...)
-	if relativeExplicit(c.SourcesFile, "conf/sources.yaml") {
+	// Both the directory default (issue #400) and the legacy single-file
+	// default are repo-relative and legal; anything else must be absolute.
+	if relativeExplicit(c.SourcesFile, defaultSourcesDir) && relativeExplicit(c.SourcesFile, legacySourcesFile) {
 		errs = append(errs, fmt.Errorf("HSC_SOURCES_FILE must be an absolute path when explicitly set; got %q", c.SourcesFile))
 	}
 	if relativeExplicit(c.TeamsFile, defaultTeamsFile) {

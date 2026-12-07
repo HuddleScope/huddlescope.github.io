@@ -85,7 +85,7 @@ func gate05Controls(at time.Time) []domain.FeedEntry {
 	}
 }
 
-// gate05Sources returns pfn and pft-nbc exactly as conf/sources.yaml
+// gate05Sources returns pfn and pft-nbc exactly as conf/sources/
 // declares them, enabled (pft-nbc is disabled in production until its shadow
 // review).
 func gate05Sources(t *testing.T, cfg config.Config) []domain.FeedSource {
@@ -94,7 +94,7 @@ func gate05Sources(t *testing.T, cfg config.Config) []domain.FeedSource {
 	var out []domain.FeedSource
 	for _, id := range []string{"pfn", "pft-nbc"} {
 		src, ok := reg.Get(id)
-		require.True(t, ok, "%s missing from conf/sources.yaml", id)
+		require.True(t, ok, "%s missing from conf/sources/", id)
 		s := *src
 		require.Equal(t, "national", s.Category, "%s: production category", id)
 		require.False(t, s.RequiresNFLFilter, "%s: production verification is confirmed_xml", id)

@@ -60,7 +60,7 @@ func TestSourcesAdmissionValidation(t *testing.T) {
 // dedicated policy records its reason, and the publishers of the December 2,
 // 2026 incident are classified strictly.
 func TestCommittedSourcesAdmissionAudit(t *testing.T) {
-	c := Config{SourcesFile: filepath.Join("..", "..", "conf", "sources.yaml")}
+	c := Config{SourcesFile: filepath.Join("..", "..", "conf", "sources")}
 	sources, err := c.loadSourcesFromYAML()
 	if err != nil {
 		t.Fatalf("committed sources file must load (every source needs a valid admission policy): %v", err)
@@ -82,7 +82,7 @@ func TestCommittedSourcesAdmissionAudit(t *testing.T) {
 		"bleacherreport", "sportsillustrated", "frontofficesports", "awfulannouncing", "espn-fantasy"} {
 		s, ok := byID[id]
 		if !ok {
-			t.Errorf("source %s missing from conf/sources.yaml (never delete or rename a source id)", id)
+			t.Errorf("source %s missing from conf/sources/ (never delete or rename a source id)", id)
 			continue
 		}
 		if s.Admission != domain.AdmissionStrict {
@@ -98,7 +98,7 @@ func TestCommittedSourcesAdmissionAudit(t *testing.T) {
 // admission policy, so a ruleset regression fails here before PFT can leak.
 func TestPFTReportedLeaksWithheld(t *testing.T) {
 	c := Config{
-		SourcesFile:   filepath.Join("..", "..", "conf", "sources.yaml"),
+		SourcesFile:   filepath.Join("..", "..", "conf", "sources"),
 		RelevanceFile: filepath.Join("..", "..", "conf", "nfl_relevance.yaml"),
 		TeamsFile:     filepath.Join("..", "..", "conf", "teams.yaml"),
 	}
@@ -123,7 +123,7 @@ func TestPFTReportedLeaksWithheld(t *testing.T) {
 		}
 	}
 	if pft == nil {
-		t.Fatal("pft-nbc missing from conf/sources.yaml")
+		t.Fatal("pft-nbc missing from conf/sources/")
 	}
 	policy := domain.FeedSource{Category: pft.Category, RequiresNFLFilter: pft.Verification == domain.VerificationRequiresNFLFilter,
 		Admission: pft.Admission}.EffectiveAdmission()
