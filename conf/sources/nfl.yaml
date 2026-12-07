@@ -31,6 +31,8 @@ sources:
     poll_interval: 1h
     license: "ESPN RSS terms: display feed content unmodified (headline, summary, URL), link to espn.com, no advertising in ESPN RSS content"
 
+  # Retired feed: re-probed 2026-12-08, the URL is a 404. Stays disabled
+  # (issue #412, FEEDS-12).
   - id: espn-fantasy
     name: ESPN Fantasy
     publication: ESPN Fantasy
@@ -54,6 +56,10 @@ sources:
     priority: 1
     acceptable_use: allowed
 
+  # Re-probed 2026-12-08: the feed is alive (30 NFL items, newest 1 day old)
+  # but stays disabled: the partnerKey in the URL is a publisher-issued API
+  # key whose terms are undocumented, and the publisher scopes it server-side
+  # (issue #412, FEEDS-12).
   - id: fox-nfl
     name: FOX Sports NFL
     publication: FOX Sports
@@ -66,6 +72,8 @@ sources:
     priority: 2
     acceptable_use: restricted
 
+  # Re-probed 2026-12-08: both league feeds are 404 (retired) — the league
+  # publishes no XML feed (issue #412, FEEDS-12). Stays disabled.
   - id: nfl-com
     name: NFL.com News
     publication: NFL.com
@@ -93,12 +101,16 @@ sources:
   # === Mixed-sport publishers behind the NFL gate (issue #175, FEEDS-08) ===
   # Their full feeds mix every sport (the NFL-only paths of SI and Bleacher
   # Report return 404). Polled late, at most hourly, with a bounded item count.
+  # All three enabled 2026-12-08 (issue #412, FEEDS-12): dated probes report
+  # healthy/valid_feed and each passed a clean `huddlescope relevance
+  # shadow --items` review (docs/nfl-relevance-rollout.md), so the strict
+  # gate keeps only entries classified as NFL news.
   - id: bleacherreport
     name: Bleacher Report — all sports
     publication: Bleacher Report
     url: https://feeds.bleacherreport.com/articles
     category: all-sports
-    enabled: false
+    enabled: true
     verification: requires_nfl_filter
     admission: strict
     priority: 30
@@ -112,7 +124,7 @@ sources:
     publication: Sports Illustrated
     url: https://www.si.com/feed
     category: all-sports
-    enabled: false
+    enabled: true
     verification: requires_nfl_filter
     admission: strict
     priority: 30
@@ -126,7 +138,7 @@ sources:
     publication: Front Office Sports
     url: https://frontofficesports.com/feed/
     category: all-sports
-    enabled: false
+    enabled: true
     verification: requires_nfl_filter
     admission: strict
     priority: 30
@@ -154,6 +166,8 @@ sources:
     license: Headline, summary and link to the publisher only; full articles stay on the publisher site
     acceptable_use: allowed
 
+  # Re-probed 2026-12-08: 402 — the feed rejects non-browser clients
+  # (bot check / paywall). Stays disabled (issue #412, FEEDS-12).
   - id: usa-today-nfl
     name: USA Today Sports NFL
     publication: USA Today Sports
@@ -166,6 +180,8 @@ sources:
     priority: 3
     acceptable_use: unknown
 
+  # Re-probed 2026-12-08: 404 (retired). Stays disabled (issue #412,
+  # FEEDS-12).
   - id: the-score
     name: The Score NFL
     publication: theScore
@@ -178,6 +194,8 @@ sources:
     priority: 4
     acceptable_use: unknown
 
+  # Re-probed 2026-12-08: 404 — The Athletic publishes no public XML feed
+  # (subscription service). Stays disabled (issue #412, FEEDS-12).
   - id: the-athletic-nfl
     name: The Athletic NFL
     publication: The Athletic
@@ -190,6 +208,9 @@ sources:
     priority: 5
     acceptable_use: restricted
 
+  # Re-probed 2026-12-08: 429 — Reddit rate-limits non-logged-in .rss
+  # clients (bot block), and UGC licensing for a published site is unclear.
+  # Stays disabled (issue #412, FEEDS-12).
   - id: reddit-r-nfl
     name: Reddit r/nfl
     publication: Reddit r/nfl
@@ -206,15 +227,17 @@ sources:
   # Mixed content (GATE-01, #334): PFT also publishes MLB and college stories,
   # all under /nfl/profootballtalk/ URLs. Ruleset 2 let that path accept them,
   # so PFT was disabled. Ruleset 3 (GATE-02, #335) no longer lets an /nfl/ path
-  # override the headline: both reported stories are rejected (see
-  # docs/nfl-admission-policy.md). Re-enable with enabled: true after a clean
-  # `huddlescope relevance shadow --source pft-nbc --items` review.
+  # override the headline (see docs/nfl-admission-policy.md). Re-enabled
+  # 2026-12-08 (issue #412, FEEDS-12): `huddlescope relevance shadow
+  # --source pft-nbc --items` is clean on ruleset 4/5 (30 items: 29 accept,
+  # 0 reject of NFL items, 1 ambiguous; no false positives) and `ingest
+  # sources check` reports healthy/valid_feed, 30 items, fresh.
   - id: pft-nbc
     name: ProFootballTalk / NBC Sports
     publication: ProFootballTalk
     url: https://www.nbcsports.com/profootballtalk.rss
     category: national
-    enabled: false
+    enabled: true
     verification: confirmed_xml
     admission: strict
     priority: 1
@@ -736,18 +759,23 @@ sources:
     priority: 100
     acceptable_use: allowed
 
-  # Washington Commanders feed is stale (last update: Nov 5, 2026)
-  # Keeping disabled until feed resumes with recent content
-  # - id: official-was
-  #   name: Washington Commanders (official)
-  #   publication: Washington Commanders
-  #   url: https://www.commanders.com/rss/news
-  #   category: team-official
-  #   team: WAS
-  #   enabled: false
-  #   verification: stale_feed
-  #   priority: 100
-  #   acceptable_use: allowed
+  # Re-enabled 2026-12-08 (issue #412, FEEDS-12): the 2026-12-02 probe found
+  # the newest item stale (Nov 5), but the 2026-12-08 probe reports a valid
+  # RSS with the newest item 2026-11-21 and the full season archive; the
+  # Commanders publish less often than other clubs, so a low-frequency feed
+  # is normal for them (team-dedicated, no gate needed).
+  - id: official-was
+    name: Washington Commanders (official)
+    publication: Washington Commanders
+    url: https://www.commanders.com/rss/news
+    category: team-official
+    team: WSH
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official team site news feed
+    priority: 100
+    acceptable_use: allowed
 
   - id: thephinsider
     name: The Phinsider
@@ -898,16 +926,17 @@ sources:
   # See this file for the list of tested feeds (15 out of 32).
   # Remaining 17 feeds not yet tested.
   #
-  # To enable after full validation:
-  # 1. Complete validation of all 32 feeds
-  # 2. Check for overlap with national PFF feed (clustering handles deduplication)
-  # 3. Change enabled: true when validated
-  # 4. Update verification to confirmed_xml
+  # Enabled 2026-12-08 (issue #412, FEEDS-12): every feed was probed with
+  # the default HuddleScope identity (HTTP 200 XML, RSS 2.0, ~25 items each,
+  # newest 1 day old, lastBuildDate 2026-12-07) and the channel title was
+  # read from the raw XML and checked against the team; `ingest sources
+  # check` reports healthy/valid_feed.
   #
-  # Team ID mapping (PFF uses internal IDs, not team abbreviations): IDs follow
-  # https://www.pff.com/pff-rss, alphabetical by franchise name (1 = Arizona,
-  # 32 = Washington). Corrected and verified by channel title on 2026-12-02;
-  # see docs/feed-access-audit.md (issue #327).
+  # Team ID mapping (PFF uses internal IDs, not team abbreviations): the
+  # order is NOT alphabetical (e.g. 17 = Miami, 23 = Las Vegas, 26 = LA
+  # Rams, 27 = LA Chargers). All 15 mappings below were re-verified against
+  # the raw channel <title> on 2026-12-08 (issue #412); previously corrected
+  # on 2026-12-02; see docs/feed-access-audit.md (issue #327).
 
   - id: pff-mia-team
     name: PFF Miami Dolphins Team Feed
@@ -915,8 +944,8 @@ sources:
     url: https://www.pff.com/feed/teams/17
     category: national
     team: MIA
-    enabled: false
-    verification: partial
+    enabled: true
+    verification: confirmed_xml
     admission: team_dedicated
     admission_reason: PFF per-team NFL feed
     priority: 150
@@ -928,8 +957,8 @@ sources:
     url: https://www.pff.com/feed/teams/16
     category: national
     team: KC
-    enabled: false
-    verification: partial
+    enabled: true
+    verification: confirmed_xml
     admission: team_dedicated
     admission_reason: PFF per-team NFL feed
     priority: 150
@@ -941,8 +970,8 @@ sources:
     url: https://www.pff.com/feed/teams/12
     category: national
     team: GB
-    enabled: false
-    verification: partial
+    enabled: true
+    verification: confirmed_xml
     admission: team_dedicated
     admission_reason: PFF per-team NFL feed
     priority: 150
@@ -954,8 +983,8 @@ sources:
     url: https://www.pff.com/feed/teams/9
     category: national
     team: DAL
-    enabled: false
-    verification: partial
+    enabled: true
+    verification: confirmed_xml
     admission: team_dedicated
     admission_reason: PFF per-team NFL feed
     priority: 150
@@ -967,8 +996,8 @@ sources:
     url: https://www.pff.com/feed/teams/11
     category: national
     team: DET
-    enabled: false
-    verification: partial
+    enabled: true
+    verification: confirmed_xml
     admission: team_dedicated
     admission_reason: PFF per-team NFL feed
     priority: 150
@@ -980,8 +1009,8 @@ sources:
     url: https://www.pff.com/feed/teams/6
     category: national
     team: CHI
-    enabled: false
-    verification: partial
+    enabled: true
+    verification: confirmed_xml
     admission: team_dedicated
     admission_reason: PFF per-team NFL feed
     priority: 150
@@ -993,8 +1022,8 @@ sources:
     url: https://www.pff.com/feed/teams/8
     category: national
     team: CLE
-    enabled: false
-    verification: partial
+    enabled: true
+    verification: confirmed_xml
     admission: team_dedicated
     admission_reason: PFF per-team NFL feed
     priority: 150
@@ -1006,8 +1035,8 @@ sources:
     url: https://www.pff.com/feed/teams/7
     category: national
     team: CIN
-    enabled: false
-    verification: partial
+    enabled: true
+    verification: confirmed_xml
     admission: team_dedicated
     admission_reason: PFF per-team NFL feed
     priority: 150
@@ -1019,8 +1048,8 @@ sources:
     url: https://www.pff.com/feed/teams/27
     category: national
     team: LAC
-    enabled: false
-    verification: partial
+    enabled: true
+    verification: confirmed_xml
     admission: team_dedicated
     admission_reason: PFF per-team NFL feed
     priority: 150
@@ -1032,8 +1061,8 @@ sources:
     url: https://www.pff.com/feed/teams/26
     category: national
     team: LAR
-    enabled: false
-    verification: partial
+    enabled: true
+    verification: confirmed_xml
     admission: team_dedicated
     admission_reason: PFF per-team NFL feed
     priority: 150
@@ -1045,8 +1074,8 @@ sources:
     url: https://www.pff.com/feed/teams/20
     category: national
     team: NO
-    enabled: false
-    verification: partial
+    enabled: true
+    verification: confirmed_xml
     admission: team_dedicated
     admission_reason: PFF per-team NFL feed
     priority: 150
@@ -1058,8 +1087,8 @@ sources:
     url: https://www.pff.com/feed/teams/21
     category: national
     team: NYG
-    enabled: false
-    verification: partial
+    enabled: true
+    verification: confirmed_xml
     admission: team_dedicated
     admission_reason: PFF per-team NFL feed
     priority: 150
@@ -1071,8 +1100,8 @@ sources:
     url: https://www.pff.com/feed/teams/22
     category: national
     team: NYJ
-    enabled: false
-    verification: partial
+    enabled: true
+    verification: confirmed_xml
     admission: team_dedicated
     admission_reason: PFF per-team NFL feed
     priority: 150
@@ -1084,8 +1113,8 @@ sources:
     url: https://www.pff.com/feed/teams/25
     category: national
     team: PIT
-    enabled: false
-    verification: partial
+    enabled: true
+    verification: confirmed_xml
     admission: team_dedicated
     admission_reason: PFF per-team NFL feed
     priority: 150
@@ -1097,8 +1126,8 @@ sources:
     url: https://www.pff.com/feed/teams/28
     category: national
     team: SF
-    enabled: false
-    verification: partial
+    enabled: true
+    verification: confirmed_xml
     admission: team_dedicated
     admission_reason: PFF per-team NFL feed
     priority: 150

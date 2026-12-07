@@ -47,6 +47,28 @@ Review with `--items`:
   conservative gate. Look for patterns worth a rule, but never accept on
   weak evidence.
 
+### Shadow report, 2026-12-08 (ruleset 4/5, issue #412 FEEDS-12)
+
+Re-run of the gated candidates before their staged enablement. One fetch per
+feed, strict policy, `--items` review of every accepted entry.
+
+| Publisher | Fetched | Accepted | Rejected | Ambiguous (withheld) |
+| --- | ---: | ---: | ---: | ---: |
+| ProFootballTalk (`pft-nbc`, was disabled) | 30 | 29 | 0 | 1 |
+| Bleacher Report (was disabled) | 200 | 112 | 84 | 4 |
+| Sports Illustrated (was disabled) | 89 | 30 | 58 | 1 |
+| Front Office Sports (was disabled) | 50 | 8 | 33 | 9 |
+
+Review findings:
+
+- **False positives: none found.** Every accepted entry was read; two entries
+  flagged by the anomaly scan ("admitted_with_non_nfl_evidence") were both
+  NFL stories (a Jaguars piece, an NFL-draft scouting piece) whose summaries
+  incidentally name college terms.
+- **Action:** `pft-nbc`, `bleacherreport`, `sportsillustrated` and
+  `frontofficesports` enabled 2026-12-08 in `conf/sources/nfl.yaml` (dated
+  probes in the file report healthy/valid_feed).
+
 ### Shadow report, 2026-12-02 (ruleset v3, GATE-02)
 
 Ruleset 3 (issue #335) stops an `/nfl/` URL section from deciding on its own

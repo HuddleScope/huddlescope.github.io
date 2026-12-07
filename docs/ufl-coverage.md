@@ -268,6 +268,18 @@ issues #393 and #317. Until they are recorded, the launch is not proven:
 ## Gaps and next steps
 
 - **Sources.** Registered by #392 ([Sources](#sources)). There is no official feed, and OurSports Central is malformed.
+
+## Re-probe (2026-12-08, issue #412, FEEDS-12)
+
+- **theufl.com:** re-probed — `/news/rss`, `/rss/news` and `/feed` all return
+  the 404 SPA page; no XML anywhere on the official site or its eight team
+  pages. The "no official feed" conclusion holds.
+- **`oursportscentral-ufl`:** `ingest sources check --include-disabled`
+  reports `malformed_feed` again ("XML syntax error on line 91: expected
+  element name after <"). Per the policy recorded in `conf/sources/ufl.yaml`,
+  a malformed feed is never repaired by hand and stays disabled until
+  repeated probes parse.
+- **`uflnewshub`, `yahoo-sports-ufl`:** unchanged (enabled wave-1 sources).
   Repeat the source check from the ingest host (see [Launch](#launch-ml-15)), and run the shadow review again in season
   (`huddlescope relevance shadow --source uflnewshub,yahoo-sports-ufl --items`).
 - **Reference catalog.** No player or coach registry is needed to launch. `huddlescope catalog build --league ufl` builds

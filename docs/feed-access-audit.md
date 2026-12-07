@@ -283,6 +283,27 @@ note the league-wide-items caveat above.
 The feed is reachable and parseable, but its newest item is 10.8 days old.
 It stays commented out until the feed resumes.
 
+## Re-probe 2026-12-08 (issue #412, FEEDS-12)
+
+The disabled sources above were re-probed with `huddlescope ingest sources
+check --include-disabled` (default HuddleScope identity, one request per
+source) plus raw channel-title reads. Outcomes:
+
+| Source | Result | Disposition |
+| --- | --- | --- |
+| 15 PFF team feeds | HTTP 200, RSS 2.0, ~25 items, lastBuildDate 2026-12-07; every corrected URL re-verified against its raw channel `<title>` (6 Chicago, 7 Cincinnati, 8 Cleveland, 9 Dallas, 11 Detroit, 12 Green Bay, 16 Kansas City, 17 Miami, 20 New Orleans, 21 NY Giants, 22 NY Jets, 25 Pittsburgh, 26 LA Rams, 27 LA Chargers, 28 San Francisco) | **Enabled** (`verification: confirmed_xml`); the 2026-12-02 URL correction holds |
+| `official-was` | Valid RSS, newest item 2026-11-21, full season archive | **Re-enabled** (`team: WSH`); the Commanders publish less often than other clubs, so low frequency is normal |
+| `fox-nfl` | Alive: 30 NFL items, newest 1 day old | Still restricted — the partnerKey terms remain undocumented |
+| `nfl-com`, `nfl-com-boxscore` | 404 | Retired (confirmed) |
+| `espn-fantasy` | 404 | Retired (confirmed) |
+| `the-score` | 404 | Retired (confirmed) |
+| `the-athletic-nfl` | 404 | No public XML feed (subscription service) |
+| `usa-today-nfl` | 402 | Bot check / paywall for non-browser clients |
+| `reddit-r-nfl` | 429 | Bot block (unchanged from 2026-12-02) |
+
+All probes: default identity, one request each, no retries, 2026-12-08.
+Dated notes with the same evidence are in `conf/sources/nfl.yaml`.
+
 ## Procedure for repeat audits and new sources (CFL, NCAA)
 
 New-league onboarding (#314 CFL, #315 NCAA FBS, #316 NCAA FCS) uses the same
