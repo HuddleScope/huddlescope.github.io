@@ -10,6 +10,7 @@
       <h1 class="content-title" id="league-conferences-heading">{{ .Title }}</h1>
     </header>
     {{ partial "league/subnav.html" (dict "c" $c "page" .) }}
+    <div class="page-block page-directory">
     <ul class="league-conference-list">
       {{ range $c.conferences }}
         {{ $conf := . }}
@@ -20,5 +21,6 @@
         {{ end }}
       {{ end }}
     </ul>
+    </div>
   </section>
 {{ end }}

@@ -46,7 +46,7 @@
     {{ partial "league/subnav.html" (dict "c" $c "page" .) }}
 
     {{ if $stories }}
-      <div class="home-news-layout" data-league-cards="{{ add $featuredN $rankedN }}">
+      <div class="page-block home-news-layout" data-league-cards="{{ add $featuredN $rankedN }}">
         <div class="home-primary">
           {{ with $featured }}
           <section class="featured-story" aria-labelledby="league-featured-heading">
@@ -91,7 +91,7 @@
         </aside>
       </div>
     {{ else }}
-      <div class="no-content" aria-labelledby="league-empty-heading">
+      <div class="page-block no-content" aria-labelledby="league-empty-heading">
         <h2 id="league-empty-heading">No current {{ $label }} stories</h2>
         <p>{{ if eq $c.state "off-season" }}The {{ $label }} is in its off-season.{{ else if eq $c.state "disabled" }}HuddleScope is not following the {{ $label }} right now.{{ else }}No publisher has covered the {{ $label }} recently.{{ end }} Stories appear here as soon as they are reported.</p>
         <p><a href="{{ site.Home.RelPermalink }}">See all football news</a></p>

@@ -97,3 +97,27 @@ test('a photo that fails to load is removed and its card reflows as text', async
   await expect(page.locator('.story-card')).toHaveCount(3);
   await expect(page.locator('.story-card-featured .story-title a')).toBeVisible();
 });
+
+// Issue #402 (UX-01): interior pages are built from page blocks (page header,
+// local navigation, directory, news, empty state). Every block is visibly
+// separate from the one before it: no overlap and at least the phone
+// section gap (24px) at 375 px, and at least 48px on desktop.
+const BLOCK_PAGES = PAGES.filter(({ name }) => /^(league|team|teams|sources)/.test(name));
+for (const { name, path } of BLOCK_PAGES) {
+  for (const [width, min] of [[375, 24], [1440, 48]]) {
+    test(`${name} @ ${width}px: page blocks are separated by the section gap`, async ({ page }) => {
+      await page.setViewportSize({ width, height: VIEWPORT_HEIGHT });
+      await page.goto(path);
+      const gaps = await page.evaluate(() => [...document.querySelectorAll('.page-block')].map((el) => {
+        let prev = el.previousElementSibling;
+        while (prev && prev.getBoundingClientRect().height === 0) prev = prev.previousElementSibling;
+        if (!prev) return null;
+        return { block: el.className, gap: el.getBoundingClientRect().top - prev.getBoundingClientRect().bottom };
+      }).filter(Boolean));
+      expect(gaps.length, 'page has no page blocks').toBeGreaterThan(0);
+      for (const { block, gap } of gaps) {
+        expect(gap, `${block} is ${Math.round(gap)}px from the block above`).toBeGreaterThanOrEqual(min);
+      }
+    });
+  }
+}

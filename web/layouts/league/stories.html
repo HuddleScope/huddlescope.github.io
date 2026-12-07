@@ -23,7 +23,7 @@
 
     {{ if $pages }}
       {{ $pager := .Paginate ($pages.ByDate.Reverse) $pageSize }}
-      <div class="list-grid">
+      <div class="page-block list-grid">
         {{ range $pager.Pages }}
           {{ partial "story.html" . }}
         {{ end }}
@@ -36,7 +36,7 @@
       </nav>
       {{ end }}
     {{ else }}
-    <div class="no-content">
+    <div class="page-block no-content">
       <p>No {{ $label }} story pages right now. Stories appear here as soon as they are reported.</p>
       <p><a href="{{ "stories/" | relURL }}">Browse all stories</a></p>
     </div>

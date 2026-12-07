@@ -98,6 +98,13 @@
   --hs-space-8: 2rem;
   --hs-space-12: 3rem;
 
+  /* Page rhythm (issue #402): the space between the major blocks of a page
+     (directory, news, empty state) is ~28px on phones and 48-56px on
+     desktop; the page header sits closer to its local navigation. Inside a
+     block, cards and lists keep the tighter --hs-space-* steps. */
+  --hs-section-gap: clamp(1.75rem, 0.75rem + 3.5vw, 3.5rem);
+  --hs-block-gap: clamp(1.25rem, 1rem + 1.5vw, 2rem);
+
   /* Type */
   --hs-font: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
     "Helvetica Neue", Arial, sans-serif;
@@ -108,6 +115,9 @@
   --hs-title-hero: clamp(2rem, 4vw, 3.5rem);
   --hs-title-featured: clamp(1.55rem, 2.2vw, 2.1rem);
   --hs-title-card: clamp(1.1rem, 1.5vw, 1.25rem);
+  /* Group headings inside a directory block (a conference of teams): one
+     step below the page H1, so the page title always leads. */
+  --hs-title-group: clamp(1.25rem, 1rem + 1vw, 1.5rem);
 
   /* Card padding: 20-28 px */
   --hs-card-padding: clamp(1.25rem, 2vw, 1.75rem);
@@ -240,7 +250,7 @@ p {
 /* Page header on list and detail pages: H1, standfirst, a short note. */
 .page-header {
   max-width: var(--hs-measure);
-  margin-bottom: var(--hs-space-8);
+  margin-bottom: var(--hs-block-gap);
 }
 
 .page-header .content-intro {
@@ -251,6 +261,19 @@ p {
   max-width: var(--hs-measure);
   color: var(--hs-muted);
   font-size: var(--hs-text-sm);
+}
+
+/* Interior page blocks (issue #402). A list or league page reads, top to
+   bottom: page header (.page-header, .home-intro or .team-hero), local
+   navigation (.league-nav), then one .page-block per major section:
+     .page-directory  teams, conferences or sources to pick from;
+     news             a .section-heading and story cards or a story list;
+     .no-content      the empty state, in its own dashed panel.
+   Only .page-block adds the --hs-section-gap above itself, so a block is
+   always clearly separate from the one before it; spacing inside a block
+   stays with its components. */
+.page-block {
+  margin-top: var(--hs-section-gap);
 }
 
 /* Text for screen readers only (link context such as "opens ESPN"). */
@@ -1372,19 +1395,31 @@ main > .breadcrumbs + * {
   border-style: dashed;
 }
 
+/* Directory blocks: conferences side by side on wider screens, divisions
+   and team rows inside them. Groups sit closer together than page blocks. */
 .teams-conferences {
   display: grid;
-  gap: var(--hs-space-8);
-  margin-top: var(--hs-space-6);
+  gap: var(--hs-space-6);
+  margin: 0;
 }
 
 .teams-conference-name {
   margin: 0 0 var(--hs-space-2);
   padding-bottom: var(--hs-space-2);
   border-bottom: 3px solid var(--hs-teal);
-  font-size: clamp(1.5rem, 3vw, 2rem);
-  font-weight: 850;
-  letter-spacing: 0.02em;
+  color: var(--hs-heading);
+  font-size: var(--hs-title-group);
+  font-weight: 800;
+}
+
+.teams-conference-name a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.teams-conference-name a:hover {
+  color: var(--hs-teal-ink);
+  text-decoration: underline;
 }
 
 .teams-division {
@@ -1468,11 +1503,6 @@ main > .breadcrumbs + * {
   letter-spacing: -0.04em;
 }
 
-/* Team page sections (issue #31): ranked stories, then more coverage. */
-.team-ranked + .team-recent {
-  margin-top: var(--hs-space-8);
-}
-
 .team-facts {
   display: flex;
   flex-wrap: wrap;
@@ -1553,7 +1583,7 @@ main > .breadcrumbs + * {
 @media (min-width: 48rem) {
   .teams-conferences {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--hs-space-12);
+    gap: var(--hs-space-8) var(--hs-space-12);
   }
 }
 
@@ -1602,7 +1632,7 @@ main > .breadcrumbs + * {
     minmax(min(100%, max(16rem, calc((100% - 2 * var(--hs-space-4)) / 3))), 1fr)
   );
   gap: var(--hs-space-4);
-  margin: 0 0 var(--hs-space-8);
+  margin: 0;
   padding: 0;
   list-style: none;
 }
@@ -2048,8 +2078,10 @@ a.league-label:hover {
   margin-inline: 0;
 }
 
+/* Local navigation: directly under the page header; the first .page-block
+   below it brings the section gap. */
 .league-nav {
-  margin: var(--hs-space-6) 0 var(--hs-space-8);
+  margin: 0;
   border-bottom: 1px solid var(--hs-border);
 }
 
@@ -2083,18 +2115,15 @@ a.league-label:hover {
   box-shadow: inset 0 -3px var(--hs-teal);
 }
 
-/* All-football team index: one block per league section. */
-.teams-league {
-  margin-top: var(--hs-space-12);
-}
-
+/* All-football team index: one .page-block per league section; the league
+   name leads its conference groups. */
 .teams-league-name {
-  margin: 0;
-  font-size: clamp(1.25rem, 2.4vw, 1.6rem);
+  margin: 0 0 var(--hs-space-5);
+  font-size: clamp(1.4rem, 2.6vw, 1.85rem);
 }
 
 .league-conference-list {
-  margin: var(--hs-space-6) 0 0;
+  margin: 0;
   padding: 0;
   border-top: 1px solid var(--hs-border);
   list-style: none;
@@ -2106,7 +2135,27 @@ a.league-label:hover {
 
 /* 12. Utility states ======================================================= */
 
-.no-content,
+/* Empty state (issue #402): a dashed panel, so "nothing here yet" never
+   reads as a missing or broken section. */
+.no-content {
+  padding: var(--hs-space-8) var(--hs-card-padding);
+  border: 1px dashed var(--hs-border-strong);
+  border-radius: var(--hs-radius);
+  background: var(--hs-surface);
+  color: var(--hs-muted);
+  text-align: center;
+}
+
+.no-content h2 {
+  margin-top: 0;
+  color: var(--hs-heading);
+  font-size: var(--hs-title-group);
+}
+
+.no-content > :last-child {
+  margin-bottom: 0;
+}
+
 .no-results {
   padding: var(--hs-space-8) var(--hs-space-4);
   color: var(--hs-muted);

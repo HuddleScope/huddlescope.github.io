@@ -5,6 +5,9 @@
      teams  snapshot team entries of the section
      level  heading level of the conference names (default 2); divisions
             use the next level
+     titles false to leave out the conference names (default true), for a
+            page whose own heading already names the one conference shown;
+            divisions keep the level below `level`
    Conferences and divisions come from conf/leagues.yaml (the competitions
    index), never from the template: a team is placed by its exported
    `conference` / `divisionId`. Teams without a conference are listed after
@@ -12,6 +15,7 @@
 {{- $idx := partialCached "league/index.html" "league-index" }}
 {{- $teams := .teams | default slice }}
 {{- $level := int (.level | default 2) }}
+{{- $titles := true }}{{ if isset . "titles" }}{{ $titles = .titles }}{{ end }}
 {{- $confs := slice }}
 {{- range .c.leagues }}
   {{- $league := . }}
@@ -30,7 +34,9 @@
       {{- range $confTeams }}{{ $placed = $placed | append .slug }}{{ end }}
       {{- $confPage := site.GetPage (printf "%sconferences/%s" (index $idx.byID $league).path $conf.id) }}
   <div class="teams-conference" id="{{ $league }}-{{ $conf.id }}">
+    {{- if $titles }}
     <h{{ $level }} class="teams-conference-name">{{ with $confPage }}<a href="{{ .RelPermalink }}">{{ $conf.name }}</a>{{ else }}{{ $conf.name }}{{ end }}</h{{ $level }}>
+    {{- end }}
       {{- $inDivision := slice }}
       {{- range $conf.divisions }}
         {{- $div := . }}
