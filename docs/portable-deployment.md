@@ -47,7 +47,7 @@ value.
 | `HSC_STORAGE_BACKEND` | `memory`, `sqlite-file`, or `turso` | `memory` |
 | `TURSO_DATABASE_URL` | Turso database URL (required in production) | — |
 | `TURSO_AUTH_TOKEN` | Turso auth token (required in production) | — |
-| `HSC_SOURCES_FILE` | Absolute path to a YAML sources file | `conf/sources.yaml` |
+| `HSC_SOURCES_FILE` | Absolute path to a YAML sources file or the sources directory (issue #400) | `conf/sources/` |
 | `HSC_TEAMS_FILE` | Absolute path to a YAML teams file | `conf/teams.yaml` |
 | `HSC_CLUSTERING_FILE` | Story clustering tuning, used by export (issue #268, [clustering.md](clustering.md)); a missing file restores the pre-#268 clusterer | `conf/clustering.yaml` |
 | `HSC_LEAGUES_FILE` | Competition registry (issue #306, [leagues.md](leagues.md)); a missing file keeps the legacy NFL-only mode | `conf/leagues.yaml` |
@@ -100,7 +100,7 @@ it must be an **absolute path**:
   `HSC_HUGO_CONTENT_DIR`, `HSC_STORAGE_PATH`): absolute paths are required in
   **production**. Relative paths are rejected.
 
-The built-in repo-relative defaults (`conf/sources.yaml`,
+The built-in repo-relative defaults (`conf/sources/`,
 `conf/teams.yaml`, `web/data/*`) remain valid so documented dev usage keeps
 working. Only an operator-set relative path is rejected.
 
@@ -116,7 +116,8 @@ working. Only an operator-set relative path is rejected.
    sudo scripts/install-config.sh deploy /tmp/deploy.env
    ```
    This writes `/etc/huddlescope/deploy.env` with mode `0600`.
-4. Copy `conf/sources.yaml` and `conf/teams.yaml` to absolute locations
+4. Copy `conf/sources/` (recursively, one YAML file per league, issue #400) and
+   `conf/teams.yaml` to absolute locations
    (e.g., `/etc/huddlescope/`) and set `HSC_SOURCES_FILE` / `HSC_TEAMS_FILE`
    to absolute paths in the deploy env.
 5. Verify: `huddlescope config --check --config /etc/huddlescope/deploy.env`
@@ -136,7 +137,7 @@ Actions.
    ```bash
    sudo mkdir -p /opt/huddlescope
    sudo install -m 0755 dist/huddlescope /opt/huddlescope/huddlescope
-   cp conf/sources.yaml conf/teams.yaml /opt/huddlescope/
+   sudo cp -R conf/sources conf/teams.yaml /opt/huddlescope/
    ```
 3. Install the config:
    ```bash

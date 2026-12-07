@@ -35,11 +35,11 @@ each release.
   - [x] 404.html emitted (was previously disabled)
   - Repeatable: `bash scripts/site-test.sh`
 - [x] Links and content — *evidence: `scripts/site-test.sh` assertions +
-  `conf/sources.yaml` registry fields*
+  `conf/sources/` registry fields*
   - [x] No broken internal links (scan performed by site-test build)
   - [x] No orphan story pages (all homepage story IDs have matching content)
   - [x] All feeds have attribution (source name, URL, license, acceptable use —
-    `license`/`acceptable_use` fields in `conf/sources.yaml`, enforced by
+    `license`/`acceptable_use` fields in `conf/sources/`, enforced by
     `docs/editorial-policy.md`)
 - [x] Data safety — *evidence: export contract + domain validation tests*
   - [x] Secret patterns rejected in exported summaries — `internal/domain`

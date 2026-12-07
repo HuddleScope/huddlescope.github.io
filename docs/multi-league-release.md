@@ -49,7 +49,7 @@ wrong league. College-only stories (no division) have no truth and count for no 
 
 ### Sources per league
 
-From `conf/sources.yaml` (2026-12-06), counting a source once for each league it covers. A source listing the `ncaa`
+From `conf/sources/` (2026-12-06), counting a source once for each league it covers. A source listing the `ncaa`
 grouping covers both NCAA leagues.
 
 | League | Enabled sources | Disabled (registered, terms or access pending) |
@@ -182,7 +182,7 @@ Checks for each phase:
 | Level | How | Effect |
 |---|---|---|
 | League flag | `enabled: false` in `conf/leagues.yaml`, merge, deploy | The league's sources stop being polled and its stored stories stay. The section shows "Coverage paused" while it has stories. The publish gate allows the change because a disabled league may empty. |
-| Source | `enabled: false` on one source in `conf/sources.yaml` | Only that feed stops. The league keeps its other sources. |
+| Source | `enabled: false` on one source in `conf/sources/` | Only that feed stops. The league keeps its other sources. |
 | Catalog | Revert `conf/competition_rules.yaml` and/or `conf/teams.yaml` to the previous version (the `version` changelog says which). | New entries are classified with the old catalog. Stored stories keep the membership they were admitted with; [reclassify.md](reclassify.md) changes them in a reviewed, reversible run. |
 | Release | Redeploy the previous release binary on the ingest host (`scripts/deploy.sh --version vX`) and re-run `publish-site.yml` on the previous commit | Migration 021 is additive: an older binary ignores the two new columns. |
 | Last good site | Nothing to do | A failed export, a failed validation or a publish-gate denial never deploys. Pages keeps the last good build, as it did on 2026-12-05/06. |

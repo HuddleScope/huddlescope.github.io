@@ -25,7 +25,7 @@ This approach is enforced in our rendering model (`internal/domain/storypage.go`
 Just because a source provides an RSS feed does not mean we have permission to republish its content. The feed is a delivery mechanism for news distribution, not a copyright license.
 
 - **Per-source licensing**
-  - Each source in `conf/sources.yaml` has `license` and `acceptable_use` fields
+  - Each source in `conf/sources/` has `license` and `acceptable_use` fields
   - `acceptable_use` values: `allowed` (may use), `restricted` (limited use), `unknown` (do not use for republication)
   - Sources with `restricted` or `unknown` are not used for content republishing
 
@@ -79,7 +79,7 @@ To disable a feed source without deleting it permanently:
 
 1. **Disable in configuration**
    ```yaml
-   # conf/sources.yaml
+   # conf/sources/
    sources:
      - id: source-id
        name: Source Name
@@ -88,7 +88,7 @@ To disable a feed source without deleting it permanently:
    ```
 
 2. **Commit and deploy**
-   - Commit the change to `conf/sources.yaml`
+   - Commit the change to `conf/sources/`
    - The next scheduled refresh stops polling the feed (locally: `./dist/huddlescope ingest run`)
    - Re-run export (`./dist/huddlescope export`) if needed
 

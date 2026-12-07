@@ -10,7 +10,7 @@ gaps that remain, and how FBS is rolled out and rolled back. FCS was onboarded a
 | `conf/leagues.yaml` | `ncaa-fbs` enabled, season 2026, `season_months` August–January, 10 conferences and the independents |
 | `conf/teams.yaml` | The 138 programs, `ncaa:<key>` identities, a 2026 affiliation each; `attribution.program_name_leagues` |
 | `conf/competition_rules.yaml` | Ruleset version 3: FBS vocabulary, `team_sport_qualifiers`, other college sports as unsupported |
-| `conf/sources.yaml` | Three new enabled sources, two existing sources extended to `ncaa`, three registered disabled sources |
+| `conf/sources/` | Three new enabled sources, two existing sources extended to `ncaa`, three registered disabled sources |
 
 ## Registry and provenance
 

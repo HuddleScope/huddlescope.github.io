@@ -394,12 +394,24 @@ func loadConfSources(t *testing.T) (doc struct {
 	Sources []confSource `yaml:"sources"`
 }) {
 	t.Helper()
-	data, err := os.ReadFile(filepath.Join("..", "..", "conf", "sources.yaml"))
-	if err != nil {
-		t.Fatal(err)
+	// Issue #400: the sources registry is conf/sources/, one file per league;
+	// every *.yaml file is loaded and the sources merged.
+	files, err := filepath.Glob(filepath.Join("..", "..", "conf", "sources", "*.yaml"))
+	if err != nil || len(files) == 0 {
+		t.Fatalf("read conf/sources dir: %v (%d files)", err, len(files))
 	}
-	if err := yaml.Unmarshal(data, &doc); err != nil {
-		t.Fatal(err)
+	for _, f := range files {
+		data, err := os.ReadFile(f)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var one struct {
+			Sources []confSource `yaml:"sources"`
+		}
+		if err := yaml.Unmarshal(data, &one); err != nil {
+			t.Fatal(err)
+		}
+		doc.Sources = append(doc.Sources, one.Sources...)
 	}
 	return doc
 }

@@ -15,7 +15,7 @@ valid RSS is not proof that it carries only NFL content.
 ## The rule now
 
 **Every entry of every source is classified before it is stored.** Each source
-declares an explicit `admission:` policy in `conf/sources.yaml`. That policy
+declares an explicit `admission:` policy in `conf/sources/`. That policy
 is separate from `category` (editorial grouping) and from `verification` (how
 the feed was accessed):
 

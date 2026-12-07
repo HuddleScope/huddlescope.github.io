@@ -1426,9 +1426,17 @@ func TestValidateRejectsRelativeTeamsFile(t *testing.T) {
 
 func TestValidateAcceptsDefaultRelativeSourcesFile(t *testing.T) {
 	cfg := validBaseConfig()
-	cfg.SourcesFile = "conf/sources.yaml" // exactly the default
+	cfg.SourcesFile = "conf/sources.yaml" // exactly the legacy default
 	if err := cfg.Validate(); err != nil {
-		t.Errorf("Validate() with default sources file = %v, want nil", err)
+		t.Errorf("Validate() with legacy default sources file = %v, want nil", err)
+	}
+}
+
+func TestValidateAcceptsDefaultSourcesDir(t *testing.T) {
+	cfg := validBaseConfig()
+	cfg.SourcesFile = "conf/sources/" // exactly the default (issue #400)
+	if err := cfg.Validate(); err != nil {
+		t.Errorf("Validate() with default sources dir = %v, want nil", err)
 	}
 }
 

@@ -355,7 +355,7 @@ detailed guide.
 | `HSC_HUGO_BASE_URL` | `https://huddlescope.github.io/` | No | Base URL for Hugo exports |
 | `HSC_STORAGE_BACKEND` | `memory` | Yes | Storage backend: memory, turso, sqlite-file; turso is implemented via libsql-client-go and requires `TURSO_DATABASE_URL` + `TURSO_AUTH_TOKEN` in production |
 | `HSC_SOURCES` | (none) | No | Source list: `id,name,url[,interval];...` (legacy; prefer `HSC_SOURCES_FILE`) |
-| `HSC_SOURCES_FILE` | `conf/sources.yaml` | No | Path to the YAML sources file |
+| `HSC_SOURCES_FILE` | `conf/sources/` | No | Path to the YAML sources file |
 | `HSC_TEAMS_FILE` | `conf/teams.yaml` | No | Path to the YAML teams file |
 | `HSC_CLUSTERING_FILE` | `conf/clustering.yaml` | No | Story clustering tuning, measured with `huddlescope cluster eval` ([docs/clustering.md](docs/clustering.md)) |
 | `HSC_RELEVANCE_FILE` | `conf/nfl_relevance.yaml` | No | NFL relevance ruleset every entry passes before storage ([docs/nfl-relevance.md](docs/nfl-relevance.md)); a missing file withholds every entry |
@@ -378,7 +378,9 @@ Sources define RSS feed URLs with optional fetch intervals and registry metadata
 
 #### YAML Configuration (Recommended)
 
-Sources are configured in a YAML file (default: `conf/sources.yaml`).
+Sources are configured in a YAML registry (default: the `conf/sources/`
+directory, one file per league; every `*.yaml` file inside it is loaded,
+issue #400). A single YAML file also works via `HSC_SOURCES_FILE`.
 
 ```yaml
 sources:
@@ -432,7 +434,7 @@ checklist: [docs/source-onboarding.md](docs/source-onboarding.md). CFL sources, 
   `delivery: copy` (prepared thumbnails) no photograph is published. See
   [docs/image-policy.md](docs/image-policy.md)
 
-See `conf/sources.yaml` for the complete list of NFL sources.
+See `conf/sources/` for the complete list of NFL sources.
 
 #### Feed request profiles
 
@@ -440,7 +442,7 @@ Every feed request sends a User-Agent and an Accept header and nothing else
 apart from conditional GET validators. Each header comes from the first level
 that sets it:
 
-1. the source's `http:` block in `conf/sources.yaml`
+1. the source's `http:` block in `conf/sources/`
 2. the configured global defaults, `HSC_USER_AGENT` and `HSC_FEED_ACCEPT`
 3. the built-in profile: `HuddleScope/0.1 (+https://huddlescope.github.io)` and
    `application/rss+xml, application/atom+xml, application/xml;q=0.9, text/xml;q=0.8, */*;q=0.5`
@@ -544,14 +546,14 @@ Status is recorded in memory and logged. For persistent tracking, check applicat
 
 ### Feed Registry
 
-Feed sources are configured in `conf/sources.yaml` and loaded by `internal/config`, which builds the domain `FeedRegistry` (`Config.SourceRegistry()`). The registry supports:
+Feed sources are configured in `conf/sources/` and loaded by `internal/config`, which builds the domain `FeedRegistry` (`Config.SourceRegistry()`). The registry supports:
 
 - **Per-source failure isolation**: One failing source never blocks others
 - **Priority-based ordering**: Sources polled in priority order
 - **Selective disabling**: Set `enabled=false` to skip a source without deleting it
 - **Acceptable-use policy**: Mark restricted/paywalled feeds appropriately
 
-To add a feed, append an entry under `sources:` in `conf/sources.yaml` (the field reference is under "Source Configuration" above) using a unique `id`; to remove a feed, delete its entry. No code changes are required. If no sources are configured, `ingest` exits with an error.
+To add a feed, append an entry under `sources:` in `conf/sources/` (the field reference is under "Source Configuration" above) using a unique `id`; to remove a feed, delete its entry. No code changes are required. If no sources are configured, `ingest` exits with an error.
 
 #### Acceptable-Use Policy
 

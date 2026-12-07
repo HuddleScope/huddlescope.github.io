@@ -477,7 +477,7 @@ must honour.
 The fixtures are synthetic metadata. They hold invented headlines,
 one-sentence summaries, `fixtures.example` URLs and fictional players. Teams
 and outlets are real, because they must resolve through `conf/teams.yaml`
-and `conf/sources.yaml`. No article text is stored.
+and `conf/sources/`. No article text is stored.
 
 | Case | Categories | What it protects |
 |---|---|---|

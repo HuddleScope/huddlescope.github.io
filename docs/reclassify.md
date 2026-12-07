@@ -27,7 +27,7 @@ Notes on each item flag decisions that may need review:
 
 - `no_stored_categories`: the story predates stored evidence, so the feed
   categories the ingest gate saw are not available.
-- `unknown_source`: the source is no longer in `conf/sources.yaml`, so the
+- `unknown_source`: the source is no longer in `conf/sources/`, so the
   strict policy applied (fail closed).
 - `missing_metadata`: nothing to classify.
 

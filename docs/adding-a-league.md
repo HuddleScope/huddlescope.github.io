@@ -41,7 +41,7 @@ Build and verify the league's reference catalog with `huddlescope catalog build 
 ([reference-catalogs.md](reference-catalogs.md)). It is published as a release asset by `catalog-release.yml`, never
 committed.
 
-### 4. Sources (`conf/sources.yaml`)
+### 4. Sources (`conf/sources/`)
 
 Register each feed with `leagues: [<id>]`, `scope` (`dedicated` or `mixed`), `admission` (`strict` unless the feed is
 scoped by the publisher) and the onboarding evidence of [source-onboarding.md](source-onboarding.md). A mixed outlet

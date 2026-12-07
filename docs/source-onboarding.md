@@ -33,7 +33,7 @@ endpoint (scheme and host case, default ports, trailing slashes and fragments ar
 ## Checklist
 
 Do every step before setting `enabled: true`. Record the results, with dates, in the source's comment in
-`conf/sources.yaml` or in [feed-recovery.md](feed-recovery.md).
+`conf/sources/` or in [feed-recovery.md](feed-recovery.md).
 
 1. **Actual HTTP response.** Run `huddlescope ingest sources check --source <id> --include-disabled` from the
    deployment environment. Record the status, the final URL after redirects, the content type and `Retry-After`. Never

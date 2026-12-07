@@ -9,7 +9,7 @@ here is configuration. No CFL-specific code exists.
 | `conf/leagues.yaml` | `cfl` enabled, season 2026, `season_months` May–November, East and West Division |
 | `conf/teams.yaml` | The nine clubs, `cfl:<slug>` identities, English and French names |
 | `conf/competition_rules.yaml` | CFL vocabulary (English and French) and U Sports exclusions, ruleset version 2 |
-| `conf/sources.yaml` | One enabled source (wave 1) and three registered, disabled sources |
+| `conf/sources/` | One enabled source (wave 1) and three registered, disabled sources |
 
 ## Team directory
 
@@ -77,7 +77,7 @@ primary ingest host was **not** used: repeat the probe there before wave 2 (chec
 | Edmonton Journal (Postmedia) | The CFL category feed redirects to an HTML page. |
 | Winnipeg Free Press | `?path=/sports/football/bombers` is ignored. The feed serves general news. |
 
-Nothing above was marked verified, and no dead or guessed URL is in `conf/sources.yaml`.
+Nothing above was marked verified, and no dead or guessed URL is in `conf/sources/`.
 `TestCFL_SourceRegistration` fails if a cfl.ca or lcf.ca URL is registered, if a restricted source is enabled, or if an
 enabled CFL source lacks `acceptable_use: allowed`, `verification: confirmed_xml`, a license note, strict admission or a
 poll interval.

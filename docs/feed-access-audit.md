@@ -1,7 +1,7 @@
 # Disabled RSS feed access audit (issue #327, RSS-ACCESS-02)
 
 This audit records, with dated evidence, why each disabled source in
-[`conf/sources.yaml`](../conf/sources.yaml) is disabled: whether the
+[`conf/sources/`](../conf/sources/) is disabled: whether the
 publisher really refuses access, or whether the failure came from a wrong
 endpoint, a validator bug (fixed in #326, RSS-ACCESS-01) or ordinary HTTP
 content negotiation. It also defines the procedure to repeat the audit and to
@@ -66,7 +66,7 @@ IP rotation were used.
 Since RSS-ACCESS-03 (#328), ingestion and the validator send a descriptive
 identity by default, `HuddleScope/0.1 (+https://huddlescope.github.io)`. A
 source can override User-Agent and Accept with an `http:` block in
-`conf/sources.yaml`, and only where the publisher documents the requirement.
+`conf/sources/`, and only where the publisher documents the requirement.
 No audited source needs one ("Needs documented headers: none" above). See
 [Feed request profiles](../README.md#feed-request-profiles).
 
@@ -274,7 +274,7 @@ terms to the permission evidence above.
 ### PFF team feeds: migrated endpoint (14) / usable at feed level (MIA)
 
 14 of 15 URLs served another team's feed. They are corrected in
-`conf/sources.yaml` with this audit and stay disabled. PFF publishes the feeds
+`conf/sources/` with this audit and stay disabled. PFF publishes the feeds
 and robots.txt allows them, but PFF's terms page has not been reviewed. Also
 note the league-wide-items caveat above.
 

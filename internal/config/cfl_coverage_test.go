@@ -24,7 +24,7 @@ func loadCommittedConfig(t *testing.T) Config {
 		t.Fatal(err)
 	}
 	for k, v := range map[string]string{
-		"HSC_SOURCES_FILE":           "sources.yaml",
+		"HSC_SOURCES_FILE":           "sources", // conf/sources/ directory (issue #400),
 		"HSC_TEAMS_FILE":             "teams.yaml",
 		"HSC_LEAGUES_FILE":           "leagues.yaml",
 		"HSC_ENTITIES_FILE":          "entities.yaml",

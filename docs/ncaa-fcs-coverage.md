@@ -11,7 +11,7 @@ separate engine.
 | `conf/leagues.yaml` | `ncaa-fcs` enabled, season 2026, `season_months` August–January, 13 conferences and the independents |
 | `conf/teams.yaml` | The 127 programs, `ncaa:<key>` identities, a 2026 affiliation each; `ncaa-fcs` in `attribution.program_name_leagues` |
 | `conf/competition_rules.yaml` | Ruleset version 4: FCS vocabulary and `team_sport_qualifiers` |
-| `conf/sources.yaml` | Four audited FCS sources, all registered disabled; FCS is reached through the five FBS wave 1 sources |
+| `conf/sources/` | Four audited FCS sources, all registered disabled; FCS is reached through the five FBS wave 1 sources |
 
 ## Registry and provenance
 

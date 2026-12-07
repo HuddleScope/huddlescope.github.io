@@ -63,7 +63,7 @@ Available Commands:
 
 Global Flags:
       --config PATH           Path to config file (.env format)
-      --sources-file PATH     Absolute path to a YAML sources file
+      --sources-file PATH     Absolute path to a YAML sources file or directory
       --teams-file PATH       Absolute path to a YAML teams file
       --log-level LEVEL       Log level: debug, info, warn, error (default: info)
       --timeout DUR           Request timeout (e.g., 30s, 1m)
@@ -87,7 +87,7 @@ For more information, visit https://huddlescope.github.io/
 
 	// Add persistent flags
 	rootCmd.PersistentFlags().String("config", "", "Path to config file (.env format)")
-	rootCmd.PersistentFlags().String("sources-file", "", "Absolute path to a YAML sources file (wins over HSC_SOURCES_FILE and --config file)")
+	rootCmd.PersistentFlags().String("sources-file", "", "Absolute path to a YAML sources file or directory (issue #400; wins over HSC_SOURCES_FILE and --config file)")
 	rootCmd.PersistentFlags().String("teams-file", "", "Absolute path to a YAML teams file (wins over HSC_TEAMS_FILE and --config file)")
 	rootCmd.PersistentFlags().String("log-level", "info", "Log level: debug, info, warn, error")
 	rootCmd.PersistentFlags().String("timeout", "", "Request timeout (e.g., 30s, 1m)")

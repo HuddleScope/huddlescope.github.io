@@ -191,7 +191,7 @@ func TestConfigValidate_ImagePolicy(t *testing.T) {
 // TestProductionSourcesImagePolicies: the committed sources file loads, and
 // no source allows images without documented evidence.
 func TestProductionSourcesImagePolicies(t *testing.T) {
-	c := Config{SourcesFile: "../../conf/sources.yaml"}
+	c := Config{SourcesFile: "../../conf/sources"}
 	sources, err := c.loadSourcesFromYAML()
 	if err != nil {
 		t.Fatal(err)

@@ -74,7 +74,7 @@ Each rejection is counted under a stable reason code:
 
 At most 4 eligible images are kept per article.
 
-## Per-source policy (`images:` in `conf/sources.yaml`)
+## Per-source policy (`images:` in `conf/sources/`)
 
 ```yaml
   - id: example-publisher
@@ -407,7 +407,7 @@ no minimum percentage is required, and zero is a valid result.
 1. Start with a small set of sources whose terms permit the use, ideally
    ones with high `discovered` counts and a `media:credit`. Record the
    publisher's terms in `evidence:`. A public image URL is not permission.
-2. Enable each source in its own reviewed change to `conf/sources.yaml`
+2. Enable each source in its own reviewed change to `conf/sources/`
    (`status: allowed`, `allowed_hosts`, `attribution`, `delivery`).
 3. After the next publication, read the *Prepared images* and *Image
    coverage* notices. Expand to more sources only when `failed` and

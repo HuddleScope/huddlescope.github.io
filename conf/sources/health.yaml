@@ -1,0 +1,22 @@
+# HuddleScope Feed Sources Configuration — global feed health policy
+#
+# This file holds the global `health:` block only. The sources themselves live
+# in one YAML file per league in this directory (nfl.yaml, cfl.yaml,
+# ncaa.yaml, ufl.yaml); every *.yaml file in conf/sources/ is loaded and the
+# `sources:` lists are merged (issue #400). Field reference: conf/sources/README.md.
+#
+# Note: this directory is read at startup. Changes require application restart.
+
+# Feed quality scoring and self-diagnostics (issue #27). Every run records each
+# source's outcome; `huddlescope ingest sources` and /status/feeds/ report the
+# resulting diagnosis (outage vs. quiet vs. unchanged vs. malformed items).
+# A source failing backoff_after times in a row is skipped for backoff_base,
+# doubling per further failure up to backoff_max. Backoff only waits: blocked
+# sources (403, anti-bot pages) are never retried through another route.
+health:
+  window: 20                # attempts the failure rate is computed over
+  backoff_after: 3          # consecutive failures before backing off (0 = never)
+  backoff_base: 1h
+  backoff_max: 24h
+  repeated_not_modified: 6  # consecutive 304 answers flagged as "unchanged"
+  quiet_after: 72h          # reachable but nothing new for this long = "quiet"

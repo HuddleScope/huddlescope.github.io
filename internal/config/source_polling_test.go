@@ -77,14 +77,14 @@ func TestSourcesPollIntervalAndMaxEntries_Invalid(t *testing.T) {
 
 // TestRepoMixedSportSourcesAreBounded (#175, FEEDS-08): every mixed-sport
 // source registered with verification: requires_nfl_filter in the committed
-// conf/sources.yaml is an all-sports source, is not
+// conf/sources/ is an all-sports source, is not
 // described as an NFL-only feed, is polled at a measured interval and keeps a
 // bounded number of items per fetch.
 func TestRepoMixedSportSourcesAreBounded(t *testing.T) {
-	c := Config{SourcesFile: filepath.Join("..", "..", "conf", "sources.yaml")}
+	c := Config{SourcesFile: filepath.Join("..", "..", "conf", "sources")}
 	sources, err := c.loadSourcesFromYAML()
 	if err != nil {
-		t.Fatalf("conf/sources.yaml: %v", err)
+		t.Fatalf("conf/sources/: %v", err)
 	}
 	c.Sources = sources
 	mixed := 0
@@ -107,6 +107,6 @@ func TestRepoMixedSportSourcesAreBounded(t *testing.T) {
 		}
 	}
 	if mixed < 4 {
-		t.Fatalf("found %d mixed-sport sources in conf/sources.yaml; want at least the 4 FEEDS-08 publishers", mixed)
+		t.Fatalf("found %d mixed-sport sources in conf/sources/; want at least the 4 FEEDS-08 publishers", mixed)
 	}
 }
