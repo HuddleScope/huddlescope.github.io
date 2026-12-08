@@ -154,3 +154,20 @@ A selective run `huddlescope ingest run --league cfl` against a scratch SQLite d
   `denver-broncos` with `winnipeg-blue-bombers` on the workout story.
 
 This run proves the pipeline end to end. It is not a substitute for the deployment-host probe that wave 2 requires.
+
+## Re-probe (2026-12-08, issue #412, FEEDS-12)
+
+- **Club feeds:** the 2026-12-05 conclusion holds — no club site serves an
+  RSS/Atom feed (common feed paths return 404 or HTML; several club domains
+  were parked or unreachable from the probe environment). `scripts/probe-feeds.sh
+  <roster>` re-probes the feed path patterns for any roster, so the search can
+  be repeated from a network that reaches the club sites.
+- **League feeds re-verified alive** with `ingest sources check
+  --include-disabled` (one request each, default identity): `sportsnet-cfl`
+  (50 items, newest 1 day old), `radio-canada-football` (50 items),
+  `journaldemontreal-alouettes` (15 items).
+- **Still disabled by recorded terms decisions**, not by access:
+  `sportsnet-cfl` (terms of use could not be located — the only remaining
+  blocker), `radio-canada-football` (written permission required from
+  distribution@radio-canada.ca), `journaldemontreal-alouettes` (terms forbid
+  compiling extracts).

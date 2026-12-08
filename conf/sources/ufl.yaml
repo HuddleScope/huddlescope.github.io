@@ -9,7 +9,10 @@
 # (which also hosts every team page) serves no RSS/Atom: /feed, /rss,
 # /rss.xml, /feed.xml, /atom.xml, /news/rss, /news/rss.xml, /news/feed and
 # /rss/news all return 404 and the homepage has no feed <link>, so nothing
-# official is registered. Every UFL source lists `leagues: [ufl]`: while
+# official is registered; re-probed 2026-12-08 (issue #412, FEEDS-12) and
+# the conclusion holds (/news/rss, /rss/news and /feed all return the
+# 404 SPA page — no XML anywhere on the official site or its eight team
+# pages). Every UFL source lists `leagues: [ufl]`: while
 # the UFL is disabled in conf/leagues.yaml none of them is polled, and
 # switching it off again stops all of them. Never mark a source verified
 # without a dated probe.
@@ -27,7 +30,11 @@ sources:
   # `ingest sources check` reports malformed_feed ("XML syntax error on line
   # 85"). The publisher does not escape descriptions, so any release can
   # break the whole feed. A malformed feed is never repaired by hand: enable
-  # it only after repeated probes parse (docs/ufl-coverage.md).
+  # it only after repeated probes parse (docs/ufl-coverage.md). Re-probed
+  # 2026-12-08 (issue #412, FEEDS-12) with `huddlescope ingest sources check
+  # --source oursportscentral-ufl --include-disabled`: still
+  # malformed_feed ("XML syntax error on line 91: expected element name
+  # after <") — stays disabled.
   - id: oursportscentral-ufl
     name: OurSports Central — UFL
     publication: OurSports Central

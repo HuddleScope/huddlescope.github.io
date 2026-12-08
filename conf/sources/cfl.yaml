@@ -8,7 +8,12 @@
 # are in docs/cfl-coverage.md. No official feed exists: cfl.ca, lcf.ca and
 # all nine club sites moved to a new platform in September 2026 that
 # serves no RSS/Atom (every legacy /feed, /rss and /rss.xml path is a 404;
-# only sitemap.xml remains), so nothing official is registered. Every CFL
+# only sitemap.xml remains), so nothing official is registered.
+# Re-probed 2026-12-08 (issue #412, FEEDS-12): the club-site conclusion
+# holds — the common feed paths (/feed, /rss, /rss.xml, /news/rss,
+# /rss/news) return 404 or HTML, and several club domains were parked or
+# unreachable from the probe environment; the league feeds below were
+# re-verified alive with `huddlescope ingest sources check`. Every CFL
 # source lists `leagues: [cfl]`: switching the CFL off in conf/leagues.yaml
 # stops all of them. Never mark a source verified without a dated probe.
 sources:
@@ -42,6 +47,9 @@ sources:
   # be located (no RSS terms page, footer rendered client-side), so
   # permission is undocumented: acceptable_use stays unknown and the source
   # stays disabled until the terms are confirmed (docs/cfl-coverage.md).
+  # Re-probed 2026-12-08 (issue #412, FEEDS-12): feed alive, `ingest
+  # sources check` healthy/valid_feed (50 items, newest 1 day old) — the
+  # only remaining blocker is the terms confirmation.
   - id: sportsnet-cfl
     name: Sportsnet — CFL
     publication: Sportsnet
@@ -63,6 +71,8 @@ sources:
   # terms (ici.radio-canada.ca/rss) allow use "à titre personnel seulement"
   # and require contacting distribution@radio-canada.ca for any other use,
   # so it is never enabled without that written permission.
+  # Re-probed 2026-12-08 (issue #412, FEEDS-12): feed alive (50 items,
+  # newest 1 day old); the written-permission requirement is unchanged.
   - id: radio-canada-football
     name: Radio-Canada — Football
     publication: Radio-Canada
@@ -83,6 +93,8 @@ sources:
   # (journaldemontreal.com/conditions-utilisation) forbid compiling its
   # content, "incluant par la reproduction et transmission d'un extrait des
   # Contenus accompagné ou non d'un hyperlien".
+  # Re-probed 2026-12-08 (issue #412, FEEDS-12): feed alive (15 items);
+  # the terms objection is unchanged.
   - id: journaldemontreal-alouettes
     name: Journal de Montréal — Alouettes
     publication: Le Journal de Montréal
