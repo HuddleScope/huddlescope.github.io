@@ -22,27 +22,43 @@
   {{ $cfg := site.Params.league | default dict }}
   {{ $rankedN := 12 }}{{ if isset $cfg "ranked" }}{{ $rankedN = int $cfg.ranked }}{{ end }}
 
-  <section class="content-list teams-index" aria-labelledby="conference-heading" data-league="{{ $c.id }}" data-conference="{{ $confID }}">
-    <header class="page-header">
-      <p class="eyebrow">{{ $c.name }}</p>
+  {{ $divisions := slice }}
+  {{ range $conf.divisions | default slice }}{{ if where $teams "divisionId" .id }}{{ $divisions = $divisions | append . }}{{ end }}{{ end }}
+  {{ $accents := $cfg.conferenceaccents | default dict }}
+  {{ $accent := index $accents (printf "%s-%s" $c.id $confID) | default "neutral" }}
+  {{ $label := $conf.shortName | default $conf.name }}
+  {{ $directory := site.GetPage (printf "%s/conferences" (strings.TrimSuffix "/" $c.path)) }}
+
+  {{/* Issue #404 (UX-03): a conference header (league context, label,
+       real team / division / story counts and a way back to the league's
+       conferences), then the team directory and the conference news as two
+       separate page blocks. The accent is decoration only, from
+       params.league.conferenceAccents like the UX-02 cards. */}}
+  <section class="content-list teams-index conference-page conference-accent-{{ $accent }}" aria-labelledby="conference-heading" data-league="{{ $c.id }}" data-conference="{{ $confID }}">
+    <header class="page-header conference-header">
+      <p class="eyebrow">{{ $c.name }}{{ with $conf.shortName }} · {{ . }}{{ end }}</p>
       <h1 class="content-title" id="conference-heading">{{ .Title }}</h1>
-      <p class="content-intro">{{ len $teams }} {{ if eq (len $teams) 1 }}team{{ else }}teams{{ end }} · {{ len $stories }} current {{ if eq (len $stories) 1 }}story{{ else }}stories{{ end }}</p>
+      <p class="content-intro conference-header-meta">
+        {{- /**/ -}}<span>{{ len $teams }} {{ if eq (len $teams) 1 }}team{{ else }}teams{{ end }}</span>
+        {{- with $divisions }}<span>{{ len . }} {{ if eq (len .) 1 }}division{{ else }}divisions{{ end }}</span>{{ end -}}
+        <span>{{ len $stories }} current {{ if eq (len $stories) 1 }}story{{ else }}stories{{ end }}</span>
+      </p>
+      {{ with $directory }}<p class="page-back"><a href="{{ .RelPermalink }}">All {{ $c.shortName | default $c.name }} conferences</a></p>{{ end }}
     </header>
     {{ partial "league/subnav.html" (dict "c" $c "page" .) }}
 
-    {{/* Issue #402: the directory and the news are separate page blocks.
-         The H1 already names the conference, so its team list is headed
-         "teams" and starts at the divisions. */}}
+    {{/* The H1 already names the conference, so the directory is headed by
+         what it holds (divisions or teams), never by the conference again. */}}
     {{ with $teams }}
-    <section class="page-block page-directory" aria-labelledby="conference-teams-heading">
-      <div class="section-heading"><h2 id="conference-teams-heading">{{ $conf.name }} teams</h2><span class="section-line" aria-hidden="true"></span></div>
+    <section class="page-block page-directory conference-directory" aria-labelledby="conference-teams-heading" data-divisions="{{ len $divisions }}">
+      <div class="section-heading"><h2 id="conference-teams-heading">{{ if $divisions }}Teams by division{{ else }}Teams{{ end }}</h2><span class="section-line" aria-hidden="true"></span></div>
       {{ partial "league/team-groups.html" (dict "c" $c "teams" . "level" 2 "titles" false) }}
     </section>
     {{ end }}
 
     {{ with first $rankedN $stories }}
     <section class="page-block ranked-stories" aria-labelledby="conference-stories-heading">
-      <div class="section-heading"><h2 id="conference-stories-heading">Top {{ $conf.name }} stories</h2><span class="section-line" aria-hidden="true"></span></div>
+      <div class="section-heading"><h2 id="conference-stories-heading">Top {{ $label }} stories</h2><span class="section-line" aria-hidden="true"></span></div>
       <div class="story-grid">
         {{ range . }}
           {{ partial "home-story.html" (dict "featured" false "story" .) }}
