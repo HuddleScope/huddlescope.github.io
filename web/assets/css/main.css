@@ -1434,6 +1434,19 @@ main > .breadcrumbs + * {
   margin-top: var(--hs-space-5);
 }
 
+/* Divisions of one conference (issue #404): one stack in the team indexes;
+   a grid of division cards on a conference page (see .conference-directory). */
+.teams-divisions {
+  display: grid;
+  gap: var(--hs-space-5);
+  margin-top: var(--hs-space-5);
+}
+
+.teams-divisions > .teams-division {
+  min-width: 0;
+  margin-top: 0;
+}
+
 .teams-division-name {
   margin: 0 0 var(--hs-space-2);
   color: var(--hs-heading);
@@ -2154,21 +2167,27 @@ a.league-label:hover {
   }
 }
 
-.conference-card {
+.conference-card,
+.conference-page {
   --hs-accent: var(--hs-border-strong);
   --hs-accent-ink: var(--hs-neutral-ink);
   --hs-accent-tint: var(--hs-neutral-tint);
+}
+
+.conference-card {
   display: flex;
   min-width: 0;
 }
 
-.conference-card-red {
+.conference-card-red,
+.conference-accent-red {
   --hs-accent: var(--hs-accent-red);
   --hs-accent-ink: var(--hs-accent-red-ink);
   --hs-accent-tint: var(--hs-accent-red-tint);
 }
 
-.conference-card-blue {
+.conference-card-blue,
+.conference-accent-blue {
   --hs-accent: var(--hs-accent-blue);
   --hs-accent-ink: var(--hs-accent-blue-ink);
   --hs-accent-tint: var(--hs-accent-blue-tint);
@@ -2296,6 +2315,109 @@ a.league-label:hover {
   margin: 0;
   color: var(--hs-muted);
   font-size: var(--hs-text-sm);
+}
+
+/* Conference page (issue #404): a header with the conference accent (the
+   UX-02 card colours, decoration only), then the division cards: one column
+   on narrow screens, two on tablets, and one row of four for an NFL
+   conference when there is room. A conference without divisions lists its
+   teams in columns instead. */
+.conference-header {
+  padding-left: var(--hs-space-4);
+  border-left: 4px solid var(--hs-accent);
+}
+
+.page-back {
+  margin: 0;
+  font-size: var(--hs-text-sm);
+}
+
+.page-back a {
+  font-weight: 650;
+}
+
+.page-back a::before {
+  content: "\2190\00a0";
+}
+
+.conference-header-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--hs-space-1) var(--hs-space-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.conference-header-meta span + span::before {
+  content: "\00b7";
+  margin-right: var(--hs-space-3);
+}
+
+.conference-directory .teams-divisions {
+  grid-template-columns: minmax(0, 1fr);
+  margin-top: 0;
+}
+
+.conference-directory .teams-list {
+  border-top: 0;
+}
+
+.conference-directory .teams-list > li:last-child .teams-link {
+  border-bottom: 0;
+}
+
+.conference-directory .teams-division {
+  padding: var(--hs-space-4);
+  border: 1px solid var(--hs-border);
+  border-top: 3px solid var(--hs-accent);
+  border-radius: var(--hs-radius);
+  background: var(--hs-surface);
+  scroll-margin-top: var(--hs-space-6);
+}
+
+.conference-directory .teams-division:target {
+  border-color: var(--hs-accent);
+  box-shadow: var(--hs-shadow-hover);
+}
+
+.conference-directory .teams-link {
+  grid-template-columns: 2.75rem minmax(0, 1fr) auto;
+  gap: var(--hs-space-2);
+  padding-inline: 0;
+}
+
+.conference-directory .teams-name {
+  overflow-wrap: anywhere;
+}
+
+.conference-directory .teams-undivided .teams-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+  column-gap: var(--hs-space-6);
+}
+
+@media (min-width: 40rem) {
+  .conference-directory .teams-conferences {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .conference-directory .teams-divisions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .conference-directory .teams-divisions[data-divisions="0"],
+  .conference-directory .teams-divisions[data-divisions="1"] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (min-width: 64rem) {
+  .conference-directory .teams-divisions[data-divisions="3"] {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .conference-directory .teams-divisions[data-divisions="4"] {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
