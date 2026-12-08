@@ -1569,6 +1569,73 @@ grep -q '^\.teams-subdivision-header {' "$SRC_WEB_DIR/assets/css/main.css" || ux
 log "PASS: UX-04 NCAA directories"
 
 # =============================================================================
+# Issue #406 / UX-05: team directory search and filters
+# =============================================================================
+# The markup contract of web/assets/js/team-directory.js on the rendered
+# directories. Its pure helpers (normalization, matching, filter
+# combinations) run under `node --test`; the browser behaviour on the
+# complete directory is tests/visual/team-directory.spec.mjs.
+ux05_fail() { log "FAIL: UX-05: $*"; exit 1; }
+log "TEST: UX-05 team directory search and filters (hidden controls, stable filter IDs, entries, local script)"
+command -v node > /dev/null || ux05_fail "node is required for the team directory unit tests"
+node --test "$REPO_ROOT/tests/js/" >> "$LOG_FILE" 2>&1 || ux05_fail "tests/js unit tests failed (see $LOG_FILE)"
+# FORM: the team filter form of a page, one line, spaces squeezed.
+team_form() { tr -d '\n' < "$1" | grep -o '<form class="team-filter".*</form>' | sed 's#</form>.*#</form>#' | tr -s ' '; }
+NCAA_FORM="$(team_form "$NCAA_TEAMS")"
+[[ "$NCAA_FORM" == *'<form class="team-filter" data-team-filter role="search" aria-label="Search and filter teams" hidden>'* ]] \
+  || ux05_fail "the controls must be a labelled search form, hidden until the script runs: $NCAA_FORM"
+# Every control has a label pointing at it.
+for id in $(grep -o ' id="teams-filter-[a-z]*"' <<< "$NCAA_FORM" | sed 's/ id="//; s/"$//'); do
+  [[ "$NCAA_FORM" == *"<label for=\"$id\">"* ]] || ux05_fail "control $id has no label"
+done
+[[ "$NCAA_FORM" == *'<label for="teams-filter-search">Search teams</label>'*'<label for="teams-filter-league">Subdivision</label>'*'<label for="teams-filter-conference">Conference</label>'*'<button class="team-filter-reset" type="reset">Clear</button>'*'data-team-filter-count role="status"'* ]] \
+  || ux05_fail "/ncaa/teams/ needs search, subdivision, conference, clear and a live count: $NCAA_FORM"
+# Stable IDs: subdivisions by league ID, conferences scoped by league, so the
+# two independents never share a value.
+[[ "$NCAA_FORM" == *'<option value="ncaa-fbs" data-leagues="ncaa-fbs"'*'>FBS</option>'*'<option value="ncaa-fcs" data-leagues="ncaa-fcs"'*'>FCS</option>'* ]] \
+  || ux05_fail "the subdivision options must use league IDs in registry order"
+[[ "$NCAA_FORM" == *'<optgroup label="FBS" data-league="ncaa-fbs">'*'<option value="ncaa-fbs/independent" data-league="ncaa-fbs">FBS Independents</option>'*'</optgroup>'*'<optgroup label="FCS" data-league="ncaa-fcs">'*'<option value="ncaa-fcs/independent" data-league="ncaa-fcs">FCS Independents</option>'* ]] \
+  || ux05_fail "conference options must be grouped and scoped by subdivision: $NCAA_FORM"
+[[ "$(grep -o '<option value="[^"][^"]*"' <<< "$NCAA_FORM" | sort | uniq -d)" == "" ]] || ux05_fail "filter option values must be unique"
+# Entries: every team keeps its link and carries its terms, league and
+# league-scoped conference; each subdivision's teams are of that league.
+[[ "$(grep -c '<li data-team ' "$NCAA_TEAMS")" == "$(grep -c 'class="teams-link"' "$NCAA_TEAMS")" ]] || ux05_fail "every listed team must be a filterable entry"
+grep -q '<li data-team data-terms="Notre Dame Fighting Irish|ND|Notre Dame" data-league="ncaa-fbs" data-conference="ncaa-fbs/independent">' "$NCAA_TEAMS" \
+  || ux05_fail "an entry must carry its name, abbreviation, short name, league and scoped conference"
+[[ "$FBS" != *'data-league="ncaa-fcs"'* && "$FCS" != *'data-league="ncaa-fbs"'* ]] || ux05_fail "a subdivision section must only hold its own teams"
+[[ "$(tr -d '\n' < "$NCAA_TEAMS" | grep -o '<section class="teams-subdivision" id="[^"]*" [^>]*data-team-group' | wc -l | tr -d ' ')" == "2" ]] \
+  || ux05_fail "subdivision sections must be filterable groups"
+grep -q '<div class="teams-conference" id="ncaa-fcs-independent" data-team-group>' "$NCAA_TEAMS" || ux05_fail "conference blocks must be filterable groups"
+# Single-league directories only offer the filters that choose something.
+NFL_FORM="$(team_form "$IND/nfl/teams/index.html")"
+[[ "$NFL_FORM" != *'data-team-filter-league'* && "$NFL_FORM" == *'<option value="nfl/afc" data-league="nfl">American Football Conference (AFC)</option>'* ]] \
+  || ux05_fail "/nfl/teams/ offers conferences but no league choice: $NFL_FORM"
+CFL_FORM="$(team_form "$IND/cfl/teams/index.html")"
+[[ -n "$CFL_FORM" && "$CFL_FORM" != *'<select'* ]] || ux05_fail "/cfl/teams/ (no conferences with teams) offers the search only"
+ALL_FORM="$(team_form "$IND/teams/index.html")"
+[[ "$ALL_FORM" == *'<option value="">All leagues</option>'*'<option value="nfl" data-leagues="nfl">NFL</option>'*'<option value="cfl" data-leagues="cfl">CFL</option>'*'<option value="ncaa" data-leagues="ncaa-fbs ncaa-fcs">NCAA</option>'*'>NCAA FBS</option>'*'>NCAA FCS</option>'* ]] \
+  || ux05_fail "/teams/ must filter by league, with NCAA and each subdivision: $ALL_FORM"
+grep -q '<div class="teams-directory" id="teams-directory" data-team-directory>' "$IND/teams/index.html" || ux05_fail "/teams/ needs one filterable directory"
+# Single-league (no competitions) snapshots keep a searchable directory.
+LEGACY_FORM="$(team_form "$TEAMS_OUT/teams/index.html")"
+[[ -n "$LEGACY_FORM" && "$LEGACY_FORM" != *'<select'* ]] || ux05_fail "a single-league /teams/ offers the search only"
+grep -q '<li data-team data-terms="Kansas City Chiefs|KC|Chiefs">' "$TEAMS_OUT/teams/index.html" || ux05_fail "single-league entries carry their terms"
+# The script: local, minified, fingerprinted with integrity, only on the
+# directories, with no network access or HTML injection.
+for page in "$IND/teams/index.html" "$NCAA_TEAMS" "$IND/nfl/teams/index.html" "$TEAMS_OUT/teams/index.html"; do
+  grep -q '<script src="/js/team-directory\.min\.[0-9a-f]*\.js" integrity="sha256-[^"]*" defer></script>' "$page" || ux05_fail "$page must load the fingerprinted team directory script"
+done
+for page in "$IND/index.html" "$IND/nfl/index.html" "$IND/ncaa/fbs/conferences/independent/index.html"; do
+  if grep -q 'team-directory' "$page"; then ux05_fail "$page must not load the team directory script"; fi
+done
+if grep -nE 'https?:|fetch\(|XMLHttpRequest|sendBeacon|innerHTML|insertAdjacentHTML|localStorage|document\.cookie' "$SRC_WEB_DIR/assets/js/team-directory.js"; then
+  ux05_fail "the team directory script must not use the network, storage or HTML injection"
+fi
+grep -q '^\[data-team-directory\] \[hidden\]\[hidden\] {' "$SRC_WEB_DIR/assets/css/main.css" || ux05_fail "filtered entries must be hidden whatever their display rule"
+check_internal_links "$IND"
+log "PASS: UX-05 team directory search and filters"
+
+# =============================================================================
 # Issue #251 / PUB-05: the repository tree was not touched
 # =============================================================================
 if [[ "$(site_tree_digest "$SRC_WEB_DIR")" != "$WEB_DIGEST_BEFORE" ]]; then

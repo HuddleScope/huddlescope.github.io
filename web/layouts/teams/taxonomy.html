@@ -19,12 +19,18 @@
       <p>No teams are configured yet.</p>
     </div>
     {{ else if $idx.enabled }}
+      {{/* Issue #406: one search and league/conference filter for every
+           section below, shown once web/assets/js/team-directory.js runs. */}}
+      <div class="teams-directory" id="teams-directory" data-team-directory>
+      <div class="page-block team-filter-block">
+        {{ partial "league/team-filter.html" (dict "comps" $idx.top "teams" $teams "id" "teams") }}
+      </div>
       {{ range $idx.top }}
         {{ $c := . }}
         {{ $leagueTeams := slice }}
         {{ range $teams }}{{ if in $c.leagues .league }}{{ $leagueTeams = $leagueTeams | append . }}{{ end }}{{ end }}
         {{ with $leagueTeams }}
-        <section class="page-block teams-league" aria-labelledby="teams-{{ $c.id }}-heading">
+        <section class="page-block teams-league" data-team-group aria-labelledby="teams-{{ $c.id }}-heading">
           <h2 class="teams-league-name" id="teams-{{ $c.id }}-heading">
             {{ with site.GetPage (printf "%s/teams" (strings.TrimSuffix "/" $c.path)) }}<a href="{{ .RelPermalink }}">{{ $c.name }}</a>{{ else }}{{ $c.name }}{{ end }}
           </h2>
@@ -32,14 +38,16 @@
         </section>
         {{ end }}
       {{ end }}
+      </div>
     {{ else }}
       {{ $divisions := slice }}
       {{ range $teams }}{{ $d := .division | default "" }}{{ if not (in $divisions $d) }}{{ $divisions = $divisions | append $d }}{{ end }}{{ end }}
-      <div class="page-block page-directory">
+      <div class="page-block page-directory" id="teams-directory" data-team-directory>
+      {{ partial "league/team-filter.html" (dict "comps" slice "teams" $teams "id" "teams") }}
       <div class="teams-conferences">
       {{ range sort $divisions }}
         {{ $d := . }}
-        <section class="teams-division" id="{{ $d | default "other" | urlize }}" aria-label="{{ with $d }}{{ partial "division-name.html" . }}{{ else }}Other teams{{ end }}">
+        <section class="teams-division" id="{{ $d | default "other" | urlize }}" data-team-group aria-label="{{ with $d }}{{ partial "division-name.html" . }}{{ else }}Other teams{{ end }}">
           {{ with $d }}<h2 class="teams-division-name">{{ partial "division-name.html" . }}</h2>{{ end }}
           {{ partial "league/team-list.html" (where $teams "division" $d) }}
         </section>
@@ -48,4 +56,8 @@
       </div>
     {{ end }}
   </section>
+{{ end }}
+
+{{ define "scripts" }}
+  {{- if hugo.Data.homepage.teams }}{{ partial "league/team-directory-script.html" . }}{{ end }}
 {{ end }}

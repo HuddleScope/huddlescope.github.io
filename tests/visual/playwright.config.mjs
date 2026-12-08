@@ -6,6 +6,7 @@
 import { defineConfig, devices } from '@playwright/test';
 
 const PORT = 4173;
+export const DIRECTORY_PORT = 4174;
 
 export default defineConfig({
   testDir: '.',
@@ -34,10 +35,20 @@ export default defineConfig({
     timezoneId: 'UTC',
     trace: 'retain-on-failure',
   },
-  webServer: {
-    command: `node serve.mjs ${process.env.VISUAL_SITE_DIR ?? '../../dist/visual-site'} ${PORT}`,
-    url: `http://127.0.0.1:${PORT}/`,
-    reuseExistingServer: !process.env.CI,
-    stdout: 'ignore',
-  },
+  webServer: [
+    {
+      command: `node serve.mjs ${process.env.VISUAL_SITE_DIR ?? '../../dist/visual-site'} ${PORT}`,
+      url: `http://127.0.0.1:${PORT}/`,
+      reuseExistingServer: !process.env.CI,
+      stdout: 'ignore',
+    },
+    // Issue #406: the complete team directory (scripts/team-directory-build.sh)
+    // for tests/visual/team-directory.spec.mjs.
+    {
+      command: `node serve.mjs ${process.env.DIRECTORY_SITE_DIR ?? '../../dist/team-directory-site'} ${DIRECTORY_PORT}`,
+      url: `http://127.0.0.1:${DIRECTORY_PORT}/teams/`,
+      reuseExistingServer: !process.env.CI,
+      stdout: 'ignore',
+    },
+  ],
 });

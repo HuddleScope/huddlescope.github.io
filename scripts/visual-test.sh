@@ -7,7 +7,9 @@
 #   scripts/visual-test.sh --update-snapshots   # refresh the baselines
 #
 # 1. Builds the deterministic fixture site (scripts/visual-build.sh: the
-#    production snapshot -> site-build.sh path) into dist/visual-site.
+#    production snapshot -> site-build.sh path) into dist/visual-site, and
+#    the complete team directory (scripts/team-directory-build.sh, issue
+#    #406) into dist/team-directory-site.
 # 2. Runs the Playwright suite in tests/visual inside the pinned Playwright
 #    Docker image, always as linux/amd64, so a run on a laptop renders the
 #    same pixels (fonts, anti-aliasing) as CI. The image tag follows the
@@ -35,6 +37,10 @@ REPO="$(pwd)"
 
 if [[ "${VISUAL_SKIP_BUILD:-}" != 1 || ! -f dist/visual-site/index.html ]]; then
   bash scripts/visual-build.sh --out dist/visual-site
+fi
+# Issue #406: the complete team directory for team-directory.spec.mjs.
+if [[ "${VISUAL_SKIP_BUILD:-}" != 1 || ! -f dist/team-directory-site/teams/index.html ]]; then
+  bash scripts/team-directory-build.sh --out dist/team-directory-site
 fi
 
 command -v docker > /dev/null || { echo "ERROR: docker is required (pinned Playwright image)" >&2; exit 1; }
