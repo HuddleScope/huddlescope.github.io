@@ -66,7 +66,7 @@ func (a *Application) RunStoryPages(ctx context.Context, now time.Time, publishe
 		publisher = &DefaultStoryPagePublisher{}
 	}
 
-	groups, err := a.storyPageGroups()
+	groups, err := a.storyPageGroups(ctx, now)
 	if err != nil {
 		result.Errors = append(result.Errors, err)
 		result.FailedStories = 1
@@ -78,12 +78,13 @@ func (a *Application) RunStoryPages(ctx context.Context, now time.Time, publishe
 // storyPageGroups returns the groups to publish pages for: those of the
 // last published snapshot (issue #345), so each homepage storyPath names a
 // page written here, or, without one, a fresh clustering of the same
-// prepared stories with the stored corrections applied.
-func (a *Application) storyPageGroups() ([]domain.StoryGroup, error) {
+// prepared stories — over the same routine content window ending at now
+// (issue #427) — with the stored corrections applied.
+func (a *Application) storyPageGroups(ctx context.Context, now time.Time) ([]domain.StoryGroup, error) {
 	if a.publishedGroups != nil {
 		return a.publishedGroups, nil
 	}
-	stories, _, err := a.publishableStories()
+	stories, _, err := a.publishableStories(ctx, now)
 	if err != nil {
 		return nil, fmt.Errorf("failed to list stories: %w", err)
 	}

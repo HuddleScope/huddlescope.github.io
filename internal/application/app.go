@@ -92,6 +92,11 @@ type Application struct {
 	// are not loaded/applied and the engine stays independent of storage).
 	ruleRepository domain.CorrectionRuleRepository
 	lookback       time.Duration
+	// Issue #427: routine clustering, ranking and publication only read the
+	// stories published in this many days before the run's as-of. Zero means
+	// the default (domain.DefaultContentRetentionDays). Full-history
+	// maintenance operations do not use it.
+	contentRetentionDays int
 	// New for issue #262: maximum fraction of stories that may be quarantined
 	// before the snapshot or the story pages are treated as failed (0: none).
 	maxStoryFailureRatio float64
@@ -323,6 +328,21 @@ func WithLookback(window time.Duration) Option {
 	}
 }
 
+// WithContentRetention sets the routine content window in days (issue #427).
+// Clustering, ranking and publication only read the stories published in the
+// window ending at each run's as-of; a non-positive value keeps
+// domain.DefaultContentRetentionDays.
+func WithContentRetention(days int) Option {
+	return func(a *Application) {
+		a.contentRetentionDays = days
+	}
+}
+
+// contentWindow returns the routine editorial window ending at asOf.
+func (a *Application) contentWindow(asOf time.Time) domain.ContentWindow {
+	return domain.NewContentWindow(asOf, a.contentRetentionDays)
+}
+
 // extractTeams attributes teams to an admitted story (issue #336). It runs
 // only after the NFL admission gate, so the story has NFL context: nicknames
 // and supported abbreviations count, background mentions ("a former Falcons
@@ -543,8 +563,15 @@ func (a *Application) runIngestWithRegistry(ctx context.Context, result domain.I
 	return result
 }
 
-// RunGrouping performs cross-source story grouping (HS-010).
+// RunGrouping performs cross-source story grouping (HS-010) over the routine
+// content window ending now.
 func (a *Application) RunGrouping(ctx context.Context) domain.GroupingResult {
+	return a.runGrouping(ctx, time.Now().UTC())
+}
+
+// runGrouping performs cross-source story grouping over the routine content
+// window ending at asOf (issue #427).
+func (a *Application) runGrouping(ctx context.Context, asOf time.Time) domain.GroupingResult {
 	result := domain.NewGroupingResult()
 
 	if a.clusteringEngine == nil {
@@ -557,7 +584,7 @@ func (a *Application) RunGrouping(ctx context.Context) domain.GroupingResult {
 		return result
 	}
 
-	stories, _, err := a.publishableStories()
+	stories, _, err := a.publishableStories(ctx, asOf)
 	if err != nil {
 		result.Errors = append(result.Errors, fmt.Errorf("failed to list stories: %w", err))
 		return result
@@ -656,8 +683,16 @@ func (a *Application) resolveFetcher(sourceID string) (domain.FeedFetcher, error
 	return nil, fmt.Errorf("no fetcher configured for source %s", sourceID)
 }
 
-// RunExport exports stories to the configured backend.
+// RunExport exports stories to the configured backend, counted over the
+// routine content window ending now.
 func (a *Application) RunExport(ctx context.Context) ExportResult {
+	return a.RunExportAt(ctx, time.Now().UTC())
+}
+
+// RunExportAt exports stories counted over the routine content window ending
+// at asOf (issue #427). It is the explicit-clock form used by callers that
+// already resolved the run's as-of (e.g. the export command's effective clock).
+func (a *Application) RunExportAt(ctx context.Context, asOf time.Time) ExportResult {
 	result := ExportResult{}
 
 	if a.repo == nil {
@@ -667,7 +702,7 @@ func (a *Application) RunExport(ctx context.Context) ExportResult {
 		}
 	}
 
-	stories, _, err := a.publishableStories()
+	stories, _, err := a.publishableStories(ctx, asOf)
 	if err != nil {
 		result.Errors = append(result.Errors, err)
 		return result
@@ -698,12 +733,12 @@ func (a *Application) RunScoring(ctx context.Context, now time.Time) ScoringResu
 	}
 
 	// Re-run grouping to ensure we have fresh story groups
-	groupingResult := a.RunGrouping(ctx)
+	groupingResult := a.runGrouping(ctx, now)
 	if len(groupingResult.Errors) > 0 {
 		result.Errors = append(result.Errors, groupingResult.Errors...)
 	}
 
-	stories, _, err := a.publishableStories()
+	stories, _, err := a.publishableStories(ctx, now)
 	if err != nil {
 		result.Errors = append(result.Errors, fmt.Errorf("failed to list stories: %w", err))
 		return result
@@ -975,7 +1010,7 @@ func (a *Application) runGroupAndScorePipeline(ctx context.Context, record domai
 	}
 
 	// List stories from DB
-	stories, _, err := a.publishableStories()
+	stories, _, err := a.publishableStories(ctx, now)
 	if err != nil {
 		record.AddError(fmt.Errorf("failed to list stories: %w", err))
 		record.Status = domain.RunStatusFailed
@@ -1051,7 +1086,7 @@ func (a *Application) RebuildRanking(ctx context.Context, now time.Time) domain.
 	}
 
 	// List stories
-	stories, _, err := a.publishableStories()
+	stories, _, err := a.publishableStories(ctx, now)
 	if err != nil {
 		result.AddError(fmt.Errorf("failed to list stories: %w", err))
 		result.Status = domain.RunStatusFailed

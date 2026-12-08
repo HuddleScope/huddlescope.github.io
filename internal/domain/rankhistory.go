@@ -137,6 +137,17 @@ type RankHistoryStore interface {
 	LoadRankObservations(ctx context.Context, from, to time.Time) ([]RankObservation, error)
 }
 
+// ScopedRankHistoryStore narrows the history read to the stories whose trend is
+// required (issue #427). LoadRankObservationsFor returns every bucket in
+// [from, to) that holds any observation, including buckets that rank none of
+// storyIDs (with no entries): trend staleness is computed from the real bucket
+// set, not from the buckets that mention a requested story. An empty storyIDs
+// reads all entries.
+type ScopedRankHistoryStore interface {
+	RankHistoryStore
+	LoadRankObservationsFor(ctx context.Context, from, to time.Time, storyIDs []string) ([]RankObservation, error)
+}
+
 // RankStories returns the homepage ranking of stories with the same ties as
 // Rank: score descending, then newer first publication, then ID.
 func RankStories(stories []SnapshotStory) []RankEntry {
@@ -167,6 +178,20 @@ func (p TrendPolicy) Observation(stories []SnapshotStory, now time.Time) RankObs
 		entries = entries[:p.TrackedRanks]
 	}
 	return RankObservation{ObservedAt: p.Bucket(now), Entries: entries}
+}
+
+// TrackedStoryIDs returns the IDs whose trend can be computed: the stories
+// ranked in the top TrackedRanks, since Trends never badges a lower one
+// (issue #427). The history read is scoped to them.
+func (p TrendPolicy) TrackedStoryIDs(entries []RankEntry) []string {
+	if len(entries) > p.TrackedRanks {
+		entries = entries[:p.TrackedRanks]
+	}
+	ids := make([]string, 0, len(entries))
+	for _, e := range entries {
+		ids = append(ids, e.StoryID)
+	}
+	return ids
 }
 
 // HistoryWindow returns the [from, to) range of earlier observations

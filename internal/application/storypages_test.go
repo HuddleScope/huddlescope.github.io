@@ -47,7 +47,7 @@ func TestRunStoryPagesNoopPublisherSuccess(t *testing.T) {
 		ID:          "test-1",
 		Title:       "Test Story 1",
 		Source:      "test-source",
-		PublishedAt: time.Date(2024, 1, 1, 0, 0, 0, 0, time.UTC),
+		PublishedAt: time.Now().UTC().Add(-2 * time.Hour),
 		Summary:     "Summary 1",
 		URL:         "https://example.com/test-1",
 	})
@@ -58,7 +58,7 @@ func TestRunStoryPagesNoopPublisherSuccess(t *testing.T) {
 		ID:          "test-2",
 		Title:       "Test Story 2",
 		Source:      "test-source",
-		PublishedAt: time.Date(2024, 1, 1, 0, 0, 0, 0, time.UTC),
+		PublishedAt: time.Now().UTC().Add(-2 * time.Hour),
 		Summary:     "Summary 2",
 		URL:         "https://example.com/test-2",
 	})
@@ -89,7 +89,7 @@ func TestRunStoryPagesPerStoryFailureIsolation(t *testing.T) {
 			ID:          "test-" + string(rune('0'+i)),
 			Title:       "Test Story " + string(rune('0'+i)),
 			Source:      "test-source",
-			PublishedAt: time.Date(2024, 1, 1, 0, 0, 0, 0, time.UTC),
+			PublishedAt: time.Now().UTC().Add(-2 * time.Hour),
 			Summary:     "Summary",
 		})
 		if err != nil {
@@ -117,7 +117,7 @@ func TestRunStoryPagesIdempotent(t *testing.T) {
 		ID:          "test-1",
 		Title:       "Test Story",
 		Source:      "test-source",
-		PublishedAt: time.Date(2024, 1, 1, 0, 0, 0, 0, time.UTC),
+		PublishedAt: time.Now().UTC().Add(-2 * time.Hour),
 		Summary:     "Summary",
 		URL:         "https://example.com/test-1",
 	})
@@ -152,7 +152,7 @@ func TestRunStoryPagesHugoPublisherIdempotentAndStalePrune(t *testing.T) {
 		ID:          "test-1",
 		Title:       "Test Story",
 		Source:      "test-source",
-		PublishedAt: time.Date(2024, 1, 1, 0, 0, 0, 0, time.UTC),
+		PublishedAt: time.Date(2024, 1, 12, 0, 0, 0, 0, time.UTC),
 		Summary:     "Summary",
 		URL:         "https://example.com/test-1",
 	})
@@ -237,7 +237,7 @@ func TestRunStoryPagesCleanerErrorIsolation(t *testing.T) {
 		ID:          "test-1",
 		Title:       "Test Story",
 		Source:      "test-source",
-		PublishedAt: time.Date(2024, 1, 1, 0, 0, 0, 0, time.UTC),
+		PublishedAt: time.Now().UTC().Add(-2 * time.Hour),
 		URL:         "https://example.com/test-1",
 	})
 	if err != nil {
@@ -271,7 +271,7 @@ func TestRunStoryPagesUnsafeMetadataRoundTrip(t *testing.T) {
 			ID:          "u" + string(rune('0'+i)),
 			Title:       headline,
 			Source:      source,
-			PublishedAt: time.Date(2024, 1, 1, i, 0, 0, 0, time.UTC),
+			PublishedAt: time.Date(2024, 1, 12, i, 0, 0, 0, time.UTC),
 			URL:         "https://" + source + ".com/1",
 		})
 		if err != nil {
@@ -392,8 +392,8 @@ func TestRunStoryPagesMultiDayStable(t *testing.T) {
 
 	// Day 1: two sources with the same headline.
 	seedsDay1 := []domain.Story{
-		{ID: "d1-a", Title: "Lions Sign Veteran Center", Source: "espn", PublishedAt: time.Date(2024, 1, 1, 9, 0, 0, 0, time.UTC), URL: "https://espn.com/d1a"},
-		{ID: "d1-b", Title: "Lions Sign Veteran Center", Source: "nfl", PublishedAt: time.Date(2024, 1, 1, 15, 0, 0, 0, time.UTC), URL: "https://nfl.com/d1b"},
+		{ID: "d1-a", Title: "Lions Sign Veteran Center", Source: "espn", PublishedAt: time.Date(2024, 1, 9, 9, 0, 0, 0, time.UTC), URL: "https://espn.com/d1a"},
+		{ID: "d1-b", Title: "Lions Sign Veteran Center", Source: "nfl", PublishedAt: time.Date(2024, 1, 9, 15, 0, 0, 0, time.UTC), URL: "https://nfl.com/d1b"},
 	}
 	for _, s := range seedsDay1 {
 		if _, err := repo.Upsert(s); err != nil {
@@ -426,7 +426,7 @@ func TestRunStoryPagesMultiDayStable(t *testing.T) {
 	// Day 2: add a third source with the same headline, later date.
 	if _, err := repo.Upsert(domain.Story{
 		ID: "d2-c", Title: "Lions Sign Veteran Center", Source: "cbs",
-		PublishedAt: time.Date(2024, 1, 2, 9, 0, 0, 0, time.UTC), URL: "https://cbs.com/d2c",
+		PublishedAt: time.Date(2024, 1, 10, 9, 0, 0, 0, time.UTC), URL: "https://cbs.com/d2c",
 	}); err != nil {
 		t.Fatalf("seed d2-c: %v", err)
 	}
@@ -701,7 +701,7 @@ func TestRunStoryPages_DisplayTitleEndToEnd(t *testing.T) {
 		Title:        "chiefs sign rb james cook",
 		DisplayTitle: "Chiefs sign RB James Cook",
 		Source:       "official-min",
-		PublishedAt:  time.Date(2026, 11, 17, 12, 0, 0, 0, time.UTC),
+		PublishedAt:  time.Now().UTC().Add(-2 * time.Hour),
 		Summary:      "Chiefs sign RB James Cook.",
 		URL:          "https://example.com/chiefs-cook",
 	})
@@ -863,7 +863,7 @@ func TestRunSnapshot_CleansDisplayTitles(t *testing.T) {
 		WithTeamRegistry(domain.DefaultTeamRegistry()),
 		WithHeadlineCaser(domain.NewHeadlineCaser(domain.HeadlineConfig{Acronyms: []string{"QB"}, SmallWords: []string{"for"}})),
 	)
-	snap, _, _, _, err := app.buildSnapshot(pub)
+	snap, _, _, _, err := app.buildSnapshot(context.Background(), pub)
 	if err != nil {
 		t.Fatalf("buildSnapshot: %v", err)
 	}

@@ -837,6 +837,73 @@ prunes it on every write to `trends.retention` (default 7 days,
 `conf/scoring.yaml`), so it is never archived. See
 [docs/scoring.md](scoring.md#ranking-trends).
 
+### Routine content window (issue #427)
+
+Physical retention (above) is 90 days. The **logical** editorial window is
+separate and much shorter: clustering, ranking, the committed homepage and the
+story pages only read stories published in the last **14 days**
+(`HSC_CONTENT_RETENTION_DAYS`, default `14`; it must not exceed
+`HSC_RETENTION_DAYS`). Older rows stay in the database for audit, import and
+reprocessing; they are not deleted by this change.
+
+- **One as-of per run.** `export run` resolves the effective clock once
+  (`HSC_FAKE_NOW` in dev, wall clock in production) and uses it for the
+  snapshot and the story pages, so a story cannot expire between them.
+- **Bounded, index-served query.** The bound is a bound parameter in the
+  canonical stored form (`YYYY-MM-DDTHH:MM:SSZ`) and the indexed column is
+  never wrapped in a date function:
+  `published_at >= ? AND published_at <= ?` over
+  `idx_stories_published_story_id (published_at DESC, story_id ASC)`, in that
+  order and without a temporary sort. Both bounds are inclusive.
+- **Future and missing dates.** A publication time beyond the run's as-of by
+  more than the 5-minute publisher-clock skew is withheld (never clamped);
+  an undated row (the zero timestamp) is withheld too. A story dated a few
+  minutes ahead appears on the next run.
+- **Mixed-age groups.** A persisted story group whose representative (its
+  first publication) has expired is still selected when one of its linked
+  articles is inside the window: a bounded member lookup, not a full-history
+  read.
+- **No unbounded fallback.** A repository that cannot list by scope fails the
+  routine path instead of silently reading the full history again.
+- **Full-history operations stay explicit.** `repo.List()` remains the
+  unbounded read used by import, `relevance reclassify`, admission/tag/people
+  audits and the membership tools. `storage window` and `storage timestamps`
+  are read-only diagnostics.
+
+Measured on the 2026-12-08 production snapshot (14,124 stored stories): 10,349
+published inside the 14-day window (73.2%) and 3,775 older (26.8%). The story
+list query therefore touches 26.8% fewer candidate rows per call (the ticket
+recorded ~26.4% at authoring time); the provider bills rows read, and the
+snapshot's `story_data` is still read for the in-window rows, so the saving is
+in candidates and index entries, not a guaranteed proportional cut in billed
+rows. Re-measure with:
+
+```bash
+huddlescope storage window                 # text; -o json for machines
+huddlescope storage window --days 30
+```
+
+An export that finds zero stories while a previous homepage had content still
+exits 3 (zero-over-N), but the message now distinguishes **legitimate expiry**
+(all stored stories outside the window) from data loss and prints the window
+distribution. If it reports expiry, nothing is broken; if it reports stored
+stories in the window yet zero exported, investigate ingestion or the
+eligibility gate.
+
+Stored timestamps must be canonical UTC. Audit and, when needed, repair a
+database written by an older schema (`audit` never writes; `repair` is a dry
+run unless `--apply`):
+
+```bash
+huddlescope storage timestamps audit
+huddlescope storage timestamps repair --apply
+```
+
+`repair` canonicalizes the *form* only: it never changes the instant, never
+touches a story id/key, never guesses an unparseable value and never clamps a
+future date.
+
+
 **Isolation (issue #252):** retention is a dedicated, separately scheduled
 maintenance process — `retention.yml`. The news publication workflow
 (`publish-site.yml`) performs NO retention export/apply, deletes no rows, and

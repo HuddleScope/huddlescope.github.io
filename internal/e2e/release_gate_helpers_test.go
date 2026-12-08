@@ -1,6 +1,7 @@
 package e2e
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"os"
@@ -33,6 +34,10 @@ func (r *failingRepository) UpsertArticle(article domain.Article) error {
 }
 
 func (r *failingRepository) List() ([]domain.Story, error) {
+	return nil, r.err
+}
+
+func (r *failingRepository) ListScoped(context.Context, domain.StoryScope) ([]domain.Story, error) {
 	return nil, r.err
 }
 

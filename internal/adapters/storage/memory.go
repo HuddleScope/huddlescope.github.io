@@ -112,14 +112,20 @@ func (r *MemoryRepository) List() ([]domain.Story, error) {
 	return result, nil
 }
 
-// ListScoped implements domain.ScopedStoryLister (issue #307) with the same
-// semantics as the SQL backends: one story per URL identity (feed entries
+// ListScoped implements domain.ScopedStoryLister (issues #307, #427) with the
+// same semantics as the SQL backends: one story per URL identity (feed entries
 // sharing a canonical URL; the earliest seen, carrying their merged
-// membership), in scope when any of them concerns a listed competition.
+// membership), in scope when any of them concerns a listed competition. A
+// time-bounded scope keeps the stories published inside it (both bounds
+// inclusive) and the persisted groups whose first publication is older but
+// which carry an article inside it.
 func (r *MemoryRepository) ListScoped(_ context.Context, scope domain.StoryScope) ([]domain.Story, error) {
 	all, err := r.List()
 	if err != nil {
 		return nil, err
+	}
+	if scope.HasTimeBounds() {
+		all = windowedStories(all, scope)
 	}
 	urlKey := func(s domain.Story) string {
 		if s.DedupeKey == "" {
@@ -206,6 +212,65 @@ func (r *MemoryRepository) UpsertArticle(article domain.Article) error {
 	// No-op: Memory repository doesn't persist articles
 	// This exists to satisfy the domain.Repository interface
 	return nil
+}
+
+// windowedStories keeps the stories inside a time-bounded scope (issue #427),
+// mirroring the SQL backends: published_at inside [From, Until], or a
+// persisted group (no dedupe key) whose representative is older but which
+// carries an article inside the window.
+func windowedStories(all []domain.Story, scope domain.StoryScope) []domain.Story {
+	out := make([]domain.Story, 0, len(all))
+	for _, s := range all {
+		if storyInWindow(s, scope) {
+			out = append(out, s)
+		}
+	}
+	return out
+}
+
+func storyInWindow(s domain.Story, scope domain.StoryScope) bool {
+	inWindow := func(t time.Time) bool {
+		return (scope.From.IsZero() || !t.Before(scope.From)) &&
+			(scope.Until.IsZero() || !t.After(scope.Until))
+	}
+	if inWindow(s.PublishedAt) {
+		return true
+	}
+	if s.DedupeKey != "" {
+		return false
+	}
+	for _, a := range s.ArticleData {
+		if t, ok := domain.ParseStoredTimestamp(a.PublishedAt); ok && inWindow(t) {
+			return true
+		}
+	}
+	return false
+}
+
+// ReportStoryWindow implements domain.StoryWindowReporter (issue #427).
+func (r *MemoryRepository) ReportStoryWindow(_ context.Context, scope domain.StoryScope) (domain.StoryWindowReport, error) {
+	all, err := r.List()
+	if err != nil {
+		return domain.StoryWindowReport{}, err
+	}
+	rep := domain.StoryWindowReport{From: scope.From, Until: scope.Until, Stored: len(all)}
+	for _, s := range all {
+		switch {
+		case s.PublishedAt.IsZero():
+			rep.Undated++
+			rep.Expired++
+		case !scope.From.IsZero() && s.PublishedAt.Before(scope.From):
+			rep.Expired++
+		case !scope.Until.IsZero() && s.PublishedAt.After(scope.Until):
+			rep.Future++
+		default:
+			rep.InWindow++
+		}
+		if s.DedupeKey == "" && !scope.From.IsZero() && s.PublishedAt.Before(scope.From) && storyInWindow(s, scope) {
+			rep.Groups++
+		}
+	}
+	return rep, nil
 }
 
 // MemoryRuleRepository is an in-memory implementation of

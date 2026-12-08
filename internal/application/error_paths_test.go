@@ -36,6 +36,10 @@ func (r *errRepository) List() ([]domain.Story, error) {
 	return r.stories, nil
 }
 
+func (r *errRepository) ListScoped(_ context.Context, _ domain.StoryScope) ([]domain.Story, error) {
+	return r.List()
+}
+
 func (r *errRepository) Count() (int, error) {
 	return len(r.stories), nil
 }

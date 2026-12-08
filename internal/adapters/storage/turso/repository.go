@@ -69,6 +69,13 @@ func (r *Repository) ListScoped(ctx context.Context, scope domain.StoryScope) ([
 	return sqlite.ListScopedDB(ctx, r.db, scope)
 }
 
+// ReportStoryWindow implements domain.StoryWindowReporter (issue #427).
+func (r *Repository) ReportStoryWindow(ctx context.Context, scope domain.StoryScope) (domain.StoryWindowReport, error) {
+	return sqlite.ReportStoryWindowDB(ctx, r.db, scope)
+}
+
+var _ domain.StoryWindowReporter = (*Repository)(nil)
+
 // Count implements domain.Repository.Count.
 func (r *Repository) Count() (int, error) {
 	return sqlite.Count(r.db)
@@ -103,4 +110,9 @@ func (r *Repository) SaveRankObservation(ctx context.Context, obs domain.RankObs
 // LoadRankObservations implements domain.RankHistoryStore.
 func (r *Repository) LoadRankObservations(ctx context.Context, from, to time.Time) ([]domain.RankObservation, error) {
 	return sqlite.LoadRankObservations(ctx, r.db, from, to)
+}
+
+// LoadRankObservationsFor implements domain.ScopedRankHistoryStore (issue #427).
+func (r *Repository) LoadRankObservationsFor(ctx context.Context, from, to time.Time, storyIDs []string) ([]domain.RankObservation, error) {
+	return sqlite.LoadRankObservationsFor(ctx, r.db, from, to, storyIDs)
 }

@@ -144,48 +144,131 @@ func RebuildMembershipIndexDB(db *sql.DB) error {
 	return rebuildIndex(db)
 }
 
-// ListScopedDB lists visible stories by competition scope (issue #307). A
-// league filter goes through the league index with EXISTS, so a story that
-// concerns two listed leagues is returned once. Feed entries sharing a URL
-// identity are returned once, as the earliest-seen row carrying the merged
-// membership of all of them; the URL identity is in scope when any of its
-// rows is. Stories are ordered like List (newest first).
+// ListScopedDB lists visible stories by competition and time scope (issues
+// #307, #427). A league filter goes through the league index with EXISTS, so
+// a story that concerns two listed leagues is returned once. Feed entries
+// sharing a URL identity are returned once, as the earliest-seen in-scope row
+// carrying the merged membership of the returned rows; the URL identity is in
+// scope when any of its rows is. Stories are ordered like List (newest first).
+//
+// A time-bounded scope reads only the rows the (published_at DESC, story_id
+// ASC) index covers: both bounds are bound parameters in the canonical stored
+// form and the indexed column is never wrapped in a date function. A
+// persisted story group whose representative (its first publication) is older
+// than the window is still included when one of its linked articles is inside
+// it: a bounded member lookup keeps that recent coverage without a
+// full-history read. Both bounds are inclusive.
 func ListScopedDB(ctx context.Context, db *sql.DB, scope domain.StoryScope) ([]domain.Story, error) {
+	rows, err := queryScopedStoryRows(ctx, db, scope)
+	if err != nil {
+		return nil, err
+	}
+	if !scope.From.IsZero() {
+		groups, err := queryWindowGroupRows(ctx, db, scope)
+		if err != nil {
+			return nil, err
+		}
+		rows = mergeScopedStoryRows(rows, groups)
+	}
+	return foldScopedStoryRows(rows, scope), nil
+}
+
+// scopedStoryRow is one stored story row selected by a scope, with the
+// columns the URL-identity fold needs.
+type scopedStoryRow struct {
+	id, urlKey, firstSeen, publishedAt string
+	story                              domain.Story
+}
+
+const scopedStorySelect = `SELECT story_id, story_data, display_title, url_key, first_seen_at, published_at
+	FROM stories WHERE `
+
+// queryScopedStoryRows runs the ordered, index-backed scope query.
+func queryScopedStoryRows(ctx context.Context, db *sql.DB, scope domain.StoryScope) ([]scopedStoryRow, error) {
 	where := visibleStoriesWhere
 	var args []any
 	if !scope.IsGlobal() {
-		ph := strings.TrimSuffix(strings.Repeat("?,", len(scope.Competitions)), ",")
-		// #nosec G202: only static "?" placeholders are concatenated
-		where += ` AND (
-			EXISTS (SELECT 1 FROM story_competitions sc
-			        WHERE sc.story_id = stories.story_id AND sc.competition_id IN (` + ph + `))
-			OR (stories.url_key <> '' AND EXISTS (
-			        SELECT 1 FROM stories o JOIN story_competitions sc ON sc.story_id = o.story_id
-			        WHERE o.url_key = stories.url_key AND sc.competition_id IN (` + ph + `))))`
-		for i := 0; i < 2; i++ {
-			for _, c := range scope.Competitions {
-				args = append(args, c)
-			}
-		}
+		where += ` AND ` + scopedCompetitionPredicate(len(scope.Competitions))
+		args = append(args, scopedCompetitionArgs(scope.Competitions)...)
+	}
+	if !scope.From.IsZero() {
+		where += ` AND stories.published_at >= ?`
+		args = append(args, domain.FormatStoredTimestamp(scope.From))
+	}
+	if !scope.Until.IsZero() {
+		where += ` AND stories.published_at <= ?`
+		args = append(args, domain.FormatStoredTimestamp(scope.Until))
 	}
 	// #nosec G202: the WHERE clause is built from constants and placeholders
-	rows, err := db.QueryContext(ctx, `SELECT story_id, story_data, display_title, url_key, first_seen_at
-		FROM stories WHERE `+where+` ORDER BY published_at DESC, story_id ASC`, args...)
+	return queryScopedRows(ctx, db, scopedStorySelect+where+` ORDER BY published_at DESC, story_id ASC`, args...)
+}
+
+// queryWindowGroupRows returns the persisted story groups whose representative
+// publication is before the window but which carry a linked article inside it
+// (issue #427). The league index restricts candidate groups; the member lookup
+// is a primary-key probe per candidate, so no story outside the group rows is
+// read.
+func queryWindowGroupRows(ctx context.Context, db *sql.DB, scope domain.StoryScope) ([]scopedStoryRow, error) {
+	where := visibleStoriesWhere
+	var args []any
+	if !scope.IsGlobal() {
+		where += ` AND ` + scopedCompetitionPredicate(len(scope.Competitions))
+		args = append(args, scopedCompetitionArgs(scope.Competitions)...)
+	}
+	// Group rows are written with an empty (never NULL) dedupe_key, so the
+	// equality uses idx_stories_dedupe_key instead of scanning the table.
+	where += ` AND stories.dedupe_key = '' AND stories.published_at < ?`
+	args = append(args, domain.FormatStoredTimestamp(scope.From))
+	where += ` AND EXISTS (
+		SELECT 1 FROM story_articles sa
+		JOIN articles a ON a.article_id = sa.article_id
+		WHERE sa.story_id = stories.story_id AND a.published_at >= ?`
+	args = append(args, domain.FormatStoredTimestamp(scope.From))
+	if !scope.Until.IsZero() {
+		where += ` AND a.published_at <= ?`
+		args = append(args, domain.FormatStoredTimestamp(scope.Until))
+	}
+	where += `)`
+	// #nosec G202: the WHERE clause is built from constants and placeholders
+	return queryScopedRows(ctx, db, scopedStorySelect+where+` ORDER BY published_at DESC, story_id ASC`, args...)
+}
+
+// scopedCompetitionPredicate returns the league filter with n placeholders per
+// index probe.
+func scopedCompetitionPredicate(n int) string {
+	ph := strings.TrimSuffix(strings.Repeat("?,", n), ",")
+	// #nosec G202: only static "?" placeholders are concatenated
+	return `(
+		EXISTS (SELECT 1 FROM story_competitions sc
+		        WHERE sc.story_id = stories.story_id AND sc.competition_id IN (` + ph + `))
+		OR (stories.url_key <> '' AND EXISTS (
+		        SELECT 1 FROM stories o JOIN story_competitions sc ON sc.story_id = o.story_id
+		        WHERE o.url_key = stories.url_key AND sc.competition_id IN (` + ph + `))))`
+}
+
+func scopedCompetitionArgs(competitions []string) []any {
+	args := make([]any, 0, 2*len(competitions))
+	for i := 0; i < 2; i++ {
+		for _, c := range competitions {
+			args = append(args, c)
+		}
+	}
+	return args
+}
+
+func queryScopedRows(ctx context.Context, db *sql.DB, query string, args ...any) ([]scopedStoryRow, error) {
+	rows, err := db.QueryContext(ctx, query, args...)
 	if err != nil {
 		return nil, fmt.Errorf("list scoped: %w", err)
 	}
 	defer func() { _ = rows.Close() }()
 
-	type row struct {
-		id, urlKey, firstSeen string
-		story                 domain.Story
-	}
-	var all []row
+	var all []scopedStoryRow
 	for rows.Next() {
-		var r row
+		var r scopedStoryRow
 		var data []byte
 		var displayTitle string
-		if err := rows.Scan(&r.id, &data, &displayTitle, &r.urlKey, &r.firstSeen); err != nil {
+		if err := rows.Scan(&r.id, &data, &displayTitle, &r.urlKey, &r.firstSeen, &r.publishedAt); err != nil {
 			return nil, fmt.Errorf("scan scoped: %w", err)
 		}
 		if err := r.story.UnmarshalJSON(data); err != nil {
@@ -199,8 +282,44 @@ func ListScopedDB(ctx context.Context, db *sql.DB, scope domain.StoryScope) ([]d
 	if err := rows.Err(); err != nil {
 		return nil, fmt.Errorf("rows scoped: %w", err)
 	}
+	return all, nil
+}
 
-	// One row per URL identity: the earliest seen (then lowest story_id).
+// mergeScopedStoryRows merges two ordered (published_at DESC, story_id ASC)
+// slices without reordering either.
+func mergeScopedStoryRows(a, b []scopedStoryRow) []scopedStoryRow {
+	if len(b) == 0 {
+		return a
+	}
+	out := make([]scopedStoryRow, 0, len(a)+len(b))
+	i, j := 0, 0
+	for i < len(a) && j < len(b) {
+		if rowBefore(b[j], a[i]) {
+			out = append(out, b[j])
+			j++
+			continue
+		}
+		out = append(out, a[i])
+		i++
+	}
+	out = append(out, a[i:]...)
+	out = append(out, b[j:]...)
+	return out
+}
+
+// rowBefore reports whether x sorts before y in (published_at DESC, story_id
+// ASC) order.
+func rowBefore(x, y scopedStoryRow) bool {
+	if x.publishedAt != y.publishedAt {
+		return x.publishedAt > y.publishedAt
+	}
+	return x.id < y.id
+}
+
+// foldScopedStoryRows keeps one row per URL identity, as the earliest seen
+// (then lowest story_id) of the returned rows, carrying their merged
+// membership.
+func foldScopedStoryRows(all []scopedStoryRow, scope domain.StoryScope) []domain.Story {
 	groups := map[string][]int{}
 	for i, r := range all {
 		if r.urlKey != "" {
@@ -245,7 +364,7 @@ func ListScopedDB(ctx context.Context, db *sql.DB, scope domain.StoryScope) ([]d
 		}
 		out = append(out, st)
 	}
-	return out, nil
+	return out
 }
 
 func concernsAny(m *domain.CompetitionMembership, ids []string) bool {

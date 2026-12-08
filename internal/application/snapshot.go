@@ -32,6 +32,8 @@ type SnapshotResult struct {
 	// publishers that have no story page reference (issue #345): the
 	// homepage links them to an original article instead of their page.
 	MissingStoryRoutes []QuarantinedStory
+	// Window is the routine content window this build read (issue #427).
+	Window domain.ContentWindow
 }
 
 // TrendReport describes the ranking history step of a snapshot run (issue
@@ -76,10 +78,11 @@ func (a *Application) runSnapshot(ctx context.Context, now time.Time, dryRun boo
 	}
 
 	// Build the snapshot
-	snapshot, quarantined, eligibility, images, err := a.buildSnapshot(now)
+	snapshot, quarantined, eligibility, images, err := a.buildSnapshot(ctx, now)
 	result.Quarantined = quarantined
 	result.Eligibility = eligibility
 	result.Images = images
+	result.Window = a.contentWindow(now)
 	if err == nil && a.ExceedsStoryFailureRatio(len(quarantined), len(quarantined)+len(snapshot.Stories)) {
 		err = fmt.Errorf("%d of %d stories quarantined, above the allowed ratio %.2f",
 			len(quarantined), len(quarantined)+len(snapshot.Stories), a.maxStoryFailureRatio)
@@ -166,23 +169,38 @@ func missingStoryRoutes(stories []domain.SnapshotStory) []QuarantinedStory {
 
 // applyTrends sets each story's ranking trend from the recorded history
 // (issue #29). It only reads the history, so previews stay read-only. A
-// history read failure publishes the snapshot without trends.
+// history read failure publishes the snapshot without trends. The read is
+// scoped to the observation window and to the stories that can carry a badge
+// (issue #427).
 func (a *Application) applyTrends(ctx context.Context, snapshot domain.Snapshot, now time.Time) (domain.Snapshot, TrendReport) {
 	report := TrendReport{Enabled: a.rankHistory != nil}
 	if a.rankHistory == nil {
 		return snapshot, report
 	}
 	from, to := a.trendPolicy.HistoryWindow(now)
-	history, err := a.rankHistory.LoadRankObservations(ctx, from, to)
+	ranked := domain.RankStories(snapshot.Stories)
+	history, err := a.loadRankHistory(ctx, ranked, from, to)
 	if err != nil {
 		report.Warnings = append(report.Warnings, fmt.Errorf("load ranking history: %w", err))
 		history = nil
 	}
 	report.History = len(history)
-	trends := a.trendPolicy.Trends(domain.RankStories(snapshot.Stories), history, now)
+	trends := a.trendPolicy.Trends(ranked, history, now)
 	report.Trended = len(trends)
 	snapshot.Stories = domain.ApplyTrends(snapshot.Stories, trends)
 	return snapshot, report
+}
+
+// loadRankHistory reads the observations of the history window. When the
+// store supports it, only the entries of the stories that can carry a trend
+// (the top tracked ranks) are read; the bucket set still comes from every
+// observation, so staleness is unchanged. A store without the scoped read
+// falls back to the window-bounded read, never to the unbounded history.
+func (a *Application) loadRankHistory(ctx context.Context, ranked []domain.RankEntry, from, to time.Time) ([]domain.RankObservation, error) {
+	if scoped, ok := a.rankHistory.(domain.ScopedRankHistoryStore); ok {
+		return scoped.LoadRankObservationsFor(ctx, from, to, a.trendPolicy.TrackedStoryIDs(ranked))
+	}
+	return a.rankHistory.LoadRankObservations(ctx, from, to)
 }
 
 // recordRanking stores the compact ranking of a published snapshot and
@@ -217,11 +235,13 @@ const latestLimit = 10
 
 // buildSnapshot constructs the domain.Snapshot from stories and scoring.
 // Stories that fail per-story validation are removed and returned as
-// quarantined (issue #262) instead of invalidating the whole snapshot.
-func (a *Application) buildSnapshot(now time.Time) (domain.Snapshot, []QuarantinedStory, domain.EligibilityReport, domain.ImageCoverageReport, error) {
+// quarantined (issue #262) instead of invalidating the whole snapshot. The
+// catalogue is read once, through the routine content window ending at now
+// (issue #427).
+func (a *Application) buildSnapshot(ctx context.Context, now time.Time) (domain.Snapshot, []QuarantinedStory, domain.EligibilityReport, domain.ImageCoverageReport, error) {
 	// List the publishable stories: the admission eligibility invariant
 	// (issue #339) runs before clustering and scoring.
-	stories, eligibility, err := a.publishableStories()
+	stories, eligibility, err := a.publishableStories(ctx, now)
 	if err != nil {
 		return domain.Snapshot{}, nil, eligibility, domain.ImageCoverageReport{}, fmt.Errorf("list stories: %w", err)
 	}

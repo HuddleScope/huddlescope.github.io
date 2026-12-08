@@ -17,7 +17,7 @@ type MemoryRankHistory struct {
 	obs map[time.Time][]domain.RankEntry
 }
 
-var _ domain.RankHistoryStore = (*MemoryRankHistory)(nil)
+var _ domain.ScopedRankHistoryStore = (*MemoryRankHistory)(nil)
 
 // NewMemoryRankHistory returns an empty in-memory ranking history.
 func NewMemoryRankHistory() *MemoryRankHistory {
@@ -46,6 +46,36 @@ func (m *MemoryRankHistory) LoadRankObservations(_ context.Context, from, to tim
 		if !at.Before(from) && at.Before(to) {
 			out = append(out, domain.RankObservation{ObservedAt: at, Entries: append([]domain.RankEntry(nil), entries...)})
 		}
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].ObservedAt.Before(out[j].ObservedAt) })
+	return out, nil
+}
+
+// LoadRankObservationsFor implements domain.ScopedRankHistoryStore (issue #427).
+// Every bucket in the range is returned, with only the entries of storyIDs;
+// a bucket that ranks none of them keeps no entries.
+func (m *MemoryRankHistory) LoadRankObservationsFor(_ context.Context, from, to time.Time, storyIDs []string) ([]domain.RankObservation, error) {
+	if len(storyIDs) == 0 {
+		return m.LoadRankObservations(context.Background(), from, to)
+	}
+	wanted := make(map[string]bool, len(storyIDs))
+	for _, id := range storyIDs {
+		wanted[id] = true
+	}
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	var out []domain.RankObservation
+	for at, entries := range m.obs {
+		if at.Before(from) || !at.Before(to) {
+			continue
+		}
+		obs := domain.RankObservation{ObservedAt: at}
+		for _, e := range entries {
+			if wanted[e.StoryID] {
+				obs.Entries = append(obs.Entries, e)
+			}
+		}
+		out = append(out, obs)
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].ObservedAt.Before(out[j].ObservedAt) })
 	return out, nil
