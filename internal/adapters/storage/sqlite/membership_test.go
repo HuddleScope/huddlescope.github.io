@@ -176,8 +176,8 @@ func TestMigration018_PopulatedDatabase(t *testing.T) {
 	if err != nil {
 		t.Fatalf("MigrateDB: %v", err)
 	}
-	if len(versions) != 5 || versions[0] != 18 || versions[1] != 19 || versions[2] != 20 || versions[3] != 21 || versions[4] != 22 {
-		t.Fatalf("applied %v; want [18 19 20 21 22]", versions)
+	if len(versions) != 6 || versions[0] != 18 || versions[1] != 19 || versions[2] != 20 || versions[3] != 21 || versions[4] != 22 || versions[5] != 23 {
+		t.Fatalf("applied %v; want [18 19 20 21 22 23]", versions)
 	}
 	for tb, n := range before {
 		if got := countRows(t, db, tb); got != n {
@@ -231,7 +231,7 @@ func TestMigration018_FailureRollsBack(t *testing.T) {
 	if _, err := db.Exec(`ALTER TABLE articles DROP COLUMN url_key`); err != nil {
 		t.Fatal(err)
 	}
-	if v, err := MigrateDB(db); err != nil || len(v) != 5 {
+	if v, err := MigrateDB(db); err != nil || len(v) != 6 {
 		t.Fatalf("retry MigrateDB = %v, %v", v, err)
 	}
 }

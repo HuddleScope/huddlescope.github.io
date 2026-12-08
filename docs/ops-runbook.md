@@ -1393,6 +1393,45 @@ To view or interact with team data:
 2. Use the application's team registry API via `config.TeamRegistry()` in code
 3. The ranking system uses team identity from the configuration, not the database
 
+## Story indexes (issue #426 / DB-PERF-02)
+
+Migration 023 persists the two indexes an operator created by hand during the
+dedupe-scan incident and verifies them on every database open. It is
+index-only: no table rebuild, no row rewrite, and no UNIQUE constraint (two
+stories may still share a `dedupe_key`).
+
+| Index | Serves |
+|-------|--------|
+| `idx_stories_dedupe_key` | the `dedupe_key` existence probe, read and both UPDATE paths in `repository.go` |
+| `idx_stories_published_story_id` | the bounded list range filter and its `published_at DESC, story_id ASC` order |
+
+On a database the operator already hotfixed with these exact definitions, the
+migration is a no-op and the indexes are not rebuilt. The existing
+`admission_quarantine` indexes are unchanged.
+
+`MigrateDB` compares the live PRAGMA index metadata (columns, order,
+direction, collation, uniqueness, partial) with the required definitions. If a
+same-name index has a *different* definition, `CREATE INDEX IF NOT EXISTS`
+would silently keep it, so the migration fails with the actual and required
+definitions instead. The migration never drops or replaces an index; fix the
+named index manually, then re-run:
+
+```sql
+-- Run only the statement for the index named in the error.
+DROP INDEX IF EXISTS idx_stories_dedupe_key;
+CREATE INDEX IF NOT EXISTS idx_stories_dedupe_key ON stories(dedupe_key);
+
+DROP INDEX IF EXISTS idx_stories_published_story_id;
+CREATE INDEX IF NOT EXISTS idx_stories_published_story_id ON stories(published_at DESC, story_id ASC);
+```
+
+Creating these indexes is a one-time cost proportional to the stories row
+count. Their effect on billed reads is measured separately (DB-PERF-01); the
+unbounded list still reads every visible story and only loses its temporary
+sort. The `ingest_runs` last-success/attempt queries still scan + sort; that
+table is small and bounded (~90 days), so no index is added here without
+measured read evidence.
+
 ## Ingest run history and freshness (issue #159 / HS-PORT-03)
 
 The `ingest_runs` table (migration 008) records one row per ingest run —
