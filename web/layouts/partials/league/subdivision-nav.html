@@ -1,0 +1,28 @@
+{{- /* Jump links between the child leagues of a grouping (issue #405):
+   "All <kind>" to the top of the directory, then one anchor per child
+   section of the page (`{league}-<kind>`, the IDs of
+   league/team-groups.html and league/conferences.html), in registry
+   order. Plain anchors, no script. Input: dict
+     c       the competitions entry of the page (a grouping)
+     kind    "teams" or "conferences"
+     target  the ID of the directory block ("All" link)
+   A conference directory only has sections for the children with
+   conferences, so only those are linked there. Renders nothing for a
+   league without child leagues. */ -}}
+{{- $idx := partialCached "league/index.html" "league-index" }}
+{{- $c := .c }}
+{{- $kind := .kind }}
+{{- $links := slice }}
+{{- range $c.leagues | default slice }}
+  {{- with index $idx.byID . }}{{ if and (ne .id $c.id) (or (ne $kind "conferences") (and .section .conferences)) }}{{ $links = $links | append (dict "href" (printf "#%s-%s" .id $kind) "name" (.shortName | default .name) "title" .name) }}{{ end }}{{ end }}
+{{- end }}
+{{- with $links }}
+<nav class="subdivision-nav" aria-label="{{ $c.shortName | default $c.name }} {{ $kind }} by subdivision">
+  <ul class="subdivision-nav-list">
+    <li><a href="#{{ $.target }}">All {{ $kind }}</a></li>
+    {{- range . }}
+    <li><a href="{{ .href }}" title="{{ .title }}">{{ .name }}</a></li>
+    {{- end }}
+  </ul>
+</nav>
+{{- end }}

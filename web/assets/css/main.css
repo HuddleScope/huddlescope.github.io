@@ -2473,3 +2473,101 @@ a.league-label:hover {
     scroll-behavior: auto !important;
   }
 }
+
+/* Subdivisions of a grouping (issue #405): /ncaa/teams/ and
+   /ncaa/conferences/ list FBS and FCS as separate sections, each with its
+   own header (short label, full name, count, link to its own directory),
+   never mixed with the other's conferences. The label text carries the
+   meaning; the teal rule only separates the sections. */
+.subdivision-nav {
+  margin: 0 0 var(--hs-space-6);
+}
+
+.subdivision-nav-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--hs-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.subdivision-nav-list a {
+  display: inline-block;
+  padding: var(--hs-space-1) var(--hs-space-3);
+  border: 1px solid var(--hs-border);
+  border-radius: var(--hs-radius-sm);
+  color: var(--hs-heading);
+  font-size: var(--hs-text-sm);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.subdivision-nav-list a:hover,
+.subdivision-nav-list a:focus-visible {
+  border-color: var(--hs-teal);
+  color: var(--hs-teal-ink);
+  text-decoration: underline;
+}
+
+.teams-subdivisions {
+  display: grid;
+  gap: var(--hs-space-12);
+}
+
+.teams-subdivision {
+  min-width: 0;
+  scroll-margin-top: var(--hs-space-6);
+}
+
+.teams-subdivision-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--hs-space-2) var(--hs-space-4);
+  margin-bottom: var(--hs-space-6);
+  padding-bottom: var(--hs-space-3);
+  border-bottom: 4px solid var(--hs-teal);
+}
+
+.teams-subdivision-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--hs-space-1) var(--hs-space-3);
+  margin: 0;
+  color: var(--hs-heading);
+  font-size: clamp(1.4rem, 2.6vw, 1.85rem);
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.teams-subdivision-label {
+  letter-spacing: 0.04em;
+}
+
+.teams-subdivision-full {
+  color: var(--hs-muted);
+  font-size: var(--hs-text-md);
+  font-weight: 600;
+}
+
+.teams-subdivision-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--hs-space-1) var(--hs-space-4);
+  margin: 0;
+  color: var(--hs-muted);
+  font-size: var(--hs-text-sm);
+}
+
+.teams-subdivision-meta a {
+  color: var(--hs-teal-ink);
+  font-weight: 700;
+}
+
+.teams-subdivision-empty {
+  margin: 0;
+  color: var(--hs-muted);
+}

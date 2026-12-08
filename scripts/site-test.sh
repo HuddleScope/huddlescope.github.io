@@ -1502,6 +1502,73 @@ grep -q '^\.conference-directory \.teams-divisions {' "$SRC_WEB_DIR/assets/css/m
 log "PASS: UX-03 conference pages"
 
 # =============================================================================
+# Issue #405 / UX-04: separate FBS and FCS team and conference directories
+# =============================================================================
+ux04_fail() { log "FAIL: UX-04: $*"; exit 1; }
+log "TEST: UX-04 NCAA directories (FBS/FCS sections, independents, no mixing, jump links, empty and paused children)"
+# PAGE CHILD: the section of CHILD on PAGE, one line, spaces squeezed.
+subdivision() { tr -d '\n' < "$1" | grep -o "<section class=\"teams-subdivision\" id=\"$2\".*" | sed 's#</section> *<section class="teams-subdivision".*##' | tr -s ' '; }
+# Both subdivisions have independents: a shared conference ID and a similar
+# name must never pull a team into the other subdivision.
+IND="$(ml08_variant independents '(.competitions[] | select(.id == "ncaa-fbs") | .conferences) += [{"id": "independent", "name": "FBS Independents"}]
+  | (.competitions[] | select(.id == "ncaa-fcs") | .conferences) += [{"id": "independent", "name": "FCS Independents"}]
+  | .teams += [{slug: "notre-dame", name: "Notre Dame Fighting Irish", short_name: "Notre Dame", abbreviation: "ND", league: "ncaa-fbs", conference: "independent"},
+              {slug: "tarleton", name: "Tarleton State Texans", short_name: "Tarleton", abbreviation: "TAR", league: "ncaa-fcs", conference: "independent"}]')"
+NCAA_TEAMS="$IND/ncaa/teams/index.html"
+[[ "$(grep -o '<section class="teams-subdivision" id="[^"]*"' "$NCAA_TEAMS" | sed 's/.*id="//; s/"$//' | tr '\n' ' ')" == "ncaa-fbs-teams ncaa-fcs-teams " ]] \
+  || ux04_fail "/ncaa/teams/ must have an FBS then an FCS section"
+FBS="$(subdivision "$NCAA_TEAMS" ncaa-fbs-teams)"
+FCS="$(subdivision "$NCAA_TEAMS" ncaa-fcs-teams)"
+[[ "$FBS" == *'<h2 class="teams-subdivision-name" id="ncaa-fbs-teams-name"><span class="teams-subdivision-label">FBS</span> <span class="teams-subdivision-full">NCAA Division I Football Bowl Subdivision</span></h2>'* ]] \
+  || ux04_fail "the FBS section needs its label and expanded name as its heading: $FBS"
+[[ "$FBS" == *'<span>2 teams</span><a href="/ncaa/fbs/teams/">All FBS teams</a>'* && "$FCS" == *'<span>2 teams</span><a href="/ncaa/fcs/teams/">All FCS teams</a>'* ]] \
+  || ux04_fail "each subdivision must count its teams and link its own directory"
+[[ "$FBS" == *'<h3 class="teams-conference-name"><a href="/ncaa/fbs/conferences/independent/">FBS Independents</a></h3>'* && "$FCS" == *'<h3 class="teams-conference-name"><a href="/ncaa/fcs/conferences/independent/">FCS Independents</a></h3>'* ]] \
+  || ux04_fail "each subdivision lists its own independents one level below its heading"
+for t in alabama notre-dame; do [[ "$FBS" == *"href=\"/ncaa/fbs/teams/$t/\""* && "$FCS" != *"/teams/$t/"* ]] || ux04_fail "$t must be listed in FBS only"; done
+for t in montana tarleton; do [[ "$FCS" == *"href=\"/ncaa/fcs/teams/$t/\""* && "$FBS" != *"/teams/$t/"* ]] || ux04_fail "$t must be listed in FCS only"; done
+[[ "$(grep -o 'class="teams-link" href="[^"]*"' "$NCAA_TEAMS" | sort | uniq -d)" == "" && "$(grep -c 'class="teams-link"' "$NCAA_TEAMS")" == "4" ]] \
+  || ux04_fail "every NCAA team must appear exactly once"
+[[ -z "$(grep -o ' id="[^"]*"' "$NCAA_TEAMS" | sort | uniq -d)" ]] || ux04_fail "/ncaa/teams/ has duplicate IDs"
+# Jump links: plain anchors to the directory and each subdivision section.
+JUMP="$(tr -d '\n' < "$NCAA_TEAMS" | grep -o '<nav class="subdivision-nav".*' | sed 's#</nav>.*##' | tr -s ' ')"
+[[ "$JUMP" == *'<a href="#teams-directory">All teams</a>'*'<a href="#ncaa-fbs-teams" title="NCAA Division I Football Bowl Subdivision">FBS</a>'*'<a href="#ncaa-fcs-teams" title="NCAA Division I Football Championship Subdivision">FCS</a>'* ]] \
+  || ux04_fail "/ncaa/teams/ needs All teams / FBS / FCS links: $JUMP"
+for a in $(grep -o 'href="#[^"]*"' <<< "$JUMP" | sed 's/href="#//; s/"$//'); do grep -q " id=\"$a\"" "$NCAA_TEAMS" || ux04_fail "the jump link #$a has no target"; done
+# The all-football index nests the same hierarchy under its NCAA heading.
+[[ "$(tr -d '\n' < "$IND/teams/index.html" | grep -o '<h[2-4] class="teams-[a-z]*-name"[^>]*>' | sed -n '/teams-ncaa-heading/,$p' | grep -o '<h[2-4] class="teams-[a-z]*-name"' | sed 's/ class="teams-/:/; s/-name"//' | tr '\n' ' ')" \
+  == '<h2:league <h3:subdivision <h4:conference <h4:conference <h3:subdivision <h4:conference <h4:conference ' ]] || ux04_fail "/teams/ must nest NCAA > subdivision > conference headings"
+# Leagues without child leagues keep their directory unchanged.
+for page in nfl/teams cfl/teams ncaa/fbs/teams ncaa/fcs/teams nfl/conferences ncaa/fbs/conferences; do
+  if grep -q 'teams-subdivision\|subdivision-nav' "$IND/$page/index.html"; then ux04_fail "$page/ must not render subdivision sections"; fi
+done
+grep -q 'href="/ncaa/fcs/teams/tarleton/"' "$IND/ncaa/fcs/teams/index.html" && ! grep -q 'notre-dame' "$IND/ncaa/fcs/teams/index.html" || ux04_fail "the FCS directory lists only FCS teams"
+# The NCAA conference directory: the same two sections of conference cards,
+# whose links stay under each subdivision.
+NCAA_CONFS="$IND/ncaa/conferences/index.html"
+[[ "$(grep -o '<section class="teams-subdivision" id="[^"]*"' "$NCAA_CONFS" | sed 's/.*id="//; s/"$//' | tr '\n' ' ')" == "ncaa-fbs-conferences ncaa-fcs-conferences " ]] \
+  || ux04_fail "/ncaa/conferences/ must have an FBS then an FCS section"
+FBS_C="$(subdivision "$NCAA_CONFS" ncaa-fbs-conferences)"
+FCS_C="$(subdivision "$NCAA_CONFS" ncaa-fcs-conferences)"
+[[ "$FBS_C" == *'<span>2 conferences</span><a href="/ncaa/fbs/conferences/">All FBS conferences</a>'* && "$FBS_C" == *'<h3 class="conference-card-name" id="conference-card-ncaa-fbs-independent"><a href="/ncaa/fbs/conferences/independent/">FBS Independents</a></h3>'* ]] \
+  || ux04_fail "the FBS conferences section must count and link its own conferences: $FBS_C"
+[[ "$FCS_C" == *'href="/ncaa/fcs/conferences/independent/">FCS Independents</a>'* && "$FCS_C" != *'/ncaa/fbs/'* && "$FBS_C" != *'/ncaa/fcs/'* ]] \
+  || ux04_fail "conference cards must not mix subdivisions"
+grep -q '<a href="/ncaa/conferences/">Conferences</a>' "$IND/ncaa/index.html" || ux04_fail "the NCAA section must link its conference directory"
+[[ "$(tr -d '\n' < "$IND/index.html" | grep -o '<nav class="site-nav".*</nav>' | sed 's#</nav>.*##')" == "$ML_NAV" ]] || ux04_fail "the primary navigation must stay one NCAA entry, unchanged"
+check_internal_links "$IND"
+# A child without teams, or switched off without a section, says so.
+NOFCS="$(ml08_variant no-fcs-teams '.teams |= map(select(.slug != "montana"))')"
+[[ "$(subdivision "$NOFCS/ncaa/teams/index.html" ncaa-fcs-teams)" == *'<span>0 teams</span>'*'No FCS teams are configured yet.'* ]] || ux04_fail "an FCS without teams must say so"
+PAUSED="$GONE/ncaa/teams/index.html"
+[[ "$(subdivision "$PAUSED" ncaa-fcs-teams)" == *'data-league-state="disabled">FCS coverage is paused'* ]] || ux04_fail "a switched-off FCS must say its coverage is paused"
+[[ "$(subdivision "$PAUSED" ncaa-fbs-teams)" == *'href="/ncaa/fbs/teams/alabama/"'* ]] || ux04_fail "FBS must stay listed when FCS is switched off"
+if grep -q 'ncaa-fcs' "$GONE/ncaa/conferences/index.html"; then ux04_fail "a switched-off FCS has no conference section"; fi
+check_internal_links "$GONE"
+grep -q '^\.teams-subdivision-header {' "$SRC_WEB_DIR/assets/css/main.css" || ux04_fail "the subdivision styles must exist"
+log "PASS: UX-04 NCAA directories"
+
+# =============================================================================
 # Issue #251 / PUB-05: the repository tree was not touched
 # =============================================================================
 if [[ "$(site_tree_digest "$SRC_WEB_DIR")" != "$WEB_DIGEST_BEFORE" ]]; then
