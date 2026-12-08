@@ -41,7 +41,7 @@ func TestBuildSnapshot_SiteSections(t *testing.T) {
 	teams := domain.NewTeamRegistry(domain.Team{Slug: "chiefs", Name: "Kansas City Chiefs", ShortName: "Chiefs", Abbreviation: "KC", Division: "afc west", League: "nfl", Aliases: []string{"chiefs"}})
 	app := New(withRecordedRepo(repo), WithClusterer(domain.NewClusterer()), WithScorer(domain.NewScorer()),
 		WithTeamRegistry(teams), WithCompetitionRegistry(competitions))
-	snap, quarantined, _, _, err := app.buildSnapshot(now)
+	snap, quarantined, _, _, err := app.buildSnapshot(context.Background(), now)
 	if err != nil || len(quarantined) > 0 {
 		t.Fatalf("buildSnapshot: %v (quarantined %v)", err, quarantined)
 	}
@@ -97,7 +97,7 @@ func TestBuildSnapshot_EmptyKeepsCompetitions(t *testing.T) {
 	}
 	app := New(withRecordedRepo(storage.NewMemoryRepository()), WithClusterer(domain.NewClusterer()), WithScorer(domain.NewScorer()),
 		WithCompetitionRegistry(competitions))
-	snap, _, _, _, err := app.buildSnapshot(time.Date(2026, 9, 12, 18, 0, 0, 0, time.UTC))
+	snap, _, _, _, err := app.buildSnapshot(context.Background(), time.Date(2026, 9, 12, 18, 0, 0, 0, time.UTC))
 	if err != nil {
 		t.Fatalf("buildSnapshot: %v", err)
 	}

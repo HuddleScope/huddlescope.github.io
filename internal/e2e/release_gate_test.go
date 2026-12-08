@@ -121,14 +121,14 @@ func TestReleaseGateRepeatPublishNoDuplicates(t *testing.T) {
 	result1 := app.RunPipeline(context.Background(), nowForGate)
 	assert.False(t, result1.Status.IsCritical(), "first run should succeed")
 
-	output1 := app.RunExport(context.Background())
+	output1 := app.RunExportAt(context.Background(), nowForGate)
 	assert.Greater(t, output1.StoriesExported, 0, "initial export should have stories")
 
 	// Second run (fresh, non-decreasing generatedAt)
 	result2 := app.RunPipeline(context.Background(), nowForGate.Add(1*time.Hour))
 	assert.False(t, result2.Status.IsCritical(), "second run should succeed")
 
-	output2 := app.RunExport(context.Background())
+	output2 := app.RunExportAt(context.Background(), nowForGate)
 	assert.Greater(t, output2.StoriesExported, 0, "second export should have stories")
 
 	// No duplicates across runs: story count is stable and repo is deduped.
@@ -154,7 +154,7 @@ func TestReleaseGatePublishDecision(t *testing.T) {
 	result := app.RunPipeline(context.Background(), nowForGate)
 	assert.False(t, result.Status.IsCritical(), "run with fixture data should succeed")
 
-	output := app.RunExport(context.Background())
+	output := app.RunExportAt(context.Background(), nowForGate)
 	assert.Greater(t, output.StoriesExported, 0, "export should have stories when feed is non-empty")
 
 	// The non-empty export must publish: committed, changed, and the file must
@@ -322,7 +322,7 @@ func TestReleaseGateEmptyExport(t *testing.T) {
 		result := app.RunPipeline(context.Background(), pastNow)
 		assert.False(t, result.Status.IsCritical(), "lookback-excluded run should not be critical")
 
-		output := app.RunExport(context.Background())
+		output := app.RunExportAt(context.Background(), nowForGate)
 		assert.Equal(t, 0, output.StoriesExported,
 			"empty export must report zero stories (workflow publish-decision invariant)")
 

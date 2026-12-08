@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"strings"
+	"time"
 )
 
 // League-aware persistence (issue #307, ML-02). Records keep a single global
@@ -52,21 +53,31 @@ func URLKey(rawURL string) string {
 	return CanonicalURL(rawURL)
 }
 
-// StoryScope selects stored stories by competition.
+// StoryScope selects stored stories by competition and publication time.
 type StoryScope struct {
 	// Competitions are league IDs; a story is in scope when its URL
 	// identity concerns at least one of them. Empty selects every story
 	// (the global scope).
 	Competitions []string
+	// From and Until bound stories.published_at, both inclusive and UTC
+	// (issue #427). Zero means unbounded on that side; both zero is the
+	// explicit full-history scope used by maintenance and audit reads.
+	From  time.Time
+	Until time.Time
 }
 
 // IsGlobal reports whether the scope selects every competition.
 func (s StoryScope) IsGlobal() bool { return len(s.Competitions) == 0 }
 
-// ScopedStoryLister lists stored stories by competition scope (issue #307).
-// Each URL identity is returned once, carrying the merged membership of the
-// rows that share it, and a story concerning several competitions is
-// returned once, never once per competition.
+// HasTimeBounds reports whether the scope bounds the publication time at all.
+func (s StoryScope) HasTimeBounds() bool { return !s.From.IsZero() || !s.Until.IsZero() }
+
+// ScopedStoryLister lists stored stories by competition and publication time
+// scope (issues #307, #427). Each URL identity is returned once, carrying the
+// merged membership of the in-scope rows that share it, and a story concerning
+// several competitions is returned once, never once per competition. A
+// time-bounded scope only reads the published-at range (both bounds
+// inclusive), in newest-first order.
 type ScopedStoryLister interface {
 	ListScoped(ctx context.Context, scope StoryScope) ([]Story, error)
 }

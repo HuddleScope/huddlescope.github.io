@@ -25,6 +25,10 @@ type ExportResult struct {
 }
 
 // Repository interface for story storage.
+//
+// List is the explicit full-history read: maintenance, import, audit and
+// reprocessing use it. Routine clustering, ranking and publication read the
+// bounded content window through ScopedStoryLister instead (issue #427).
 type Repository interface {
 	Upsert(story Story) (UpsertStatus, error)
 	UpsertArticle(article Article) error

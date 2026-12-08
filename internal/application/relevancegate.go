@@ -1,7 +1,10 @@
 package application
 
 import (
+	"context"
 	"errors"
+	"fmt"
+	"time"
 
 	"github.com/HuddleScope/huddlescope.github.io/internal/domain"
 )
@@ -146,17 +149,40 @@ func (a *Application) eligibilityGate() domain.EligibilityGate {
 	}
 }
 
-// publishableStories lists the stored stories that may be grouped, ranked
-// and exported (issue #339): quarantined rows are already excluded by the
-// repository, and stories without a valid admission decision that the
-// current gate does not admit are withheld here, before clustering and
-// scoring, so no score can promote them. Every publication path reads the
-// catalogue through it.
-func (a *Application) publishableStories() ([]domain.Story, domain.EligibilityReport, error) {
-	stories, err := a.repo.List()
+// publishableStories lists the stored stories that may be grouped, ranked and
+// exported (issue #339): quarantined rows are already excluded by the
+// repository, and stories without a valid admission decision that the current
+// gate does not admit are withheld here, before clustering and scoring, so no
+// score can promote them. Every publication path reads the catalogue through
+// it.
+//
+// Since issue #427 the list is bounded to the routine content window ending at
+// asOf, read through the scoped lister so the range query uses the
+// (published_at DESC, story_id ASC) index. There is deliberately no unbounded
+// fallback: a repository that cannot list by scope fails the routine path
+// instead of silently reading the full history again.
+func (a *Application) publishableStories(ctx context.Context, asOf time.Time) ([]domain.Story, domain.EligibilityReport, error) {
+	lister, ok := a.repo.(domain.ScopedStoryLister)
+	if !ok {
+		return nil, domain.EligibilityReport{}, fmt.Errorf(
+			"repository %T cannot list stories by scope; routine publication requires a time-bounded read (issue #427)", a.repo)
+	}
+	stories, err := lister.ListScoped(ctx, a.contentWindow(asOf).Scope(nil))
 	if err != nil {
 		return nil, domain.EligibilityReport{}, err
 	}
 	eligible, rep := a.eligibilityGate().Filter(stories)
 	return eligible, rep, nil
+}
+
+// StoryWindowReport explains the stored stories against the routine content
+// window ending at asOf (issue #427). It is a read-only diagnostic: an empty
+// export uses it to distinguish legitimate expiry from a data-loss incident,
+// and operators use it to measure the candidate reduction of the range query.
+func (a *Application) StoryWindowReport(ctx context.Context, asOf time.Time) (domain.StoryWindowReport, error) {
+	reporter, ok := a.repo.(domain.StoryWindowReporter)
+	if !ok {
+		return domain.StoryWindowReport{}, fmt.Errorf("repository %T cannot report the story window", a.repo)
+	}
+	return reporter.ReportStoryWindow(ctx, a.contentWindow(asOf).Scope(nil))
 }

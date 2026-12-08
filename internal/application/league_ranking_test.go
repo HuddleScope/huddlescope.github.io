@@ -1,6 +1,7 @@
 package application
 
 import (
+	"context"
 	"testing"
 	"time"
 
@@ -29,7 +30,7 @@ func TestBuildSnapshot_LeagueSafeClusteringAndSections(t *testing.T) {
 		}
 	}
 	app := New(withRecordedRepo(repo), WithClusterer(domain.NewClusterer()), WithScorer(domain.NewScorer()), WithTeamRegistry(domain.DefaultTeamRegistry()))
-	snap, quarantined, _, _, err := app.buildSnapshot(now)
+	snap, quarantined, _, _, err := app.buildSnapshot(context.Background(), now)
 	if err != nil || len(quarantined) > 0 {
 		t.Fatalf("buildSnapshot: %v (quarantined %v)", err, quarantined)
 	}

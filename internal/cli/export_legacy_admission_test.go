@@ -81,7 +81,10 @@ func newLegacyExportEnv(t *testing.T) legacyExportEnv {
 	require.NoError(t, err)
 	defer func() { _ = repo.Close() }()
 
-	pub := time.Now().UTC().Add(-2 * time.Hour).Truncate(time.Second)
+	// Pinned to the CLI's effective clock (issue #427): the export only reads
+	// stories published inside the routine content window ending at that
+	// as-of, and this environment pins it to 2026-12-02T15:00Z.
+	pub := d.Now().UTC().Add(-2 * time.Hour).Truncate(time.Second)
 	entries := append([]domain.FeedEntry{
 		{Source: "acmepackingcompany", GUID: "apc-parsons", PublishedAt: pub,
 			Title:   "Green Bay Packers news: What does the defense look like with Micah Parsons?",

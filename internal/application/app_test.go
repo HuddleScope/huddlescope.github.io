@@ -698,6 +698,10 @@ func (r *mockRepository) List() ([]domain.Story, error) {
 	return r.stories, nil
 }
 
+func (r *mockRepository) ListScoped(_ context.Context, _ domain.StoryScope) ([]domain.Story, error) {
+	return r.List()
+}
+
 func (r *mockRepository) Count() (int, error) {
 	return len(r.stories), nil
 }

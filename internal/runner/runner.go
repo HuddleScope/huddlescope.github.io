@@ -286,6 +286,9 @@ func (r *Runner) RunIngestLeagues(ctx context.Context, mode string, staleAfter t
 	appOpts = append(appOpts, application.WithRepository(repo))
 	appOpts = append(appOpts, application.WithPublisher(publisher))
 	appOpts = append(appOpts, application.WithLookback(cfg.LookbackWindow))
+	// Issue #427: the routine content window bounds grouping, ranking and the
+	// committed homepage to the recent editorial range.
+	appOpts = append(appOpts, application.WithContentRetention(cfg.ContentRetentionDays))
 
 	// Registry-driven ingestion with real HTTP fetchers
 	rateLimiter := rss.NewHostRateLimiter(1 * time.Second)
@@ -1189,6 +1192,18 @@ func (r *Runner) RunExportWithMedia(ctx context.Context, dryRun bool, dataDir, d
 		return result
 	}
 
+	// Issue #427: one UTC as-of for the snapshot, the story pages and the
+	// content window. It honors the effective clock (HSC_FAKE_NOW in dev),
+	// like ingest, so a pinned clock projects the same window end to end; in
+	// production a test-only clock still fails closed.
+	effNow, eerr := cfg.EffectiveNow(r.now())
+	if eerr != nil {
+		result.ExitCode = 1
+		result.Error = fmt.Errorf("resolve effective clock: %w", eerr)
+		return result
+	}
+	asOf := effNow.UTC()
+
 	resolvedDataDir := dataDir
 	if resolvedDataDir == "" {
 		resolvedDataDir = cfg.DataDir
@@ -1292,6 +1307,9 @@ func (r *Runner) RunExportWithMedia(ctx context.Context, dryRun bool, dataDir, d
 		application.WithSnapshotPublisher(snapshotPublisher),
 		application.WithMaxStoryFailureRatio(cfg.MaxStoryFailureRatio),
 		application.WithStoryPagePublisher(storyPagePublisher),
+		// Issue #427: the routine content window of the snapshot and the
+		// story pages, so both project the same recent stories.
+		application.WithContentRetention(cfg.ContentRetentionDays),
 		// Ranking history and trends (issue #29): the SQLite, Turso and
 		// memory repositories keep the history in the story database;
 		// any other repository exports without trends.
@@ -1323,7 +1341,7 @@ func (r *Runner) RunExportWithMedia(ctx context.Context, dryRun bool, dataDir, d
 	}
 
 	// Run snapshot export
-	snapshotResult := app.RunSnapshotPreview(context.Background(), time.Now())
+	snapshotResult := app.RunSnapshotPreview(context.Background(), asOf)
 	result.SnapshotResult = snapshotResult
 
 	if dryRun {
@@ -1358,7 +1376,7 @@ func (r *Runner) RunExportWithMedia(ctx context.Context, dryRun bool, dataDir, d
 		}
 
 		// Live run: execute and write to storage
-		snapshotResult := app.RunSnapshot(ctx, time.Now())
+		snapshotResult := app.RunSnapshot(ctx, asOf)
 		result.SnapshotResult = snapshotResult
 
 		// Issue #29: ranking history problems never fail the export; the
@@ -1409,7 +1427,7 @@ func (r *Runner) RunExportWithMedia(ctx context.Context, dryRun bool, dataDir, d
 		// pages), not just the snapshot. Guarded by HSC_PUBLISH_SITE_DATA.
 		// The story pages are gitignored/untracked since issue #247.
 		if cfg.ShouldPublishSiteData() {
-			storyPagesResult := app.RunStoryPages(ctx, time.Now(), storyPagePublisher)
+			storyPagesResult := app.RunStoryPages(ctx, asOf, storyPagePublisher)
 			result.StoryPagesResult = storyPagesResult
 			// Issue #262: failing pages are quarantined (skipped, reported);
 			// the export only fails above the tolerated failure ratio.
@@ -1433,9 +1451,20 @@ func (r *Runner) RunExportWithMedia(ctx context.Context, dryRun bool, dataDir, d
 		// workflow can distinguish "deliberate empty" from "data loss".
 		exportedStories := len(snapshotResult.Snapshot.Stories)
 		if exportedStories == 0 && prevStories > 0 {
-			_, _ = fmt.Fprintf(r.err, "Warning: zero-over-N: exported 0 stories, on-disk file had %d\n", prevStories)
+			reason := fmt.Sprintf("zero-over-N: exported 0 stories, on-disk file had %d", prevStories)
+			// Issue #427: an empty routine working set is legitimate when every
+			// stored story is outside the content window (expired, undated or
+			// future-dated), not a data-loss incident. The report is a cold-path
+			// diagnostic: it runs only here.
+			if report, rerr := app.StoryWindowReport(ctx, asOf); rerr == nil && report.Stored > 0 && report.InWindow+report.Groups == 0 {
+				reason += fmt.Sprintf("; all %d stored stories are outside the %s..%s content window (%d expired, %d future, %d undated, %d grouped by an older representative) — legitimate expiry, not data loss",
+					report.Stored,
+					report.From.UTC().Format(time.RFC3339), report.Until.UTC().Format(time.RFC3339),
+					report.Expired, report.Future, report.Undated, report.Groups)
+			}
+			_, _ = fmt.Fprintf(r.err, "Warning: %s\n", reason)
 			result.ExitCode = 3
-			result.Error = fmt.Errorf("zero-over-N: exported 0 stories, on-disk file had %d", prevStories)
+			result.Error = errors.New(reason)
 		}
 
 		// Issue #229 / AC-7: emit the export diagnostics JSON line (secret-free).

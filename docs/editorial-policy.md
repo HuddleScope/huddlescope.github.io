@@ -64,6 +64,10 @@ If a source publisher or content owner requests removal:
 
 - Rows older than the retention window (default 90 days, `HSC_RETENTION_DAYS`)
   are archived automatically into `*_archive` tables; they are not dropped.
+- Publication is bounded separately by the routine content window (issue #427):
+  clustering, ranking, the homepage and story pages only read stories published
+  in the last 14 days (`HSC_CONTENT_RETENTION_DAYS`). Older stories remain
+  stored and can be restored or reprocessed, but they are not published.
 - Before archiving, expiring rows are exported to a portable package that is
   persisted to a private, PAT-restricted archive repository before any
   deletion (see the ops runbook, "Retention and archiving"). Retention runs in

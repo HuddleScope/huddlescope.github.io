@@ -42,6 +42,10 @@ func (historyErrorRepo) LoadRankObservations(context.Context, time.Time, time.Ti
 	return nil, errors.New("history table unavailable")
 }
 
+func (historyErrorRepo) LoadRankObservationsFor(context.Context, time.Time, time.Time, []string) ([]domain.RankObservation, error) {
+	return nil, errors.New("history table unavailable")
+}
+
 // TestExportRankHistoryFailureWarns (#29): a ranking history failure is a
 // warning; the export still succeeds.
 func TestExportRankHistoryFailureWarns(t *testing.T) {

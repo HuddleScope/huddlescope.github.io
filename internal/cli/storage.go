@@ -53,6 +53,8 @@ func NewStorageCommand(d *Deps) *cobra.Command {
 		},
 	}
 	cmd.AddCommand(newMembershipsCommand(d))
+	cmd.AddCommand(newStorageWindowCommand(d))
+	cmd.AddCommand(newTimestampsCommand(d))
 	return cmd
 }
 

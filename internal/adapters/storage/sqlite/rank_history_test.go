@@ -71,6 +71,42 @@ func TestRankHistory_SameBucketReplaces(t *testing.T) {
 	}
 }
 
+// TestRankHistory_ScopedReadKeepsBuckets (issue #427): the ID-scoped read
+// returns only the requested stories' entries but every bucket of the window,
+// including buckets that rank none of them, so trend staleness is unchanged.
+func TestRankHistory_ScopedReadKeepsBuckets(t *testing.T) {
+	repo := newRankHistoryRepo(t)
+	ctx := context.Background()
+	t0 := utcTime("2026-12-03T10:00:00Z")
+	// Bucket 0 ranks only "other"; bucket 1 ranks "a"; bucket 2 ranks "other".
+	for i, ids := range [][]string{{"other"}, {"a", "other"}, {"other"}} {
+		if err := repo.SaveRankObservation(ctx, rankObservation(t0.Add(time.Duration(i)*time.Hour), ids...), time.Time{}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	got, err := repo.LoadRankObservationsFor(ctx, t0, t0.Add(3*time.Hour), []string{"a"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != 3 {
+		t.Fatalf("observations = %d; want 3 (every bucket of the window)", len(got))
+	}
+	if len(got[0].Entries) != 0 || len(got[2].Entries) != 0 {
+		t.Errorf("buckets ranking none of the ids must keep no entries: %+v", got)
+	}
+	if len(got[1].Entries) != 1 || got[1].Entries[0].StoryID != "a" {
+		t.Errorf("bucket 1 entries = %+v; want only a", got[1].Entries)
+	}
+	// Empty ids read every entry, like the unscoped read.
+	all, err := repo.LoadRankObservationsFor(ctx, t0, t0.Add(3*time.Hour), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(all) != 3 || len(all[1].Entries) != 2 {
+		t.Errorf("unscoped read = %+v; want all entries", all)
+	}
+}
+
 // TestRankHistory_Prunes (#29): each save deletes rows older than
 // pruneBefore, so the table stays bounded.
 func TestRankHistory_Prunes(t *testing.T) {

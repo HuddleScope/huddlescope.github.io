@@ -565,6 +565,12 @@ type Config struct {
 	// New for issue #120 (HS-065): retention policy for hot tables.
 	RetentionEnabled    bool
 	RetentionWindowDays int
+	// Issue #427: the routine content window. Clustering, ranking and
+	// publication only read stories published in this many days before the
+	// run's as-of. It must not exceed the physical retention window, so the
+	// logical window never expects rows retention already archived. Zero
+	// means the built-in default (domain.DefaultContentRetentionDays).
+	ContentRetentionDays int
 	// New for issue #159 (HS-PORT-03): execution origin recorded on ingest
 	// run rows (e.g., raspberry, vps, github-backup). Default "local".
 	RunnerOrigin string
@@ -638,6 +644,8 @@ const (
 	// New for issue #120 (HS-065): retention defaults.
 	defaultRetentionEnabled    = true
 	defaultRetentionWindowDays = domain.DefaultRetentionDays
+	// Issue #427: routine content window default (14 days).
+	defaultContentRetentionDays = domain.DefaultContentRetentionDays
 	// New for issue #159 (HS-PORT-03): default execution origin.
 	defaultRunnerOrigin = "local"
 )
@@ -698,7 +706,9 @@ func LoadWith(configFile string, o Overrides) (Config, error) {
 		// New for issue #120
 		RetentionEnabled:    defaultRetentionEnabled,
 		RetentionWindowDays: defaultRetentionWindowDays,
-		RunnerOrigin:        defaultRunnerOrigin,
+		// Issue #427
+		ContentRetentionDays: defaultContentRetentionDays,
+		RunnerOrigin:         defaultRunnerOrigin,
 	}
 
 	// Override with config file if provided
@@ -902,6 +912,12 @@ func (c *Config) loadFromEnv() {
 	if v := os.Getenv("HSC_RETENTION_DAYS"); v != "" {
 		if n, err := strconv.Atoi(v); err == nil && n > 0 {
 			c.RetentionWindowDays = n
+		}
+	}
+	// Issue #427: the routine content window.
+	if v := os.Getenv("HSC_CONTENT_RETENTION_DAYS"); v != "" {
+		if n, err := strconv.Atoi(v); err == nil && n > 0 {
+			c.ContentRetentionDays = n
 		}
 	}
 	// New for issue #159 (HS-PORT-03): execution origin for ingest run rows.
@@ -1799,6 +1815,12 @@ func loadEnvFile(path string, cfg *Config) error {
 				return fmt.Errorf("line %d: invalid HSC_RETENTION_DAYS %q (expected positive integer)", i+1, value)
 			}
 			cfg.RetentionWindowDays = n
+		case "HSC_CONTENT_RETENTION_DAYS":
+			n, err := strconv.Atoi(value)
+			if err != nil || n <= 0 {
+				return fmt.Errorf("line %d: invalid HSC_CONTENT_RETENTION_DAYS %q (expected positive integer)", i+1, value)
+			}
+			cfg.ContentRetentionDays = n
 		case "HSC_RUNNER_ORIGIN":
 			cfg.RunnerOrigin = sanitizeRunnerOrigin(value)
 		case "HSC_SOURCES_FILE":
@@ -1948,6 +1970,17 @@ func (c Config) Validate() error {
 	// that omit the field valid.
 	if c.RetentionWindowDays < 0 {
 		errs = append(errs, fmt.Errorf("RetentionWindowDays must be non-negative; got %d", c.RetentionWindowDays))
+	}
+
+	// Validate ContentRetentionDays (issue #427). Zero means "unset" (the
+	// built-in default). The routine window must not outlive the physical
+	// retention window: it would read rows retention has already archived.
+	if c.ContentRetentionDays < 0 {
+		errs = append(errs, fmt.Errorf("ContentRetentionDays must be non-negative; got %d", c.ContentRetentionDays))
+	}
+	if c.ContentRetentionDays > 0 && c.RetentionEnabled && c.RetentionWindowDays > 0 && c.ContentRetentionDays > c.RetentionWindowDays {
+		errs = append(errs, fmt.Errorf("ContentRetentionDays (%d) must not exceed RetentionWindowDays (%d)",
+			c.ContentRetentionDays, c.RetentionWindowDays))
 	}
 
 	// Validate HeartbeatFile
@@ -2260,6 +2293,7 @@ func (c Config) MarshalJSON() ([]byte, error) {
 		MaxStoryFailureRatio float64  `json:"MaxStoryFailureRatio"`
 		RetentionEnabled     bool     `json:"RetentionEnabled"`
 		RetentionWindowDays  int      `json:"RetentionWindowDays"`
+		ContentRetentionDays int      `json:"ContentRetentionDays"`
 		PublishSiteData      string   `json:"PublishSiteData"`
 		JSONLog              string   `json:"JSONLog"`
 		FakeNow              string   `json:"FakeNow,omitempty"` // test-only clock (issue #165); non-secret flag marker
@@ -2286,6 +2320,7 @@ func (c Config) MarshalJSON() ([]byte, error) {
 		HugoContentDir:       c.HugoContentDir,
 		RetentionEnabled:     c.RetentionEnabled,
 		RetentionWindowDays:  c.RetentionWindowDays,
+		ContentRetentionDays: c.ContentRetentionDays,
 		PublishSiteData:      c.PublishSiteData,
 		JSONLog:              c.JSONLog,
 		FakeNow:              c.FakeNow,

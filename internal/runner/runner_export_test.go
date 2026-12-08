@@ -455,6 +455,10 @@ func (listErrorRepo) List() ([]domain.Story, error) {
 	return nil, errors.New("list exploded")
 }
 
+func (listErrorRepo) ListScoped(context.Context, domain.StoryScope) ([]domain.Story, error) {
+	return nil, errors.New("list exploded")
+}
+
 // TestExportFailsWhenSnapshotFails (#270): a snapshot build/publish error must
 // make `export run` fail instead of reporting success without homepage.json.
 func TestExportFailsWhenSnapshotFails(t *testing.T) {
@@ -485,7 +489,9 @@ func storyPageFailureRunner(t *testing.T, ratio float64) (*Runner, *bytes.Buffer
 	cfg.MaxStoryFailureRatio = ratio
 
 	repo := storage.NewMemoryRepository()
-	now := time.Now().UTC()
+	// The export projects the runner's injected clock (issue #427), so the
+	// fixtures sit just before it instead of at wall-clock time.
+	now := time.Date(2024, 1, 15, 11, 0, 0, 0, time.UTC)
 	for _, s := range []domain.Story{
 		{ID: "good", Title: "Good story", Source: "src-1", Summary: "Fine.", URL: "https://example.invalid/good", PublishedAt: now.Add(-2 * time.Hour), Admission: recordedStrict()},
 		{ID: "bad", Title: "Bad story", Source: "src-2", Summary: "Broken page.", URL: "https://example.invalid/bad", PublishedAt: now.Add(-time.Hour), Admission: recordedStrict()},
@@ -542,7 +548,7 @@ func TestExportUsesPublicationNames(t *testing.T) {
 	cfg := exportTestConfig(t, "false", "dev")
 	cfg.Sources = []config.Source{{ID: "src-1", Name: "Test Feed", Publication: "Test Publication", URL: "https://example.invalid/feed.xml", Enabled: true}}
 	repo := storage.NewMemoryRepository()
-	_, err := repo.Upsert(domain.Story{ID: "s1", Title: "Story", Source: "src-1", Summary: "Summary.", URL: "https://example.invalid/s1", PublishedAt: time.Now().UTC().Add(-time.Hour), Admission: recordedStrict()})
+	_, err := repo.Upsert(domain.Story{ID: "s1", Title: "Story", Source: "src-1", Summary: "Summary.", URL: "https://example.invalid/s1", PublishedAt: time.Date(2024, 1, 15, 11, 0, 0, 0, time.UTC), Admission: recordedStrict()})
 	require.NoError(t, err)
 
 	r := exportTestRunner(t, cfg, &exportFakeIngestRunRepo{})
