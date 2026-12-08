@@ -188,7 +188,7 @@ script runs, so without JavaScript every team is listed and linked.
   axe in light and dark mode, and the worst filter update time over the
   whole directory (printed, budget 100 ms).
 - **Unit tests.** `tests/js/team-directory.test.mjs` (`node --test
-  tests/js/`, run by `scripts/site-test.sh`) covers normalization, matching
+  tests/js/*.test.mjs`, run by `scripts/site-test.sh`) covers normalization, matching
   and filter combinations; `scripts/site-test.sh` also checks the rendered
   markup contract (hidden labelled controls, league-scoped filter values,
   entry attributes, the fingerprinted script only on the directories).

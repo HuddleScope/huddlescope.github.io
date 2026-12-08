@@ -1578,7 +1578,13 @@ log "PASS: UX-04 NCAA directories"
 ux05_fail() { log "FAIL: UX-05: $*"; exit 1; }
 log "TEST: UX-05 team directory search and filters (hidden controls, stable filter IDs, entries, local script)"
 command -v node > /dev/null || ux05_fail "node is required for the team directory unit tests"
-node --test "$REPO_ROOT/tests/js/" >> "$LOG_FILE" 2>&1 || ux05_fail "tests/js unit tests failed (see $LOG_FILE)"
+# Files, not the directory: Node before 22 does not expand a directory
+# argument of --test.
+if ! node --test "$REPO_ROOT"/tests/js/*.test.mjs > "$WORK_DIR/ux05-node.log" 2>&1; then
+  cat "$WORK_DIR/ux05-node.log" >&2
+  ux05_fail "tests/js unit tests failed (node $(node --version))"
+fi
+cat "$WORK_DIR/ux05-node.log" >> "$LOG_FILE"
 # FORM: the team filter form of a page, one line, spaces squeezed.
 team_form() { tr -d '\n' < "$1" | grep -o '<form class="team-filter".*</form>' | sed 's#</form>.*#</form>#' | tr -s ' '; }
 NCAA_FORM="$(team_form "$NCAA_TEAMS")"

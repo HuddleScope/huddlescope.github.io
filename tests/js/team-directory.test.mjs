@@ -1,6 +1,6 @@
 // Unit tests of the team directory search (issue #406 / UX-05):
 // normalization, matching and filter combinations of the pure helpers of
-// web/assets/js/team-directory.js. Run with `node --test tests/js/`
+// web/assets/js/team-directory.js. Run with `node --test tests/js/*.test.mjs`
 // (scripts/site-test.sh does). The browser behaviour on the rendered
 // directories is covered by tests/visual/team-directory.spec.mjs.
 import { test } from 'node:test';
