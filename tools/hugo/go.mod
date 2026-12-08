@@ -4,7 +4,7 @@ go 1.27.4
 
 tool github.com/gohugoio/hugo
 
-require github.com/gohugoio/hugo v0.171.0
+require github.com/gohugoio/hugo v0.171.1
 
 require (
 	cel.dev/expr v0.25.2 // indirect
@@ -139,7 +139,7 @@ require (
 	github.com/rogpeppe/go-internal v1.16.0 // indirect
 	github.com/russross/blackfriday/v2 v2.1.0 // indirect
 	github.com/santhosh-tekuri/jsonschema/v6 v6.0.3 // indirect
-	github.com/spf13/afero v1.15.0 // indirect
+	github.com/spf13/afero v1.16.1 // indirect
 	github.com/spf13/cast v1.10.0 // indirect
 	github.com/spf13/cobra v1.10.2 // indirect
 	github.com/spf13/fsync v0.12.0 // indirect
