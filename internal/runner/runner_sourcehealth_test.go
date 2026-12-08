@@ -170,3 +170,64 @@ func TestExportSiteData_ListsFeedsFromSourceHealth(t *testing.T) {
 	assert.Equal(t, 3, fh.Summary.Configured)
 	assert.False(t, strings.Contains(string(data), "authToken"))
 }
+
+// Issue #408 (UX-07): export writes sources.json from the full registry,
+// independent of the last run and of HSC_PUBLISH_SITE_DATA; health is only
+// joined, and stored health of a removed source never resurrects it.
+func TestExport_WritesSourceDirectoryFromRegistry(t *testing.T) {
+	cfg := exportTestConfig(t, "false", "dev")
+	cfg.Sources = append(cfg.Sources,
+		config.Source{ID: "src-2", Name: "Down Feed", Publication: "Down Media", URL: "https://down.invalid/feed.xml", Enabled: true},
+		config.Source{ID: "src-new", Name: "New Feed", Publication: "Down Media", URL: "https://down.invalid/new.xml", Enabled: true},
+		config.Source{ID: "src-off", Name: "Paused", URL: "https://off.invalid/feed.xml?apiKey=0123456789abcdef0123", Enabled: false})
+	now := time.Date(2024, 1, 15, 11, 0, 0, 0, time.UTC)
+	repo := &exportHealthRepo{states: map[string]domain.SourceHealthState{
+		"src-1":   {SourceID: "src-1", LastAttemptAt: &now, LastSuccessAt: &now, LastNewItemsAt: &now, Recent: "o"},
+		"src-2":   {SourceID: "src-2", LastAttemptAt: &now, ConsecutiveFailures: 2, Recent: "ff"},
+		"retired": {SourceID: "retired", LastAttemptAt: &now, LastSuccessAt: &now, Recent: "o"},
+	}}
+
+	r := exportTestRunner(t, cfg, repo)
+	result := r.RunExport(context.Background(), false, cfg.DataDir, "homepage.json", cfg.HugoContentDir)
+	require.NoError(t, result.Error)
+
+	data, err := os.ReadFile(cfg.DataDir + "/sources.json") //nolint:gosec
+	require.NoError(t, err)
+	var dir domain.SourceDirectory
+	require.NoError(t, json.Unmarshal(data, &dir))
+	require.NoError(t, dir.Validate())
+	assert.True(t, dir.HealthAvailable)
+	assert.Equal(t, 4, dir.Summary.Feeds)
+	assert.Equal(t, 3, dir.Summary.Publishers)
+	status := map[string]domain.FeedStatus{}
+	for _, p := range dir.Publishers {
+		for _, f := range p.Items {
+			status[f.ID] = f.Health.Status
+		}
+	}
+	assert.Equal(t, map[string]domain.FeedStatus{
+		"src-1": domain.FeedStatusHealthy, "src-2": domain.FeedStatusFailed,
+		"src-new": domain.FeedStatusNotChecked, "src-off": domain.FeedStatusDisabled,
+	}, status)
+	assert.NotContains(t, string(data), "apiKey")
+	assert.NotContains(t, string(data), "retired")
+	_, err = os.Stat(cfg.FeedsFile)
+	assert.True(t, os.IsNotExist(err), "feeds.json stays gated by HSC_PUBLISH_SITE_DATA")
+}
+
+func TestExport_SourceDirectoryWithoutHealthStore(t *testing.T) {
+	cfg := exportTestConfig(t, "true", "dev")
+	cfg.Sources = append(cfg.Sources, config.Source{ID: "src-off", Name: "Paused", URL: "https://off.invalid/feed.xml", Enabled: false})
+	r := exportTestRunner(t, cfg, &exportFakeIngestRunRepo{})
+	result := r.RunExport(context.Background(), false, cfg.DataDir, "homepage.json", cfg.HugoContentDir)
+	require.NoError(t, result.Error)
+
+	data, err := os.ReadFile(cfg.DataDir + "/sources.json") //nolint:gosec
+	require.NoError(t, err)
+	var dir domain.SourceDirectory
+	require.NoError(t, json.Unmarshal(data, &dir))
+	assert.False(t, dir.HealthAvailable)
+	assert.Equal(t, 2, dir.Summary.Feeds, "every configured feed is listed without any health data")
+	assert.Equal(t, 1, dir.Summary.NotChecked)
+	assert.Equal(t, 1, dir.Summary.Disabled)
+}

@@ -135,7 +135,7 @@ Example:
 		},
 	}
 
-	cmd.Flags().String("data-dir", "web/data", "Directory containing homepage.json (+ optional feeds.json, heartbeat.json)")
+	cmd.Flags().String("data-dir", "web/data", "Directory containing homepage.json (+ optional feeds.json, heartbeat.json, sources.json)")
 	cmd.Flags().String("content-dir", "web/content/stories", "Directory containing generated story pages (*.md)")
 	cmd.Flags().String("media-dir", "", "Directory containing the prepared image variants homepage.json references (issue #322)")
 	cmd.Flags().String("out", "", "Output path prefix; the archive is written to <out>.tar.gz (required)")

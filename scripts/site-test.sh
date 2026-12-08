@@ -37,6 +37,7 @@ fixture_workspace() {
   local dest="$1" case_name="${2:-}" homepage id
   site_workspace_prepare "$SRC_WEB_DIR" "$dest"
   cp "$FIXTURES_DIR/feeds.json" "$dest/data/feeds.json"
+  cp "$FIXTURES_DIR/sources.json" "$dest/data/sources.json"
   if [[ -z "$case_name" ]]; then
     cp "$FIXTURES_DIR/homepage.json" "$dest/data/homepage.json"
     cp "$FIXTURES_DIR/content/stories/"*.md "$dest/content/stories/"
@@ -575,6 +576,7 @@ latest_case() {
   local n="$1" ws="$WORK_DIR/case-latest-$1"
   site_workspace_prepare "$SRC_WEB_DIR" "$ws" > /dev/null
   cp "$FIXTURES_DIR/feeds.json" "$ws/data/feeds.json"
+  cp "$FIXTURES_DIR/sources.json" "$ws/data/sources.json"
   jq --argjson n "$n" -f "$FIXTURES_DIR/cases/latest.jq" "$FIXTURES_DIR/homepage.json" > "$ws/data/homepage.json"
   if ! hugo -s "$ws" >> "$LOG_FILE" 2>&1; then
     log "FAIL: hugo build of the $n-story latest fixture failed"

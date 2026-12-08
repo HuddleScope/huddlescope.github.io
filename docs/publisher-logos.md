@@ -95,7 +95,7 @@ logo:
   permits copying.
 
 `domain.LogoPolicy.Display` is the single decision the source directory
-projection (UX-07) uses. It returns the stored logo only for an allowed
+projection (UX-07, [source-directory.md](source-directory.md)) uses. It returns the stored logo only for an allowed
 policy with `delivery: remote` whose hosts still admit it. Otherwise it returns
 nothing, and the source is rendered without a logo.
 
