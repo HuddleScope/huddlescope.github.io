@@ -1,5 +1,7 @@
 {{- /* Conference cards of a league (issue #403). Input: dict
-     c  the competitions entry (a league) whose conferences are shown
+     c      the competitions entry (a league) whose conferences are shown
+     level  heading level of the card names (default 2; 3 inside the
+            subdivision sections of a grouping, issue #405)
    Names, short labels, divisions and routes come from the competitions
    index (conf/leagues.yaml); team counts from the snapshot teams. Nothing
    here names a league or conference. A conference without a page is not
@@ -13,6 +15,7 @@
    params.league.conferenceAccents ("{league}-{conference}" = "red" or
    "blue"); the label and name always carry the meaning. */ -}}
 {{- $c := .c }}
+{{- $level := int (.level | default 2) }}
 {{- $base := strings.TrimSuffix "/" $c.path }}
 {{- $cfg := site.Params.league | default dict }}
 {{- $accents := $cfg.conferenceaccents | default dict }}
@@ -41,7 +44,7 @@
         {{- with $conf.shortName }}
         <p class="conference-card-label">{{ . }}</p>
         {{- end }}
-        <h2 class="conference-card-name" id="{{ $headingID }}"><a href="{{ $page.RelPermalink }}">{{ $conf.name }}</a></h2>
+        <h{{ $level }} class="conference-card-name" id="{{ $headingID }}"><a href="{{ $page.RelPermalink }}">{{ $conf.name }}</a></h{{ $level }}>
         <p class="conference-card-meta">
           {{- /**/ -}}<span>{{ $nTeams }} {{ if eq $nTeams 1 }}team{{ else }}teams{{ end }}</span>
           {{- if $nDiv }}<span>{{ $nDiv }} {{ if eq $nDiv 1 }}division{{ else }}divisions{{ end }}</span>{{ end -}}

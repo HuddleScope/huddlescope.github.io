@@ -15,7 +15,10 @@
     </header>
     {{ partial "league/subnav.html" (dict "c" $c "page" .) }}
     {{ if $teams }}
-      <div class="page-block page-directory">
+      <div class="page-block page-directory" id="teams-directory">
+        {{/* Issue #405: a grouping (NCAA) lists one section per child
+             league (FBS, FCS), with jump links between them. */}}
+        {{ partial "league/subdivision-nav.html" (dict "c" $c "kind" "teams" "target" "teams-directory") }}
         {{ partial "league/team-groups.html" (dict "c" $c "teams" $teams "level" 2) }}
       </div>
     {{ else }}
