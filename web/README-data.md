@@ -193,6 +193,7 @@ No placeholder files with fake timestamps are ever committed:
 | `homepage.json` **missing** | "Story data unavailable. Please check back soon." (no timestamp) | — |
 | `homepage.json` with **zero stories** | "No stories published yet" + truthful `Data as of <generatedAt>` | — |
 | `feeds.json` **missing** | — | "Dashboard Unavailable. Feed health data is not yet available." |
+| `sources.json` **missing** | `/sources/` lists the hand-written `content/sources/*.md` pages | — |
 
 ### `generatedAt` honesty
 

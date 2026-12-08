@@ -1,0 +1,8 @@
+{{- /* The feed IDs that have a row (#feed-<id>) on /status/feeds/, from
+   data/feeds.json (issue #409). The source directory lists every
+   configured feed, but the status page only has the feeds of the latest
+   run's health data, so a feed links its status row only when there is
+   one. Call with partialCached. Returns dict id -> true. */ -}}
+{{- $rows := dict }}
+{{- with hugo.Data.feeds }}{{ range .feeds }}{{ $rows = merge $rows (dict .source_id true) }}{{ end }}{{ end }}
+{{- return $rows }}

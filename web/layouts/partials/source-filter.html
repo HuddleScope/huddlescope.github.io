@@ -1,0 +1,84 @@
+{{- /* Search and filters of the publisher directory (issue #409 / UX-08).
+   Context: the source directory (data/sources.json). Rendered `hidden`
+   and shown by a one-line inline script right after it in
+   sources/list.html (so the reveal happens before the cards are laid out
+   and never shifts them); web/assets/js/source-directory.js, loaded by the
+   page's "scripts" block, binds it. Without JavaScript the directory is the
+   plain, complete list. It must sit inside the
+   [data-source-directory] element it filters.
+
+   League options come from the competitions index (conf/leagues.yaml, in
+   registry order), never from the template, and only for leagues some feed
+   covers. A league option lists its league IDs (data-leagues): a parent
+   (NCAA) lists every child league with feeds, so it finds the feeds of
+   each, and the children follow as their own options. A league a feed
+   names that the index does not know is still offered, by its ID. The
+   status options carry the directory's own counts. */ -}}
+{{- $s := .summary }}
+{{- $present := $s.leagues | default dict }}
+{{- $options := slice }}
+{{- $covered := dict }}
+{{- with hugo.Data.homepage }}
+  {{- $comps := .competitions | default slice }}
+  {{- range $comps }}
+    {{- if not .parent }}
+      {{- $c := . }}
+      {{- $cLabel := $c.shortName | default $c.name }}
+      {{- $leaves := slice }}
+      {{- range $c.leagues | default (slice $c.id) }}
+        {{- if isset $present . }}{{ $leaves = $leaves | append . }}{{ $covered = merge $covered (dict . true) }}{{ end }}
+      {{- end }}
+      {{- with $leaves }}
+        {{- $options = $options | append (dict "value" $c.id "leagues" (delimit $leaves " ") "label" $cLabel "title" $c.name) }}
+        {{- if or (gt (len $leaves) 1) (ne (index $leaves 0) $c.id) }}
+          {{- range $leaves }}
+            {{- $leafID := . }}
+            {{- $leaf := dict "id" $leafID }}
+            {{- range $comps }}{{ if eq .id $leafID }}{{ $leaf = . }}{{ end }}{{ end }}
+            {{- $options = $options | append (dict "value" $leafID "leagues" $leafID "label" (printf "%s %s" $cLabel ($leaf.shortName | default (upper $leafID))) "title" ($leaf.name | default $leafID)) }}
+          {{- end }}
+        {{- end }}
+      {{- end }}
+    {{- end }}
+  {{- end }}
+{{- end }}
+{{- range $id, $_ := $present }}
+  {{- if not (isset $covered $id) }}
+    {{- $options = $options | append (dict "value" $id "leagues" $id "label" (upper $id) "title" $id) }}
+  {{- end }}
+{{- end }}
+{{- $statuses := slice
+  (dict "value" "enabled" "label" "Enabled" "n" ($s.enabled | default 0))
+  (dict "value" "paused" "label" "Paused" "n" ($s.disabled | default 0))
+  (dict "value" "healthy" "label" "Healthy" "n" ($s.healthy | default 0))
+  (dict "value" "no_updates" "label" "No updates" "n" ($s.no_updates | default 0))
+  (dict "value" "failed" "label" "Failed" "n" ($s.failed | default 0))
+  (dict "value" "not_checked" "label" "Never checked" "n" ($s.not_checked | default 0)) }}
+<form class="team-filter" data-source-filter role="search" aria-label="Search and filter sources" hidden>
+  <div class="team-filter-field team-filter-search">
+    <label for="source-filter-search">Search sources</label>
+    <input type="search" id="source-filter-search" data-source-filter-search autocomplete="off" spellcheck="false" placeholder="Publisher or feed name">
+  </div>
+  {{- if gt (len $options) 1 }}
+  <div class="team-filter-field">
+    <label for="source-filter-league">League</label>
+    <select id="source-filter-league" data-source-filter-league>
+      <option value="">All leagues</option>
+      {{- range $options }}
+      <option value="{{ .value }}" data-leagues="{{ .leagues }}" title="{{ .title }}">{{ .label }}</option>
+      {{- end }}
+    </select>
+  </div>
+  {{- end }}
+  <div class="team-filter-field">
+    <label for="source-filter-status">Feed status</label>
+    <select id="source-filter-status" data-source-filter-status>
+      <option value="">All feeds</option>
+      {{- range $statuses }}
+      <option value="{{ .value }}">{{ .label }} ({{ .n }})</option>
+      {{- end }}
+    </select>
+  </div>
+  <button class="team-filter-reset" type="reset">Clear</button>
+  <p class="team-filter-count" data-source-filter-count role="status">{{ $s.publishers }} {{ cond (eq (int $s.publishers) 1) "publisher" "publishers" }} · {{ $s.feeds }} {{ cond (eq (int $s.feeds) 1) "feed" "feeds" }}</p>
+</form>

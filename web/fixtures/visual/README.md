@@ -12,7 +12,12 @@ production build path (`scripts/site-build.sh`).
 | `visual-long-headline` | a long real-world RSS headline, a long publisher name and a URL in the summary (overflow at 320 px) |
 | `visual-short-story` | a very short headline and summary from one publisher, with a thumbnail photo |
 
-`data/homepage.json` and `data/feeds.json` are the snapshot data;
+`data/homepage.json`, `data/feeds.json` and `data/sources.json` are the
+snapshot data. `sources.json` (the publisher directory, issue #409) is the
+main sample's with synthetic hosts: five publishers and nine feeds, one with
+a permitted logo on `logos.synthetic-news.test` (served locally by
+`tests/visual/pages.mjs`), a four-feed publisher with mixed, paused and
+failed feeds, and a withheld feed URL;
 `stories/*.md` are the story pages; `media/` holds the prepared photo
 variants they reference (synthetic drawings, content-addressed names, packaged
 with `export package --media-dir`). `visual-long-headline` stays text only, so

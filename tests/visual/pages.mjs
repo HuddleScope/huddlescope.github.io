@@ -31,3 +31,15 @@ export const PAGES = [
 ];
 
 export const VIEWPORT_HEIGHT = 900;
+
+// Issue #409: the fixture's permitted publisher logo lives on a host that
+// never resolves (logos.synthetic-news.test). Suites that render /sources/
+// serve it locally, so screenshots and budgets never depend on the network
+// or on a failed lookup racing the screenshot. The logo is a 144x40 drawing.
+export const LOGO_HOST = 'https://logos.synthetic-news.test/';
+export const LOGO_SVG =
+  '<svg xmlns="http://www.w3.org/2000/svg" width="144" height="40" viewBox="0 0 144 40">' +
+  '<rect width="144" height="40" rx="6" fill="#c8102e"/>' +
+  '<rect x="10" y="12" width="124" height="16" rx="3" fill="#ffffff"/></svg>';
+export const routeLogos = (page) =>
+  page.route(`${LOGO_HOST}**`, (route) => route.fulfill({ status: 200, contentType: 'image/svg+xml', body: LOGO_SVG }));

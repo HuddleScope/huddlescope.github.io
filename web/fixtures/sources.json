@@ -4,17 +4,17 @@
   "health_available": true,
   "summary": {
     "publishers": 5,
-    "feeds": 7,
-    "enabled": 6,
-    "disabled": 1,
-    "healthy": 2,
+    "feeds": 9,
+    "enabled": 7,
+    "disabled": 2,
+    "healthy": 3,
     "no_updates": 1,
     "failed": 1,
     "not_checked": 2,
     "leagues": {
-      "cfl": 2,
+      "cfl": 3,
       "ncaa-fbs": 1,
-      "ncaa-fcs": 1,
+      "ncaa-fcs": 2,
       "nfl": 5
     }
   },
@@ -45,9 +45,19 @@
             "last_checked": "2026-11-16T16:55:00Z",
             "last_succeeded": "2026-11-16T16:55:00Z",
             "stale": false
+          },
+          "logo": {
+            "url": "https://example.com/logos/espn.png",
+            "width": 144,
+            "height": 40
           }
         }
-      ]
+      ],
+      "logo": {
+        "url": "https://example.com/logos/espn.png",
+        "width": 144,
+        "height": 40
+      }
     },
     {
       "id": "nfl-com",
@@ -91,7 +101,6 @@
         {
           "id": "test-not-checked",
           "name": "Test Not Checked Feed",
-          "url": "https://example.com/not-checked-feed.xml",
           "enabled": true,
           "category": "draft",
           "language": "en",
@@ -102,17 +111,19 @@
             "status": "not_checked",
             "diagnosis": "unknown",
             "stale": false
-          }
+          },
+          "url_withheld": true
         }
       ]
     },
     {
       "id": "test-publisher",
       "name": "Test Publisher",
-      "feeds": 2,
-      "enabled_feeds": 1,
+      "feeds": 4,
+      "enabled_feeds": 2,
       "leagues": [
         "cfl",
+        "ncaa-fcs",
         "nfl"
       ],
       "items": [
@@ -152,6 +163,41 @@
             "last_checked": "2026-11-16T16:55:00Z",
             "last_succeeded": "2026-11-14T10:00:00Z",
             "stale": true
+          }
+        },
+        {
+          "id": "test-fcs-feed",
+          "name": "Test FCS Feed",
+          "url": "https://example.com/fcs-feed.xml",
+          "enabled": true,
+          "category": "draft",
+          "language": "en",
+          "leagues": [
+            "ncaa-fcs"
+          ],
+          "scope": "dedicated",
+          "health": {
+            "status": "healthy",
+            "diagnosis": "healthy",
+            "last_checked": "2026-11-16T16:55:00Z",
+            "last_succeeded": "2026-11-16T16:55:00Z",
+            "stale": false
+          }
+        },
+        {
+          "id": "test-paused-cfl",
+          "name": "Test Paused CFL Feed",
+          "url": "https://example.com/paused-cfl-feed.xml",
+          "enabled": false,
+          "category": "draft",
+          "language": "en",
+          "leagues": [
+            "cfl"
+          ],
+          "health": {
+            "status": "disabled",
+            "diagnosis": "disabled",
+            "stale": false
           }
         }
       ]
