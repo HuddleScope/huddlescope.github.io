@@ -108,6 +108,14 @@ func MigrateDB(db *sql.DB) ([]int, error) {
 	}
 	txn = nil
 
+	// 023 is index-only and idempotent, but `CREATE INDEX IF NOT EXISTS`
+	// accepts a same-name index with a different definition. Verify the
+	// definitions every time so neither a pre-indexed production database nor
+	// a later manual change can silently leave scans in place.
+	if err := verifyStoryPerformanceIndexes(db); err != nil {
+		return appliedVersions, fmt.Errorf("verify story indexes: %w", err)
+	}
+
 	return appliedVersions, nil
 }
 

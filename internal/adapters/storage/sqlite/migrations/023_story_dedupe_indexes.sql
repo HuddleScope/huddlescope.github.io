@@ -1,0 +1,37 @@
+-- 023_story_dedupe_indexes.sql (issue #426 / DB-PERF-02): persist the two
+-- emergency indexes an operator created by hand on production.
+--
+-- Production evidence: `PRAGMA index_list('stories')` showed the membership
+-- and URL indexes but the dedupe existence probe still planned a full scan.
+-- The operator created exactly these two indexes:
+--
+--   idx_stories_dedupe_key        the dedupe_key lookup (existence, read and
+--                                 both UPDATE paths in repository.go Upsert)
+--   idx_stories_published_story_id  the bounded list query's range filter and
+--                                 its `published_at DESC, story_id ASC` order,
+--                                 which previously needed a scan and a
+--                                 temporary B-tree sort
+--
+-- This migration makes that hotfix reproducible on fresh, upgraded and
+-- manually pre-indexed installations. It is index-only: no table rebuild, no
+-- row rewrite, no UNIQUE constraint and no data deduplication (duplicate
+-- dedupe_key values remain allowed, as before).
+--
+-- `IF NOT EXISTS` makes it a no-op on a production database the operator
+-- already fixed. It cannot tell a same-name index with a different definition
+-- apart, so MigrateDB verifies both definitions afterwards with PRAGMA index
+-- metadata (column order/direction, uniqueness) and fails with the exact
+-- remediation when they differ; it never drops or replaces an existing index.
+--
+-- One-time build cost: SQLite builds each index once, proportional to the
+-- stories row count. On a pre-indexed database no build happens. The
+-- migration runs in the existing single forward-only transaction, so a
+-- concurrent opener either waits on the database write lock or sees the
+-- recorded version; no table rebuild and no extra coordination are introduced.
+-- Follow-up scan candidates (for example ingest_runs last-success ordering) are
+-- measured separately under DB-PERF-01 and are deliberately not added here.
+--
+-- Forward-only, Turso/libSQL-compatible.
+
+CREATE INDEX IF NOT EXISTS idx_stories_dedupe_key ON stories(dedupe_key);
+CREATE INDEX IF NOT EXISTS idx_stories_published_story_id ON stories(published_at DESC, story_id ASC);
