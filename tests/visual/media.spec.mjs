@@ -12,13 +12,15 @@ import { test, expect } from '@playwright/test';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { routeLogos } from './pages.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const budgets = JSON.parse(readFileSync(process.env.VISUAL_BUDGETS ?? join(here, 'budgets.json'), 'utf8'));
 const RESULTS_DIR = join(here, 'perf-results');
 
 // Story photographs are served from /media/ (prepared copies) or embedded
-// from the publisher (any other origin); the site's own assets are not.
+// from the publisher (any other origin), like publisher logos on /sources/
+// (issue #409); the site's own assets are not.
 const isStoryImage = (url) => {
   const u = new URL(url);
   return u.pathname.startsWith('/media/') || (u.origin !== 'http://127.0.0.1:4173' && /\.(jpe?g|png|webp|avif)$/i.test(u.pathname));
@@ -29,6 +31,7 @@ const isStoryImage = (url) => {
 // shift after scrolling to the end (lazy photographs then load).
 async function measure(page, path, { blockImages }) {
   if (blockImages) await page.route((url) => isStoryImage(url.href), (route) => route.abort());
+  else await routeLogos(page);
   await page.setViewportSize(budgets.viewport);
   await page.addInitScript(() => {
     window.__cls = 0;

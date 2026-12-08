@@ -99,6 +99,12 @@ projection (UX-07, [source-directory.md](source-directory.md)) uses. It returns 
 policy with `delivery: remote` whose hosts still admit it. Otherwise it returns
 nothing, and the source is rendered without a logo.
 
+On `/sources/` (issue #409) the logo is shown beside the publisher's name in
+a bounded box, scaled to fit without cropping, lazy-loaded with no referrer
+and with empty alt text (the name is the heading next to it). A logo that
+fails to load is removed, so the name stands alone; nothing replaces it.
+Logos are only shown on that page and never take part in ranking.
+
 ## Storage
 
 The current logo is part of the per-source quality state

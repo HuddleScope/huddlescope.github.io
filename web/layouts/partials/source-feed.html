@@ -1,19 +1,32 @@
-{{- /* One source from data/feeds.json on /sources/ (issue #149). The badge
-   is the publisher's initial in brand colours, never a publisher logo. The
-   status is a word, linked to the feed's row on the status dashboard. */ -}}
-{{- $st := partial "feed-status.html" . }}
-{{- $name := .name | default .source_id }}
-<li class="source-card" id="source-{{ .source_id }}">
-  <div class="source-header">
-    <span class="source-badge" aria-hidden="true">{{ substr $name 0 1 | upper }}</span>
-    <h3 class="source-name">{{ $name }}</h3>
-  </div>
-  <p class="source-facts">
+{{- /* One feed of a publisher card on /sources/ (issue #409 / UX-08).
+   Context: a data/sources.json feed. `id="source-<feed id>"` is the stable
+   anchor of the feed (kept from issue #149); its status is a word, linked
+   to the feed's row on the status dashboard (#feed-<feed id>) when it has
+   one (partials/source-status-rows.html), so colour never carries the
+   meaning alone. A paused (disabled) feed says so; a feed never polled
+   says "Never checked". The public RSS URL is linked unless the export
+   withheld it (a keyed URL, issue #408), and a hand-written source page
+   (content/sources/<feed id>.md) is linked when there is one. The data-*
+   attributes are the filter script's index (assets/js/source-directory.js). */ -}}
+{{- $h := .health | default dict }}
+{{- $st := partial "source-status.html" . }}
+{{- $row := index (partialCached "source-status-rows.html" "rows") .id }}
+{{- $name := .name | default .id }}
+<li class="source-feed" id="source-{{ .id }}" data-source-feed data-terms="{{ $name }}|{{ .id }}" data-leagues="{{ delimit (.leagues | default slice) " " }}" data-enabled="{{ .enabled }}" data-status="{{ $st.status }}">
+  <p class="source-feed-head">
+    <span class="source-feed-name">{{ $name }}</span>
+    {{- if $row }}
+    <a class="status-pill status-{{ $st.css }}" href="{{ "status/feeds/" | relURL }}#feed-{{ .id }}">{{ $st.label }}<span class="visually-hidden"> — feed health for {{ $name }}</span></a>
+    {{- else }}
+    <span class="status-pill status-{{ $st.css }}">{{ $st.label }}</span>
+    {{- end }}
+    {{- if $h.stale }}<span class="status-pill status-stale">Stale</span>{{ end }}
+  </p>
+  <div class="source-feed-meta">
+    {{- partial "league/labels.html" (dict "leagues" .leagues "link" false) }}
     {{- with .category }}<span class="source-category">{{ humanize . }}</span>{{ end }}
-    <a class="status-pill status-{{ $st.css }}" href="{{ "status/feeds/" | relURL }}#feed-{{ .source_id }}">{{ $st.label }}<span class="visually-hidden"> — feed health for {{ $name }}</span></a>
-  </p>
-  <p class="source-links">
-    {{- with .url }}<a href="{{ . }}" rel="noopener nofollow">Official feed<span class="visually-hidden"> for {{ $name }}</span></a>{{ end }}
-    {{- with site.GetPage (printf "/sources/%s" $.source_id) }}<a href="{{ .RelPermalink }}">About this source</a>{{ end }}
-  </p>
+    {{- if .url_withheld }}<span class="source-feed-withheld">Feed address not published</span>
+    {{- else if .url }}<a class="source-feed-link" href="{{ .url }}" rel="noopener nofollow">RSS feed<span class="visually-hidden"> of {{ $name }}</span></a>{{ end }}
+    {{- with site.GetPage (printf "/sources/%s" .id) }}<a class="source-feed-link" href="{{ .RelPermalink }}">About this source<span class="visually-hidden">: {{ $name }}</span></a>{{ end }}
+  </div>
 </li>

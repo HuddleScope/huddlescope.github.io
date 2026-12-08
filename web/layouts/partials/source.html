@@ -1,17 +1,36 @@
-{{- /* Hand-written source page summary (content/sources/*.md; issue #149).
-   Context: the source page. Used on /sources/ when no feed registry data
-   is available. */ -}}
-<div class="source-card">
+{{- /* One publisher of the source directory on /sources/ (issue #409 /
+   UX-08). Context: a data/sources.json publisher. One card per publisher,
+   whatever the number of its feeds: its name (with its logo when the export
+   carries one, partials/source-logo.html), how many of its feeds are
+   enabled, the leagues they cover and every feed once
+   (partials/source-feed.html). A publisher with more than three feeds keeps
+   them in a native <details> list, so the card stays short and every feed
+   stays one keyboard step away; the filter script opens it while filtering
+   and when a #source-<feed> link points inside it. */ -}}
+{{- $n := len .items }}
+{{- $paused := eq (int .enabled_feeds) 0 }}
+<li class="source-card{{ if $paused }} source-card-paused{{ end }}" id="publisher-{{ .id }}" data-source-publisher data-terms="{{ .name }}">
   <div class="source-header">
-    <span class="source-badge" aria-hidden="true">{{ substr (.Params.publication | default .Title) 0 1 | upper }}</span>
-    <h2 class="source-name"><a href="{{ .RelPermalink }}">{{ .Title }}</a></h2>
+    {{- partial "source-logo.html" .logo }}
+    <h3 class="source-name">{{ .name }}</h3>
   </div>
-  {{ with .Description }}<p class="source-description">{{ . }}</p>{{ end }}
-  <p class="source-facts">
-    {{- with .Params.publication }}<span class="source-category">{{ . }}</span>{{ end }}
-    {{- with .Params.acceptableUse }}<span class="source-category">Use: {{ humanize . }}</span>{{ end }}
-  </p>
-  {{ with .Params.feedURL }}
-  <p class="source-links"><a href="{{ . }}" rel="noopener nofollow">Official feed<span class="visually-hidden"> for {{ $.Title }}</span></a></p>
-  {{ end }}
-</div>
+  <div class="source-facts">
+    <span class="source-count">{{ $n }} {{ cond (eq $n 1) "feed" "feeds" }}{{ if gt $n 1 }} · {{ .enabled_feeds }} enabled{{ end }}</span>
+    {{- if $paused }}<span class="status-pill status-disabled">Paused</span>{{ end }}
+    {{- /* A single feed shows its own leagues below; several feeds get
+           their union here too. */}}
+    {{- if gt $n 1 }}{{ partial "league/labels.html" (dict "leagues" .leagues "link" false) }}{{ end }}
+  </div>
+  {{- if gt $n 3 }}
+  <details class="source-more" data-source-more>
+    <summary>Show all {{ $n }} feeds<span class="visually-hidden"> of {{ .name }}</span></summary>
+    <ul class="source-feeds">
+      {{- range .items }}{{ partial "source-feed.html" . }}{{ end }}
+    </ul>
+  </details>
+  {{- else }}
+  <ul class="source-feeds">
+    {{- range .items }}{{ partial "source-feed.html" . }}{{ end }}
+  </ul>
+  {{- end }}
+</li>

@@ -1,0 +1,19 @@
+{{- /* A publisher's logo beside its name on /sources/ (issue #409 / UX-08).
+   Context: the publisher's `logo` from data/sources.json, or nil. The
+   export only carries a logo the publisher's policy lets the site show
+   (LogoPolicy.Display, docs/publisher-logos.md): an https URL, embedded
+   unchanged, never fetched, proxied or looked up elsewhere. Without one,
+   nothing is rendered, so the name stands alone with no empty slot.
+
+   The logo sits in a bounded box (CSS: about 44px high, at most 10rem
+   wide) and is scaled with object-fit: contain, never cropped or
+   stretched; the declared size, when the feed gives one, reserves its
+   aspect ratio. Its alt text is empty because the adjacent heading already
+   names the publisher. It is lazy-loaded without a referrer, and removed
+   by assets/js/media.js when it fails to load. */ -}}
+{{- with . }}
+  {{- if hasPrefix (.url | default "") "https://" }}
+    {{- $w := int (.width | default 0) }}{{ $h := int (.height | default 0) }}
+<span class="source-logo" data-publisher-logo><img src="{{ .url }}" alt=""{{ if and (gt $w 0) (gt $h 0) }} width="{{ $w }}" height="{{ $h }}"{{ end }} loading="lazy" decoding="async" referrerpolicy="no-referrer"></span>
+  {{- end }}
+{{- end }}

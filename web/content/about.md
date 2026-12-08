@@ -31,8 +31,10 @@ generated. HuddleScope is not a live or real-time service, and the
 ## Direct links to publishers
 
 HuddleScope shows headlines, publisher names, dates and, at most, the short
-description a publisher puts in its own feed. It never copies full articles
-or uses publisher logos or photos. A headline from a single publisher links
+description a publisher puts in its own feed. It never copies full articles. A
+publisher's logo appears only on the [sources](/sources/) page, and only when
+the publisher's own feed declares it and HuddleScope has documented
+permission to show it. A headline from a single publisher links
 directly to the publisher's site, where the full story lives. A story covered
 by several publishers opens its HuddleScope story page, which credits and
 links every original article; each publisher link opens the publisher's site.

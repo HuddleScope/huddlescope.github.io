@@ -1205,13 +1205,12 @@ grep -qE '^\.content-single \{' "$WEB_DIR/assets/css/main.css" || b6_fail "detai
 measure="$(sed -nE 's/^ *--hs-measure: ([0-9]+)ch;/\1/p' "$WEB_DIR/assets/css/main.css")"
 [[ -n "$measure" && "$measure" -ge 68 && "$measure" -le 75 ]] || b6_fail "reading measure must be 68-75ch (is '${measure}ch')"
 
-# Sources: registry names, text badges (no logos), feed and health links.
-grep -q '<h3 class="source-name">ESPN NFL</h3>' "$PUB/sources/index.html" || b6_fail "sources must show publisher names"
-grep -q '<span class="source-badge" aria-hidden="true">E</span>' "$PUB/sources/index.html" || b6_fail "sources must use logo-neutral badges"
-if sed -n '/<main/,/<\/main>/p' "$PUB/sources/index.html" | grep -q '<img'; then b6_fail "sources must not show publisher logos"; fi
-grep -q 'href="https://www.espn.com/nfl/rss" rel="noopener nofollow">Official feed' "$PUB/sources/index.html" || b6_fail "sources must link the official feed"
+# Sources: publisher names, feed and health links, paused feeds worded
+# (the directory itself is checked in the UX-08 section below).
+grep -q '<h3 class="source-name">ESPN</h3>' "$PUB/sources/index.html" || b6_fail "sources must show publisher names"
+grep -q 'href="https://www.espn.com/nfl/rss" rel="noopener nofollow">RSS feed' "$PUB/sources/index.html" || b6_fail "sources must link the official feed"
 grep -q 'href="/status/feeds/#feed-espn-nfl">Healthy' "$PUB/sources/index.html" || b6_fail "sources must link each feed's health"
-grep -q 'id="paused-sources-heading"' "$PUB/sources/index.html" || b6_fail "disabled feeds must be listed as paused"
+grep -q 'href="/status/feeds/#feed-test-disabled">Paused' "$PUB/sources/index.html" || b6_fail "disabled feeds must be listed as paused"
 
 # Feed status: real table semantics, labelled filters, worded statuses.
 STATUS="$PUB/status/feeds/index.html"
@@ -1642,6 +1641,111 @@ fi
 grep -q '^\[data-team-directory\] \[hidden\]\[hidden\] {' "$SRC_WEB_DIR/assets/css/main.css" || ux05_fail "filtered entries must be hidden whatever their display rule"
 check_internal_links "$IND"
 log "PASS: UX-05 team directory search and filters"
+
+# =============================================================================
+# Issue #409 / UX-08: publisher directory
+# =============================================================================
+# /sources/ is built from data/sources.json (issue #408): one card per
+# publisher, every configured feed exactly once with its public RSS link and
+# its feed-status anchor, optional permitted logos only, hidden progressive
+# filters and a complete fallback. The filter helpers run under `node --test`
+# (UX-05 section above); the browser behaviour is
+# tests/visual/sources.spec.mjs.
+ux08_fail() { log "FAIL: UX-08: $*"; exit 1; }
+log "TEST: UX-08 publisher directory (one card per publisher, every feed once, logos, filters, fallback)"
+SRC_JSON="$WEB_DIR/data/sources.json"
+SRC_HTML="$WEB_DIR/public/sources/index.html"
+SRC_MAIN="$(sed -n '/<main/,/<\/main>/p' "$SRC_HTML")"
+# Every configured feed is reachable exactly once, inside its publisher's
+# card; multi-feed publishers get a single card.
+[[ "$(grep -c 'data-source-publisher' <<< "$SRC_MAIN")" == "$(jq '.publishers | length' "$SRC_JSON")" ]] || ux08_fail "one card per publisher"
+[[ "$(grep -c 'data-source-feed ' <<< "$SRC_MAIN")" == "$(jq '[.publishers[].items[]] | length' "$SRC_JSON")" ]] || ux08_fail "one entry per feed"
+for id in $(jq -r '.publishers[].items[].id' "$SRC_JSON"); do
+  [[ "$(grep -c "id=\"source-$id\"" <<< "$SRC_MAIN")" == "1" ]] || ux08_fail "feed $id must be listed exactly once"
+done
+# A feed links its feed-status row once when the status page has one, and
+# never links a missing row (feeds.json only lists feeds with health data).
+for id in $(jq -r '.publishers[].items[].id' "$SRC_JSON"); do
+  want=0
+  jq -e --arg id "$id" 'any(.feeds[]; .source_id == $id)' "$WEB_DIR/data/feeds.json" > /dev/null && want=1
+  [[ "$(grep -c "href=\"/status/feeds/#feed-$id\"" <<< "$SRC_MAIN")" == "$want" ]] || ux08_fail "feed $id must link its feed-status row only when it exists"
+done
+while IFS=$'\t' read -r pub id; do
+  card="$(tr -d '\n' <<< "$SRC_MAIN" | grep -o "id=\"publisher-$pub\".*" | sed 's#</li>  *<li class="source-card.*##')"
+  [[ "$card" == *"id=\"source-$id\""* ]] || ux08_fail "feed $id must sit in the card of publisher $pub"
+done < <(jq -r '.publishers[] | .id as $p | .items[] | [$p, .id] | @tsv' "$SRC_JSON")
+# Public RSS links stay; a withheld URL is never shown.
+while IFS=$'\t' read -r id url; do
+  if [[ -n "$url" ]]; then
+    grep -qF "href=\"$url\" rel=\"noopener nofollow\">RSS feed" <<< "$SRC_MAIN" || ux08_fail "feed $id must link its public RSS URL"
+  fi
+done < <(jq -r '.publishers[].items[] | [.id, (.url // "")] | @tsv' "$SRC_JSON")
+[[ "$(grep -c 'Feed address not published' <<< "$SRC_MAIN")" == "$(jq '[.publishers[].items[] | select(.url_withheld)] | length' "$SRC_JSON")" ]] \
+  || ux08_fail "a withheld feed URL must say so instead of linking"
+# Publisher and feed counts are shown apart, with the paused feeds.
+for pair in "Publishers:publishers" "Feeds:feeds" "Enabled:enabled" "Paused:disabled"; do
+  grep -q "<div><dt>${pair%%:*}</dt><dd>$(jq ".summary.${pair#*:}" "$SRC_JSON")</dd></div>" <<< "$SRC_MAIN" || ux08_fail "totals must show ${pair%%:*}"
+done
+grep -q '<span class="source-count">4 feeds · 2 enabled</span>' <<< "$SRC_MAIN" || ux08_fail "a multi-feed card counts its feeds and enabled feeds"
+# More than three feeds fold into a native details list; fewer do not.
+[[ "$(grep -c '<details class="source-more" data-source-more>' <<< "$SRC_MAIN")" == "$(jq '[.publishers[] | select((.items | length) > 3)] | length' "$SRC_JSON")" ]] \
+  || ux08_fail "only publishers with more than three feeds fold their list"
+grep -q '<summary>Show all 4 feeds<span class="visually-hidden"> of Test Publisher</span></summary>' <<< "$SRC_MAIN" || ux08_fail "the folded list needs a named summary"
+# Feed states in words: paused, failed (+ stale), never checked.
+grep -q 'data-enabled="false" data-status="disabled"' <<< "$SRC_MAIN" || ux08_fail "a disabled feed is filterable as paused"
+grep -q '#feed-test-error">Failed<span class="visually-hidden"> — feed health for Test Error Feed</span></a><span class="status-pill status-stale">Stale</span>' <<< "$SRC_MAIN" || ux08_fail "a failed stale feed says so"
+grep -q '#feed-test-not-checked">Never checked' <<< "$SRC_MAIN" || ux08_fail "a feed never polled says so"
+grep -q 'data-leagues="cfl nfl"' <<< "$SRC_MAIN" || ux08_fail "a mixed feed carries each of its leagues"
+# Logos: only the publishers the export gives one, beside the name, bounded,
+# lazy, without a referrer, empty alt (the heading names the publisher);
+# no placeholder or badge otherwise and no favicon lookups.
+[[ "$(grep -c '<img' <<< "$SRC_MAIN")" == "$(jq '[.publishers[] | select(.logo)] | length' "$SRC_JSON")" ]] || ux08_fail "only permitted logos are shown"
+grep -q '<span class="source-logo" data-publisher-logo><img src="https://example.com/logos/espn.png" alt="" width="144" height="40" loading="lazy" decoding="async" referrerpolicy="no-referrer"></span>' <<< "$SRC_MAIN" \
+  || ux08_fail "a permitted logo must be a bounded, lazy, no-referrer image with empty alt"
+tr -d '\n' <<< "$SRC_MAIN" | grep -q 'data-publisher-logo><img [^>]*></span>    <h3 class="source-name">ESPN</h3>' || ux08_fail "the logo sits beside the publisher name"
+if grep -qE 'source-badge|favicon|google\.com/s2|clearbit|logo\.dev|icon\.horse|duckduckgo\.com/ip' <<< "$SRC_MAIN"; then ux08_fail "no badges or third-party logo lookups"; fi
+if grep -q 'No publisher logos are used' "$SRC_HTML"; then ux08_fail "outdated 'no logos' copy"; fi
+grep -q 'logos never affect which stories are shown or how they rank' <<< "$SRC_MAIN" || ux08_fail "the page must explain how logos are used"
+grep -q 'data-publisher-logo' "$SRC_WEB_DIR/assets/js/media.js" || ux08_fail "a broken logo must be removed by media.js"
+# Controls: a labelled search form, hidden until the script runs, with the
+# league options from the competitions index (NCAA lists its subdivisions)
+# and the status options with their counts.
+SRC_FORM="$(tr -d '\n' <<< "$SRC_MAIN" | grep -o '<form class="team-filter" data-source-filter.*</form>' | sed 's#</form>.*#</form>#' | tr -s ' ')"
+[[ "$SRC_FORM" == *'data-source-filter role="search" aria-label="Search and filter sources" hidden>'* ]] || ux08_fail "the controls must be a hidden, labelled search form: $SRC_FORM"
+for id in source-filter-search source-filter-league source-filter-status; do
+  [[ "$SRC_FORM" == *"<label for=\"$id\">"* && "$SRC_FORM" == *"id=\"$id\""* ]] || ux08_fail "control $id needs a visible label"
+done
+[[ "$SRC_FORM" == *'<option value="ncaa" data-leagues="ncaa-fbs ncaa-fcs"'*'>NCAA</option>'*'<option value="ncaa-fbs" data-leagues="ncaa-fbs"'*'>NCAA FBS</option>'*'<option value="ncaa-fcs" data-leagues="ncaa-fcs"'*'>NCAA FCS</option>'* ]] \
+  || ux08_fail "the NCAA option must cover its subdivisions, which follow it: $SRC_FORM"
+[[ "$SRC_FORM" == *'<option value="paused">Paused (2)</option>'*'<option value="not_checked">Never checked (2)</option>'* ]] || ux08_fail "status options carry their counts"
+[[ "$SRC_FORM" == *'<button class="team-filter-reset" type="reset">Clear</button>'*'data-source-filter-count role="status"'* ]] || ux08_fail "the form needs a reset and a live count"
+grep -q '<p class="team-filter-empty" data-source-filter-empty hidden>' <<< "$SRC_MAIN" || ux08_fail "the empty state must be rendered hidden"
+grep -q '<div class="page-block" data-source-directory>' <<< "$SRC_MAIN" || ux08_fail "the directory must be one filterable block"
+grep -q '^\[data-source-directory\] \[hidden\]\[hidden\] {' "$SRC_WEB_DIR/assets/css/main.css" || ux08_fail "filtered entries must be hidden whatever their display rule"
+# The script: local, minified, fingerprinted, only on /sources/, no network
+# or HTML injection.
+grep -q '<script src="/js/source-directory\.min\.[0-9a-f]*\.js" integrity="sha256-[^"]*" defer></script>' "$SRC_HTML" || ux08_fail "/sources/ must load the fingerprinted directory script"
+if grep -q 'source-directory' "$WEB_DIR/public/index.html" "$WEB_DIR/public/status/feeds/index.html"; then ux08_fail "only /sources/ loads the directory script"; fi
+if grep -nE 'https?:|fetch\(|XMLHttpRequest|sendBeacon|innerHTML|insertAdjacentHTML|localStorage|document\.cookie' "$SRC_WEB_DIR/assets/js/source-directory.js"; then
+  ux08_fail "the directory script must not use the network, storage or HTML injection"
+fi
+# A hand-written source page reads its state from the directory and links
+# back to its feed's anchor.
+grep -q '<dt>Feed health</dt><dd><a class="status-pill status-healthy" href="/status/feeds/#feed-espn-nfl">Healthy</a></dd>' "$WEB_DIR/public/sources/espn-nfl/index.html" || ux08_fail "the source page shows its feed health"
+grep -q 'href="/sources/#source-espn-nfl"' "$WEB_DIR/public/sources/espn-nfl/index.html" || ux08_fail "the source page links back to its feed"
+grep -q '<a class="source-feed-link" href="/sources/espn-nfl/">About this source<span class="visually-hidden">: ESPN NFL</span></a>' <<< "$SRC_MAIN" || ux08_fail "a feed links its hand-written source page"
+# Without sources.json (an older snapshot), /sources/ falls back to the
+# hand-written pages, and the source data never changes the homepage, so
+# logos cannot affect ranking.
+UX08_WS="$WORK_DIR/case-ux08-no-sources"
+fixture_workspace "$UX08_WS"
+rm "$UX08_WS/data/sources.json"
+hugo -s "$UX08_WS" >> "$LOG_FILE" 2>&1 || ux08_fail "a build without sources.json must succeed"
+grep -q '<ul class="source-page-list">' "$UX08_WS/public/sources/index.html" || ux08_fail "without sources.json the hand-written pages are listed"
+if grep -q 'data-source-filter\|source-directory' "$UX08_WS/public/sources/index.html"; then ux08_fail "without sources.json no filters or script"; fi
+cmp -s "$UX08_WS/public/index.html" "$WEB_DIR/public/index.html" || ux08_fail "the source directory (and its logos) must not change the homepage"
+check_internal_links "$WEB_DIR/public"
+log "PASS: UX-08 publisher directory"
 
 # =============================================================================
 # Issue #251 / PUB-05: the repository tree was not touched

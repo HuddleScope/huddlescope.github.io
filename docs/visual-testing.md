@@ -192,3 +192,27 @@ script runs, so without JavaScript every team is listed and linked.
   and filter combinations; `scripts/site-test.sh` also checks the rendered
   markup contract (hidden labelled controls, league-scoped filter values,
   entry attributes, the fingerprinted script only on the directories).
+
+## Publisher directory (issue #409 / UX-08)
+
+`/sources/` is built from `data/sources.json`; its search and filters are
+`web/assets/js/source-directory.js`, the same kind of progressive
+enhancement (a one-line inline script reveals the form before the cards are
+laid out, so it adds no layout shift).
+
+- **Browser tests.** `tests/visual/sources.spec.mjs` runs on the visual
+  fixture (`web/fixtures/visual/data/sources.json`): the complete
+  no-JavaScript directory, search, league (NCAA covering FBS and FCS, mixed
+  feeds once) and status filters together, the empty state and reset, a
+  `#source-<feed>` link opening a folded list, keyboard order, RSS and
+  status links, the permitted logo (bounded, undistorted, beside the name)
+  and a broken logo being removed, and 320 px. The fixture logo's host never
+  resolves; `routeLogos` in `tests/visual/pages.mjs` serves it in every
+  suite that renders the page.
+- **Budget.** `budgets.json` has a `sources` entry: logos count as the
+  page's images (lazy, at most one in the first mobile viewport of the
+  fixture), and CLS stays within `maxCLS`.
+- **Unit tests.** `tests/js/source-directory.test.mjs` covers matching and
+  filter combinations; `scripts/site-test.sh` (UX-08) checks every feed is
+  listed exactly once in its publisher's card, links, logos, the controls'
+  markup and the fallback without `sources.json`.

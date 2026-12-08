@@ -1,41 +1,50 @@
 {{ define "main" }}
-  {{/* Sources (issue #149). The list comes from the feed registry exported
-       with each run (data/feeds.json): the publisher name readers know, a
-       logo-neutral text badge, the official feed and its health. Without
-       that data it falls back to the hand-written source pages. */}}
+  {{/* Publisher directory (issue #409 / UX-08). Built from the source
+       directory exported with each run (data/sources.json, issue #408):
+       every configured feed, grouped by publisher, whatever its health.
+       One card per publisher lists each of its feeds once, with its league,
+       category, state and public RSS link. An optional publisher logo is
+       shown only where the export says the publisher's policy allows it.
+       The search and filters (assets/js/source-directory.js) only hide
+       entries; without JavaScript the directory is complete. Without that
+       data it falls back to the hand-written source pages. */}}
+  {{ $dir := hugo.Data.sources }}
   <section class="content-list sources-page" aria-labelledby="sources-heading">
     <header class="page-header">
       <h1 class="content-title" id="sources-heading">{{ .Title }}</h1>
       {{ with .Description }}<p class="content-intro">{{ . }}</p>{{ end }}
-      <p class="page-note">HuddleScope reads the public RSS feeds listed here, shows each headline with its publisher's name and links to the original article. No publisher logos are used. See <a href="{{ "status/feeds/" | relURL }}">feed status</a> for how each feed did on the latest run.</p>
+      <p class="page-note">HuddleScope reads the public RSS feeds listed here, shows each headline with its publisher's name and links to the original article. A publisher's logo appears beside its name only when its own feed declares one and HuddleScope has documented permission to show it; logos never affect which stories are shown or how they rank. See <a href="{{ "status/feeds/" | relURL }}">feed status</a> for how each feed did on the latest run.</p>
     </header>
 
-    {{ with hugo.Data.feeds }}
-      {{ $feeds := sort .feeds "name" }}
-      {{ $active := where $feeds "status" "ne" "disabled" }}
-      {{ $paused := where $feeds "status" "eq" "disabled" }}
-      {{ with $active }}
-      <section class="page-block" aria-labelledby="active-sources-heading">
-        <div class="section-heading"><h2 id="active-sources-heading">Active sources ({{ len . }})</h2><span class="section-line" aria-hidden="true"></span></div>
-        <ul class="source-grid">
-          {{ range . }}{{ partial "source-feed.html" . }}{{ end }}
-        </ul>
-      </section>
-      {{ end }}
-      {{ with $paused }}
-      <section class="page-block" aria-labelledby="paused-sources-heading">
-        <div class="section-heading"><h2 id="paused-sources-heading">Paused sources ({{ len . }})</h2><span class="section-line" aria-hidden="true"></span></div>
-        <p class="page-note">These feeds are configured but switched off, so HuddleScope does not read them right now.</p>
-        <ul class="source-grid">
-          {{ range . }}{{ partial "source-feed.html" . }}{{ end }}
-        </ul>
-      </section>
-      {{ end }}
+    {{ with $dir }}
+      {{ $s := .summary }}
+      <div class="page-block" data-source-directory>
+        <dl class="source-summary" aria-label="Directory totals">
+          <div><dt>Publishers</dt><dd>{{ $s.publishers }}</dd></div>
+          <div><dt>Feeds</dt><dd>{{ $s.feeds }}</dd></div>
+          <div><dt>Enabled</dt><dd>{{ $s.enabled }}</dd></div>
+          <div><dt>Paused</dt><dd>{{ $s.disabled }}</dd></div>
+        </dl>
+        {{ if not .health_available }}<p class="page-note">Feed health was not available for this build, so enabled feeds show as never checked.</p>{{ end }}
+        {{ partial "source-filter.html" $dir }}
+        {{- /* Shown while the page is still parsing, before the cards below
+               are laid out, so revealing the controls never shifts them
+               (CLS); assets/js/source-directory.js then binds them. Without
+               JavaScript the form stays hidden. */}}
+        <script>document.querySelector('form[data-source-filter]').hidden = false;</script>
+        <section aria-labelledby="publishers-heading">
+          <div class="section-heading"><h2 id="publishers-heading">Publishers</h2><span class="section-line" aria-hidden="true"></span></div>
+          <ul class="source-grid">
+            {{ range .publishers }}{{ partial "source.html" . }}{{ end }}
+          </ul>
+        </section>
+        <p class="team-filter-empty" data-source-filter-empty hidden>No publisher or feed matches these filters. Try another name, or clear the filters to see every source.</p>
+      </div>
     {{ else }}
       {{ with .Pages }}
       <div class="page-block">
-        <ul class="source-grid">
-          {{ range .ByTitle }}<li>{{ partial "source.html" . }}</li>{{ end }}
+        <ul class="source-page-list">
+          {{ range .ByTitle }}<li><a href="{{ .RelPermalink }}">{{ .Title }}</a></li>{{ end }}
         </ul>
       </div>
       {{ else }}
@@ -43,4 +52,13 @@
       {{ end }}
     {{ end }}
   </section>
+{{ end }}
+
+{{ define "scripts" }}
+  {{- if hugo.Data.sources }}
+    {{- with resources.Get "js/source-directory.js" }}
+      {{- $js := . | resources.Minify | resources.Fingerprint }}
+<script src="{{ $js.RelPermalink }}" integrity="{{ $js.Data.Integrity }}" defer></script>
+    {{- end }}
+  {{- end }}
 {{ end }}
