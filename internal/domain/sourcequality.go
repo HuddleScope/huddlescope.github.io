@@ -495,7 +495,7 @@ func EnrichFeedHealth(fh FeedHealth, sources []FeedSource, states map[string]Sou
 		enabled := !known || src.Enabled
 		if known {
 			f.Name = SanitizeName(src.Name)
-			f.URL = SanitizeURL(src.URL)
+			f.URL, _ = PublicFeedURL(src.URL) // issue #408: keyed URLs are withheld
 			f.Category = src.Category
 		}
 		var state *SourceHealthState

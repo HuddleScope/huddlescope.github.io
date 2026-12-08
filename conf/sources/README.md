@@ -59,6 +59,10 @@ Field descriptions:
 - `publication`: Reader-facing publisher label shown on cards and story pages
   (optional, defaults to name). Use the brand readers know
   ("NFL.com", "Las Vegas Raiders"), never a slug or feed suffix.
+  It is also the publisher identity of the source directory
+  (docs/source-directory.md): feeds with exactly the same
+  publication are grouped under one publisher, so spell one
+  outlet the same way in every file.
 - `priority`: Lower number polled first (default: 0)
 - `team`: team of a team-specific feed (optional): abbreviation, slug or
   team ID from conf/teams.yaml, among the teams of the source's leagues

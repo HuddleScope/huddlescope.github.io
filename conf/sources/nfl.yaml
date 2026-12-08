@@ -911,7 +911,7 @@ sources:
 
   - id: pff-mia-team
     name: PFF Miami Dolphins Team Feed
-    publication: PFF
+    publication: Pro Football Focus
     url: https://www.pff.com/feed/teams/17
     category: national
     team: MIA
@@ -924,7 +924,7 @@ sources:
 
   - id: pff-kc-team
     name: PFF Kansas City Chiefs Team Feed
-    publication: PFF
+    publication: Pro Football Focus
     url: https://www.pff.com/feed/teams/16
     category: national
     team: KC
@@ -937,7 +937,7 @@ sources:
 
   - id: pff-gb-team
     name: PFF Green Bay Packers Team Feed
-    publication: PFF
+    publication: Pro Football Focus
     url: https://www.pff.com/feed/teams/12
     category: national
     team: GB
@@ -950,7 +950,7 @@ sources:
 
   - id: pff-dal-team
     name: PFF Dallas Cowboys Team Feed
-    publication: PFF
+    publication: Pro Football Focus
     url: https://www.pff.com/feed/teams/9
     category: national
     team: DAL
@@ -963,7 +963,7 @@ sources:
 
   - id: pff-det-team
     name: PFF Detroit Lions Team Feed
-    publication: PFF
+    publication: Pro Football Focus
     url: https://www.pff.com/feed/teams/11
     category: national
     team: DET
@@ -976,7 +976,7 @@ sources:
 
   - id: pff-chi-team
     name: PFF Chicago Bears Team Feed
-    publication: PFF
+    publication: Pro Football Focus
     url: https://www.pff.com/feed/teams/6
     category: national
     team: CHI
@@ -989,7 +989,7 @@ sources:
 
   - id: pff-cle-team
     name: PFF Cleveland Browns Team Feed
-    publication: PFF
+    publication: Pro Football Focus
     url: https://www.pff.com/feed/teams/8
     category: national
     team: CLE
@@ -1002,7 +1002,7 @@ sources:
 
   - id: pff-cin-team
     name: PFF Cincinnati Bengals Team Feed
-    publication: PFF
+    publication: Pro Football Focus
     url: https://www.pff.com/feed/teams/7
     category: national
     team: CIN
@@ -1015,7 +1015,7 @@ sources:
 
   - id: pff-lac-team
     name: PFF Los Angeles Chargers Team Feed
-    publication: PFF
+    publication: Pro Football Focus
     url: https://www.pff.com/feed/teams/27
     category: national
     team: LAC
@@ -1028,7 +1028,7 @@ sources:
 
   - id: pff-lar-team
     name: PFF Los Angeles Rams Team Feed
-    publication: PFF
+    publication: Pro Football Focus
     url: https://www.pff.com/feed/teams/26
     category: national
     team: LAR
@@ -1041,7 +1041,7 @@ sources:
 
   - id: pff-no-team
     name: PFF New Orleans Saints Team Feed
-    publication: PFF
+    publication: Pro Football Focus
     url: https://www.pff.com/feed/teams/20
     category: national
     team: NO
@@ -1054,7 +1054,7 @@ sources:
 
   - id: pff-nyg-team
     name: PFF New York Giants Team Feed
-    publication: PFF
+    publication: Pro Football Focus
     url: https://www.pff.com/feed/teams/21
     category: national
     team: NYG
@@ -1067,7 +1067,7 @@ sources:
 
   - id: pff-nyj-team
     name: PFF New York Jets Team Feed
-    publication: PFF
+    publication: Pro Football Focus
     url: https://www.pff.com/feed/teams/22
     category: national
     team: NYJ
@@ -1080,7 +1080,7 @@ sources:
 
   - id: pff-pit-team
     name: PFF Pittsburgh Steelers Team Feed
-    publication: PFF
+    publication: Pro Football Focus
     url: https://www.pff.com/feed/teams/25
     category: national
     team: PIT
@@ -1093,7 +1093,7 @@ sources:
 
   - id: pff-sf-team
     name: PFF San Francisco 49ers Team Feed
-    publication: PFF
+    publication: Pro Football Focus
     url: https://www.pff.com/feed/teams/28
     category: national
     team: SF

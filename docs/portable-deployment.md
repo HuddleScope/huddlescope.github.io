@@ -17,7 +17,7 @@ Issue: #158 (HS-PORT-02).
   paths.
 - **GitHub Actions**: run export to re-project the production snapshot into
   the workspace (`web/data/heartbeat.json`, `web/data/feeds.json`,
-  `web/data/homepage.json`), record the deployed manifest in Turso, and deploy
+  `web/data/homepage.json`, `web/data/sources.json`), record the deployed manifest in Turso, and deploy
   to Pages. These files are workspace-only (untracked/ignored) since issue
   #247 — they are not committed.
 - **Config precedence**: CLI flags > environment variables > `--config` file >

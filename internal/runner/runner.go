@@ -900,6 +900,41 @@ func (r *Runner) publishSiteDataFromRepo(ctx context.Context, cfg config.Config)
 	})
 }
 
+// publishSourceDirectory writes dataDir/sources.json (issue #408 / UX-07):
+// every configured source, grouped by publisher, joined with the persisted
+// per-source health when the ingest-run store has it. A missing or failing
+// health store only marks the feeds not checked; a write or validation
+// failure is returned.
+func (r *Runner) publishSourceDirectory(ctx context.Context, cfg config.Config, dataDir string) error {
+	var states map[string]domain.SourceHealthState
+	if r.newIngestRuns != nil {
+		if runsRepo, err := r.newIngestRuns(cfg.Storage()); err != nil {
+			_, _ = fmt.Fprintf(r.err, "Warning: source directory without health state (ingest-run repo unavailable): %v\n", err)
+		} else if runsRepo != nil {
+			if hs, ok := runsRepo.(domain.SourceHealthStore); ok {
+				loaded, herr := hs.LoadSourceHealth(ctx)
+				if herr != nil {
+					_, _ = fmt.Fprintf(r.err, "Warning: source directory without health state: %v\n", herr)
+				} else {
+					states = loaded
+					if states == nil {
+						states = map[string]domain.SourceHealthState{}
+					}
+				}
+			}
+			_ = runsRepo.Close() //nolint:errcheck
+		}
+	}
+	dir := domain.BuildSourceDirectory(cfg.ToDomain(), states, cfg.HealthPolicyFor, r.now().UTC())
+	path, changed, err := hugo.WriteSourceDirectory(dataDir, dir)
+	if err != nil {
+		return fmt.Errorf("source directory: %w", err)
+	}
+	_, _ = fmt.Fprintf(r.err, "Source directory: %d publishers, %d feeds (%d enabled) -> %s (changed=%v)\n",
+		dir.Summary.Publishers, dir.Summary.Feeds, dir.Summary.Enabled, path, changed)
+	return nil
+}
+
 // ingestRunStatusToRunStatus maps an ingest-run status to a pipeline run
 // status for the site-data re-projection. ok/partial map to their pipeline
 // equivalents; everything else maps to failed (the site-data reflects a
@@ -1350,6 +1385,18 @@ func (r *Runner) RunExportWithMedia(ctx context.Context, dryRun bool, dataDir, d
 		// written; fail loudly instead of reporting a successful export.
 		if len(snapshotResult.Errors) > 0 {
 			err := fmt.Errorf("snapshot failed: %w", errors.Join(snapshotResult.Errors...))
+			_, _ = fmt.Fprintf(r.err, "Error: %v\n", err)
+			result.Error = err
+			result.ExitCode = 1
+			return result
+		}
+
+		// Issue #408 (UX-07): the source directory (sources.json) lists
+		// every configured feed, from the registry, beside homepage.json.
+		// It is written on every live export, independent of the last
+		// ingest run and of HSC_PUBLISH_SITE_DATA; only the joined health
+		// state is best-effort.
+		if err := r.publishSourceDirectory(ctx, cfg, resolvedDataDir); err != nil {
 			_, _ = fmt.Fprintf(r.err, "Error: %v\n", err)
 			result.Error = err
 			result.ExitCode = 1

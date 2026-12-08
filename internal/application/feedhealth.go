@@ -53,7 +53,7 @@ func (a *Application) BuildFeedHealth(record domain.RunRecord, now time.Time) do
 		}
 
 		feed.Name = domain.SanitizeName(meta.Name)
-		feed.URL = domain.SanitizeURL(meta.URL)
+		feed.URL, _ = domain.PublicFeedURL(meta.URL) // issue #408: keyed URLs are withheld
 		feed.EntriesTotal = srcStatus.EntriesTotal
 		feed.New = srcStatus.StoriesCreated
 		feed.Duplicates = srcStatus.StoriesUpdated + srcStatus.StoriesSkipped

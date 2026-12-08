@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -75,6 +76,7 @@ func writeWorkspace(t *testing.T, root string, generatedAt string, extraPages ma
 	require.NoError(t, os.WriteFile(filepath.Join(dataDir, "homepage.json"), validSnapshotJSON(t, generatedAt), 0o644))
 	require.NoError(t, os.WriteFile(filepath.Join(dataDir, "feeds.json"), []byte(`{"version":"1","feeds":[]}`), 0o644))
 	require.NoError(t, os.WriteFile(filepath.Join(dataDir, "heartbeat.json"), []byte(`{"version":"1","lastRun":""}`), 0o644))
+	require.NoError(t, os.WriteFile(filepath.Join(dataDir, "sources.json"), validSourcesJSON(t), 0o644))
 	pages := map[string]string{
 		"s1.md": "---\ntitle: \"First\"\ngenerator: huddlescope\n---\n\n# First\n",
 		"s2.md": "---\ntitle: \"Second\"\ngenerator: huddlescope\n---\n\n# Second\n",
@@ -253,6 +255,7 @@ func TestValidate_WarningsForOptionalMembers(t *testing.T) {
 	joined := strings.Join(warnings, " ")
 	assert.Contains(t, joined, "feeds.json")
 	assert.Contains(t, joined, "heartbeat.json")
+	assert.Contains(t, joined, "sources.json")
 
 	_, vwarnings, err := Validate(out + ".tar.gz")
 	require.NoError(t, err)
@@ -552,7 +555,7 @@ func TestRestore_ValidRoundTrip(t *testing.T) {
 	assert.Equal(t, "2026-11-26T12:00:00Z", m.GeneratedAt, "original freshness must be reported")
 
 	// Restored files are byte-equal to the source.
-	for _, name := range []string{"homepage.json", "feeds.json", "heartbeat.json"} {
+	for _, name := range []string{"homepage.json", "feeds.json", "heartbeat.json", "sources.json"} {
 		src, err := os.ReadFile(filepath.Join(srcData, name))
 		require.NoError(t, err)
 		dst, err := os.ReadFile(filepath.Join(dstData, name))
@@ -627,4 +630,34 @@ func TestRestore_CreatesMissingDirectories(t *testing.T) {
 	assert.NoError(t, err)
 	_, err = os.Stat(filepath.Join(dstStories, "s1.md"))
 	assert.NoError(t, err)
+}
+
+// validSourcesJSON renders a small valid source directory (issue #408).
+func validSourcesJSON(t *testing.T) []byte {
+	t.Helper()
+	dir := domain.BuildSourceDirectory([]domain.FeedSource{
+		{ID: "a-1", Name: "A One", Publication: "A", URL: "https://a.test/1.xml", Enabled: true},
+		{ID: "a-2", Name: "A Two", Publication: "A", URL: "https://a.test/2.xml"},
+	}, nil, nil, time.Date(2026, 11, 26, 12, 0, 0, 0, time.UTC))
+	b, err := dir.Render()
+	require.NoError(t, err)
+	return b
+}
+
+// Issue #408: an archive carrying an inconsistent or unsanitized source
+// directory is rejected (Package validates what it wrote).
+func TestPackage_RejectsInvalidSourceDirectory(t *testing.T) {
+	for name, content := range map[string]string{
+		"invalid json":   `{broken`,
+		"wrong version":  `{"version":"0","generatedAt":"2026-11-26T12:00:00Z","publishers":[]}`,
+		"count mismatch": `{"version":"1","generatedAt":"2026-11-26T12:00:00Z","summary":{"feeds":3},"publishers":[]}`,
+	} {
+		t.Run(name, func(t *testing.T) {
+			dataDir, storiesDir := writeWorkspace(t, t.TempDir(), "2026-11-26T12:00:00Z", nil)
+			require.NoError(t, os.WriteFile(filepath.Join(dataDir, "sources.json"), []byte(content), 0o644))
+			_, _, err := Package(dataDir, storiesDir, filepath.Join(t.TempDir(), "s"), PackageMeta{})
+			require.Error(t, err)
+			assert.Contains(t, err.Error(), "sources.json")
+		})
+	}
 }
