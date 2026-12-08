@@ -107,9 +107,11 @@ type sourceCheckJSON struct {
 	CooldownScope string `json:"cooldown_scope,omitempty"`
 	Recorded      bool   `json:"recorded"`
 	// Images is the article image coverage of the feed (issue #320).
-	Images   *imageCoverageJSON `json:"images,omitempty"`
-	Error    string             `json:"error,omitempty"`
-	ExitCode int                `json:"exit_code"`
+	Images *imageCoverageJSON `json:"images,omitempty"`
+	// Logo is the feed-level publisher logo selection (issue #407).
+	Logo     *logoCheckJSON `json:"logo,omitempty"`
+	Error    string         `json:"error,omitempty"`
+	ExitCode int            `json:"exit_code"`
 }
 
 // imageCoverageJSON reports image metadata found in the feed and how many
@@ -142,6 +144,43 @@ func newImageCoverageJSON(policy domain.ImagePolicy, c domain.ImageCoverage) *im
 		}
 	}
 	return out
+}
+
+// logoCheckJSON reports the feed-level publisher logo found in the feed and
+// whether the source's logo policy admits it (issue #407).
+type logoCheckJSON struct {
+	Policy     string         `json:"policy"`
+	Delivery   string         `json:"delivery"`
+	Candidates int            `json:"candidates"`
+	URL        string         `json:"url,omitempty"`
+	Provenance string         `json:"provenance,omitempty"`
+	Rejected   map[string]int `json:"rejected,omitempty"`
+}
+
+func newLogoCheckJSON(policy domain.LogoPolicy, r domain.LogoReport) *logoCheckJSON {
+	out := &logoCheckJSON{
+		Policy:     string(policy.EffectiveStatus()),
+		Delivery:   string(policy.EffectiveDelivery()),
+		Candidates: r.Candidates,
+		Rejected:   r.Rejected,
+	}
+	if r.Selected != nil {
+		out.URL = r.Selected.URL
+		out.Provenance = string(r.Selected.Provenance)
+	}
+	return out
+}
+
+// formatLogoCheck is the one-line text form of the logo selection.
+func formatLogoCheck(c *logoCheckJSON) string {
+	s := fmt.Sprintf("%d feed-level candidate(s), none admitted (policy %s)", c.Candidates, c.Policy)
+	if c.URL != "" {
+		s = fmt.Sprintf("%s from %s (policy %s, delivery %s)", c.URL, c.Provenance, c.Policy, c.Delivery)
+	}
+	if parts := sortedCounts(c.Rejected); parts != "" {
+		s += "; rejected " + parts
+	}
+	return s
 }
 
 // formatImageCoverage is the one-line text form of the image coverage.
@@ -263,6 +302,7 @@ func runIngestSourcesCheck(cmd *cobra.Command, d *Deps) error {
 	fillCheckResult(&out, res, src.URL)
 	if res.Parseable {
 		out.Images = newImageCoverageJSON(src.Images, res.Images)
+		out.Logo = newLogoCheckJSON(src.Logo, res.Logo)
 	}
 
 	code := checkExitOK
@@ -440,6 +480,9 @@ func printCheck(cmd *cobra.Command, out sourceCheckJSON, output string) error {
 		row("profile", fmt.Sprintf("%s (User-Agent %q)", out.ProfileID, out.UserAgent))
 		if out.Images != nil {
 			row("images", formatImageCoverage(out.Images))
+		}
+		if out.Logo != nil {
+			row("logo", formatLogoCheck(out.Logo))
 		}
 		row("verdict", out.Verdict)
 	}

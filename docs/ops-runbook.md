@@ -274,8 +274,9 @@ Heartbeat status values: `ok` (ingestion and publication completed),
 `partial` (completed with warnings, some sources failed), `failed` (critical
 failure).
 
-The `web/data/homepage.json`, `web/data/feeds.json`, and `web/data/deployed.json`
-files are likewise workspace-only (re-projected from Turso / the manifest
+The `web/data/homepage.json`, `web/data/feeds.json`, `web/data/sources.json`
+(the source directory, see `docs/source-directory.md`) and
+`web/data/deployed.json` files are likewise workspace-only (re-projected from Turso / the manifest
 store); the live site is updated from run artifacts, not from committed files.
 
 ## Migrating from the legacy cron scripts (HS-PORT-09)
@@ -292,7 +293,7 @@ legacy steps map onto CLI commands as follows;
 | "Is the data fresh yet?" ad-hoc check            | `huddlescope ingest should-run --output json`    | Prints `{should_run, reason, last_successful_ingest_at}`; the reason is `never_succeeded`, `stale`, or `fresh`. Exit 0 either way; non-zero only on a DB query error (fail closed). |
 | Record the run outcome / last success            | (automatic during `ingest run`) + `huddlescope ingest status` | Every run is recorded in the shared `ingest_runs` table; `ingest status` reads the last attempt/success from the shared source of truth. |
 | Score + rank stories                             | (inside `ingest run`)                            | Scoring/ranking is part of the pipeline, not a separate script. |
-| Export homepage.json + story pages               | `huddlescope export run`                         | Reads the stored snapshot and publishes `web/data/homepage.json` + story pages. `--dry-run` previews without committing. |
+| Export homepage.json + story pages               | `huddlescope export run`                         | Reads the stored snapshot and publishes `web/data/homepage.json`, `web/data/sources.json` (every configured feed, issue #408) + story pages. `--dry-run` previews without committing. |
 | Write heartbeat.json                             | (automatic during `ingest run`)                  | `heartbeat.json` + `feeds.json` are written to the workspace when `HSC_PUBLISH_SITE_DATA=true` (`publish-site.yml` sets this and ships them in the snapshot artifact; nothing is committed; a Pi/VPS leaves it unset). |
 | Heartbeat staleness gate (`heartbeat-check.yml`) | `huddlescope heartbeat check --file … --stale-after 90m` | Exit 1 if stale; a missing file is a clean exit 0 (first run). |
 | Distributed mutual exclusion (one ingester)      | (automatic during `ingest run`)                  | The runner holds a shared `ingest_lease` (fenced, server-side time). `--mode backup` re-checks freshness before AND after acquiring the lease (TOCTOU-safe). |
@@ -669,7 +670,10 @@ freshness, newest entry, latency, request profile (`profile_id`:
 any `Retry-After` and, for a parseable feed, the article image coverage
 (`images`: items with image metadata, eligible images under the source's
 image policy, counts per provenance and per rejection reason; no article
-page is requested, see [image-policy.md](image-policy.md)). It never prints
+page is requested, see [image-policy.md](image-policy.md)) and the
+feed-level publisher logo (`logo`: candidates, the admitted URL and
+provenance under the source's logo policy, rejections; see
+[publisher-logos.md](publisher-logos.md)). It never prints
 bodies, cookies or response headers.
 
 - A disabled source is checked only with `--include-disabled`.

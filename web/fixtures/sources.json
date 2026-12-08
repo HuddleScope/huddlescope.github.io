@@ -1,0 +1,256 @@
+{
+  "version": "1",
+  "generatedAt": "2026-11-16T17:00:00Z",
+  "health_available": true,
+  "summary": {
+    "publishers": 5,
+    "feeds": 9,
+    "enabled": 7,
+    "disabled": 2,
+    "healthy": 3,
+    "no_updates": 1,
+    "failed": 1,
+    "not_checked": 2,
+    "leagues": {
+      "cfl": 3,
+      "ncaa-fbs": 1,
+      "ncaa-fcs": 2,
+      "nfl": 5
+    }
+  },
+  "publishers": [
+    {
+      "id": "espn",
+      "name": "ESPN",
+      "feeds": 1,
+      "enabled_feeds": 1,
+      "leagues": [
+        "nfl"
+      ],
+      "items": [
+        {
+          "id": "espn-nfl",
+          "name": "ESPN NFL",
+          "url": "https://www.espn.com/nfl/rss",
+          "enabled": true,
+          "category": "aggregator",
+          "language": "en",
+          "leagues": [
+            "nfl"
+          ],
+          "scope": "dedicated",
+          "health": {
+            "status": "healthy",
+            "diagnosis": "healthy",
+            "last_checked": "2026-11-16T16:55:00Z",
+            "last_succeeded": "2026-11-16T16:55:00Z",
+            "stale": false
+          },
+          "logo": {
+            "url": "https://example.com/logos/espn.png",
+            "width": 144,
+            "height": 40
+          }
+        }
+      ],
+      "logo": {
+        "url": "https://example.com/logos/espn.png",
+        "width": 144,
+        "height": 40
+      }
+    },
+    {
+      "id": "nfl-com",
+      "name": "NFL.com",
+      "feeds": 1,
+      "enabled_feeds": 1,
+      "leagues": [
+        "nfl"
+      ],
+      "items": [
+        {
+          "id": "nfl-com",
+          "name": "NFL.com",
+          "url": "https://www.nfl.com/rss/rssapps?topic=NL",
+          "enabled": true,
+          "category": "team-official",
+          "language": "en",
+          "leagues": [
+            "nfl"
+          ],
+          "scope": "dedicated",
+          "health": {
+            "status": "healthy",
+            "diagnosis": "healthy",
+            "last_checked": "2026-11-16T16:55:00Z",
+            "last_succeeded": "2026-11-16T16:55:00Z",
+            "stale": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "test-other-publisher",
+      "name": "Test Other Publisher",
+      "feeds": 1,
+      "enabled_feeds": 1,
+      "leagues": [
+        "cfl"
+      ],
+      "items": [
+        {
+          "id": "test-not-checked",
+          "name": "Test Not Checked Feed",
+          "enabled": true,
+          "category": "draft",
+          "language": "en",
+          "leagues": [
+            "cfl"
+          ],
+          "health": {
+            "status": "not_checked",
+            "diagnosis": "unknown",
+            "stale": false
+          },
+          "url_withheld": true
+        }
+      ]
+    },
+    {
+      "id": "test-publisher",
+      "name": "Test Publisher",
+      "feeds": 4,
+      "enabled_feeds": 2,
+      "leagues": [
+        "cfl",
+        "ncaa-fcs",
+        "nfl"
+      ],
+      "items": [
+        {
+          "id": "test-disabled",
+          "name": "Test Disabled Feed",
+          "url": "https://example.com/disabled-feed.xml",
+          "enabled": false,
+          "category": "draft",
+          "language": "en",
+          "leagues": [
+            "nfl"
+          ],
+          "health": {
+            "status": "disabled",
+            "diagnosis": "disabled",
+            "last_checked": "2026-10-01T10:00:00Z",
+            "last_succeeded": "2026-10-01T10:00:00Z",
+            "stale": false
+          }
+        },
+        {
+          "id": "test-error",
+          "name": "Test Error Feed",
+          "url": "https://example.com/error-feed.xml",
+          "enabled": true,
+          "category": "draft",
+          "language": "en",
+          "leagues": [
+            "cfl",
+            "nfl"
+          ],
+          "scope": "mixed",
+          "health": {
+            "status": "failed",
+            "diagnosis": "outage",
+            "last_checked": "2026-11-16T16:55:00Z",
+            "last_succeeded": "2026-11-14T10:00:00Z",
+            "stale": true
+          }
+        },
+        {
+          "id": "test-fcs-feed",
+          "name": "Test FCS Feed",
+          "url": "https://example.com/fcs-feed.xml",
+          "enabled": true,
+          "category": "draft",
+          "language": "en",
+          "leagues": [
+            "ncaa-fcs"
+          ],
+          "scope": "dedicated",
+          "health": {
+            "status": "healthy",
+            "diagnosis": "healthy",
+            "last_checked": "2026-11-16T16:55:00Z",
+            "last_succeeded": "2026-11-16T16:55:00Z",
+            "stale": false
+          }
+        },
+        {
+          "id": "test-paused-cfl",
+          "name": "Test Paused CFL Feed",
+          "url": "https://example.com/paused-cfl-feed.xml",
+          "enabled": false,
+          "category": "draft",
+          "language": "en",
+          "leagues": [
+            "cfl"
+          ],
+          "health": {
+            "status": "disabled",
+            "diagnosis": "disabled",
+            "stale": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "yahoo-sports",
+      "name": "Yahoo Sports",
+      "feeds": 2,
+      "enabled_feeds": 2,
+      "leagues": [
+        "ncaa-fbs",
+        "ncaa-fcs",
+        "nfl"
+      ],
+      "items": [
+        {
+          "id": "yahoo-college-football",
+          "name": "Yahoo Sports College Football",
+          "url": "https://sports.yahoo.com/college-football/rss/",
+          "enabled": true,
+          "category": "national",
+          "language": "en",
+          "leagues": [
+            "ncaa-fbs",
+            "ncaa-fcs"
+          ],
+          "scope": "mixed",
+          "health": {
+            "status": "not_checked",
+            "diagnosis": "unknown",
+            "stale": false
+          }
+        },
+        {
+          "id": "yahoo-nfl",
+          "name": "Yahoo Sports NFL",
+          "url": "https://sports.yahoo.com/nfl/rss/",
+          "enabled": true,
+          "category": "aggregator",
+          "language": "en",
+          "leagues": [
+            "nfl"
+          ],
+          "scope": "dedicated",
+          "health": {
+            "status": "no_updates",
+            "diagnosis": "healthy",
+            "last_checked": "2026-11-16T16:55:00Z",
+            "last_succeeded": "2026-11-16T16:55:00Z",
+            "stale": false
+          }
+        }
+      ]
+    }
+  ]
+}

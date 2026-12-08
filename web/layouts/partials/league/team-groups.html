@@ -11,11 +11,63 @@
    Conferences and divisions come from conf/leagues.yaml (the competitions
    index), never from the template: a team is placed by its exported
    `conference` / `divisionId`. Teams without a conference are listed after
-   them. */ -}}
+   them.
+
+   Issue #405: a grouping whose leagues are sections of their own (NCAA:
+   FBS and FCS) is not flattened. Each child league gets its own section,
+   in the registry order of the grouping's `leagues`, headed by its short
+   and full name, its team count and a link to its own team directory;
+   its conferences and divisions follow one heading level below. The
+   section has a stable `{league}-teams` anchor. Teams are matched by
+   league before conference, so conferences sharing an ID or a name across
+   subdivisions (the FBS and FCS independents) never mix. A child without
+   teams, or switched off without a section, says so instead of showing
+   an empty list.
+
+   Issue #406: every subdivision, conference and division block is a
+   [data-team-group], which the directory search hides while filtering
+   when none of its teams match. */ -}}
 {{- $idx := partialCached "league/index.html" "league-index" }}
 {{- $teams := .teams | default slice }}
 {{- $level := int (.level | default 2) }}
 {{- $titles := true }}{{ if isset . "titles" }}{{ $titles = .titles }}{{ end }}
+{{- $children := slice }}
+{{- range .c.leagues | default slice }}
+  {{- with index $idx.byID . }}{{ if ne .id $.c.id }}{{ $children = $children | append . }}{{ end }}{{ end }}
+{{- end }}
+{{- if $children }}
+<div class="teams-subdivisions">
+  {{- range $children }}
+    {{- $child := . }}
+    {{- $label := $child.shortName | default $child.name }}
+    {{- $childTeams := where $teams "league" $child.id }}
+    {{- $linked := slice }}
+    {{- range $childTeams }}{{ with site.GetPage (printf "/teams/%s" .slug) }}{{ if .RelPermalink }}{{ $linked = $linked | append . }}{{ end }}{{ end }}{{ end }}
+    {{- $n := len $linked }}
+    {{- $dir := site.GetPage (printf "%s/teams" (strings.TrimSuffix "/" $child.path)) }}
+    {{- $anchor := printf "%s-teams" $child.id }}
+  <section class="teams-subdivision" id="{{ $anchor }}" aria-labelledby="{{ $anchor }}-name" data-subdivision="{{ $child.id }}" data-team-group data-teams="{{ $n }}">
+    <header class="teams-subdivision-header">
+      <h{{ $level }} class="teams-subdivision-name" id="{{ $anchor }}-name">
+        {{- /**/ -}}<span class="teams-subdivision-label">{{ $label }}</span>
+        {{- if ne $label $child.name }} <span class="teams-subdivision-full">{{ $child.name }}</span>{{ end -}}
+      </h{{ $level }}>
+      <p class="teams-subdivision-meta">
+        {{- /**/ -}}<span>{{ $n }} {{ if eq $n 1 }}team{{ else }}teams{{ end }}</span>
+        {{- with $dir }}<a href="{{ .RelPermalink }}">All {{ $label }} teams</a>{{ end -}}
+      </p>
+    </header>
+    {{- if $n }}
+    {{ partial "league/team-groups.html" (dict "c" $child "teams" $childTeams "level" (add $level 1)) }}
+    {{- else if not $child.section }}
+    <p class="teams-subdivision-empty" data-league-state="disabled">{{ $label }} coverage is paused, so its teams are not listed.</p>
+    {{- else }}
+    <p class="teams-subdivision-empty">No {{ $label }} teams are configured yet.</p>
+    {{- end }}
+  </section>
+  {{- end }}
+</div>
+{{- else }}
 {{- $confs := slice }}
 {{- range .c.leagues }}
   {{- $league := . }}
@@ -33,7 +85,7 @@
     {{- if $confTeams }}
       {{- range $confTeams }}{{ $placed = $placed | append .slug }}{{ end }}
       {{- $confPage := site.GetPage (printf "%sconferences/%s" (index $idx.byID $league).path $conf.id) }}
-  <div class="teams-conference" id="{{ $league }}-{{ $conf.id }}">
+  <div class="teams-conference" id="{{ $league }}-{{ $conf.id }}" data-team-group>
     {{- if $titles }}
     <h{{ $level }} class="teams-conference-name">{{ with $confPage }}<a href="{{ .RelPermalink }}">{{ $conf.name }}</a>{{ else }}{{ $conf.name }}{{ end }}</h{{ $level }}>
     {{- end }}
@@ -56,19 +108,19 @@
     <div class="teams-divisions" data-divisions="{{ len $groups }}">
       {{- range $groups }}
       {{- $div := .div }}
-      <section class="teams-division" id="{{ $league }}-{{ $div.id }}" aria-labelledby="{{ $league }}-{{ $div.id }}-name">
+      <section class="teams-division" id="{{ $league }}-{{ $div.id }}" data-team-group aria-labelledby="{{ $league }}-{{ $div.id }}-name">
         <h{{ add $level 1 }} class="teams-division-name" id="{{ $league }}-{{ $div.id }}-name">{{ $div.name }}</h{{ add $level 1 }}>
         {{ partial "league/team-list.html" .teams }}
       </section>
       {{- end }}
       {{- with $others }}
         {{- if $groups }}
-      <section class="teams-division teams-division-other" aria-labelledby="{{ $league }}-{{ $conf.id }}-other-name">
+      <section class="teams-division teams-division-other" data-team-group aria-labelledby="{{ $league }}-{{ $conf.id }}-other-name">
         <h{{ add $level 1 }} class="teams-division-name" id="{{ $league }}-{{ $conf.id }}-other-name">Other teams</h{{ add $level 1 }}>
         {{ partial "league/team-list.html" . }}
       </section>
         {{- else }}
-      <div class="teams-division teams-undivided">
+      <div class="teams-division teams-undivided" data-team-group>
         {{ partial "league/team-list.html" . }}
       </div>
         {{- end }}
@@ -81,7 +133,8 @@
 </div>
 {{- end }}
 {{- with where $teams "slug" "not in" $placed }}
-<section class="teams-division" aria-label="{{ if $confs }}Other teams{{ else }}Teams{{ end }}">
+<section class="teams-division" data-team-group aria-label="{{ if $confs }}Other teams{{ else }}Teams{{ end }}">
   {{ partial "league/team-list.html" . }}
 </section>
+{{- end }}
 {{- end }}

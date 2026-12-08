@@ -30,7 +30,7 @@ var demoMarkers = []string{
 }
 
 func TestProductionDataFilesContainNoDemoMarkers(t *testing.T) {
-	for _, name := range []string{"homepage.json", "feeds.json"} {
+	for _, name := range []string{"homepage.json", "feeds.json", "sources.json"} {
 		path := filepath.Join(repoRoot, "web", "data", name)
 		data, err := os.ReadFile(path)
 		if os.IsNotExist(err) {

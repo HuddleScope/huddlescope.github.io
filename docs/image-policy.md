@@ -8,7 +8,9 @@ story (BRAND-09, #321) are described in
 image reaches the site, either embedded or as prepared thumbnails
 (BRAND-10, #322), is described in [Delivery](#delivery) and
 [Prepared thumbnails](#prepared-thumbnails). Rendering them in the
-templates is later work.
+templates is later work. Publisher logos (feed-level channel images, Atom
+logos and icons) are a separate policy: see
+[publisher-logos.md](publisher-logos.md).
 
 ## Principles
 

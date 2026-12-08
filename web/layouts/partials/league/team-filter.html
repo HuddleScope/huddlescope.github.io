@@ -1,0 +1,110 @@
+{{- /* Search and filters of a team directory (issue #406 / UX-05).
+   Input: dict
+     comps  the competitions entries the directory lists (a league page:
+            its own entry; the all-football index: the primary sections)
+     teams  the snapshot team entries of the directory
+     id     prefix of the control IDs (unique on the page)
+   Rendered `hidden`: web/assets/js/team-directory.js (loaded by the
+   page's "scripts" block, partial league/team-directory-script.html)
+   shows it once it runs, so without JavaScript the directory is the plain,
+   complete list. The form must sit inside the [data-team-directory]
+   element it filters.
+
+   Filters only appear when they choose between something: a league
+   select when the directory spans more than one league with teams (FBS
+   and FCS on /ncaa/teams/; NFL, CFL, NCAA and its subdivisions on
+   /teams/), a conference select when it spans more than one conference.
+   Options come from the competitions index (conf/leagues.yaml) in
+   registry order, never from the template, and use stable IDs: a league
+   option lists its league IDs (data-leagues), a conference option is
+   "<league>/<conference>" so FBS and FCS conferences never mix. */ -}}
+{{- $idx := partialCached "league/index.html" "league-index" }}
+{{- $teams := .teams | default slice }}
+{{- $comps := .comps | default slice }}
+{{- $id := .id | default "teams" }}
+{{- $many := gt (len $comps) 1 }}
+{{- $leagueOptions := slice }}
+{{- $confGroups := slice }}
+{{- $leafCount := 0 }}
+{{- $confCount := 0 }}
+{{- range $comps }}
+  {{- $c := . }}
+  {{- $cLabel := $c.shortName | default $c.name }}
+  {{- $leaves := slice }}
+  {{- range $c.leagues | default slice }}
+    {{- $leafID := . }}
+    {{- with where $teams "league" $leafID }}
+      {{- with index $idx.byID $leafID }}{{ $leaves = $leaves | append . }}{{ end }}
+    {{- end }}
+  {{- end }}
+  {{- $leafCount = add $leafCount (len $leaves) }}
+  {{- $ids := slice }}{{ range $leaves }}{{ $ids = $ids | append .id }}{{ end }}
+  {{- if and $many $leaves }}
+    {{- $leagueOptions = $leagueOptions | append (dict "value" $c.id "leagues" (delimit $ids " ") "label" $cLabel) }}
+  {{- end }}
+  {{- range $leaves }}
+    {{- $leaf := . }}
+    {{- $leafLabel := $leaf.shortName | default $leaf.name }}
+    {{- if ne $leaf.id $c.id }}{{ if $many }}{{ $leafLabel = printf "%s %s" $cLabel $leafLabel }}{{ end }}{{ end }}
+    {{- if and (gt (len $leaves) 1) (or $many (ne $leaf.id $c.id)) }}
+      {{- $leagueOptions = $leagueOptions | append (dict "value" $leaf.id "leagues" $leaf.id "label" $leafLabel "title" $leaf.name) }}
+    {{- end }}
+    {{- $confs := slice }}
+    {{- range $leaf.conferences | default slice }}
+      {{- if where (where $teams "league" $leaf.id) "conference" .id }}
+        {{- $confLabel := .name }}
+        {{- with .shortName }}{{ if ne . $confLabel }}{{ $confLabel = printf "%s (%s)" $confLabel . }}{{ end }}{{ end }}
+        {{- $confs = $confs | append (dict "value" (printf "%s/%s" $leaf.id .id) "label" $confLabel) }}
+      {{- end }}
+    {{- end }}
+    {{- with $confs }}
+      {{- $confCount = add $confCount (len .) }}
+      {{- $confGroups = $confGroups | append (dict "league" $leaf.id "label" $leafLabel "options" .) }}
+    {{- end }}
+  {{- end }}
+{{- end }}
+<form class="team-filter" data-team-filter role="search" aria-label="Search and filter teams" hidden>
+  <div class="team-filter-field team-filter-search">
+    <label for="{{ $id }}-filter-search">Search teams</label>
+    <input type="search" id="{{ $id }}-filter-search" data-team-filter-search autocomplete="off" spellcheck="false" placeholder="Name or abbreviation">
+  </div>
+  {{- if gt $leafCount 1 }}
+  <div class="team-filter-field">
+    <label for="{{ $id }}-filter-league">{{ if $many }}League{{ else }}Subdivision{{ end }}</label>
+    <select id="{{ $id }}-filter-league" data-team-filter-league>
+      <option value="">{{ if $many }}All leagues{{ else }}All subdivisions{{ end }}</option>
+      {{- range $leagueOptions }}
+      <option value="{{ .value }}" data-leagues="{{ .leagues }}"{{ with .title }} title="{{ . }}"{{ end }}>{{ .label }}</option>
+      {{- end }}
+    </select>
+  </div>
+  {{- end }}
+  {{- if gt $confCount 1 }}
+  <div class="team-filter-field">
+    <label for="{{ $id }}-filter-conference">Conference</label>
+    <select id="{{ $id }}-filter-conference" data-team-filter-conference>
+      <option value="">All conferences</option>
+      {{- if gt (len $confGroups) 1 }}
+        {{- range $confGroups }}
+      <optgroup label="{{ .label }}" data-league="{{ .league }}">
+          {{- $league := .league }}
+          {{- range .options }}
+        <option value="{{ .value }}" data-league="{{ $league }}">{{ .label }}</option>
+          {{- end }}
+      </optgroup>
+        {{- end }}
+      {{- else }}
+        {{- range $confGroups }}
+          {{- $league := .league }}
+          {{- range .options }}
+      <option value="{{ .value }}" data-league="{{ $league }}">{{ .label }}</option>
+          {{- end }}
+        {{- end }}
+      {{- end }}
+    </select>
+  </div>
+  {{- end }}
+  <button class="team-filter-reset" type="reset">Clear</button>
+  <p class="team-filter-count" data-team-filter-count role="status"></p>
+</form>
+<p class="team-filter-empty" data-team-filter-empty hidden>No teams match this search. Try another name or abbreviation, or clear the filters to see every team.</p>

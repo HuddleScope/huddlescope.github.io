@@ -37,6 +37,7 @@ fixture_workspace() {
   local dest="$1" case_name="${2:-}" homepage id
   site_workspace_prepare "$SRC_WEB_DIR" "$dest"
   cp "$FIXTURES_DIR/feeds.json" "$dest/data/feeds.json"
+  cp "$FIXTURES_DIR/sources.json" "$dest/data/sources.json"
   if [[ -z "$case_name" ]]; then
     cp "$FIXTURES_DIR/homepage.json" "$dest/data/homepage.json"
     cp "$FIXTURES_DIR/content/stories/"*.md "$dest/content/stories/"
@@ -575,6 +576,7 @@ latest_case() {
   local n="$1" ws="$WORK_DIR/case-latest-$1"
   site_workspace_prepare "$SRC_WEB_DIR" "$ws" > /dev/null
   cp "$FIXTURES_DIR/feeds.json" "$ws/data/feeds.json"
+  cp "$FIXTURES_DIR/sources.json" "$ws/data/sources.json"
   jq --argjson n "$n" -f "$FIXTURES_DIR/cases/latest.jq" "$FIXTURES_DIR/homepage.json" > "$ws/data/homepage.json"
   if ! hugo -s "$ws" >> "$LOG_FILE" 2>&1; then
     log "FAIL: hugo build of the $n-story latest fixture failed"
@@ -1203,13 +1205,12 @@ grep -qE '^\.content-single \{' "$WEB_DIR/assets/css/main.css" || b6_fail "detai
 measure="$(sed -nE 's/^ *--hs-measure: ([0-9]+)ch;/\1/p' "$WEB_DIR/assets/css/main.css")"
 [[ -n "$measure" && "$measure" -ge 68 && "$measure" -le 75 ]] || b6_fail "reading measure must be 68-75ch (is '${measure}ch')"
 
-# Sources: registry names, text badges (no logos), feed and health links.
-grep -q '<h3 class="source-name">ESPN NFL</h3>' "$PUB/sources/index.html" || b6_fail "sources must show publisher names"
-grep -q '<span class="source-badge" aria-hidden="true">E</span>' "$PUB/sources/index.html" || b6_fail "sources must use logo-neutral badges"
-if sed -n '/<main/,/<\/main>/p' "$PUB/sources/index.html" | grep -q '<img'; then b6_fail "sources must not show publisher logos"; fi
-grep -q 'href="https://www.espn.com/nfl/rss" rel="noopener nofollow">Official feed' "$PUB/sources/index.html" || b6_fail "sources must link the official feed"
+# Sources: publisher names, feed and health links, paused feeds worded
+# (the directory itself is checked in the UX-08 section below).
+grep -q '<h3 class="source-name">ESPN</h3>' "$PUB/sources/index.html" || b6_fail "sources must show publisher names"
+grep -q 'href="https://www.espn.com/nfl/rss" rel="noopener nofollow">RSS feed' "$PUB/sources/index.html" || b6_fail "sources must link the official feed"
 grep -q 'href="/status/feeds/#feed-espn-nfl">Healthy' "$PUB/sources/index.html" || b6_fail "sources must link each feed's health"
-grep -q 'id="paused-sources-heading"' "$PUB/sources/index.html" || b6_fail "disabled feeds must be listed as paused"
+grep -q 'href="/status/feeds/#feed-test-disabled">Paused' "$PUB/sources/index.html" || b6_fail "disabled feeds must be listed as paused"
 
 # Feed status: real table semantics, labelled filters, worded statuses.
 STATUS="$PUB/status/feeds/index.html"
@@ -1500,6 +1501,251 @@ grep -q "<h1 class=\"content-title\" id=\"conference-heading\">$LONG_NAME</h1>" 
 ! grep -q 'page-directory' "$LONG_PAGE" && grep -q 'class="page-block no-content"' "$LONG_PAGE" || ux03_fail "an empty conference has no directory and shows the empty state"
 grep -q '^\.conference-directory \.teams-divisions {' "$SRC_WEB_DIR/assets/css/main.css" || ux03_fail "the division grid styles must exist"
 log "PASS: UX-03 conference pages"
+
+# =============================================================================
+# Issue #405 / UX-04: separate FBS and FCS team and conference directories
+# =============================================================================
+ux04_fail() { log "FAIL: UX-04: $*"; exit 1; }
+log "TEST: UX-04 NCAA directories (FBS/FCS sections, independents, no mixing, jump links, empty and paused children)"
+# PAGE CHILD: the section of CHILD on PAGE, one line, spaces squeezed.
+subdivision() { tr -d '\n' < "$1" | grep -o "<section class=\"teams-subdivision\" id=\"$2\".*" | sed 's#</section> *<section class="teams-subdivision".*##' | tr -s ' '; }
+# Both subdivisions have independents: a shared conference ID and a similar
+# name must never pull a team into the other subdivision.
+IND="$(ml08_variant independents '(.competitions[] | select(.id == "ncaa-fbs") | .conferences) += [{"id": "independent", "name": "FBS Independents"}]
+  | (.competitions[] | select(.id == "ncaa-fcs") | .conferences) += [{"id": "independent", "name": "FCS Independents"}]
+  | .teams += [{slug: "notre-dame", name: "Notre Dame Fighting Irish", short_name: "Notre Dame", abbreviation: "ND", league: "ncaa-fbs", conference: "independent"},
+              {slug: "tarleton", name: "Tarleton State Texans", short_name: "Tarleton", abbreviation: "TAR", league: "ncaa-fcs", conference: "independent"}]')"
+NCAA_TEAMS="$IND/ncaa/teams/index.html"
+[[ "$(grep -o '<section class="teams-subdivision" id="[^"]*"' "$NCAA_TEAMS" | sed 's/.*id="//; s/"$//' | tr '\n' ' ')" == "ncaa-fbs-teams ncaa-fcs-teams " ]] \
+  || ux04_fail "/ncaa/teams/ must have an FBS then an FCS section"
+FBS="$(subdivision "$NCAA_TEAMS" ncaa-fbs-teams)"
+FCS="$(subdivision "$NCAA_TEAMS" ncaa-fcs-teams)"
+[[ "$FBS" == *'<h2 class="teams-subdivision-name" id="ncaa-fbs-teams-name"><span class="teams-subdivision-label">FBS</span> <span class="teams-subdivision-full">NCAA Division I Football Bowl Subdivision</span></h2>'* ]] \
+  || ux04_fail "the FBS section needs its label and expanded name as its heading: $FBS"
+[[ "$FBS" == *'<span>2 teams</span><a href="/ncaa/fbs/teams/">All FBS teams</a>'* && "$FCS" == *'<span>2 teams</span><a href="/ncaa/fcs/teams/">All FCS teams</a>'* ]] \
+  || ux04_fail "each subdivision must count its teams and link its own directory"
+[[ "$FBS" == *'<h3 class="teams-conference-name"><a href="/ncaa/fbs/conferences/independent/">FBS Independents</a></h3>'* && "$FCS" == *'<h3 class="teams-conference-name"><a href="/ncaa/fcs/conferences/independent/">FCS Independents</a></h3>'* ]] \
+  || ux04_fail "each subdivision lists its own independents one level below its heading"
+for t in alabama notre-dame; do [[ "$FBS" == *"href=\"/ncaa/fbs/teams/$t/\""* && "$FCS" != *"/teams/$t/"* ]] || ux04_fail "$t must be listed in FBS only"; done
+for t in montana tarleton; do [[ "$FCS" == *"href=\"/ncaa/fcs/teams/$t/\""* && "$FBS" != *"/teams/$t/"* ]] || ux04_fail "$t must be listed in FCS only"; done
+[[ "$(grep -o 'class="teams-link" href="[^"]*"' "$NCAA_TEAMS" | sort | uniq -d)" == "" && "$(grep -c 'class="teams-link"' "$NCAA_TEAMS")" == "4" ]] \
+  || ux04_fail "every NCAA team must appear exactly once"
+[[ -z "$(grep -o ' id="[^"]*"' "$NCAA_TEAMS" | sort | uniq -d)" ]] || ux04_fail "/ncaa/teams/ has duplicate IDs"
+# Jump links: plain anchors to the directory and each subdivision section.
+JUMP="$(tr -d '\n' < "$NCAA_TEAMS" | grep -o '<nav class="subdivision-nav".*' | sed 's#</nav>.*##' | tr -s ' ')"
+[[ "$JUMP" == *'<a href="#teams-directory">All teams</a>'*'<a href="#ncaa-fbs-teams" title="NCAA Division I Football Bowl Subdivision">FBS</a>'*'<a href="#ncaa-fcs-teams" title="NCAA Division I Football Championship Subdivision">FCS</a>'* ]] \
+  || ux04_fail "/ncaa/teams/ needs All teams / FBS / FCS links: $JUMP"
+for a in $(grep -o 'href="#[^"]*"' <<< "$JUMP" | sed 's/href="#//; s/"$//'); do grep -q " id=\"$a\"" "$NCAA_TEAMS" || ux04_fail "the jump link #$a has no target"; done
+# The all-football index nests the same hierarchy under its NCAA heading.
+[[ "$(tr -d '\n' < "$IND/teams/index.html" | grep -o '<h[2-4] class="teams-[a-z]*-name"[^>]*>' | sed -n '/teams-ncaa-heading/,$p' | grep -o '<h[2-4] class="teams-[a-z]*-name"' | sed 's/ class="teams-/:/; s/-name"//' | tr '\n' ' ')" \
+  == '<h2:league <h3:subdivision <h4:conference <h4:conference <h3:subdivision <h4:conference <h4:conference ' ]] || ux04_fail "/teams/ must nest NCAA > subdivision > conference headings"
+# Leagues without child leagues keep their directory unchanged.
+for page in nfl/teams cfl/teams ncaa/fbs/teams ncaa/fcs/teams nfl/conferences ncaa/fbs/conferences; do
+  if grep -q 'teams-subdivision\|subdivision-nav' "$IND/$page/index.html"; then ux04_fail "$page/ must not render subdivision sections"; fi
+done
+grep -q 'href="/ncaa/fcs/teams/tarleton/"' "$IND/ncaa/fcs/teams/index.html" && ! grep -q 'notre-dame' "$IND/ncaa/fcs/teams/index.html" || ux04_fail "the FCS directory lists only FCS teams"
+# The NCAA conference directory: the same two sections of conference cards,
+# whose links stay under each subdivision.
+NCAA_CONFS="$IND/ncaa/conferences/index.html"
+[[ "$(grep -o '<section class="teams-subdivision" id="[^"]*"' "$NCAA_CONFS" | sed 's/.*id="//; s/"$//' | tr '\n' ' ')" == "ncaa-fbs-conferences ncaa-fcs-conferences " ]] \
+  || ux04_fail "/ncaa/conferences/ must have an FBS then an FCS section"
+FBS_C="$(subdivision "$NCAA_CONFS" ncaa-fbs-conferences)"
+FCS_C="$(subdivision "$NCAA_CONFS" ncaa-fcs-conferences)"
+[[ "$FBS_C" == *'<span>2 conferences</span><a href="/ncaa/fbs/conferences/">All FBS conferences</a>'* && "$FBS_C" == *'<h3 class="conference-card-name" id="conference-card-ncaa-fbs-independent"><a href="/ncaa/fbs/conferences/independent/">FBS Independents</a></h3>'* ]] \
+  || ux04_fail "the FBS conferences section must count and link its own conferences: $FBS_C"
+[[ "$FCS_C" == *'href="/ncaa/fcs/conferences/independent/">FCS Independents</a>'* && "$FCS_C" != *'/ncaa/fbs/'* && "$FBS_C" != *'/ncaa/fcs/'* ]] \
+  || ux04_fail "conference cards must not mix subdivisions"
+grep -q '<a href="/ncaa/conferences/">Conferences</a>' "$IND/ncaa/index.html" || ux04_fail "the NCAA section must link its conference directory"
+[[ "$(tr -d '\n' < "$IND/index.html" | grep -o '<nav class="site-nav".*</nav>' | sed 's#</nav>.*##')" == "$ML_NAV" ]] || ux04_fail "the primary navigation must stay one NCAA entry, unchanged"
+check_internal_links "$IND"
+# A child without teams, or switched off without a section, says so.
+NOFCS="$(ml08_variant no-fcs-teams '.teams |= map(select(.slug != "montana"))')"
+[[ "$(subdivision "$NOFCS/ncaa/teams/index.html" ncaa-fcs-teams)" == *'<span>0 teams</span>'*'No FCS teams are configured yet.'* ]] || ux04_fail "an FCS without teams must say so"
+PAUSED="$GONE/ncaa/teams/index.html"
+[[ "$(subdivision "$PAUSED" ncaa-fcs-teams)" == *'data-league-state="disabled">FCS coverage is paused'* ]] || ux04_fail "a switched-off FCS must say its coverage is paused"
+[[ "$(subdivision "$PAUSED" ncaa-fbs-teams)" == *'href="/ncaa/fbs/teams/alabama/"'* ]] || ux04_fail "FBS must stay listed when FCS is switched off"
+if grep -q 'ncaa-fcs' "$GONE/ncaa/conferences/index.html"; then ux04_fail "a switched-off FCS has no conference section"; fi
+check_internal_links "$GONE"
+grep -q '^\.teams-subdivision-header {' "$SRC_WEB_DIR/assets/css/main.css" || ux04_fail "the subdivision styles must exist"
+log "PASS: UX-04 NCAA directories"
+
+# =============================================================================
+# Issue #406 / UX-05: team directory search and filters
+# =============================================================================
+# The markup contract of web/assets/js/team-directory.js on the rendered
+# directories. Its pure helpers (normalization, matching, filter
+# combinations) run under `node --test`; the browser behaviour on the
+# complete directory is tests/visual/team-directory.spec.mjs.
+ux05_fail() { log "FAIL: UX-05: $*"; exit 1; }
+log "TEST: UX-05 team directory search and filters (hidden controls, stable filter IDs, entries, local script)"
+command -v node > /dev/null || ux05_fail "node is required for the team directory unit tests"
+# Files, not the directory: Node before 22 does not expand a directory
+# argument of --test.
+if ! node --test "$REPO_ROOT"/tests/js/*.test.mjs > "$WORK_DIR/ux05-node.log" 2>&1; then
+  cat "$WORK_DIR/ux05-node.log" >&2
+  ux05_fail "tests/js unit tests failed (node $(node --version))"
+fi
+cat "$WORK_DIR/ux05-node.log" >> "$LOG_FILE"
+# FORM: the team filter form of a page, one line, spaces squeezed.
+team_form() { tr -d '\n' < "$1" | grep -o '<form class="team-filter".*</form>' | sed 's#</form>.*#</form>#' | tr -s ' '; }
+NCAA_FORM="$(team_form "$NCAA_TEAMS")"
+[[ "$NCAA_FORM" == *'<form class="team-filter" data-team-filter role="search" aria-label="Search and filter teams" hidden>'* ]] \
+  || ux05_fail "the controls must be a labelled search form, hidden until the script runs: $NCAA_FORM"
+# Every control has a label pointing at it.
+for id in $(grep -o ' id="teams-filter-[a-z]*"' <<< "$NCAA_FORM" | sed 's/ id="//; s/"$//'); do
+  [[ "$NCAA_FORM" == *"<label for=\"$id\">"* ]] || ux05_fail "control $id has no label"
+done
+[[ "$NCAA_FORM" == *'<label for="teams-filter-search">Search teams</label>'*'<label for="teams-filter-league">Subdivision</label>'*'<label for="teams-filter-conference">Conference</label>'*'<button class="team-filter-reset" type="reset">Clear</button>'*'data-team-filter-count role="status"'* ]] \
+  || ux05_fail "/ncaa/teams/ needs search, subdivision, conference, clear and a live count: $NCAA_FORM"
+# Stable IDs: subdivisions by league ID, conferences scoped by league, so the
+# two independents never share a value.
+[[ "$NCAA_FORM" == *'<option value="ncaa-fbs" data-leagues="ncaa-fbs"'*'>FBS</option>'*'<option value="ncaa-fcs" data-leagues="ncaa-fcs"'*'>FCS</option>'* ]] \
+  || ux05_fail "the subdivision options must use league IDs in registry order"
+[[ "$NCAA_FORM" == *'<optgroup label="FBS" data-league="ncaa-fbs">'*'<option value="ncaa-fbs/independent" data-league="ncaa-fbs">FBS Independents</option>'*'</optgroup>'*'<optgroup label="FCS" data-league="ncaa-fcs">'*'<option value="ncaa-fcs/independent" data-league="ncaa-fcs">FCS Independents</option>'* ]] \
+  || ux05_fail "conference options must be grouped and scoped by subdivision: $NCAA_FORM"
+[[ "$(grep -o '<option value="[^"][^"]*"' <<< "$NCAA_FORM" | sort | uniq -d)" == "" ]] || ux05_fail "filter option values must be unique"
+# Entries: every team keeps its link and carries its terms, league and
+# league-scoped conference; each subdivision's teams are of that league.
+[[ "$(grep -c '<li data-team ' "$NCAA_TEAMS")" == "$(grep -c 'class="teams-link"' "$NCAA_TEAMS")" ]] || ux05_fail "every listed team must be a filterable entry"
+grep -q '<li data-team data-terms="Notre Dame Fighting Irish|ND|Notre Dame" data-league="ncaa-fbs" data-conference="ncaa-fbs/independent">' "$NCAA_TEAMS" \
+  || ux05_fail "an entry must carry its name, abbreviation, short name, league and scoped conference"
+[[ "$FBS" != *'data-league="ncaa-fcs"'* && "$FCS" != *'data-league="ncaa-fbs"'* ]] || ux05_fail "a subdivision section must only hold its own teams"
+[[ "$(tr -d '\n' < "$NCAA_TEAMS" | grep -o '<section class="teams-subdivision" id="[^"]*" [^>]*data-team-group' | wc -l | tr -d ' ')" == "2" ]] \
+  || ux05_fail "subdivision sections must be filterable groups"
+grep -q '<div class="teams-conference" id="ncaa-fcs-independent" data-team-group>' "$NCAA_TEAMS" || ux05_fail "conference blocks must be filterable groups"
+# Single-league directories only offer the filters that choose something.
+NFL_FORM="$(team_form "$IND/nfl/teams/index.html")"
+[[ "$NFL_FORM" != *'data-team-filter-league'* && "$NFL_FORM" == *'<option value="nfl/afc" data-league="nfl">American Football Conference (AFC)</option>'* ]] \
+  || ux05_fail "/nfl/teams/ offers conferences but no league choice: $NFL_FORM"
+CFL_FORM="$(team_form "$IND/cfl/teams/index.html")"
+[[ -n "$CFL_FORM" && "$CFL_FORM" != *'<select'* ]] || ux05_fail "/cfl/teams/ (no conferences with teams) offers the search only"
+ALL_FORM="$(team_form "$IND/teams/index.html")"
+[[ "$ALL_FORM" == *'<option value="">All leagues</option>'*'<option value="nfl" data-leagues="nfl">NFL</option>'*'<option value="cfl" data-leagues="cfl">CFL</option>'*'<option value="ncaa" data-leagues="ncaa-fbs ncaa-fcs">NCAA</option>'*'>NCAA FBS</option>'*'>NCAA FCS</option>'* ]] \
+  || ux05_fail "/teams/ must filter by league, with NCAA and each subdivision: $ALL_FORM"
+grep -q '<div class="teams-directory" id="teams-directory" data-team-directory>' "$IND/teams/index.html" || ux05_fail "/teams/ needs one filterable directory"
+# Single-league (no competitions) snapshots keep a searchable directory.
+LEGACY_FORM="$(team_form "$TEAMS_OUT/teams/index.html")"
+[[ -n "$LEGACY_FORM" && "$LEGACY_FORM" != *'<select'* ]] || ux05_fail "a single-league /teams/ offers the search only"
+grep -q '<li data-team data-terms="Kansas City Chiefs|KC|Chiefs">' "$TEAMS_OUT/teams/index.html" || ux05_fail "single-league entries carry their terms"
+# The script: local, minified, fingerprinted with integrity, only on the
+# directories, with no network access or HTML injection.
+for page in "$IND/teams/index.html" "$NCAA_TEAMS" "$IND/nfl/teams/index.html" "$TEAMS_OUT/teams/index.html"; do
+  grep -q '<script src="/js/team-directory\.min\.[0-9a-f]*\.js" integrity="sha256-[^"]*" defer></script>' "$page" || ux05_fail "$page must load the fingerprinted team directory script"
+done
+for page in "$IND/index.html" "$IND/nfl/index.html" "$IND/ncaa/fbs/conferences/independent/index.html"; do
+  if grep -q 'team-directory' "$page"; then ux05_fail "$page must not load the team directory script"; fi
+done
+if grep -nE 'https?:|fetch\(|XMLHttpRequest|sendBeacon|innerHTML|insertAdjacentHTML|localStorage|document\.cookie' "$SRC_WEB_DIR/assets/js/team-directory.js"; then
+  ux05_fail "the team directory script must not use the network, storage or HTML injection"
+fi
+grep -q '^\[data-team-directory\] \[hidden\]\[hidden\] {' "$SRC_WEB_DIR/assets/css/main.css" || ux05_fail "filtered entries must be hidden whatever their display rule"
+check_internal_links "$IND"
+log "PASS: UX-05 team directory search and filters"
+
+# =============================================================================
+# Issue #409 / UX-08: publisher directory
+# =============================================================================
+# /sources/ is built from data/sources.json (issue #408): one card per
+# publisher, every configured feed exactly once with its public RSS link and
+# its feed-status anchor, optional permitted logos only, hidden progressive
+# filters and a complete fallback. The filter helpers run under `node --test`
+# (UX-05 section above); the browser behaviour is
+# tests/visual/sources.spec.mjs.
+ux08_fail() { log "FAIL: UX-08: $*"; exit 1; }
+log "TEST: UX-08 publisher directory (one card per publisher, every feed once, logos, filters, fallback)"
+SRC_JSON="$WEB_DIR/data/sources.json"
+SRC_HTML="$WEB_DIR/public/sources/index.html"
+SRC_MAIN="$(sed -n '/<main/,/<\/main>/p' "$SRC_HTML")"
+# Every configured feed is reachable exactly once, inside its publisher's
+# card; multi-feed publishers get a single card.
+[[ "$(grep -c 'data-source-publisher' <<< "$SRC_MAIN")" == "$(jq '.publishers | length' "$SRC_JSON")" ]] || ux08_fail "one card per publisher"
+[[ "$(grep -c 'data-source-feed ' <<< "$SRC_MAIN")" == "$(jq '[.publishers[].items[]] | length' "$SRC_JSON")" ]] || ux08_fail "one entry per feed"
+for id in $(jq -r '.publishers[].items[].id' "$SRC_JSON"); do
+  [[ "$(grep -c "id=\"source-$id\"" <<< "$SRC_MAIN")" == "1" ]] || ux08_fail "feed $id must be listed exactly once"
+done
+# A feed links its feed-status row once when the status page has one, and
+# never links a missing row (feeds.json only lists feeds with health data).
+for id in $(jq -r '.publishers[].items[].id' "$SRC_JSON"); do
+  want=0
+  jq -e --arg id "$id" 'any(.feeds[]; .source_id == $id)' "$WEB_DIR/data/feeds.json" > /dev/null && want=1
+  [[ "$(grep -c "href=\"/status/feeds/#feed-$id\"" <<< "$SRC_MAIN")" == "$want" ]] || ux08_fail "feed $id must link its feed-status row only when it exists"
+done
+while IFS=$'\t' read -r pub id; do
+  card="$(tr -d '\n' <<< "$SRC_MAIN" | grep -o "id=\"publisher-$pub\".*" | sed 's#</li>  *<li class="source-card.*##')"
+  [[ "$card" == *"id=\"source-$id\""* ]] || ux08_fail "feed $id must sit in the card of publisher $pub"
+done < <(jq -r '.publishers[] | .id as $p | .items[] | [$p, .id] | @tsv' "$SRC_JSON")
+# Public RSS links stay; a withheld URL is never shown.
+while IFS=$'\t' read -r id url; do
+  if [[ -n "$url" ]]; then
+    grep -qF "href=\"$url\" rel=\"noopener nofollow\">RSS feed" <<< "$SRC_MAIN" || ux08_fail "feed $id must link its public RSS URL"
+  fi
+done < <(jq -r '.publishers[].items[] | [.id, (.url // "")] | @tsv' "$SRC_JSON")
+[[ "$(grep -c 'Feed address not published' <<< "$SRC_MAIN")" == "$(jq '[.publishers[].items[] | select(.url_withheld)] | length' "$SRC_JSON")" ]] \
+  || ux08_fail "a withheld feed URL must say so instead of linking"
+# Publisher and feed counts are shown apart, with the paused feeds.
+for pair in "Publishers:publishers" "Feeds:feeds" "Enabled:enabled" "Paused:disabled"; do
+  grep -q "<div><dt>${pair%%:*}</dt><dd>$(jq ".summary.${pair#*:}" "$SRC_JSON")</dd></div>" <<< "$SRC_MAIN" || ux08_fail "totals must show ${pair%%:*}"
+done
+grep -q '<span class="source-count">4 feeds · 2 enabled</span>' <<< "$SRC_MAIN" || ux08_fail "a multi-feed card counts its feeds and enabled feeds"
+# More than three feeds fold into a native details list; fewer do not.
+[[ "$(grep -c '<details class="source-more" data-source-more>' <<< "$SRC_MAIN")" == "$(jq '[.publishers[] | select((.items | length) > 3)] | length' "$SRC_JSON")" ]] \
+  || ux08_fail "only publishers with more than three feeds fold their list"
+grep -q '<summary>Show all 4 feeds<span class="visually-hidden"> of Test Publisher</span></summary>' <<< "$SRC_MAIN" || ux08_fail "the folded list needs a named summary"
+# Feed states in words: paused, failed (+ stale), never checked.
+grep -q 'data-enabled="false" data-status="disabled"' <<< "$SRC_MAIN" || ux08_fail "a disabled feed is filterable as paused"
+grep -q '#feed-test-error">Failed<span class="visually-hidden"> — feed health for Test Error Feed</span></a><span class="status-pill status-stale">Stale</span>' <<< "$SRC_MAIN" || ux08_fail "a failed stale feed says so"
+grep -q '#feed-test-not-checked">Never checked' <<< "$SRC_MAIN" || ux08_fail "a feed never polled says so"
+grep -q 'data-leagues="cfl nfl"' <<< "$SRC_MAIN" || ux08_fail "a mixed feed carries each of its leagues"
+# Logos: only the publishers the export gives one, beside the name, bounded,
+# lazy, without a referrer, empty alt (the heading names the publisher);
+# no placeholder or badge otherwise and no favicon lookups.
+[[ "$(grep -c '<img' <<< "$SRC_MAIN")" == "$(jq '[.publishers[] | select(.logo)] | length' "$SRC_JSON")" ]] || ux08_fail "only permitted logos are shown"
+grep -q '<span class="source-logo" data-publisher-logo><img src="https://example.com/logos/espn.png" alt="" width="144" height="40" loading="lazy" decoding="async" referrerpolicy="no-referrer"></span>' <<< "$SRC_MAIN" \
+  || ux08_fail "a permitted logo must be a bounded, lazy, no-referrer image with empty alt"
+tr -d '\n' <<< "$SRC_MAIN" | grep -q 'data-publisher-logo><img [^>]*></span>    <h3 class="source-name">ESPN</h3>' || ux08_fail "the logo sits beside the publisher name"
+if grep -qE 'source-badge|favicon|google\.com/s2|clearbit|logo\.dev|icon\.horse|duckduckgo\.com/ip' <<< "$SRC_MAIN"; then ux08_fail "no badges or third-party logo lookups"; fi
+if grep -q 'No publisher logos are used' "$SRC_HTML"; then ux08_fail "outdated 'no logos' copy"; fi
+grep -q 'logos never affect which stories are shown or how they rank' <<< "$SRC_MAIN" || ux08_fail "the page must explain how logos are used"
+grep -q 'data-publisher-logo' "$SRC_WEB_DIR/assets/js/media.js" || ux08_fail "a broken logo must be removed by media.js"
+# Controls: a labelled search form, hidden until the script runs, with the
+# league options from the competitions index (NCAA lists its subdivisions)
+# and the status options with their counts.
+SRC_FORM="$(tr -d '\n' <<< "$SRC_MAIN" | grep -o '<form class="team-filter" data-source-filter.*</form>' | sed 's#</form>.*#</form>#' | tr -s ' ')"
+[[ "$SRC_FORM" == *'data-source-filter role="search" aria-label="Search and filter sources" hidden>'* ]] || ux08_fail "the controls must be a hidden, labelled search form: $SRC_FORM"
+for id in source-filter-search source-filter-league source-filter-status; do
+  [[ "$SRC_FORM" == *"<label for=\"$id\">"* && "$SRC_FORM" == *"id=\"$id\""* ]] || ux08_fail "control $id needs a visible label"
+done
+[[ "$SRC_FORM" == *'<option value="ncaa" data-leagues="ncaa-fbs ncaa-fcs"'*'>NCAA</option>'*'<option value="ncaa-fbs" data-leagues="ncaa-fbs"'*'>NCAA FBS</option>'*'<option value="ncaa-fcs" data-leagues="ncaa-fcs"'*'>NCAA FCS</option>'* ]] \
+  || ux08_fail "the NCAA option must cover its subdivisions, which follow it: $SRC_FORM"
+[[ "$SRC_FORM" == *'<option value="paused">Paused (2)</option>'*'<option value="not_checked">Never checked (2)</option>'* ]] || ux08_fail "status options carry their counts"
+[[ "$SRC_FORM" == *'<button class="team-filter-reset" type="reset">Clear</button>'*'data-source-filter-count role="status"'* ]] || ux08_fail "the form needs a reset and a live count"
+grep -q '<p class="team-filter-empty" data-source-filter-empty hidden>' <<< "$SRC_MAIN" || ux08_fail "the empty state must be rendered hidden"
+grep -q '<div class="page-block" data-source-directory>' <<< "$SRC_MAIN" || ux08_fail "the directory must be one filterable block"
+grep -q '^\[data-source-directory\] \[hidden\]\[hidden\] {' "$SRC_WEB_DIR/assets/css/main.css" || ux08_fail "filtered entries must be hidden whatever their display rule"
+# The script: local, minified, fingerprinted, only on /sources/, no network
+# or HTML injection.
+grep -q '<script src="/js/source-directory\.min\.[0-9a-f]*\.js" integrity="sha256-[^"]*" defer></script>' "$SRC_HTML" || ux08_fail "/sources/ must load the fingerprinted directory script"
+if grep -q 'source-directory' "$WEB_DIR/public/index.html" "$WEB_DIR/public/status/feeds/index.html"; then ux08_fail "only /sources/ loads the directory script"; fi
+if grep -nE 'https?:|fetch\(|XMLHttpRequest|sendBeacon|innerHTML|insertAdjacentHTML|localStorage|document\.cookie' "$SRC_WEB_DIR/assets/js/source-directory.js"; then
+  ux08_fail "the directory script must not use the network, storage or HTML injection"
+fi
+# A hand-written source page reads its state from the directory and links
+# back to its feed's anchor.
+grep -q '<dt>Feed health</dt><dd><a class="status-pill status-healthy" href="/status/feeds/#feed-espn-nfl">Healthy</a></dd>' "$WEB_DIR/public/sources/espn-nfl/index.html" || ux08_fail "the source page shows its feed health"
+grep -q 'href="/sources/#source-espn-nfl"' "$WEB_DIR/public/sources/espn-nfl/index.html" || ux08_fail "the source page links back to its feed"
+grep -q '<a class="source-feed-link" href="/sources/espn-nfl/">About this source<span class="visually-hidden">: ESPN NFL</span></a>' <<< "$SRC_MAIN" || ux08_fail "a feed links its hand-written source page"
+# Without sources.json (an older snapshot), /sources/ falls back to the
+# hand-written pages, and the source data never changes the homepage, so
+# logos cannot affect ranking.
+UX08_WS="$WORK_DIR/case-ux08-no-sources"
+fixture_workspace "$UX08_WS"
+rm "$UX08_WS/data/sources.json"
+hugo -s "$UX08_WS" >> "$LOG_FILE" 2>&1 || ux08_fail "a build without sources.json must succeed"
+grep -q '<ul class="source-page-list">' "$UX08_WS/public/sources/index.html" || ux08_fail "without sources.json the hand-written pages are listed"
+if grep -q 'data-source-filter\|source-directory' "$UX08_WS/public/sources/index.html"; then ux08_fail "without sources.json no filters or script"; fi
+cmp -s "$UX08_WS/public/index.html" "$WEB_DIR/public/index.html" || ux08_fail "the source directory (and its logos) must not change the homepage"
+check_internal_links "$WEB_DIR/public"
+log "PASS: UX-08 publisher directory"
 
 # =============================================================================
 # Issue #251 / PUB-05: the repository tree was not touched

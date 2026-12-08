@@ -12,8 +12,40 @@
     {{/* Issue #403: one card per conference (league/conference-cards.html).
          The page exists only for a league with conferences
          (content/_content.gotmpl). */}}
-    <div class="page-block page-directory">
+    <div class="page-block page-directory" id="conferences-directory">
+      {{ if $c.conferences }}
       {{ partial "league/conference-cards.html" (dict "c" $c) }}
+      {{ else }}
+      {{/* Issue #405: a grouping (NCAA) lists the conferences of each child
+           section (FBS, FCS) in its own section, registry order, like its
+           team directory. */}}
+      {{ partial "league/subdivision-nav.html" (dict "c" $c "kind" "conferences" "target" "conferences-directory") }}
+      <div class="teams-subdivisions">
+        {{ range $c.leagues }}
+          {{ with index $idx.byID . }}
+            {{ if and (ne .id $c.id) .section .conferences }}
+              {{ $child := . }}
+              {{ $label := .shortName | default .name }}
+              {{ $anchor := printf "%s-conferences" .id }}
+              {{ $n := len .conferences }}
+        <section class="teams-subdivision" id="{{ $anchor }}" aria-labelledby="{{ $anchor }}-name" data-subdivision="{{ .id }}" data-conferences="{{ $n }}">
+          <header class="teams-subdivision-header">
+            <h2 class="teams-subdivision-name" id="{{ $anchor }}-name">
+              {{- /**/ -}}<span class="teams-subdivision-label">{{ $label }}</span>
+              {{- if ne $label .name }} <span class="teams-subdivision-full">{{ .name }}</span>{{ end -}}
+            </h2>
+            <p class="teams-subdivision-meta">
+              {{- /**/ -}}<span>{{ $n }} {{ if eq $n 1 }}conference{{ else }}conferences{{ end }}</span>
+              {{- with site.GetPage (printf "%s/conferences" (strings.TrimSuffix "/" .path)) }}<a href="{{ .RelPermalink }}">All {{ $label }} conferences</a>{{ end -}}
+            </p>
+          </header>
+          {{ partial "league/conference-cards.html" (dict "c" $child "level" 3) }}
+        </section>
+            {{ end }}
+          {{ end }}
+        {{ end }}
+      </div>
+      {{ end }}
     </div>
   </section>
 {{ end }}

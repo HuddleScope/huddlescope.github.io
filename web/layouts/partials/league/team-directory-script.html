@@ -1,0 +1,7 @@
+{{- /* The team directory search and filters (issue #406): one local,
+   minified and fingerprinted script with its integrity hash, loaded by the
+   "scripts" block of the pages that render league/team-filter.html. */ -}}
+{{- with resources.Get "js/team-directory.js" }}
+  {{- $js := . | resources.Minify | resources.Fingerprint }}
+<script src="{{ $js.RelPermalink }}" integrity="{{ $js.Data.Integrity }}" defer></script>
+{{- end }}

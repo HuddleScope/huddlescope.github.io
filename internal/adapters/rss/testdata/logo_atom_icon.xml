@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>Icon Only News</title>
+  <id>urn:example:icon-news</id>
+  <updated>2026-12-07T10:00:00Z</updated>
+  <link href="https://news.example.com/"/>
+  <logo>http://img.example.com/brand/insecure-logo.png</logo>
+  <icon>/brand/icon.png</icon>
+  <entry>
+    <title>Icon article</title>
+    <id>urn:example:icon-news:1</id>
+    <link href="https://news.example.com/a/5"/>
+    <updated>2026-12-07T10:00:00Z</updated>
+  </entry>
+</feed>

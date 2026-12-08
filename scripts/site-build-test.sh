@@ -54,6 +54,7 @@ synthetic_data() {
   mkdir -p "$dir/data" "$dir/stories"
   sed -e "$rewrite" web/fixtures/homepage.json > "$dir/data/homepage.json"
   sed -e "$rewrite" web/fixtures/feeds.json > "$dir/data/feeds.json"
+  sed -e "$rewrite" web/fixtures/sources.json > "$dir/data/sources.json"
   for f in web/fixtures/content/stories/*.md; do
     base="$(basename "$f" | sed -e "$rewrite")"
     sed -e "$rewrite" "$f" > "$dir/stories/$base"
@@ -82,6 +83,8 @@ expect_build_failure() {
 # --- Snapshots -----------------------------------------------------------------
 synthetic_data "$WORK/snap-a"
 package "$WORK/snap-a" "$WORK/snap-a" || fail "synthetic snapshot A must package"
+# Issue #408: the source directory travels in the validated snapshot.
+tar -tzf "$WORK/snap-a.tar.gz" | grep -qx 'data/sources.json' || fail "snapshot A must carry data/sources.json"
 A_PAGES=$(find "$WORK/snap-a/stories" -name '*.md' | wc -l | tr -d ' ')
 
 # Snapshot B: the next run dropped one story (data + page).
@@ -128,7 +131,7 @@ pass "snapshot with prepared media packages only with its variants"
 
 # The fixtures themselves can never become a production snapshot.
 mkdir -p "$WORK/fixture/data" "$WORK/fixture/stories"
-cp web/fixtures/homepage.json web/fixtures/feeds.json "$WORK/fixture/data/"
+cp web/fixtures/homepage.json web/fixtures/feeds.json web/fixtures/sources.json "$WORK/fixture/data/"
 cp web/fixtures/content/stories/*.md "$WORK/fixture/stories/"
 if package "$WORK/fixture" "$WORK/fixture-snap" 2> "$LOG"; then
   fail "fixture data must not package as a production snapshot"
@@ -154,7 +157,7 @@ expect_build_failure "corrupt snapshot" "failed validation" --snapshot "$WORK/ga
 STALE_WEB="$WORK/stale-web"
 cp -R web "$STALE_WEB"
 mkdir -p "$STALE_WEB/data" "$STALE_WEB/content/stories" "$STALE_WEB/public/stories/stale-story"
-cp web/fixtures/homepage.json web/fixtures/feeds.json "$STALE_WEB/data/"
+cp web/fixtures/homepage.json web/fixtures/feeds.json web/fixtures/sources.json "$STALE_WEB/data/"
 cp web/fixtures/content/stories/*.md "$STALE_WEB/content/stories/"
 echo "<html>stale</html>" > "$STALE_WEB/public/stories/stale-story/index.html"
 

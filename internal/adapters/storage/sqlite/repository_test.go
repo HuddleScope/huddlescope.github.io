@@ -25,8 +25,8 @@ func TestMigrateSuccess(t *testing.T) {
 	if len(versions) == 0 {
 		t.Fatal("Migrate() returned empty versions")
 	}
-	if len(versions) != 21 {
-		t.Errorf("expected 21 migrations, got %d: %v", len(versions), versions)
+	if len(versions) != 22 {
+		t.Errorf("expected 22 migrations, got %d: %v", len(versions), versions)
 	}
 }
 
@@ -736,8 +736,8 @@ func TestMigration010_BackfillDisplayTitle(t *testing.T) {
 	if !applied[11] {
 		t.Fatalf("expected migration 11 applied, got %v", versions)
 	}
-	if len(versions) != 12 {
-		t.Fatalf("expected migrations [10 11 12 13 14 15 16 17 18 19 20 21] applied, got %v", versions)
+	if len(versions) != 13 {
+		t.Fatalf("expected migrations [10 11 12 13 14 15 16 17 18 19 20 21 22] applied, got %v", versions)
 	}
 
 	// The display_title column must be backfilled from the headline/title.

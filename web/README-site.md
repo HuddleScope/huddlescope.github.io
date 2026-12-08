@@ -69,6 +69,33 @@ blocks are at least 24 px apart at 375 px and 48 px at 1440 px.
 directories at 360, 768 and 1440 px, with a JSON report of every block gap,
 for before/after comparisons of a layout change.
 
+### Publisher directory (issue #409)
+
+- `/sources/` (`layouts/sources/list.html`) is built from
+  `data/sources.json` (issue #408, [docs/source-directory.md](../docs/source-directory.md)):
+  one card per publisher (`partials/source.html`) listing each of its feeds
+  once (`partials/source-feed.html`) with its leagues, category, state
+  (Healthy, No updates, Failed, Never checked, Paused, Stale) and public RSS
+  link. A feed keeps its `#source-<feed id>` anchor and links its
+  `/status/feeds/#feed-<feed id>` row when `feeds.json` has one. Publishers
+  with more than three feeds fold them into a native `<details>` list.
+- A logo (`partials/source-logo.html`) appears beside the publisher name only
+  when `sources.json` carries one (an allowed, `delivery: remote` policy;
+  [docs/publisher-logos.md](../docs/publisher-logos.md)): an https image in a
+  bounded box (about 44 px high, `object-fit: contain`), lazy-loaded without
+  a referrer, with empty alt text because the heading names the publisher.
+  Without one, or when it fails to load (`assets/js/media.js` removes it),
+  only the name is shown. Logos are never fetched, proxied or looked up, and
+  never affect the news.
+- Search, league and status filters (`partials/source-filter.html`,
+  `assets/js/source-directory.js`) are rendered hidden and shown by the
+  script, which only hides entries: without JavaScript the directory is
+  complete. The NCAA option covers FBS and FCS; a mixed feed matches each
+  league it covers. Unit tests: `tests/js/source-directory.test.mjs`;
+  browser tests: `tests/visual/sources.spec.mjs`.
+- Without `sources.json` (an older snapshot) the page lists the hand-written
+  `content/sources/*.md` pages.
+
 ### Team pages (issue #266)
 
 - `content/teams/_content.gotmpl` is a Hugo content adapter: it creates one

@@ -1,21 +1,32 @@
 {{- /* A list of teams (issues #266, #313). Input: snapshot team entries.
    Each team links to its page (the `teams` taxonomy term, at its league
    section route) with its story count; a team without a page is skipped,
-   so the list never links to a missing page. Sorted by name. */ -}}
+   so the list never links to a missing page. Sorted by name.
+
+   Issue #406: each entry carries what the directory search and filters
+   (web/assets/js/team-directory.js) read: its searchable terms (name,
+   abbreviation, short name), its league and its league-scoped
+   conference ("<league>/<conference>"). */ -}}
 {{- $items := slice }}
 {{- range sort . "name" }}
-  {{- with site.GetPage (printf "/teams/%s" .slug) }}{{ if .RelPermalink }}{{ $items = $items | append . }}{{ end }}{{ end }}
+  {{- $team := . }}
+  {{- with site.GetPage (printf "/teams/%s" .slug) }}{{ if .RelPermalink }}{{ $items = $items | append (dict "page" . "team" $team) }}{{ end }}{{ end }}
 {{- end }}
 {{- with $items }}
 <ul class="teams-list">
   {{- range . }}
-  <li>
+  {{- $team := .team }}
+  {{- with .page }}
+  <li data-team data-terms="{{ delimit (slice .Title .Params.abbreviation .Params.shortName) "|" }}"
+    {{- with $team.league }} data-league="{{ . }}"{{ end }}
+    {{- with $team.conference }} data-conference="{{ $team.league }}/{{ . }}"{{ end }}>
     <a class="teams-link" href="{{ .RelPermalink }}">
       <span class="teams-abbr" aria-hidden="true">{{ .Params.abbreviation }}</span>
       <span class="teams-name">{{ .Title }}</span>
       <span class="teams-count">{{ len .Pages }} {{ if eq (len .Pages) 1 }}story{{ else }}stories{{ end }}</span>
     </a>
   </li>
+  {{- end }}
   {{- end }}
 </ul>
 {{- end }}

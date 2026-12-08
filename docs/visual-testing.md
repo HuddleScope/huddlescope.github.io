@@ -167,3 +167,52 @@ after a release a browser or proxy may still show the previous page.
    it reports a missing stylesheet or an integrity mismatch. A mismatch means
    HTML and CSS come from different releases (usually a CDN edge still
    propagating); wait for the 10-minute cache to expire and re-run.
+
+## Team directory search and filters
+
+Issue #406 (UX-05). The team directories (`/teams/`, `/<league>/teams/`)
+get a search field and league/subdivision and conference filters from
+`web/assets/js/team-directory.js`, a local, dependency-free progressive
+enhancement: the controls are rendered `hidden` and shown only once the
+script runs, so without JavaScript every team is listed and linked.
+
+- **Complete directory.** `scripts/team-directory-build.sh` (run by
+  `scripts/visual-test.sh`) builds `dist/team-directory-site` with every
+  NFL, CFL, FBS and FCS team of `conf/teams.yaml` (through the offline
+  `huddlescope catalog build`), served on its own port for
+  `tests/visual/team-directory.spec.mjs`. It checks the no-JavaScript list,
+  search by name and abbreviation (case, accents and punctuation folded),
+  combined and dependent filters, that FBS and FCS never leak into each
+  other (both have independents with the same conference ID), empty groups
+  and results, reset, unchanged destination links, keyboard use, 320 px,
+  axe in light and dark mode, and the worst filter update time over the
+  whole directory (printed, budget 100 ms).
+- **Unit tests.** `tests/js/team-directory.test.mjs` (`node --test
+  tests/js/*.test.mjs`, run by `scripts/site-test.sh`) covers normalization, matching
+  and filter combinations; `scripts/site-test.sh` also checks the rendered
+  markup contract (hidden labelled controls, league-scoped filter values,
+  entry attributes, the fingerprinted script only on the directories).
+
+## Publisher directory (issue #409 / UX-08)
+
+`/sources/` is built from `data/sources.json`; its search and filters are
+`web/assets/js/source-directory.js`, the same kind of progressive
+enhancement (a one-line inline script reveals the form before the cards are
+laid out, so it adds no layout shift).
+
+- **Browser tests.** `tests/visual/sources.spec.mjs` runs on the visual
+  fixture (`web/fixtures/visual/data/sources.json`): the complete
+  no-JavaScript directory, search, league (NCAA covering FBS and FCS, mixed
+  feeds once) and status filters together, the empty state and reset, a
+  `#source-<feed>` link opening a folded list, keyboard order, RSS and
+  status links, the permitted logo (bounded, undistorted, beside the name)
+  and a broken logo being removed, and 320 px. The fixture logo's host never
+  resolves; `routeLogos` in `tests/visual/pages.mjs` serves it in every
+  suite that renders the page.
+- **Budget.** `budgets.json` has a `sources` entry: logos count as the
+  page's images (lazy, at most one in the first mobile viewport of the
+  fixture), and CLS stays within `maxCLS`.
+- **Unit tests.** `tests/js/source-directory.test.mjs` covers matching and
+  filter combinations; `scripts/site-test.sh` (UX-08) checks every feed is
+  listed exactly once in its publisher's card, links, logos, the controls'
+  markup and the fallback without `sources.json`.

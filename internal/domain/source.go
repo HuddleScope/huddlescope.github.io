@@ -134,6 +134,9 @@ type FeedSource struct {
 	// Images is the source's image policy (issue #320, `images:`). The zero
 	// value (status unknown) makes no image eligible and no extra request.
 	Images ImagePolicy
+	// Logo is the source's publisher-logo policy (issue #407, `logo:`),
+	// separate from Images. The zero value records no logo metadata.
+	Logo LogoPolicy
 	// Leagues are the competitions the source is allowed to cover (issue
 	// #306, `leagues:`), resolved to league IDs of the competition registry
 	// (conf/leagues.yaml). They are hints for classification, never a

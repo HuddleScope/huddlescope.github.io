@@ -7,6 +7,7 @@
 //	data/homepage.json             the exported snapshot (required)
 //	data/feeds.json                site data (optional)
 //	data/heartbeat.json            site data (optional)
+//	data/sources.json              source directory (optional, issue #408)
 //	content/stories/*.md           generated story pages
 //	media/<sha256 prefix>.jpg|png  prepared image variants (issue #322)
 //
@@ -56,6 +57,7 @@ const (
 	homepageMember  = "data/homepage.json"
 	feedsMember     = "data/feeds.json"
 	heartbeatMember = "data/heartbeat.json"
+	sourcesMember   = "data/sources.json"
 	dataPrefix      = "data/"
 	storiesPrefix   = "content/stories/"
 	mediaPrefix     = domain.MediaDirName + "/"
@@ -67,6 +69,7 @@ var knownDataMembers = map[string]bool{
 	homepageMember:  true,
 	feedsMember:     true,
 	heartbeatMember: true,
+	sourcesMember:   true,
 }
 
 // PackageMeta carries caller-provided freshness metadata. Values come from
@@ -89,7 +92,8 @@ type member struct {
 
 // Package bundles the already-written Hugo workspace files into a
 // deterministic .tar.gz at outPath+".tar.gz". dataDir must contain
-// homepage.json (required; feeds.json and heartbeat.json are optional);
+// homepage.json (required; feeds.json, heartbeat.json and sources.json are
+// optional);
 // storiesDir contains the generated story pages (*.md).
 //
 // The generatedAt used for the manifest and the fixed tar ModTime is taken
@@ -109,10 +113,11 @@ func Package(dataDir, storiesDir, outPath string, meta PackageMeta) (domain.Snap
 		{"homepage.json", true},
 		{"feeds.json", false},
 		{"heartbeat.json", false},
+		{"sources.json", false},
 	}
 	for _, df := range dataFiles {
 		path := filepath.Join(dataDir, df.name)
-		data, err := os.ReadFile(path) // #nosec G304: df.name is a fixed whitelist (homepage/feeds/heartbeat.json), operator-controlled dataDir
+		data, err := os.ReadFile(path) // #nosec G304: df.name is a fixed whitelist (homepage/feeds/heartbeat/sources.json), operator-controlled dataDir
 		if err != nil {
 			if os.IsNotExist(err) {
 				if df.required {
@@ -305,6 +310,18 @@ func Validate(archivePath string) (domain.SnapshotManifest, []string, error) {
 	}
 	if manifest.Stories > 0 && len(snap.Stories) == 0 {
 		return domain.SnapshotManifest{}, warnings, fmt.Errorf("manifest declares %d stories but data file has none", manifest.Stories)
+	}
+
+	// Source directory (issue #408): when present it must be a valid,
+	// sanitized directory with consistent counts.
+	if data, ok := byPath[sourcesMember]; ok {
+		var dir domain.SourceDirectory
+		if err := json.Unmarshal(data, &dir); err != nil {
+			return domain.SnapshotManifest{}, warnings, fmt.Errorf("parse %s: %w", sourcesMember, err)
+		}
+		if err := dir.Validate(); err != nil {
+			return domain.SnapshotManifest{}, warnings, fmt.Errorf("%s schema: %w", sourcesMember, err)
+		}
 	}
 
 	// Story page references (issue #345). The homepage resolves each

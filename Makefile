@@ -161,7 +161,7 @@ css-check: ## Check web/assets/css/main.css follows the design system rules (tok
 
 site-seed: ## Copy committed sample fixtures into web/data + web/content/stories for local development
 	@mkdir -p web/data web/content/stories
-	cp web/fixtures/homepage.json web/fixtures/feeds.json web/data/
+	cp web/fixtures/homepage.json web/fixtures/feeds.json web/fixtures/sources.json web/data/
 	cp web/fixtures/content/stories/*.md web/content/stories/
 	@echo "Seeded web/data + web/content/stories with fixtures (untracked; rm to remove)"
 
