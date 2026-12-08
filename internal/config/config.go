@@ -58,6 +58,9 @@ type Source struct {
 	// Images is the source's `images:` policy (issue #320). Absent means
 	// status unknown: no image of the source is eligible.
 	Images domain.ImagePolicy
+	// Logo is the source's `logo:` publisher-logo policy (issue #407),
+	// separate from Images. Absent means status unknown: no logo metadata.
+	Logo domain.LogoPolicy
 	// Leagues are the competitions the source may cover (issue #306,
 	// `leagues:`), resolved to league IDs of conf/leagues.yaml (groupings
 	// expanded). A source that lists none covers the registry's defaults;
@@ -193,6 +196,51 @@ func (y *yamlImages) UnmarshalYAML(node *yaml.Node) error {
 		PageMetadata:      raw.PageMetadata,
 		ArticleHosts:      raw.ArticleHosts,
 		PageMetadataLimit: raw.PageMetadataLimit,
+	}
+	return nil
+}
+
+// yamlLogo is a source's `logo:` publisher-logo policy block (issue #407),
+// decoded as strictly as `images:`.
+type yamlLogo struct {
+	policy domain.LogoPolicy
+}
+
+// UnmarshalYAML decodes the block strictly.
+func (y *yamlLogo) UnmarshalYAML(node *yaml.Node) error {
+	var raw struct {
+		Status       string   `yaml:"status"`
+		Evidence     string   `yaml:"evidence"`
+		AllowedHosts []string `yaml:"allowed_hosts"`
+		Delivery     string   `yaml:"delivery"`
+	}
+	if node.Kind != yaml.MappingNode {
+		return fmt.Errorf("logo: must be a mapping")
+	}
+	known := map[string]bool{"status": true, "evidence": true, "allowed_hosts": true, "delivery": true}
+	for i := 0; i+1 < len(node.Content); i += 2 {
+		if k := node.Content[i].Value; !known[k] {
+			return fmt.Errorf("logo: unsupported key %q", k)
+		}
+	}
+	if err := node.Decode(&raw); err != nil {
+		return fmt.Errorf("logo: %w", err)
+	}
+	status, err := domain.ParseImagePolicyStatus(raw.Status)
+	if err != nil {
+		return fmt.Errorf("logo.status must be unknown, denied or allowed, got %q", raw.Status)
+	}
+	var delivery domain.LogoDelivery
+	if strings.TrimSpace(raw.Delivery) != "" {
+		if delivery, err = domain.ParseLogoDelivery(raw.Delivery); err != nil {
+			return err
+		}
+	}
+	y.policy = domain.LogoPolicy{
+		Status:       status,
+		Evidence:     strings.TrimSpace(raw.Evidence),
+		AllowedHosts: raw.AllowedHosts,
+		Delivery:     delivery,
 	}
 	return nil
 }
@@ -1301,6 +1349,7 @@ func (c *Config) loadSourcesFromYAML() ([]Source, error) {
 		MaxEntries    int            `yaml:"max_entries,omitempty"`
 		HTTP          *yamlHTTP      `yaml:"http,omitempty"`
 		Images        *yamlImages    `yaml:"images,omitempty"`
+		Logo          *yamlLogo      `yaml:"logo,omitempty"`
 		Leagues       []string       `yaml:"leagues,omitempty"`
 		Scope         string         `yaml:"scope,omitempty"`
 		LeaguePrio    map[string]int `yaml:"league_priority,omitempty"`
@@ -1422,6 +1471,14 @@ func (c *Config) loadSourcesFromYAML() ([]Source, error) {
 			return nil, fmt.Errorf("source %d in %s (%s): %w", i+1, where, ys.ID, err)
 		}
 
+		var logo domain.LogoPolicy
+		if ys.Logo != nil {
+			logo = ys.Logo.policy
+		}
+		if err := validateLogoPolicy(logo, ys.AcceptableUse); err != nil {
+			return nil, fmt.Errorf("source %d in %s (%s): %w", i+1, where, ys.ID, err)
+		}
+
 		sources = append(sources, Source{
 			ID:              ys.ID,
 			Name:            ys.Name,
@@ -1443,6 +1500,7 @@ func (c *Config) loadSourcesFromYAML() ([]Source, error) {
 			MaxEntries:      ys.MaxEntries,
 			HTTP:            httpProfile,
 			Images:          images,
+			Logo:            logo,
 			Leagues:         ys.Leagues,
 			Scope:           scope,
 			Team:            strings.TrimSpace(ys.Team),
@@ -1514,6 +1572,18 @@ func validateImagePolicy(p domain.ImagePolicy, acceptableUse string) error {
 	}
 	if p.Allowed() && acceptableUse == "restricted" {
 		return fmt.Errorf("images.status allowed contradicts acceptable_use restricted")
+	}
+	return nil
+}
+
+// validateLogoPolicy checks a source's publisher-logo policy (issue #407).
+// A source whose acceptable use is restricted cannot allow its logo.
+func validateLogoPolicy(p domain.LogoPolicy, acceptableUse string) error {
+	if err := p.Validate(); err != nil {
+		return err
+	}
+	if p.Allowed() && acceptableUse == "restricted" {
+		return fmt.Errorf("logo.status allowed contradicts acceptable_use restricted")
 	}
 	return nil
 }
@@ -1991,6 +2061,10 @@ func (c Config) Validate() error {
 			errs = append(errs, fmt.Errorf("source %d (%s) images: %w", i+1, src.ID, err))
 		}
 
+		if err := validateLogoPolicy(src.Logo, src.AcceptableUse); err != nil {
+			errs = append(errs, fmt.Errorf("source %d (%s) logo: %w", i+1, src.ID, err))
+		}
+
 		if src.Timeout < 0 {
 			errs = append(errs, fmt.Errorf("source %d (%s) Timeout must be >= 0", i+1, src.ID))
 		}
@@ -2254,6 +2328,7 @@ func (c Config) ToDomain() []domain.FeedSource {
 			MaxEntries:      s.MaxEntries,
 			HTTP:            s.HTTP,
 			Images:          s.Images,
+			Logo:            s.Logo,
 			Leagues:         append([]string(nil), s.Leagues...),
 			Scope:           s.Scope,
 			Team:            s.Team,

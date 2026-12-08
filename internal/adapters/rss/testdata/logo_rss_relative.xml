@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>Relative Logo News</title>
+    <link>https://news.example.com/</link>
+    <description>Relative channel image</description>
+    <image>
+      <url>../brand/logo.png</url>
+      <title>Relative Logo News</title>
+      <link>https://news.example.com/</link>
+      <width>abc</width>
+      <height>999999</height>
+    </image>
+    <item>
+      <title>Plain article</title>
+      <link>https://news.example.com/a/2</link>
+      <pubDate>Mon, 07 Dec 2026 10:00:00 GMT</pubDate>
+    </item>
+  </channel>
+</rss>

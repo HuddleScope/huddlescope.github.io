@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>Example Atom News</title>
+  <id>urn:example:atom-news</id>
+  <updated>2026-12-07T10:00:00Z</updated>
+  <link href="https://news.example.com/"/>
+  <icon>https://img.example.com/brand/icon.png</icon>
+  <logo>https://img.example.com/brand/logo.svg</logo>
+  <entry>
+    <title>Atom article</title>
+    <id>urn:example:atom-news:1</id>
+    <link href="https://news.example.com/a/4"/>
+    <link rel="enclosure" type="image/jpeg" href="https://img.example.com/photos/4.jpg"/>
+    <updated>2026-12-07T10:00:00Z</updated>
+  </entry>
+</feed>

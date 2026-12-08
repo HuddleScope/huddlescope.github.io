@@ -46,6 +46,11 @@ type FeedResult struct {
 	// Images reports the article image metadata found and admitted by the
 	// source's image policy (issue #320).
 	Images domain.ImageCoverage
+	// LogoChecked is set when the feed was parsed for a source whose logo
+	// policy is allowed (issue #407); Logo then holds the selected
+	// feed-level publisher logo, or nil when the feed declares none usable.
+	LogoChecked bool
+	Logo        *domain.PublisherLogo
 }
 
 // RetryPolicy defines the retry behavior for failed requests.
@@ -365,7 +370,8 @@ func (f *HTTPFetcher) FetchFeed(ctx context.Context) (*FeedResult, error) {
 	f.setDiagnostics(domain.FetchDiagnostics{})
 	result, err := f.fetchFeed(ctx)
 	if err == nil && result != nil {
-		f.setDiagnostics(domain.FetchDiagnostics{NotModified: result.Unchanged, Malformed: result.Malformed})
+		f.setDiagnostics(domain.FetchDiagnostics{NotModified: result.Unchanged, Malformed: result.Malformed,
+			LogoChecked: result.LogoChecked, Logo: result.Logo})
 	}
 	return result, err
 }
@@ -556,6 +562,18 @@ func (f *HTTPFetcher) fetchFeed(ctx context.Context) (*FeedResult, error) {
 		}
 		entry.Images = images.forItem(item, entry.URL)
 		result.Entries = append(result.Entries, entry)
+	}
+
+	// Issue #407: the feed-level publisher logo, only for a source whose
+	// logo policy allows recording it. Relative references resolve against
+	// the URL that answered after redirects. Never fails the fetch.
+	if f.source.Logo.Allowed() {
+		finalURL := f.source.URL
+		if resp.Request != nil && resp.Request.URL != nil {
+			finalURL = resp.Request.URL.String()
+		}
+		result.LogoChecked = true
+		result.Logo = feedLogoReport(body, finalURL, f.source.Logo, f.now()).Selected
 	}
 
 	result.Entries, result.Truncated = capEntries(result.Entries, f.source.MaxEntries)

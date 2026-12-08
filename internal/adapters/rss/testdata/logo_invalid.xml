@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>Unsafe Logo News</title>
+  <id>urn:example:unsafe-news</id>
+  <updated>2026-12-07T10:00:00Z</updated>
+  <logo>javascript:alert(1)</logo>
+  <icon>https://user:secret@img.example.com/brand/icon.png</icon>
+  <entry>
+    <title>Unsafe article</title>
+    <id>urn:example:unsafe-news:1</id>
+    <link href="https://news.example.com/a/6"/>
+    <updated>2026-12-07T10:00:00Z</updated>
+  </entry>
+</feed>

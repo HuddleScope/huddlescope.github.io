@@ -16,7 +16,8 @@ var _ domain.SourceHealthStore = (*IngestRunRepository)(nil)
 const sourceHealthColumns = `source_id, last_run_id, last_attempt_at, last_success_at, last_new_items_at,
 	consecutive_failures, consecutive_not_modified, recent_outcomes, malformed_last, malformed_total,
 	last_http_status, last_error, backoff_until,
-	gate_ruleset_version, gate_classified, gate_accepted, gate_rejected, gate_ambiguous, last_reason`
+	gate_ruleset_version, gate_classified, gate_accepted, gate_rejected, gate_ambiguous, last_reason,
+	logo_url, logo_provenance, logo_width, logo_height, logo_observed_at`
 
 // LoadSourceHealth implements domain.SourceHealthStore.
 func (r *IngestRunRepository) LoadSourceHealth(ctx context.Context) (map[string]domain.SourceHealthState, error) {
@@ -36,11 +37,14 @@ func (r *IngestRunRepository) LoadSourceHealth(ctx context.Context) (map[string]
 			attempt, success, newItems, back string
 			gate                             domain.RelevanceCounts
 			reason                           string
+			logo                             domain.PublisherLogo
+			logoObserved                     string
 		)
 		if err := rows.Scan(&st.SourceID, &st.LastRunID, &attempt, &success, &newItems,
 			&st.ConsecutiveFailures, &st.ConsecutiveNotModified, &st.Recent, &st.MalformedLast, &st.MalformedTotal,
 			&st.LastHTTPStatus, &st.LastError, &back,
-			&gate.RulesetVersion, &gate.Classified, &gate.Accepted, &gate.Rejected, &gate.Ambiguous, &reason); err != nil {
+			&gate.RulesetVersion, &gate.Classified, &gate.Accepted, &gate.Rejected, &gate.Ambiguous, &reason,
+			&logo.URL, &logo.Provenance, &logo.Width, &logo.Height, &logoObserved); err != nil {
 			return nil, fmt.Errorf("scan source health: %w", err)
 		}
 		// Zero counters without a ruleset version mean "no gate" (ungated
@@ -59,6 +63,9 @@ func (r *IngestRunRepository) LoadSourceHealth(ctx context.Context) (map[string]
 			*f.dst = t
 		}
 		st.LastReason = domain.FeedReason(reason)
+		if st.Logo, err = scanLogo(logo, logoObserved); err != nil {
+			return nil, fmt.Errorf("source health %s: %w", st.SourceID, err)
+		}
 		out[st.SourceID] = st
 	}
 	if err := rows.Err(); err != nil {
@@ -86,13 +93,15 @@ func (r *IngestRunRepository) SaveSourceHealth(ctx context.Context, states []dom
 		if st.LastGate != nil {
 			gate = *st.LastGate
 		}
+		logoURL, logoProv, logoW, logoH, logoAt := logoColumns(st.Logo)
 		_, err := tx.ExecContext(ctx, `
 			INSERT OR REPLACE INTO source_health (`+sourceHealthColumns+`, updated_at)
-			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 			st.SourceID, st.LastRunID, formatOptionalTime(st.LastAttemptAt), formatOptionalTime(st.LastSuccessAt),
 			formatOptionalTime(st.LastNewItemsAt), st.ConsecutiveFailures, st.ConsecutiveNotModified, st.Recent,
 			st.MalformedLast, st.MalformedTotal, st.LastHTTPStatus, st.LastError, formatOptionalTime(st.BackoffUntil),
-			gate.RulesetVersion, gate.Classified, gate.Accepted, gate.Rejected, gate.Ambiguous, string(st.LastReason), now)
+			gate.RulesetVersion, gate.Classified, gate.Accepted, gate.Rejected, gate.Ambiguous, string(st.LastReason),
+			logoURL, string(logoProv), logoW, logoH, logoAt, now)
 		if err != nil {
 			_ = tx.Rollback()
 			return fmt.Errorf("save source health %s: %w", st.SourceID, err)
@@ -120,4 +129,44 @@ func parseOptionalTime(s string) (*time.Time, error) {
 		return nil, err
 	}
 	return &t, nil
+}
+
+// logoColumns flattens a logo into its bounded columns (issue #407). A
+// logo that is not a safe https reference with a known provenance is stored
+// as no logo, so only bounded, validated metadata reaches the database.
+func logoColumns(l *domain.PublisherLogo) (string, domain.LogoProvenance, int, int, string) {
+	if l == nil || !l.Provenance.Valid() {
+		return "", "", 0, 0, ""
+	}
+	u, err := domain.NormalizeImageURL(l.URL, "")
+	if err != nil {
+		return "", "", 0, 0, ""
+	}
+	w, h := l.Width, l.Height
+	if w < 0 || w > domain.MaxImageDimension {
+		w = 0
+	}
+	if h < 0 || h > domain.MaxImageDimension {
+		h = 0
+	}
+	at := ""
+	if !l.ObservedAt.IsZero() {
+		at = formatTime(l.ObservedAt)
+	}
+	return u, l.Provenance, w, h, at
+}
+
+// scanLogo rebuilds the logo from its columns; an empty URL is no logo.
+func scanLogo(l domain.PublisherLogo, observed string) (*domain.PublisherLogo, error) {
+	if l.URL == "" {
+		return nil, nil
+	}
+	t, err := parseOptionalTime(observed)
+	if err != nil {
+		return nil, fmt.Errorf("logo observed_at: %w", err)
+	}
+	if t != nil {
+		l.ObservedAt = *t
+	}
+	return &l, nil
 }

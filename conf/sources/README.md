@@ -93,6 +93,16 @@ Field descriptions:
   - page_metadata / article_hosts / page_metadata_limit: opt-in,
     bounded og:image lookups on the exact article page
   See docs/image-policy.md (rules and coverage evidence).
+- `logo`: optional publisher-logo policy (issue #407), separate from
+  `images`. Absent means status unknown: the feed's RSS channel image
+  or Atom logo/icon is not recorded. A logo in a public feed is not
+  permission:
+  - status: unknown | denied | allowed
+  - evidence: where the publisher permits use of its logo
+  - allowed_hosts: logo hosts (exact or .suffix)
+  - delivery: none (metadata only, default) | remote (embed the
+    publisher's URL; readers' browsers contact the publisher)
+  See docs/publisher-logos.md.
 - `leagues`: optional competitions the source may cover (issue #306): IDs
   of conf/leagues.yaml, leagues or groupings (ncaa = every NCAA
   league). Omitted = the registry's `default` (nfl). They are

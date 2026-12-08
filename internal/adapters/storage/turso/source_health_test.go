@@ -26,6 +26,25 @@ func TestTursoSourceHealth_RoundTrip(t *testing.T) {
 	}
 }
 
+// TestTursoSourceHealth_LogoRoundTrip (#407): the Turso adapter persists the
+// bounded publisher logo metadata through the shared schema.
+func TestTursoSourceHealth_LogoRoundTrip(t *testing.T) {
+	repo := newTestIngestRunRepo(t)
+	ctx := context.Background()
+	at := time.Date(2026, 12, 8, 9, 0, 0, 0, time.UTC)
+	logo := domain.PublisherLogo{URL: "https://img.example.com/logo.svg", Provenance: domain.LogoFromAtomLogo, ObservedAt: at}
+	if err := repo.SaveSourceHealth(ctx, []domain.SourceHealthState{{SourceID: "a", LastRunID: "r", Logo: &logo}}); err != nil {
+		t.Fatal(err)
+	}
+	got, err := repo.LoadSourceHealth(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if l := got["a"].Logo; l == nil || *l != logo {
+		t.Fatalf("logo = %+v, want %+v", l, logo)
+	}
+}
+
 func TestTursoSourceHealth_InitErrorPropagates(t *testing.T) {
 	dsn := "libsql://h.turso.io?authToken=tok123456"
 	repo := newIngestRunRepoFromDB(nil, dsn)

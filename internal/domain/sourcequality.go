@@ -48,6 +48,11 @@ func (o FetchOutcome) recentCode() byte {
 type FetchDiagnostics struct {
 	NotModified bool // the server answered 304 Not Modified
 	Malformed   int  // items dropped or degraded (no title, no link, no date)
+	// LogoChecked is set when a complete feed document was parsed for a
+	// source whose logo policy is allowed (issue #407): Logo is then the
+	// authoritative current logo, nil when the feed declares none usable.
+	LogoChecked bool
+	Logo        *PublisherLogo
 }
 
 // FetchDiagnoser is an optional FeedFetcher capability exposing the
@@ -143,6 +148,11 @@ type SourceFetchObservation struct {
 	// Gate holds the NFL relevance gate counters of a gated source in this
 	// run (issue #178); nil for ungated sources.
 	Gate *RelevanceCounts
+	// LogoChecked and Logo carry the feed-level publisher logo of a
+	// complete refresh (issue #407). Without LogoChecked (304, failure,
+	// skip, a check that did not look) the stored logo is kept.
+	LogoChecked bool
+	Logo        *PublisherLogo
 }
 
 // SourceHealthState is the persisted, cross-run quality record of a source.
@@ -170,6 +180,10 @@ type SourceHealthState struct {
 	// gate admitted or withheld. Nil for ungated sources. Withheld content is
 	// a content decision, never a fetch failure.
 	LastGate *RelevanceCounts
+	// Logo is the current publisher logo metadata (issue #407): one bounded
+	// reference per source, no history and no image bytes. Nil when the
+	// source has none, its policy does not allow it, or it was revoked.
+	Logo *PublisherLogo
 }
 
 // Apply folds one observation into the state and returns the new state.
@@ -232,6 +246,15 @@ func (s SourceHealthState) Apply(obs SourceFetchObservation, p SourceHealthPolic
 	}
 	if obs.NewItems > 0 {
 		next.LastNewItemsAt = &at
+	}
+	// A complete refresh replaces the logo (nil removes an obsolete one);
+	// a 304 or a fetch that did not look keeps the stored metadata.
+	if obs.Outcome == FetchOutcomeOK && obs.LogoChecked {
+		next.Logo = nil
+		if obs.Logo != nil {
+			l := *obs.Logo
+			next.Logo = &l
+		}
 	}
 	// A 304 classified nothing new: keep the previous gate counters.
 	if obs.Outcome == FetchOutcomeOK {
@@ -374,6 +397,11 @@ func ObservationFromSourceStatus(runID string, st SourceRunStatus, at time.Time)
 	if st.Relevance != nil {
 		g := *st.Relevance
 		obs.Gate = &g
+	}
+	obs.LogoChecked = st.LogoChecked
+	if st.Logo != nil {
+		l := *st.Logo
+		obs.Logo = &l
 	}
 	if st.CheckedAt != nil {
 		obs.At = *st.CheckedAt
