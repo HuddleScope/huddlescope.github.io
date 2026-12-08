@@ -74,8 +74,11 @@ type Competition struct {
 
 // Conference is an optional conference of a league, with its divisions.
 type Conference struct {
-	ID        string
-	Name      string
+	ID   string
+	Name string
+	// ShortName is an optional short label ("AFC"), shown beside the
+	// name on conference cards (issue #403).
+	ShortName string
 	Divisions []Division
 }
 
@@ -251,7 +254,7 @@ func cloneConferences(in []Conference) []Conference {
 	}
 	out := make([]Conference, len(in))
 	for i, c := range in {
-		out[i] = Conference{ID: c.ID, Name: c.Name, Divisions: append([]Division(nil), c.Divisions...)}
+		out[i] = Conference{ID: c.ID, Name: c.Name, ShortName: c.ShortName, Divisions: append([]Division(nil), c.Divisions...)}
 	}
 	return out
 }

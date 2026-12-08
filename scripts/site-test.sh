@@ -1404,6 +1404,57 @@ check_internal_links "$ML_OUT"
 log "PASS: ML-08 league sections ($link_checks internal links checked in the leagues build)"
 
 # =============================================================================
+# Issue #403 / UX-02: conference directories as conference cards
+# =============================================================================
+# One card component for every league: names, short labels, divisions and
+# counts come from the competitions index and the snapshot teams.
+ux02_fail() { log "FAIL: UX-02: $*"; exit 1; }
+log "TEST: UX-02 conference cards (counts, division links, accents, empty and long conferences)"
+card() { # PUBLIC PAGE CONF: the card of CONF on PAGE, one line, spaces squeezed
+  tr -d '\n' < "$1/$2/index.html" | grep -o "<li class=\"conference-card [^\"]*\" data-conference=\"$3\".*" | sed 's#</article>.*##' | tr -s ' '
+}
+NFL_CONFS="$ML_OUT/nfl/conferences/index.html"
+[[ "$(grep -c '<li class="conference-card ' "$NFL_CONFS")" == "2" ]] || ux02_fail "the NFL directory must render two conference cards"
+if grep -q 'teams-link' "$NFL_CONFS"; then ux02_fail "the directory must not reuse team rows"; fi
+AFC="$(card "$ML_OUT" nfl/conferences afc)"
+[[ "$AFC" == *'conference-card-red'* && "$AFC" == *'<p class="conference-card-label">AFC</p>'* ]] || ux02_fail "the AFC card needs its label and red accent: $AFC"
+[[ "$AFC" == *'<a href="/nfl/conferences/afc/">American Football Conference</a>'* ]] || ux02_fail "the AFC card must link its conference page: $AFC"
+[[ "$AFC" == *'<span>1 team</span><span>4 divisions</span>'* ]] || ux02_fail "the AFC card must count its teams and divisions: $AFC"
+[[ "$AFC" == *'<a href="/nfl/conferences/afc/#nfl-afc-west">AFC West</a>'* ]] || ux02_fail "a division with teams must link its anchor: $AFC"
+[[ "$AFC" == *'<li><span>AFC East</span></li>'* ]] || ux02_fail "a division without teams is plain text (no dead anchor): $AFC"
+NFC="$(card "$ML_OUT" nfl/conferences nfc)"
+[[ "$NFC" == *'conference-card-blue'* && "$NFC" == *'<p class="conference-card-label">NFC</p>'* ]] || ux02_fail "the NFC card needs its label and blue accent: $NFC"
+# No nested interactive elements: a card's links never contain another link.
+if tr -d '\n' < "$NFL_CONFS" | grep -qE '<a [^>]*>[^<]*(<[^/a][^>]*>[^<]*)*<a '; then ux02_fail "a card must not nest links"; fi
+SEC="$(card "$ML_OUT" ncaa/fbs/conferences sec)"
+[[ "$SEC" == *'conference-card-neutral'* && "$SEC" == *'<span>1 team</span></p>'* ]] || ux02_fail "a college conference uses the same card, neutral, without divisions: $SEC"
+[[ "$SEC" != *'conference-card-label'* && "$SEC" != *'conference-card-divisions'* ]] || ux02_fail "a conference without short label or divisions renders neither: $SEC"
+# A full NFL (four teams per division): every division links its anchor,
+# and every anchor exists on the conference page.
+FULL="$(ml08_variant full-nfl '.teams += [.competitions[] | select(.id == "nfl") | .conferences[] | .id as $conf | .divisions[] | .id as $div
+  | range(4) | {slug: "\($div)-team-\(.)", name: "\($div) team \(.)", shortName: "T\(.)", abbreviation: "T\(.)", league: "nfl", conference: $conf, divisionId: $div, stories: 0}]
+  | .teams |= map(select(.slug != "chiefs" and .slug != "detroit-lions"))')"
+for conf in afc nfc; do
+  c="$(card "$FULL" nfl/conferences "$conf")"
+  [[ "$c" == *'<span>16 teams</span><span>4 divisions</span>'* ]] || ux02_fail "a full $conf card must count 16 teams and 4 divisions: $c"
+  [[ "$(grep -o "href=\"/nfl/conferences/$conf/#nfl-$conf-[a-z]*\"" <<< "$c" | sort -u | wc -l | tr -d ' ')" == "4" ]] || ux02_fail "a full $conf card must link its four divisions: $c"
+done
+check_internal_links "$FULL"
+# An empty conference with a long name, and a league with many conferences:
+# readable cards, no fake teams, no dead links.
+LONG_NAME="The Extraordinarily Long Intercollegiate Athletic Football Conference of the Northern Plains"
+MANY="$(ml08_variant many-conferences '(.competitions[] | select(.id == "ncaa-fbs") | .conferences) += [
+  {"id": "long", "name": "'"$LONG_NAME"'", "shortName": "ELIAFCNP"},
+  {"id": "acc", "name": "Atlantic Coast Conference"}, {"id": "big-ten", "name": "Big Ten Conference"}]')"
+[[ "$(grep -c '<li class="conference-card ' "$MANY/ncaa/fbs/conferences/index.html")" == "4" ]] || ux02_fail "every configured conference gets a card"
+LONG="$(card "$MANY" ncaa/fbs/conferences long)"
+[[ "$LONG" == *"<a href=\"/ncaa/fbs/conferences/long/\">$LONG_NAME</a>"* && "$LONG" == *'<span>0 teams</span>'* && "$LONG" == *'No teams configured yet.'* ]] \
+  || ux02_fail "an empty conference with a long name must still read clearly: $LONG"
+check_internal_links "$MANY"
+grep -q '^\.conference-cards {' "$SRC_WEB_DIR/assets/css/main.css" || ux02_fail "the conference card styles must exist"
+log "PASS: UX-02 conference cards"
+
+# =============================================================================
 # Issue #251 / PUB-05: the repository tree was not touched
 # =============================================================================
 if [[ "$(site_tree_digest "$SRC_WEB_DIR")" != "$WEB_DIGEST_BEFORE" ]]; then

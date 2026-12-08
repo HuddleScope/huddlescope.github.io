@@ -95,6 +95,7 @@ type SnapshotCompetition struct {
 type SnapshotConference struct {
 	ID        string             `json:"id"`
 	Name      string             `json:"name"`
+	ShortName string             `json:"shortName,omitempty"`
 	Divisions []SnapshotDivision `json:"divisions,omitempty"`
 }
 
@@ -237,7 +238,7 @@ func BuildCompetitions(r *CompetitionRegistry, s Snapshot, now time.Time) []Snap
 			}
 		}
 		for _, conf := range c.Conferences {
-			entry := SnapshotConference{ID: conf.ID, Name: conf.Name}
+			entry := SnapshotConference{ID: conf.ID, Name: conf.Name, ShortName: conf.ShortName}
 			for _, d := range conf.Divisions {
 				entry.Divisions = append(entry.Divisions, SnapshotDivision(d))
 			}

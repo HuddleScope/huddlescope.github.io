@@ -22,7 +22,7 @@ func siteRegistry(t *testing.T, disabled ...string) *CompetitionRegistry {
 	r, err := NewCompetitionRegistry([]string{"nfl"},
 		Competition{ID: "nfl", Name: "National Football League", ShortName: "NFL", Kind: CompetitionLeague, Enabled: !off["nfl"], Seasons: []string{"2026"},
 			Conferences: []Conference{
-				{ID: "afc", Name: "American Football Conference", Divisions: []Division{{ID: "afc-west", Name: "AFC West"}}},
+				{ID: "afc", Name: "American Football Conference", ShortName: "AFC", Divisions: []Division{{ID: "afc-west", Name: "AFC West"}}},
 				{ID: "nfc", Name: "National Football Conference", Divisions: []Division{{ID: "nfc-north", Name: "NFC North"}}},
 			}},
 		Competition{ID: "cfl", Name: "Canadian Football League", ShortName: "CFL", Kind: CompetitionLeague, Enabled: !off["cfl"], SeasonMonths: []int{5, 6, 7, 8, 9, 10, 11}},
@@ -171,6 +171,9 @@ func TestBuildCompetitions_SectionsStatesAndCounts(t *testing.T) {
 	}
 	if len(nfl.Conferences) != 2 || nfl.Conferences[0].Divisions[0].ID != "afc-west" {
 		t.Errorf("nfl conferences = %+v", nfl.Conferences)
+	}
+	if nfl.Conferences[0].ShortName != "AFC" || nfl.Conferences[1].ShortName != "" {
+		t.Errorf("conference short names = %q, %q; want AFC and none", nfl.Conferences[0].ShortName, nfl.Conferences[1].ShortName)
 	}
 }
 
