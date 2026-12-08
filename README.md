@@ -433,6 +433,11 @@ checklist: [docs/source-onboarding.md](docs/source-onboarding.md). CFL sources, 
   no extra request is made. Without `delivery: remote` (embed) or
   `delivery: copy` (prepared thumbnails) no photograph is published. See
   [docs/image-policy.md](docs/image-policy.md)
+- `logo`: optional publisher-logo policy, separate from `images`
+  (`status: unknown|denied|allowed`, `evidence`, `allowed_hosts`,
+  `delivery: none|remote`). Only an `allowed` source records the feed's own
+  RSS channel image or Atom logo/icon; a missing logo never blocks anything.
+  See [docs/publisher-logos.md](docs/publisher-logos.md)
 
 See `conf/sources/` for the complete list of NFL sources.
 

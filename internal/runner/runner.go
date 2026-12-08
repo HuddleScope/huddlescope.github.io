@@ -656,8 +656,11 @@ func (r *Runner) RunIngestLeagues(ctx context.Context, mode string, staleAfter t
 	}
 
 	// Issue #27: persist the updated per-source quality state (best-effort).
+	// Issue #407: logo metadata of retired sources and of sources whose logo
+	// policy was revoked is dropped first, against every configured source
+	// (not only this run's league selection); disabled sources keep theirs.
 	if healthStore != nil {
-		r.saveSourceHealth(healthStore, app.SourceHealth())
+		r.saveSourceHealth(healthStore, domain.ReconcileSourceLogos(app.SourceHealth(), cfg.ToDomain()))
 	}
 
 	// Issue #158 / AC-3, AC-5: gate the site-data writes (heartbeat.json +

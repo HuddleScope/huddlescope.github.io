@@ -945,6 +945,8 @@ func (a *Application) runIngestPipeline(ctx context.Context, record domain.RunRe
 			NotModified:    diag.NotModified,
 			Malformed:      diag.Malformed,
 			Relevance:      relevance,
+			LogoChecked:    diag.LogoChecked,
+			Logo:           diag.Logo,
 		}
 		// Issue #334: a withheld entry (including every entry when the
 		// ruleset is missing) is not a transport failure. The fetch

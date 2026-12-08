@@ -47,7 +47,8 @@ Do every step before setting `enabled: true`. Record the results, with dates, in
    with no dates or stale dates is not registered.
 5. **Acceptable use.** Find the publisher's RSS terms, terms of use and `robots.txt`, then set `acceptable_use` and
    `license`. A reachable URL is not permission. Only headlines, sanitized summaries and links are published, never
-   full article copies. Images follow [image-policy.md](image-policy.md).
+   full article copies. Images follow [image-policy.md](image-policy.md); publisher logos follow
+   [publisher-logos.md](publisher-logos.md).
 6. **Rate limiting.** Pick a `poll_interval` the publisher can live with (hourly for broad or mixed feeds) and a
    `max_entries` cap for feeds that serve hundreds of items. Polling is never faster than the publisher allows.
 7. **Publisher independence.** Check that the feed is not a copy of a source that is already registered. A syndicated

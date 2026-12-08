@@ -109,6 +109,10 @@ type SourceRunStatus struct {
 	// Relevance holds the NFL gate decisions for a gated source (issue
 	// #177); nil for sources that are not gated.
 	Relevance *RelevanceCounts
+	// LogoChecked and Logo report the feed-level publisher logo of a
+	// complete refresh (issue #407); see FetchDiagnostics.
+	LogoChecked bool
+	Logo        *PublisherLogo
 }
 
 // AddError appends an error to the source status.

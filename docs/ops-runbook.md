@@ -669,7 +669,10 @@ freshness, newest entry, latency, request profile (`profile_id`:
 any `Retry-After` and, for a parseable feed, the article image coverage
 (`images`: items with image metadata, eligible images under the source's
 image policy, counts per provenance and per rejection reason; no article
-page is requested, see [image-policy.md](image-policy.md)). It never prints
+page is requested, see [image-policy.md](image-policy.md)) and the
+feed-level publisher logo (`logo`: candidates, the admitted URL and
+provenance under the source's logo policy, rejections; see
+[publisher-logos.md](publisher-logos.md)). It never prints
 bodies, cookies or response headers.
 
 - A disabled source is checked only with `--include-disabled`.

@@ -101,7 +101,10 @@ type SourceCheck struct {
 	Latency time.Duration
 	// Images is the article image coverage of the feed under the source's
 	// image policy (issue #320). No article page is requested by a check.
-	Images  domain.ImageCoverage
+	Images domain.ImageCoverage
+	// Logo is the feed-level publisher logo selection under the source's
+	// logo policy (issue #407). A check never records it.
+	Logo    domain.LogoReport
 	Outcome Outcome
 	Error   string
 	Verdict Verdict
@@ -258,6 +261,7 @@ func (v *Validator) check(ctx context.Context, src domain.FeedSource) SourceChec
 	}
 	result.Outcome = OutcomeValid
 	result.Images = feedImageCoverage(feed, src)
+	result.Logo = feedLogoReport(body, result.FinalURL, src.Logo, v.opts.Now())
 	v.assessFreshness(&result, feed.Items)
 	return result
 }

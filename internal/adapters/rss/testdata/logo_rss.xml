@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:media="http://search.yahoo.com/mrss/" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd">
+  <channel>
+    <title>Example News</title>
+    <link>https://news.example.com/</link>
+    <description>Example News football coverage</description>
+    <image>
+      <url>https://img.example.com/brand/logo.png</url>
+      <title>Example News</title>
+      <link>https://news.example.com/</link>
+      <width>144</width>
+      <height>40</height>
+    </image>
+    <item>
+      <title>Article with a photograph</title>
+      <link>https://news.example.com/a/1</link>
+      <guid>https://news.example.com/a/1</guid>
+      <pubDate>Mon, 07 Dec 2026 10:00:00 GMT</pubDate>
+      <media:content url="https://img.example.com/photos/1.jpg" medium="image" width="1200" height="800"/>
+      <enclosure url="https://img.example.com/photos/1-enc.jpg" type="image/jpeg" length="1000"/>
+    </item>
+  </channel>
+</rss>
