@@ -70,7 +70,7 @@
 
     {{ if or $ranked (gt $total 0) }}
       {{ if and $ranked (eq $pager.PageNumber 1) }}
-      <section class="team-ranked" aria-labelledby="team-ranked-heading">
+      <section class="page-block team-ranked" aria-labelledby="team-ranked-heading">
         <div class="section-heading"><h2 id="team-ranked-heading">Top {{ $name }} stories</h2><span class="section-line" aria-hidden="true"></span></div>
         <div class="story-grid">
           {{ range $ranked }}
@@ -81,7 +81,7 @@
       {{ end }}
 
       {{ if $pager.Pages }}
-      <section class="team-recent" aria-labelledby="team-recent-heading">
+      <section class="page-block team-recent" aria-labelledby="team-recent-heading">
         <div class="section-heading"><h2 id="team-recent-heading">{{ if $ranked }}More {{ $name }} coverage{{ else }}Recent {{ $name }} coverage{{ end }}</h2><span class="section-line" aria-hidden="true"></span></div>
         <div class="list-grid">
           {{ range $pager.Pages }}
@@ -98,7 +98,7 @@
       </section>
       {{ end }}
     {{ else }}
-      <div class="no-content">
+      <div class="page-block no-content">
         <p>No stories mention the {{ $name }} right now. Stories appear here as soon as a publisher covers them.</p>
         <p><a href="{{ "stories/" | relURL }}">Browse all stories</a> or <a href="{{ "teams/" | relURL }}">pick another team</a>.</p>
       </div>

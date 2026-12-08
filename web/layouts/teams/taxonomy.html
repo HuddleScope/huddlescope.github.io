@@ -9,11 +9,13 @@
   {{ $teams := hugo.Data.homepage.teams | default slice }}
 
   <section class="content-list teams-index" aria-labelledby="teams-heading">
-    <h1 class="content-title" id="teams-heading">Teams</h1>
-    <p class="content-intro">Follow the news for a single team. Each page collects every story that mentions it, newest first.</p>
+    <header class="page-header">
+      <h1 class="content-title" id="teams-heading">Teams</h1>
+      <p class="content-intro">Follow the news for a single team. Each page collects every story that mentions it, newest first.</p>
+    </header>
 
     {{ if not $teams }}
-    <div class="no-content">
+    <div class="page-block no-content">
       <p>No teams are configured yet.</p>
     </div>
     {{ else if $idx.enabled }}
@@ -22,7 +24,7 @@
         {{ $leagueTeams := slice }}
         {{ range $teams }}{{ if in $c.leagues .league }}{{ $leagueTeams = $leagueTeams | append . }}{{ end }}{{ end }}
         {{ with $leagueTeams }}
-        <section class="teams-league" aria-labelledby="teams-{{ $c.id }}-heading">
+        <section class="page-block teams-league" aria-labelledby="teams-{{ $c.id }}-heading">
           <h2 class="teams-league-name" id="teams-{{ $c.id }}-heading">
             {{ with site.GetPage (printf "%s/teams" (strings.TrimSuffix "/" $c.path)) }}<a href="{{ .RelPermalink }}">{{ $c.name }}</a>{{ else }}{{ $c.name }}{{ end }}
           </h2>
@@ -33,6 +35,7 @@
     {{ else }}
       {{ $divisions := slice }}
       {{ range $teams }}{{ $d := .division | default "" }}{{ if not (in $divisions $d) }}{{ $divisions = $divisions | append $d }}{{ end }}{{ end }}
+      <div class="page-block page-directory">
       <div class="teams-conferences">
       {{ range sort $divisions }}
         {{ $d := . }}
@@ -41,6 +44,7 @@
           {{ partial "league/team-list.html" (where $teams "division" $d) }}
         </section>
       {{ end }}
+      </div>
       </div>
     {{ end }}
   </section>

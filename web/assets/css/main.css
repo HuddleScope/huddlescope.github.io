@@ -70,6 +70,14 @@
   --hs-neutral-tint: #eef2f5;
   --hs-info-ink: #0b5566;
   --hs-info-tint: #e1f2f6;
+  /* Conference card accents (issue #403): decoration only, never the sole
+     carrier of meaning. */
+  --hs-accent-red: #c8102e;
+  --hs-accent-red-ink: #9b1c1c;
+  --hs-accent-red-tint: #fdecee;
+  --hs-accent-blue: #1d4f91;
+  --hs-accent-blue-ink: #163e73;
+  --hs-accent-blue-tint: #e8eff8;
 
   /* Interaction */
   --hs-focus: var(--hs-teal-ink);
@@ -98,6 +106,13 @@
   --hs-space-8: 2rem;
   --hs-space-12: 3rem;
 
+  /* Page rhythm (issue #402): the space between the major blocks of a page
+     (directory, news, empty state) is ~28px on phones and 48-56px on
+     desktop; the page header sits closer to its local navigation. Inside a
+     block, cards and lists keep the tighter --hs-space-* steps. */
+  --hs-section-gap: clamp(1.75rem, 0.75rem + 3.5vw, 3.5rem);
+  --hs-block-gap: clamp(1.25rem, 1rem + 1.5vw, 2rem);
+
   /* Type */
   --hs-font: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
     "Helvetica Neue", Arial, sans-serif;
@@ -108,6 +123,9 @@
   --hs-title-hero: clamp(2rem, 4vw, 3.5rem);
   --hs-title-featured: clamp(1.55rem, 2.2vw, 2.1rem);
   --hs-title-card: clamp(1.1rem, 1.5vw, 1.25rem);
+  /* Group headings inside a directory block (a conference of teams): one
+     step below the page H1, so the page title always leads. */
+  --hs-title-group: clamp(1.25rem, 1rem + 1vw, 1.5rem);
 
   /* Card padding: 20-28 px */
   --hs-card-padding: clamp(1.25rem, 2vw, 1.75rem);
@@ -240,7 +258,7 @@ p {
 /* Page header on list and detail pages: H1, standfirst, a short note. */
 .page-header {
   max-width: var(--hs-measure);
-  margin-bottom: var(--hs-space-8);
+  margin-bottom: var(--hs-block-gap);
 }
 
 .page-header .content-intro {
@@ -251,6 +269,19 @@ p {
   max-width: var(--hs-measure);
   color: var(--hs-muted);
   font-size: var(--hs-text-sm);
+}
+
+/* Interior page blocks (issue #402). A list or league page reads, top to
+   bottom: page header (.page-header, .home-intro or .team-hero), local
+   navigation (.league-nav), then one .page-block per major section:
+     .page-directory  teams, conferences or sources to pick from;
+     news             a .section-heading and story cards or a story list;
+     .no-content      the empty state, in its own dashed panel.
+   Only .page-block adds the --hs-section-gap above itself, so a block is
+   always clearly separate from the one before it; spacing inside a block
+   stays with its components. */
+.page-block {
+  margin-top: var(--hs-section-gap);
 }
 
 /* Text for screen readers only (link context such as "opens ESPN"). */
@@ -1372,23 +1403,48 @@ main > .breadcrumbs + * {
   border-style: dashed;
 }
 
+/* Directory blocks: conferences side by side on wider screens, divisions
+   and team rows inside them. Groups sit closer together than page blocks. */
 .teams-conferences {
   display: grid;
-  gap: var(--hs-space-8);
-  margin-top: var(--hs-space-6);
+  gap: var(--hs-space-6);
+  margin: 0;
 }
 
 .teams-conference-name {
   margin: 0 0 var(--hs-space-2);
   padding-bottom: var(--hs-space-2);
   border-bottom: 3px solid var(--hs-teal);
-  font-size: clamp(1.5rem, 3vw, 2rem);
-  font-weight: 850;
-  letter-spacing: 0.02em;
+  color: var(--hs-heading);
+  font-size: var(--hs-title-group);
+  font-weight: 800;
+}
+
+.teams-conference-name a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.teams-conference-name a:hover {
+  color: var(--hs-teal-ink);
+  text-decoration: underline;
 }
 
 .teams-division {
   margin-top: var(--hs-space-5);
+}
+
+/* Divisions of one conference (issue #404): one stack in the team indexes;
+   a grid of division cards on a conference page (see .conference-directory). */
+.teams-divisions {
+  display: grid;
+  gap: var(--hs-space-5);
+  margin-top: var(--hs-space-5);
+}
+
+.teams-divisions > .teams-division {
+  min-width: 0;
+  margin-top: 0;
 }
 
 .teams-division-name {
@@ -1466,11 +1522,6 @@ main > .breadcrumbs + * {
   font-weight: 850;
   line-height: 0.9;
   letter-spacing: -0.04em;
-}
-
-/* Team page sections (issue #31): ranked stories, then more coverage. */
-.team-ranked + .team-recent {
-  margin-top: var(--hs-space-8);
 }
 
 .team-facts {
@@ -1553,7 +1604,7 @@ main > .breadcrumbs + * {
 @media (min-width: 48rem) {
   .teams-conferences {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--hs-space-12);
+    gap: var(--hs-space-8) var(--hs-space-12);
   }
 }
 
@@ -1602,7 +1653,7 @@ main > .breadcrumbs + * {
     minmax(min(100%, max(16rem, calc((100% - 2 * var(--hs-space-4)) / 3))), 1fr)
   );
   gap: var(--hs-space-4);
-  margin: 0 0 var(--hs-space-8);
+  margin: 0;
   padding: 0;
   list-style: none;
 }
@@ -2048,8 +2099,10 @@ a.league-label:hover {
   margin-inline: 0;
 }
 
+/* Local navigation: directly under the page header; the first .page-block
+   below it brings the section gap. */
 .league-nav {
-  margin: var(--hs-space-6) 0 var(--hs-space-8);
+  margin: 0;
   border-bottom: 1px solid var(--hs-border);
 }
 
@@ -2083,30 +2136,319 @@ a.league-label:hover {
   box-shadow: inset 0 -3px var(--hs-teal);
 }
 
-/* All-football team index: one block per league section. */
-.teams-league {
-  margin-top: var(--hs-space-12);
-}
-
+/* All-football team index: one .page-block per league section; the league
+   name leads its conference groups. */
 .teams-league-name {
-  margin: 0;
-  font-size: clamp(1.25rem, 2.4vw, 1.6rem);
+  margin: 0 0 var(--hs-space-5);
+  font-size: clamp(1.4rem, 2.6vw, 1.85rem);
 }
 
-.league-conference-list {
-  margin: var(--hs-space-6) 0 0;
+/* Conference cards (issue #403): /<league>/conferences/. One column on
+   narrow screens; two side by side when there is room (AFC/NFC), more
+   columns for leagues with many conferences. The accent is decoration
+   only: the label and name carry the meaning, and a conference without a
+   configured accent gets the neutral one. */
+.conference-cards {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--hs-space-5);
+  margin: 0;
   padding: 0;
+  list-style: none;
+}
+
+@media (min-width: 40rem) {
+  .conference-cards {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+  }
+
+  .conference-cards[data-cards="2"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.conference-card,
+.conference-page {
+  --hs-accent: var(--hs-border-strong);
+  --hs-accent-ink: var(--hs-neutral-ink);
+  --hs-accent-tint: var(--hs-neutral-tint);
+}
+
+.conference-card {
+  display: flex;
+  min-width: 0;
+}
+
+.conference-card-red,
+.conference-accent-red {
+  --hs-accent: var(--hs-accent-red);
+  --hs-accent-ink: var(--hs-accent-red-ink);
+  --hs-accent-tint: var(--hs-accent-red-tint);
+}
+
+.conference-card-blue,
+.conference-accent-blue {
+  --hs-accent: var(--hs-accent-blue);
+  --hs-accent-ink: var(--hs-accent-blue-ink);
+  --hs-accent-tint: var(--hs-accent-blue-tint);
+}
+
+.conference-card > article {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--hs-space-4);
+  min-width: 0;
+  padding: var(--hs-card-padding);
+  border: 1px solid var(--hs-border);
+  border-top: 4px solid var(--hs-accent);
+  border-radius: var(--hs-radius);
+  background: var(--hs-surface);
+  box-shadow: var(--hs-shadow);
+  transition: box-shadow 0.15s ease, border-color 0.15s ease;
+}
+
+.conference-card > article:hover,
+.conference-card > article:focus-within {
+  border-color: var(--hs-border-strong);
+  border-top-color: var(--hs-accent);
+  box-shadow: var(--hs-shadow-hover);
+}
+
+.conference-card-header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hs-space-1);
+}
+
+.conference-card-label {
+  align-self: flex-start;
+  margin: 0;
+  padding: 0 var(--hs-space-2);
+  border-radius: var(--hs-radius-sm);
+  background: var(--hs-accent-tint);
+  color: var(--hs-accent-ink);
+  font-size: var(--hs-text-sm);
+  font-weight: 800;
+  letter-spacing: 0.06em;
+}
+
+.conference-card-name {
+  margin: 0;
+  font-size: var(--hs-title-card);
+  font-weight: 750;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.conference-card-name a {
+  color: var(--hs-heading);
+  text-decoration: none;
+}
+
+.conference-card-name a::after {
+  content: " \2192";
+  color: var(--hs-accent-ink);
+}
+
+.conference-card-name a:hover,
+.conference-card-name a:focus-visible {
+  color: var(--hs-teal-ink);
+  text-decoration: underline;
+}
+
+.conference-card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--hs-space-1) var(--hs-space-3);
+  margin: 0;
+  color: var(--hs-muted);
+  font-size: var(--hs-text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.conference-card-meta span + span::before {
+  content: "\00b7";
+  margin-right: var(--hs-space-3);
+}
+
+.conference-card-divisions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--hs-space-2);
+  margin: 0;
+  padding: var(--hs-space-4) 0 0;
   border-top: 1px solid var(--hs-border);
   list-style: none;
 }
 
-.league-conference-list .teams-link {
-  grid-template-columns: minmax(0, 1fr) auto;
+.conference-card-divisions a,
+.conference-card-divisions span {
+  display: block;
+  padding: var(--hs-space-2) var(--hs-space-3);
+  border: 1px solid var(--hs-border);
+  border-radius: var(--hs-radius-sm);
+  font-size: var(--hs-text-sm);
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.conference-card-divisions a {
+  color: var(--hs-text);
+  text-decoration: none;
+}
+
+.conference-card-divisions a:hover,
+.conference-card-divisions a:focus-visible {
+  border-color: var(--hs-accent);
+  background: var(--hs-accent-tint);
+  color: var(--hs-accent-ink);
+  text-decoration: underline;
+}
+
+.conference-card-divisions span {
+  border-style: dashed;
+  color: var(--hs-muted);
+}
+
+.conference-card-empty {
+  margin: 0;
+  color: var(--hs-muted);
+  font-size: var(--hs-text-sm);
+}
+
+/* Conference page (issue #404): a header with the conference accent (the
+   UX-02 card colours, decoration only), then the division cards: one column
+   on narrow screens, two on tablets, and one row of four for an NFL
+   conference when there is room. A conference without divisions lists its
+   teams in columns instead. */
+.conference-header {
+  padding-left: var(--hs-space-4);
+  border-left: 4px solid var(--hs-accent);
+}
+
+.page-back {
+  margin: 0;
+  font-size: var(--hs-text-sm);
+}
+
+.page-back a {
+  font-weight: 650;
+}
+
+.page-back a::before {
+  content: "\2190\00a0";
+}
+
+.conference-header-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--hs-space-1) var(--hs-space-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.conference-header-meta span + span::before {
+  content: "\00b7";
+  margin-right: var(--hs-space-3);
+}
+
+.conference-directory .teams-divisions {
+  grid-template-columns: minmax(0, 1fr);
+  margin-top: 0;
+}
+
+.conference-directory .teams-list {
+  border-top: 0;
+}
+
+.conference-directory .teams-list > li:last-child .teams-link {
+  border-bottom: 0;
+}
+
+.conference-directory .teams-division {
+  padding: var(--hs-space-4);
+  border: 1px solid var(--hs-border);
+  border-top: 3px solid var(--hs-accent);
+  border-radius: var(--hs-radius);
+  background: var(--hs-surface);
+  scroll-margin-top: var(--hs-space-6);
+}
+
+.conference-directory .teams-division:target {
+  border-color: var(--hs-accent);
+  box-shadow: var(--hs-shadow-hover);
+}
+
+.conference-directory .teams-link {
+  grid-template-columns: 2.75rem minmax(0, 1fr) auto;
+  gap: var(--hs-space-2);
+  padding-inline: 0;
+}
+
+.conference-directory .teams-name {
+  overflow-wrap: anywhere;
+}
+
+.conference-directory .teams-undivided .teams-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+  column-gap: var(--hs-space-6);
+}
+
+@media (min-width: 40rem) {
+  .conference-directory .teams-conferences {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .conference-directory .teams-divisions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .conference-directory .teams-divisions[data-divisions="0"],
+  .conference-directory .teams-divisions[data-divisions="1"] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (min-width: 64rem) {
+  .conference-directory .teams-divisions[data-divisions="3"] {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .conference-directory .teams-divisions[data-divisions="4"] {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .conference-card > article {
+    transition: none;
+  }
 }
 
 /* 12. Utility states ======================================================= */
 
-.no-content,
+/* Empty state (issue #402): a dashed panel, so "nothing here yet" never
+   reads as a missing or broken section. */
+.no-content {
+  padding: var(--hs-space-8) var(--hs-card-padding);
+  border: 1px dashed var(--hs-border-strong);
+  border-radius: var(--hs-radius);
+  background: var(--hs-surface);
+  color: var(--hs-muted);
+  text-align: center;
+}
+
+.no-content h2 {
+  margin-top: 0;
+  color: var(--hs-heading);
+  font-size: var(--hs-title-group);
+}
+
+.no-content > :last-child {
+  margin-bottom: 0;
+}
+
 .no-results {
   padding: var(--hs-space-8) var(--hs-space-4);
   color: var(--hs-muted);

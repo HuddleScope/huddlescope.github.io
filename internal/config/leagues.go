@@ -37,6 +37,7 @@ type yamlCompetition struct {
 type yamlConference struct {
 	ID        string         `yaml:"id"`
 	Name      string         `yaml:"name"`
+	ShortName string         `yaml:"short_name"`
 	Divisions []yamlDivision `yaml:"divisions"`
 }
 
@@ -95,7 +96,7 @@ func parseCompetitionRegistry(data []byte) (*domain.CompetitionRegistry, error) 
 			SeasonMonths: yc.SeasonMonths,
 		}
 		for _, conf := range yc.Conferences {
-			dc := domain.Conference{ID: strings.TrimSpace(conf.ID), Name: strings.TrimSpace(conf.Name)}
+			dc := domain.Conference{ID: strings.TrimSpace(conf.ID), Name: strings.TrimSpace(conf.Name), ShortName: strings.TrimSpace(conf.ShortName)}
 			for _, div := range conf.Divisions {
 				dc.Divisions = append(dc.Divisions, domain.Division{ID: strings.TrimSpace(div.ID), Name: strings.TrimSpace(div.Name)})
 			}

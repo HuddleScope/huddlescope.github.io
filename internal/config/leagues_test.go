@@ -237,4 +237,12 @@ func TestLeagues_RepositoryFile(t *testing.T) {
 	if got := reg.Defaults(); !reflect.DeepEqual(got, []string{"nfl"}) {
 		t.Fatalf("defaults = %v", got)
 	}
+	// Issue #403: conferences may carry a short label for their cards.
+	nfl, _ := reg.Get("nfl")
+	if len(nfl.Conferences) != 2 || nfl.Conferences[0].ShortName != "AFC" || nfl.Conferences[1].ShortName != "NFC" {
+		t.Errorf("nfl conference short names = %+v, want AFC and NFC", nfl.Conferences)
+	}
+	if fbs, _ := reg.Get("ncaa-fbs"); len(fbs.Conferences) == 0 || fbs.Conferences[0].ShortName != "" {
+		t.Errorf("a conference without short_name must keep it empty: %+v", fbs.Conferences)
+	}
 }

@@ -24,7 +24,10 @@ export const PAGES = [
   { name: 'team', path: '/nfl/teams/cowboys/', screenshots: [] },
   { name: 'league', path: '/nfl/', screenshots: [375, 1440] },
   { name: 'league-teams', path: '/nfl/teams/', screenshots: [] },
-  { name: 'league-conference', path: '/nfl/conferences/nfc/', screenshots: [] },
+  // Issue #402: the conference page pairs a team directory with its news;
+  // its baselines pin that the two blocks stay visibly separate.
+  { name: 'league-conferences', path: '/nfl/conferences/', screenshots: [] },
+  { name: 'league-conference', path: '/nfl/conferences/nfc/', screenshots: [375, 1440] },
 ];
 
 export const VIEWPORT_HEIGHT = 900;

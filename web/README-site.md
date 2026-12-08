@@ -33,6 +33,42 @@ utility states, motion preferences).
   `!important` outside the reduced-motion block, `prefers-color-scheme`
   patches, and `@import`/remote `url()`.
 
+### Interior page rhythm (issue #402)
+
+League, team, conference and source pages share one vertical rhythm with the
+homepage instead of a flat 32 px between everything.
+
+| Token | Value | Used for |
+|-------|-------|----------|
+| `--hs-section-gap` | ~28 px at 360 px, ~39 px at 768 px, 56 px at 1440 px | between the major blocks of a page |
+| `--hs-block-gap` | ~21 px at 360 px, 32 px on desktop | page header to local navigation |
+| `--hs-title-group` | 20–24 px | group headings inside a directory (conference names), one step below the page H1 |
+
+Each page is built from the same blocks, top to bottom:
+
+1. **Page header**: `.page-header` (or `.home-intro` on a league overview,
+   `.team-hero` on a team page): eyebrow, the one H1, intro, facts, state note.
+2. **Local navigation**: `.league-nav` (`partials/league/subnav.html`),
+   directly under the header.
+3. **Blocks**: every major section carries `.page-block`, the only class
+   that adds `--hs-section-gap` above itself. Use it on a wrapper element, not on a
+   component that sets its own `margin` (a later `margin: 0` would win).
+   - directory: `.page-block.page-directory` around a team, conference or
+     source list (`.teams-conferences`, `.league-conference-list`);
+   - news: a `.section-heading` H2 and story cards or a story list
+     (`.ranked-stories`, `.team-ranked`, `.list-grid`, `.home-news-layout`);
+   - empty state: `.page-block.no-content`, a dashed panel.
+
+Spacing inside a block (section heading to cards, card padding, list rows)
+keeps the tighter `--hs-space-*` steps, so news stays dense enough to scan.
+A page whose H1 already names a conference renders its team list with
+`partials/league/team-groups.html` and `"titles" false` (no repeated
+conference heading). `tests/visual/visual.spec.mjs` checks that consecutive
+blocks are at least 24 px apart at 375 px and 48 px at 1440 px.
+`scripts/ux-renders.sh` renders the homepage, `/sources/` and the league
+directories at 360, 768 and 1440 px, with a JSON report of every block gap,
+for before/after comparisons of a layout change.
+
 ### Team pages (issue #266)
 
 - `content/teams/_content.gotmpl` is a Hugo content adapter: it creates one

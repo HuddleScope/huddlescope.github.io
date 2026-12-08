@@ -15,7 +15,7 @@
       {{ $active := where $feeds "status" "ne" "disabled" }}
       {{ $paused := where $feeds "status" "eq" "disabled" }}
       {{ with $active }}
-      <section aria-labelledby="active-sources-heading">
+      <section class="page-block" aria-labelledby="active-sources-heading">
         <div class="section-heading"><h2 id="active-sources-heading">Active sources ({{ len . }})</h2><span class="section-line" aria-hidden="true"></span></div>
         <ul class="source-grid">
           {{ range . }}{{ partial "source-feed.html" . }}{{ end }}
@@ -23,7 +23,7 @@
       </section>
       {{ end }}
       {{ with $paused }}
-      <section aria-labelledby="paused-sources-heading">
+      <section class="page-block" aria-labelledby="paused-sources-heading">
         <div class="section-heading"><h2 id="paused-sources-heading">Paused sources ({{ len . }})</h2><span class="section-line" aria-hidden="true"></span></div>
         <p class="page-note">These feeds are configured but switched off, so HuddleScope does not read them right now.</p>
         <ul class="source-grid">
@@ -33,11 +33,13 @@
       {{ end }}
     {{ else }}
       {{ with .Pages }}
-      <ul class="source-grid">
-        {{ range .ByTitle }}<li>{{ partial "source.html" . }}</li>{{ end }}
-      </ul>
+      <div class="page-block">
+        <ul class="source-grid">
+          {{ range .ByTitle }}<li>{{ partial "source.html" . }}</li>{{ end }}
+        </ul>
+      </div>
       {{ else }}
-      <div class="no-content"><p>No sources configured yet.</p></div>
+      <div class="page-block no-content"><p>No sources configured yet.</p></div>
       {{ end }}
     {{ end }}
   </section>
