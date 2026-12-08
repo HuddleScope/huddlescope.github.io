@@ -328,6 +328,7 @@
         {
           "id": "afc",
           "name": "American Football Conference",
+          "shortName": "AFC",
           "divisions": [
             {
               "id": "afc-east",
@@ -350,6 +351,7 @@
         {
           "id": "nfc",
           "name": "National Football Conference",
+          "shortName": "NFC",
           "divisions": [
             {
               "id": "nfc-east",

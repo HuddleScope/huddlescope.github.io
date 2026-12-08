@@ -95,6 +95,13 @@ hasCJKLanguage = false
     ranked = 12
     latest = 10
     stalehours = 12
+    # Optional accent of a conference card on /<league>/conferences/
+    # (issue #403), keyed "<league>-<conference>" with the IDs of
+    # conf/leagues.yaml: "red" or "blue". Other conferences use a neutral
+    # accent; the card's label and name always carry the meaning.
+    [params.league.conferenceAccents]
+      nfl-afc = "red"
+      nfl-nfc = "blue"
 
   # Story archive (/stories/, /stories/page/N/): newest first, score breaks
   # ties within the same day.

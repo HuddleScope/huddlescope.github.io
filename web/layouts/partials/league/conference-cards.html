@@ -1,0 +1,69 @@
+{{- /* Conference cards of a league (issue #403). Input: dict
+     c  the competitions entry (a league) whose conferences are shown
+   Names, short labels, divisions and routes come from the competitions
+   index (conf/leagues.yaml); team counts from the snapshot teams. Nothing
+   here names a league or conference. A conference without a page is not
+   shown, so no card links to a missing page.
+
+   Each card has one link to its conference page (the heading) and, when
+   the conference has divisions, one link per division to its anchor on
+   that page (`{league}-{division}`, the IDs of league/team-groups.html).
+   A division without teams has no anchor there, so it is listed as plain
+   text. The accent colour is optional decoration from
+   params.league.conferenceAccents ("{league}-{conference}" = "red" or
+   "blue"); the label and name always carry the meaning. */ -}}
+{{- $c := .c }}
+{{- $base := strings.TrimSuffix "/" $c.path }}
+{{- $cfg := site.Params.league | default dict }}
+{{- $accents := $cfg.conferenceaccents | default dict }}
+{{- $cards := slice }}
+{{- range $c.conferences | default slice }}
+  {{- $conf := . }}
+  {{- with site.GetPage (printf "%s/conferences/%s" $base $conf.id) }}
+    {{- $cards = $cards | append (dict "conf" $conf "page" .) }}
+  {{- end }}
+{{- end }}
+{{- with $cards }}
+<ul class="conference-cards" data-cards="{{ len . }}">
+  {{- range . }}
+    {{- $conf := .conf }}
+    {{- $page := .page }}
+    {{- $teams := slice }}
+    {{- range hugo.Data.homepage.teams }}{{ if and (eq .league $c.id) (eq .conference $conf.id) }}{{ $teams = $teams | append . }}{{ end }}{{ end }}
+    {{- $nTeams := len $teams }}
+    {{- $divisions := $conf.divisions | default slice }}
+    {{- $nDiv := len $divisions }}
+    {{- $accent := index $accents (printf "%s-%s" $c.id $conf.id) | default "neutral" }}
+    {{- $headingID := printf "conference-card-%s-%s" $c.id $conf.id }}
+  <li class="conference-card conference-card-{{ $accent }}" data-conference="{{ $conf.id }}" data-teams="{{ $nTeams }}">
+    <article aria-labelledby="{{ $headingID }}">
+      <header class="conference-card-header">
+        {{- with $conf.shortName }}
+        <p class="conference-card-label">{{ . }}</p>
+        {{- end }}
+        <h2 class="conference-card-name" id="{{ $headingID }}"><a href="{{ $page.RelPermalink }}">{{ $conf.name }}</a></h2>
+        <p class="conference-card-meta">
+          {{- /**/ -}}<span>{{ $nTeams }} {{ if eq $nTeams 1 }}team{{ else }}teams{{ end }}</span>
+          {{- if $nDiv }}<span>{{ $nDiv }} {{ if eq $nDiv 1 }}division{{ else }}divisions{{ end }}</span>{{ end -}}
+        </p>
+      </header>
+      {{- if $divisions }}
+      <ul class="conference-card-divisions" aria-label="{{ $conf.shortName | default $conf.name }} divisions">
+        {{- range $divisions }}
+          {{- $div := . }}
+          {{- if where $teams "divisionId" $div.id }}
+        <li><a href="{{ $page.RelPermalink }}#{{ $c.id }}-{{ $div.id }}">{{ $div.name }}</a></li>
+          {{- else }}
+        <li><span>{{ $div.name }}</span></li>
+          {{- end }}
+        {{- end }}
+      </ul>
+      {{- end }}
+      {{- if not $nTeams }}
+      <p class="conference-card-empty">No teams configured yet.</p>
+      {{- end }}
+    </article>
+  </li>
+  {{- end }}
+</ul>
+{{- end }}

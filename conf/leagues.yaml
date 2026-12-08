@@ -31,8 +31,10 @@
 #                league with no new items is diagnosed "off_season" by
 #                `huddlescope ingest sources`, not "quiet"; failures are
 #                still outages. Omitted = always in season.
-#   conferences: optional conferences of a league, each with optional
-#                divisions (id + name). IDs are unique within the league.
+#   conferences: optional conferences of a league, each with an optional
+#                short_name (a short label such as "AFC", shown on the
+#                conference cards) and optional divisions (id + name). IDs
+#                are unique within the league.
 #
 # Rejected by `config check`: unknown or malformed IDs, duplicate IDs, an
 # unknown parent, a league used as a parent, parent cycles, a grouping without
@@ -51,6 +53,7 @@ competitions:
     conferences:
       - id: afc
         name: American Football Conference
+        short_name: AFC
         divisions:
           - { id: afc-east, name: AFC East }
           - { id: afc-north, name: AFC North }
@@ -58,6 +61,7 @@ competitions:
           - { id: afc-west, name: AFC West }
       - id: nfc
         name: National Football Conference
+        short_name: NFC
         divisions:
           - { id: nfc-east, name: NFC East }
           - { id: nfc-north, name: NFC North }

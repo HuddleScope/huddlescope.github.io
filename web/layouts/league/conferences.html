@@ -2,7 +2,6 @@
   {{/* The conferences of a league (issue #313), from conf/leagues.yaml. */}}
   {{ $idx := partialCached "league/index.html" "league-index" }}
   {{ $c := index $idx.byID .Params.competition }}
-  {{ $base := strings.TrimSuffix "/" $c.path }}
 
   <section class="content-list" aria-labelledby="league-conferences-heading" data-league="{{ $c.id }}">
     <header class="page-header">
@@ -10,17 +9,11 @@
       <h1 class="content-title" id="league-conferences-heading">{{ .Title }}</h1>
     </header>
     {{ partial "league/subnav.html" (dict "c" $c "page" .) }}
+    {{/* Issue #403: one card per conference (league/conference-cards.html).
+         The page exists only for a league with conferences
+         (content/_content.gotmpl). */}}
     <div class="page-block page-directory">
-    <ul class="league-conference-list">
-      {{ range $c.conferences }}
-        {{ $conf := . }}
-        {{ $n := 0 }}
-        {{ range hugo.Data.homepage.teams }}{{ if and (eq .league $c.id) (eq .conference $conf.id) }}{{ $n = add $n 1 }}{{ end }}{{ end }}
-        {{ with site.GetPage (printf "%s/conferences/%s" $base .id) }}
-        <li><a class="teams-link" href="{{ .RelPermalink }}"><span class="teams-name">{{ $conf.name }}</span><span class="teams-count">{{ $n }} {{ if eq $n 1 }}team{{ else }}teams{{ end }}</span></a></li>
-        {{ end }}
-      {{ end }}
-    </ul>
+      {{ partial "league/conference-cards.html" (dict "c" $c) }}
     </div>
   </section>
 {{ end }}
