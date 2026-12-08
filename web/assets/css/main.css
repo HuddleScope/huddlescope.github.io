@@ -1645,7 +1645,8 @@ main > .breadcrumbs + * {
   font-size: var(--hs-text-sm);
 }
 
-/* Sources (issue #149): at most three columns, one on phones. */
+/* Publisher directory (issues #149, #409): at most three columns, one on
+   phones; one card per publisher with each of its feeds listed once. */
 .source-grid {
   display: grid;
   grid-template-columns: repeat(
@@ -1658,28 +1659,66 @@ main > .breadcrumbs + * {
   list-style: none;
 }
 
+/* Totals above the directory: publishers and feeds are counted apart. */
+.source-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--hs-space-2) var(--hs-space-6);
+  margin: 0 0 var(--hs-space-4);
+}
+
+.source-summary div {
+  display: flex;
+  flex-direction: column-reverse;
+}
+
+.source-summary dt {
+  color: var(--hs-muted);
+  font-size: var(--hs-text-xs);
+  font-weight: 650;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.source-summary dd {
+  margin: 0;
+  color: var(--hs-heading);
+  font-size: var(--hs-title-card);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Name with an optional logo before it; without a logo the name stands
+   alone (no reserved slot). A wide logo wraps above the name on phones. */
 .source-header {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--hs-space-3);
+  gap: var(--hs-space-2) var(--hs-space-3);
 }
 
-/* Logo-neutral badge: the publisher's initial, never its logo. */
-.source-badge {
-  display: inline-grid;
+/* The logo's bounded box: about 44px high and at most 10rem wide, scaled
+   to fit (never cropped or stretched); the declared width and height keep
+   its aspect ratio while it loads. */
+.source-logo {
+  display: flex;
   flex: none;
-  place-items: center;
-  width: 2.5rem;
-  height: 2.5rem;
-  border-radius: var(--hs-radius-sm);
-  background: var(--hs-navy);
-  color: var(--hs-on-navy);
-  font-weight: 800;
+  align-items: center;
+  max-width: min(10rem, 100%);
+  height: 2.75rem;
 }
 
-.source-description {
-  color: var(--hs-muted);
-  font-size: var(--hs-text-sm);
+.source-logo img {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.source-card-paused {
+  background: var(--hs-surface-alt);
 }
 
 .source-facts {
@@ -1688,6 +1727,12 @@ main > .breadcrumbs + * {
   align-items: center;
   gap: var(--hs-space-2);
   margin-bottom: var(--hs-space-3);
+}
+
+.source-count {
+  color: var(--hs-muted);
+  font-size: var(--hs-text-sm);
+  font-weight: 650;
 }
 
 .source-category {
@@ -1699,15 +1744,65 @@ main > .breadcrumbs + * {
   font-weight: 600;
 }
 
-.source-links {
+/* A publisher's feeds, separated by hairlines at the bottom of its card. */
+.source-feeds {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.source-feed {
+  padding: var(--hs-space-3) 0;
+  border-top: 1px solid var(--hs-border);
+}
+
+.source-feed-head {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--hs-space-2) var(--hs-space-4);
-  margin: auto 0 0;
-  padding-top: var(--hs-space-3);
-  border-top: 1px solid var(--hs-border);
-  font-size: var(--hs-text-sm);
+  align-items: center;
+  gap: var(--hs-space-1) var(--hs-space-2);
+  margin: 0 0 var(--hs-space-2);
+}
+
+.source-feed-name {
+  margin-right: auto;
+  color: var(--hs-heading);
   font-weight: 650;
+}
+
+.source-feed-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--hs-space-2) var(--hs-space-3);
+  font-size: var(--hs-text-sm);
+}
+
+.source-feed-link {
+  font-weight: 650;
+}
+
+.source-feed-withheld {
+  color: var(--hs-muted);
+}
+
+.source-more {
+  border-top: 1px solid var(--hs-border);
+}
+
+.source-more[open] summary {
+  padding-bottom: var(--hs-space-1);
+}
+
+.source-more summary {
+  padding: var(--hs-space-2) 0;
+  color: var(--hs-teal-ink);
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.source-page-list {
+  padding-left: var(--hs-space-6);
 }
 
 .source-terms {
@@ -2580,6 +2675,11 @@ a.league-label:hover {
    directory). The controls wrap onto their own lines on narrow screens;
    the search field takes the remaining width. */
 [data-team-directory] [hidden][hidden] {
+  display: none;
+}
+
+/* Issue #409: the publisher directory filters the same way. */
+[data-source-directory] [hidden][hidden] {
   display: none;
 }
 

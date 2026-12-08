@@ -1,0 +1,7 @@
+{{- /* A source directory feed's state as a status value, CSS slug and
+   readable label (issue #409 / UX-08). Context: a data/sources.json feed.
+   A disabled feed reads "Paused", one never polled "Never checked".
+   Returns dict "status" "css" "label". */ -}}
+{{- $status := (.health | default dict).status | default (cond .enabled "not_checked" "disabled") }}
+{{- $labels := dict "healthy" "Healthy" "no_updates" "No updates" "failed" "Failed" "not_checked" "Never checked" "disabled" "Paused" }}
+{{- return dict "status" $status "css" (replace $status "_" "-") "label" (index $labels $status | default (humanize $status)) }}

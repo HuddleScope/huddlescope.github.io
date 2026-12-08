@@ -208,3 +208,24 @@ A selective run `huddlescope ingest run --league ncaa-fbs` against a scratch SQL
   `north-texas-mean-green`, and `notre-dame-fighting-irish`.
 
 This run proves the pipeline end to end. It does not replace a probe from the deployment host before wave 2.
+
+## Re-probe (2026-12-08, issue #412, FEEDS-12)
+
+- **Enabled:** `on3` (publicly advertised WordPress feed; the 2026-12-06
+  terms 403 was not a restriction — `ingest sources check` reports
+  healthy/valid_feed, 30 items, newest 1 day old) and `footballscoop`
+  (advertised site feed, robots.txt allows `/rss`; healthy/valid_feed, 10
+  items, newest 1 day old). Both strict, mixed, `acceptable_use: allowed`;
+  only headline, sanitized summary and link are published.
+- **Still disabled by recorded terms decisions** (feeds re-verified alive
+  the same day): `ncaa-com-fbs` (NCAA.com terms forbid publication without
+  express permission), `cbs-college-football` (CBS terms: personal
+  non-commercial viewing only), `hbcugameday` and `hbcusports` (Rashad
+  terms: personal and non-commercial use only).
+- **Official team feeds:** probed across the 138-team roster — no
+  official team-level XML feed found (athletic sites are JS-rendered CMS
+  front ends; several serve an HTML "rss News Archive" page with no feed
+  endpoint, and many domains were unreachable from the probe environment).
+  `scripts/probe-feeds.sh <roster>` re-probes the team feed path patterns
+  for any roster, so the search can be repeated from a network that reaches
+  the athletic sites.

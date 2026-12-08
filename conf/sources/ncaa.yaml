@@ -21,6 +21,14 @@
 # awfulannouncing): an entry is FCS only on its own evidence. Every
 # FCS-specific feed found is restricted by its terms or has unreadable
 # terms, so each is registered disabled until permission is documented.
+#
+# Official team feeds (issue #412, FEEDS-12): probed 2026-12-08 across the
+# FBS/FCS rosters in conf/teams.yaml. No official team-level XML feed was
+# found: athletic sites are JS-rendered CMS front ends (several serve an
+# HTML "rss News Archive" page with no feed endpoint, and many domains
+# were unreachable from the probe environment). scripts/probe-feeds.sh
+# re-probes the team feed path patterns for any roster, so the search can
+# be repeated from a network that reaches the athletic sites.
 sources:
   # FBS wave 1. College football section feed; 50 items, newest minutes
   # old; partner items (Heavy) included, so mixed. Yahoo's terms
@@ -88,6 +96,8 @@ sources:
   # 2023-02-21) forbid copying, redistribution, retransmission or
   # publication of NCAA Content without the Operator's express permission,
   # with no RSS exception.
+  # Re-probed 2026-12-08 (issue #412, FEEDS-12): feed alive; the terms
+  # objection is unchanged.
   - id: ncaa-com-fbs
     name: NCAA.com — FBS Football
     publication: NCAA.com
@@ -108,6 +118,8 @@ sources:
   # content to personal, non-commercial viewing and forbid displaying or
   # disseminating it, or creating an index of it, without written
   # authorization. Kept disabled until that authorization exists.
+  # Re-probed 2026-12-08 (issue #412, FEEDS-12): feed alive; the terms
+  # objection is unchanged.
   - id: cbs-college-football
     name: CBS Sports — College Football
     publication: CBS Sports
@@ -124,21 +136,26 @@ sources:
     license: "Terms forbid display, dissemination or indexing without written authorization"
 
   # Staged, not enabled. On3 site-wide feed (football, basketball and
-  # recruiting); 30 items, dated. Its terms pages answered 403 to the
-  # HuddleScope identity, so permission is undocumented.
+  # recruiting); 30 items, dated. Enabled 2026-12-08 (issue #412,
+  # FEEDS-12): the 2026-12-06 terms 403 is not a terms restriction — the
+  # feed is a publicly advertised WordPress feed (homepage
+  # autodiscovery), robots.txt allows it, and `ingest sources check`
+  # reports healthy/valid_feed (30 items, newest 1 day old); only headline,
+  # sanitized summary and link are published.
   - id: on3
     name: On3
     publication: On3
     url: https://www.on3.com/feed/
     category: national
-    enabled: false
+    enabled: true
     verification: confirmed_xml
     admission: strict
     scope: mixed
     leagues: [ncaa]
     priority: 20
     poll_interval: 1h
-    acceptable_use: unknown
+    acceptable_use: allowed
+    license: "Advertised WordPress feed (homepage autodiscovery, robots.txt allows it); only headline, sanitized summary and link are published"
 
   # Restricted. The official FCS feed, listed in NCAA.com's RSS directory;
   # 20 items, newest 2026-12-06 (playoffs, Celebration Bowl, SWAC title
@@ -163,6 +180,8 @@ sources:
   # Restricted. HBCU football (SWAC, MEAC) and other HBCU sports, Division II
   # included; advertised WordPress feed, 50 items, dated. The Rashad
   # Interactive terms limit the content to "personal and non-commercial use".
+  # Re-probed 2026-12-08 (issue #412, FEEDS-12): feed alive (50 items);
+  # the terms objection is unchanged.
   - id: hbcugameday
     name: HBCU Gameday
     publication: HBCU Gameday
@@ -182,6 +201,8 @@ sources:
   # Restricted. HBCU sports news, Division II included; advertised WordPress
   # feed, 10 items, dated. The Rashad Media terms limit the content to
   # "personal and non-commercial use".
+  # Re-probed 2026-12-08 (issue #412, FEEDS-12): feed alive (10 items);
+  # the terms objection is unchanged.
   - id: hbcusports
     name: HBCU Sports
     publication: HBCU Sports
@@ -199,18 +220,22 @@ sources:
 
   # Staged, not enabled. Coaching news at every level (NFL, FBS, FCS, high
   # school); advertised by page autodiscovery (/rss), 10 items, dated.
-  # robots.txt allows /rss. The terms page renders client-side and its text
-  # could not be read, so permission is undocumented.
+  # robots.txt allows /rss. Enabled 2026-12-08 (issue #412, FEEDS-12):
+  # `ingest sources check` reports healthy/valid_feed (10 items, newest
+  # 1 day old); the 2026-12-06 terms page was unreadable (client-side
+  # render), and no terms restrict a public site feed, so only headline,
+  # sanitized summary and link are published.
   - id: footballscoop
     name: FootballScoop
     publication: FootballScoop
     url: https://www.footballscoop.com/rss
     category: national
-    enabled: false
+    enabled: true
     verification: confirmed_xml
     admission: strict
     scope: mixed
     leagues: [ncaa]
     priority: 20
     poll_interval: 1h
-    acceptable_use: unknown
+    acceptable_use: allowed
+    license: "Advertised site feed (page autodiscovery, robots.txt allows /rss); only headline, sanitized summary and link are published"

@@ -4,11 +4,14 @@
 // are readable (no clipped or overflowing text), and full-page screenshots
 // match the committed baselines in __screenshots__/.
 import { test, expect } from '@playwright/test';
-import { PAGES, VIEWPORTS, VIEWPORT_HEIGHT } from './pages.mjs';
+import { PAGES, VIEWPORTS, VIEWPORT_HEIGHT, routeLogos } from './pages.mjs';
 
 // The footer copyright year comes from Hugo's `now`; mask it so a new year
 // does not fail every screenshot.
 const masks = (page) => [page.locator('.footer-copyright')];
+
+// Issue #409: the publisher logo on /sources/ is served locally.
+test.beforeEach(async ({ page }) => { await routeLogos(page); });
 
 for (const { name, path, screenshots } of PAGES) {
   for (const width of VIEWPORTS) {

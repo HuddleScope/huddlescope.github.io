@@ -3,7 +3,9 @@
 Issue #408 (UX-07). `web/data/sources.json` is the public inventory of every
 configured feed, grouped by publisher. `huddlescope export run` writes it
 next to `homepage.json`, and the validated site snapshot carries it. The
-publisher directory (`/sources/`, UX-08) is built from it.
+publisher directory (`/sources/`, UX-08, issue #409; see
+[web/README-site.md](../web/README-site.md#publisher-directory-issue-409)) is
+built from it.
 
 ## What it is built from
 

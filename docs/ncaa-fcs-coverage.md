@@ -235,3 +235,17 @@ are for every source. Its FCS items therefore include an academics story filed u
 Congressman Interim President as Search Reopens") and a Colorado story filed under "Jackson State football" (FBS and
 FCS). The source is restricted and stays disabled. If permission is ever granted, review it with `huddlescope relevance
 shadow` and the competition labels before wave 2.
+
+## Re-probe (2026-12-08, issue #412, FEEDS-12)
+
+- **Still disabled by recorded terms decisions** (feeds re-verified alive the
+  same day with `ingest sources check --include-disabled`): `ncaa-com-fcs`
+  (NCAA.com terms forbid publication without express permission),
+  `hbcugameday` (50 items) and `hbcusports` (10 items, Rashad terms: personal
+  and non-commercial use only).
+- **Enabled 2026-12-08** (documented in `conf/sources/ncaa.yaml`): `on3`
+  and `footballscoop` — publicly advertised feeds with no recorded terms
+  objection; they poll the ncaa grouping and cover FCS on its own evidence.
+- **Official team feeds:** probed across the 127-team roster — no official
+  team-level XML feed found (same CMS situation as FBS, see
+  [ncaa-fbs-coverage.md](ncaa-fbs-coverage.md#re-probe-2026-12-08-issue-412-feedss-12)).

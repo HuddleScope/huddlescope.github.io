@@ -1,9 +1,10 @@
 {{ define "main" }}
   {{/* One hand-written source page (issue #149): publisher, terms and the
-       official feed, plus its health when the registry data has it. */}}
+       official feed, plus its state and health from the source directory
+       (data/sources.json, issue #409) when this feed is in it. */}}
   {{ $id := .File.ContentBaseName }}
-  {{ $health := dict }}
-  {{ with hugo.Data.feeds }}{{ range .feeds }}{{ if eq .source_id $id }}{{ $health = . }}{{ end }}{{ end }}{{ end }}
+  {{ $feed := dict }}
+  {{ with hugo.Data.sources }}{{ range .publishers }}{{ range .items }}{{ if eq .id $id }}{{ $feed = . }}{{ end }}{{ end }}{{ end }}{{ end }}
   <article class="content-single content-page source-detail" aria-labelledby="source-heading">
     <header class="page-header">
       <p class="eyebrow">Source</p>
@@ -16,12 +17,12 @@
       {{ with .Params.acceptableUse }}<dt>Acceptable use</dt><dd>{{ humanize . }}</dd>{{ end }}
       <dt>Language</dt><dd>{{ .Params.language | default "en" }}</dd>
       {{ with .Params.feedURL }}<dt>Official feed</dt><dd><a href="{{ . }}" rel="noopener nofollow">{{ . }}</a></dd>{{ end }}
-      {{ with $health }}{{ $st := partial "feed-status.html" . }}
-      <dt>Feed health</dt><dd><a class="status-pill status-{{ $st.css }}" href="{{ "status/feeds/" | relURL }}#feed-{{ .source_id }}">{{ $st.label }}</a></dd>
+      {{ with $feed.id }}{{ $st := partial "source-status.html" $feed }}
+      <dt>Feed health</dt><dd>{{ if index (partialCached "source-status-rows.html" "rows") . }}<a class="status-pill status-{{ $st.css }}" href="{{ "status/feeds/" | relURL }}#feed-{{ . }}">{{ $st.label }}</a>{{ else }}<span class="status-pill status-{{ $st.css }}">{{ $st.label }}</span>{{ end }}</dd>
       {{ end }}
     </dl>
     <footer class="page-footer-nav">
-      <a href="{{ "sources/" | relURL }}"><span aria-hidden="true">←</span> All sources</a>
+      <a href="{{ "sources/" | relURL }}{{ with $feed.id }}#source-{{ . }}{{ end }}"><span aria-hidden="true">←</span> All sources</a>
     </footer>
   </article>
 {{ end }}

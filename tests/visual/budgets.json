@@ -1,5 +1,5 @@
 {
-  "$comment": "Performance budgets for optional story photographs (issue #324 / BRAND-12), checked by media.spec.mjs on the visual fixture build. 'withImages' bounds a page as published; 'imageOverhead' bounds what photographs add on top of the same page with every photograph unavailable (the text-only baseline). Bytes are encoded (transfer) sizes of the initial mobile load, before any scrolling. Measured on the fixture in Dec 2026 (issue #324): home 146 kB / 7 requests / 2 photographs (25 kB); story with photo 131 kB / 6 / 1 (18 kB); text-only story 112 kB / 5 / 0; CLS 0 with photographs, 0.067-0.083 when they fail and are removed. Raise a budget only with measured evidence in the PR. Override the file with VISUAL_BUDGETS=<path>.",
+  "$comment": "Performance budgets for optional story photographs (issue #324 / BRAND-12), checked by media.spec.mjs on the visual fixture build. 'withImages' bounds a page as published; 'imageOverhead' bounds what photographs add on top of the same page with every photograph unavailable (the text-only baseline). Bytes are encoded (transfer) sizes of the initial mobile load, before any scrolling. Measured on the fixture in Dec 2026 (issue #324): home 146 kB / 7 requests / 2 photographs (25 kB); story with photo 131 kB / 6 / 1 (18 kB); text-only story 112 kB / 5 / 0; CLS 0 with photographs, 0.067-0.083 when they fail and are removed. Raise a budget only with measured evidence in the PR. Override the file with VISUAL_BUDGETS=<path>. Issue #409 (UX-08): /sources/ counts permitted publisher logos as its images (the fixture logo is served locally by pages.mjs routeLogos); measured Dec 2026: 144 kB / 7 requests / 1 lazy logo, CLS 0.",
   "viewport": {
     "width": 375,
     "height": 812
@@ -43,6 +43,19 @@
       "imageOverhead": {
         "maxBytes": 0,
         "maxRequests": 0
+      }
+    },
+    "sources": {
+      "path": "/sources/",
+      "withImages": {
+        "maxBytes": 170000,
+        "maxRequests": 9,
+        "maxImageRequests": 1,
+        "maxImageBytes": 10000
+      },
+      "imageOverhead": {
+        "maxBytes": 10000,
+        "maxRequests": 1
       }
     }
   }
