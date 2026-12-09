@@ -115,6 +115,11 @@ type TimestampAnomaly struct {
 	Stored    string `json:"stored"`
 	Canonical string `json:"canonical,omitempty"`
 	Issue     string `json:"issue"`
+	// Source is the source of the story's earliest stored article: the
+	// per-source timestamp anomaly diagnostic (issue #446). It is best
+	// effort — empty on a database whose article links predate the
+	// story_articles mapping — and never changes what is reported.
+	Source string `json:"source,omitempty"`
 }
 
 // Repairable reports whether repair can rewrite the row without changing the
@@ -174,6 +179,12 @@ func AuditStoryTimestampsDB(ctx context.Context, db *sql.DB, asOf time.Time) (Ti
 			Scan(&pending[i].StoryKey); err != nil {
 			return audit, fmt.Errorf("read story key %s: %w", pending[i].StoryID, err)
 		}
+		// Issue #446: per-source diagnostics. Best effort: a database
+		// without the article link schema keeps an empty Source.
+		_ = db.QueryRowContext(ctx,
+			`SELECT a.source_id FROM story_articles sa JOIN articles a ON a.article_id = sa.article_id
+			 WHERE sa.story_id = ? ORDER BY a.published_at ASC, a.article_id ASC LIMIT 1`,
+			pending[i].StoryID).Scan(&pending[i].Source)
 	}
 	audit.Anomalies = pending
 	return audit, nil

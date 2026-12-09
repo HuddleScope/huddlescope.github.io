@@ -285,6 +285,7 @@ func (r *Runner) RunIngestLeagues(ctx context.Context, mode string, staleAfter t
 	var appOpts []application.Option
 	appOpts = append(appOpts, application.WithRepository(repo))
 	appOpts = append(appOpts, application.WithLookback(cfg.LookbackWindow))
+	appOpts = append(appOpts, application.WithPublicationSkew(cfg.PublicationSkew))
 
 	// Registry-driven ingestion with real HTTP fetchers
 	rateLimiter := rss.NewHostRateLimiter(1 * time.Second)

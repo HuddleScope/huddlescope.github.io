@@ -91,8 +91,9 @@ type Application struct {
 	storyPagePublisher domain.StoryPagePublisher
 	// New for issue #25: correction-rule repository (optional; when nil, rules
 	// are not loaded/applied and the engine stays independent of storage).
-	ruleRepository domain.CorrectionRuleRepository
-	lookback       time.Duration
+	ruleRepository  domain.CorrectionRuleRepository
+	lookback        time.Duration
+	publicationSkew time.Duration
 	// Issue #427: routine clustering, ranking and publication only read the
 	// stories published in this many days before the run's as-of. Zero means
 	// the default (domain.DefaultContentRetentionDays). Full-history
@@ -341,6 +342,16 @@ func WithRankHistory(store domain.RankHistoryStore, policy domain.TrendPolicy) O
 func WithLookback(window time.Duration) Option {
 	return func(a *Application) {
 		a.lookback = window
+	}
+}
+
+// WithPublicationSkew sets the clock skew tolerance of the publication
+// timestamp policy (issue #446): an entry more than the skew ahead of the
+// run clock is withheld, never stored. A non-positive value keeps the
+// default domain.PublicationSkew.
+func WithPublicationSkew(skew time.Duration) Option {
+	return func(a *Application) {
+		a.publicationSkew = skew
 	}
 }
 
@@ -959,9 +970,19 @@ func (a *Application) runIngestPipeline(ctx context.Context, record domain.RunRe
 		// entriesTotal will be the count before lookback filter
 		entriesTotal = len(entries)
 
-		// Apply lookback filter
+		// Apply the shared publication timestamp policy (issue #446):
+		// first the future-date gate — an entry substantially ahead of the
+		// run clock is withheld, never stored and never ranked, and is
+		// counted per source for diagnostics (one malformed or future
+		// timestamp never blocks the other entries of the source, and the
+		// gate applies with the lookback disabled too); then the lookback.
 		var filtered []domain.FeedEntry
+		var futureDated int
 		for _, entry := range entries {
+			if domain.IsFutureDated(entry.PublishedAt, record.StartedAt, a.publicationSkew) {
+				futureDated++
+				continue
+			}
 			if domain.EntryWithinLookback(entry.PublishedAt, record.StartedAt, a.lookback) {
 				filtered = append(filtered, entry)
 			}
@@ -1025,6 +1046,7 @@ func (a *Application) runIngestPipeline(ctx context.Context, record domain.RunRe
 			SucceededAt:    &checkedAt,
 			NotModified:    diag.NotModified,
 			Malformed:      diag.Malformed,
+			FutureDated:    futureDated,
 			Relevance:      relevance,
 			LogoChecked:    diag.LogoChecked,
 			Logo:           diag.Logo,

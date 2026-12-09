@@ -545,6 +545,11 @@ type Config struct {
 	Env             string
 	// New for HS-013: lookback window
 	LookbackWindow time.Duration
+	// PublicationSkew is the clock skew tolerance of the shared publication
+	// timestamp policy (issue #446): an entry more than the skew ahead of
+	// the run clock is withheld from storage until eligible or corrected.
+	// HSC_PUBLICATION_SKEW overrides it; the default is domain.PublicationSkew.
+	PublicationSkew time.Duration
 	// New for HS-021: heartbeat file path
 	HeartbeatFile string
 	// New for HS-056: Hugo snapshot file paths
@@ -629,6 +634,7 @@ const (
 	defaultLeaguesFile          = "conf/leagues.yaml"
 	defaultEnv                  = "dev"
 	defaultLookbackWindow       = 24 * time.Hour
+	defaultPublicationSkew      = 5 * time.Minute // domain.PublicationSkew (issue #446)
 	defaultHeartbeatFile        = "web/data/heartbeat.json"
 	defaultFeedsFile            = "web/data/feeds.json"
 	defaultDataDir              = "web/data"
@@ -692,6 +698,7 @@ func LoadWith(configFile string, o Overrides) (Config, error) {
 		StoragePath:          defaultStoragePath,
 		Env:                  defaultEnv,
 		LookbackWindow:       defaultLookbackWindow,
+		PublicationSkew:      defaultPublicationSkew,
 		HeartbeatFile:        defaultHeartbeatFile,
 		FeedsFile:            defaultFeedsFile,
 		DataDir:              defaultDataDir,
@@ -874,6 +881,11 @@ func (c *Config) loadFromEnv() {
 	if v := os.Getenv("HSC_LOOKBACK"); v != "" {
 		if d, err := time.ParseDuration(v); err == nil {
 			c.LookbackWindow = d
+		}
+	}
+	if v := os.Getenv("HSC_PUBLICATION_SKEW"); v != "" {
+		if d, err := time.ParseDuration(v); err == nil {
+			c.PublicationSkew = d
 		}
 	}
 	// New for HS-024
@@ -1940,6 +1952,11 @@ func (c Config) Validate() error {
 	// Validate LookbackWindow
 	if c.LookbackWindow < 0 {
 		errs = append(errs, fmt.Errorf("LookbackWindow must be non-negative; got %v", c.LookbackWindow))
+	}
+
+	// Validate PublicationSkew (issue #446)
+	if c.PublicationSkew < 0 {
+		errs = append(errs, fmt.Errorf("PublicationSkew must be non-negative; got %v", c.PublicationSkew))
 	}
 
 	// Validate SimilarityThreshold (AC-2: 0 < threshold <= 1)

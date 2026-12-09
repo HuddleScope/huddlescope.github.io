@@ -81,6 +81,22 @@ func IsMissingStoredTimestamp(s string) bool {
 	return !ok || t.IsZero()
 }
 
+// IsFutureDated reports whether a publication timestamp sits more than the
+// clock skew tolerance ahead of the run's clock: a substantially future-dated
+// entry, withheld (never stored, never ranked) until it is eligible or the
+// publisher corrects it. A missing date is not a future date: it is handled
+// by the undated path (kept, never assumed recent). A non-positive skew uses
+// the default PublicationSkew tolerance.
+func IsFutureDated(publishedAt, now time.Time, skew time.Duration) bool {
+	if publishedAt.IsZero() {
+		return false
+	}
+	if skew <= 0 {
+		skew = PublicationSkew
+	}
+	return publishedAt.After(now.Add(skew))
+}
+
 // ContentWindow is the routine editorial time window: published in
 // [From, Until], both inclusive, with one injected UTC as-of. A zero window
 // is unbounded and only the explicit full-history APIs use it.

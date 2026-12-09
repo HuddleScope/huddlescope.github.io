@@ -428,3 +428,51 @@ func storedTimestamp(t *testing.T, db *sql.DB, storyID string) string {
 	}
 	return stored
 }
+
+// Issue #446: an audited anomaly carries the per-source diagnostic — the
+// source of the story's earliest stored article. A database without the
+// article link schema keeps an empty Source and never fails the audit.
+func TestAuditTimestampsReportsSource(t *testing.T) {
+	db, err := sql.Open("sqlite", filepath.Join(t.TempDir(), "source.db"))
+	if err != nil {
+		t.Fatalf("open: %v", err)
+	}
+	t.Cleanup(func() { _ = db.Close() })
+	for _, stmt := range []string{
+		`CREATE TABLE stories (story_id TEXT PRIMARY KEY, story_key TEXT NOT NULL, published_at TEXT NOT NULL)`,
+		`CREATE TABLE articles (article_id TEXT PRIMARY KEY, source_id TEXT NOT NULL, published_at TEXT NOT NULL)`,
+		`CREATE TABLE story_articles (story_id TEXT NOT NULL, article_id TEXT NOT NULL)`,
+	} {
+		if _, err := db.Exec(stmt); err != nil {
+			t.Fatalf("create: %v", err)
+		}
+	}
+	if _, err := db.Exec(`INSERT INTO stories (story_id, story_key, published_at) VALUES ('s1', 'k1', '2027-06-01T00:00:00Z')`); err != nil {
+		t.Fatalf("seed story: %v", err)
+	}
+	for _, a := range []struct{ id, source, at string }{
+		{"a2", "espn", "2026-12-08T10:00:00Z"},
+		{"a1", "pr-report", "2026-12-07T10:00:00Z"},
+	} {
+		if _, err := db.Exec(`INSERT INTO articles (article_id, source_id, published_at) VALUES (?, ?, ?)`, a.id, a.source, a.at); err != nil {
+			t.Fatalf("seed article: %v", err)
+		}
+		if _, err := db.Exec(`INSERT INTO story_articles (story_id, article_id) VALUES ('s1', ?)`, a.id); err != nil {
+			t.Fatalf("seed link: %v", err)
+		}
+	}
+
+	audit, err := AuditStoryTimestampsDB(context.Background(), db, time.Date(2026, 12, 8, 12, 0, 0, 0, time.UTC))
+	if err != nil {
+		t.Fatalf("audit: %v", err)
+	}
+	if len(audit.Anomalies) != 1 || audit.Anomalies[0].StoryID != "s1" {
+		t.Fatalf("anomalies = %+v; want exactly s1", audit.Anomalies)
+	}
+	if audit.Anomalies[0].Issue != TimestampFuture {
+		t.Errorf("issue = %q; want %q", audit.Anomalies[0].Issue, TimestampFuture)
+	}
+	if audit.Anomalies[0].Source != "pr-report" {
+		t.Errorf("source = %q; want pr-report (the earliest article)", audit.Anomalies[0].Source)
+	}
+}

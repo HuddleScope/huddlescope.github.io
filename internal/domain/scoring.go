@@ -260,9 +260,12 @@ func ExtractSourceBreakdown(group StoryGroup, now time.Time, window time.Duratio
 
 func extractSourceBreakdown(c *EvidenceClassifier, outlet OutletResolver, group StoryGroup, now time.Time, window time.Duration, maxPerOrigin int) SourceBreakdown {
 	nowMinusWindow := now.Add(-window)
+	nowPlusSkew := now.Add(PublicationSkew)
 	recent := make([]Article, 0, len(group.Articles))
 	for _, a := range group.Articles {
-		if a.ParsePublishedAtOrZero().After(nowMinusWindow) {
+		if published := a.ParsePublishedAtOrZero(); published.After(nowMinusWindow) && !published.After(nowPlusSkew) {
+			// Issue #446: substantially future-dated reports never count
+			// toward source diversity or momentum.
 			recent = append(recent, a)
 		}
 	}
@@ -391,6 +394,14 @@ func (s *Scorer) computeFreshnessScore(firstPublishedAt time.Time) float64 {
 	}
 	age := s.Now.Sub(firstPublishedAt)
 	if age < 0 {
+		// Issue #446: a future-dated article is only "just published"
+		// within the clock skew tolerance. Substantially future-dated
+		// input never earns the maximum freshness: it is neutral, so an
+		// invalid timestamp can never be a ranking benefit even if it
+		// reaches the scorer through a path the window missed.
+		if -age > PublicationSkew {
+			return 50.0
+		}
 		age = 0
 	}
 	halfLife := s.Policy.FreshnessHalfLife

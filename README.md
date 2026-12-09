@@ -371,6 +371,7 @@ detailed guide.
 | `HSC_LEAGUES_FILE` | `conf/leagues.yaml` | No | Competition registry: NFL, CFL, NCAA FBS/FCS, hierarchy, enabled state, seasons, conferences ([docs/leagues.md](docs/leagues.md)); a missing file keeps the legacy NFL-only mode |
 | `HSC_SCORING_FILE` | `conf/scoring.yaml` | No | Homepage ranking knobs: time decay, source independence, outlet flooding, topic diversity, rumor confidence ([docs/scoring.md](docs/scoring.md)); a missing file keeps the built-in defaults |
 | `HSC_LOOKBACK` | `24h` | No | Lookback window for incremental ingestion (e.g., `6h`) |
+| `HSC_PUBLICATION_SKEW` | `5m` | No | Clock skew tolerance of the publication timestamp policy: an entry further ahead of the run clock is withheld, never stored or ranked ([docs/publication-timestamps.md](docs/publication-timestamps.md)) |
 | `HSC_ENV` | `dev` | Yes | Environment: dev, production |
 | `TURSO_DATABASE_URL` | (none) | Yes | Turso database URL |
 | `TURSO_AUTH_TOKEN` | (none) | Yes | Turso authentication token |

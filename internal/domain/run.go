@@ -100,8 +100,13 @@ type SourceRunStatus struct {
 	Duration       time.Duration
 	EntriesTotal   int // Total feed entries seen (before lookback filter)
 	// Issue #27: feed quality signals.
-	NotModified  bool       // the server answered 304 Not Modified
-	Malformed    int        // feed items dropped or degraded as malformed
+	NotModified bool // the server answered 304 Not Modified
+	Malformed   int  // feed items dropped or degraded as malformed
+	// FutureDated counts entries withheld because their publication
+	// timestamp sat beyond the publication skew of the run clock
+	// (issue #446): never stored, never ranked, and retried on the
+	// next poll (the fetcher is stateless; a 304 keeps storage as is).
+	FutureDated  int
 	BackoffUntil *time.Time // set when the source was skipped (backing off)
 	// NextPollAt is set when the source was skipped because its
 	// poll_interval has not elapsed since its last attempt (issue #175).
