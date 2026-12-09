@@ -4,14 +4,12 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"sort"
 	"strings"
 	"time"
 
 	"github.com/HuddleScope/huddlescope.github.io/internal/domain"
-	"github.com/google/uuid"
 )
 
 // NewRepository opens or creates a database and returns a Repository.
@@ -97,355 +95,6 @@ func (r *Repository) Close() error {
 // connection without re-opening the database.
 func (r *Repository) DB() *sql.DB {
 	return r.db
-}
-
-// Upsert is a database/sql compatible Upsert implementation.
-func Upsert(db *sql.DB, story domain.Story) (domain.UpsertStatus, error) {
-	var upsertStatus domain.UpsertStatus
-
-	// Check by story_key (story.ID)
-	var existingID string
-	var dedupeKey string
-	err := db.QueryRow("SELECT story_id, dedupe_key FROM stories WHERE story_key = ?", story.ID).Scan(&existingID, &dedupeKey)
-	if err == nil {
-		// Found by story_key, check meaningful fields
-		var title, summary, canonicalURL, publishedAt, guid, headline, firstSeenAt, updatedAt, displayTitleCol, membershipStatus string
-		var storyData []byte
-
-		err = db.QueryRow(`
-			SELECT title, summary, canonical_url, published_at, story_data, headline, guid,
-			      first_seen_at, updated_at, display_title, membership_status
-			FROM stories
-			WHERE story_key = ?
-		`, story.ID).Scan(&title, &summary, &canonicalURL, &publishedAt, &storyData, &headline, &guid,
-			&firstSeenAt, &updatedAt, &displayTitleCol, &membershipStatus)
-
-		if err != nil {
-			return domain.UpsertUnchanged, fmt.Errorf("read story: %w", err)
-		}
-
-		// Existing structured entities from story_data (legacy "entities"
-		// rows are read as teams, issue #263), merged with the incoming ones.
-		existing := parseStoredEntities(storyData)
-		merged := existing.merge(story)
-
-		// Determine if there are meaningful changes
-		// (#201): the existing display_title column is loaded so that DisplayTitle
-		// participates in unchanged-detection — a display-only re-ingestion still
-		// counts as a change.
-		existingDisplayTitle := storyDataDisplayTitle(storyData, displayTitleCol)
-		otherStory := domain.Story{
-			Title:        title,
-			DisplayTitle: existingDisplayTitle,
-			Summary:      summary,
-			CanonicalURL: canonicalURL,
-			PublishedAt:  parseTimestamp(publishedAt),
-			GUID:         guid,
-			Headline:     headline,
-			Teams:        existing.Teams,
-			People:       existing.People,
-			Tags:         existing.Tags,
-			FirstSeenAt:  parseTimestamp(firstSeenAt),
-			UpdatedAt:    parseTimestamp(updatedAt),
-			Images:       storedImages(storyData),
-			Competitions: storedCompetitions(storyData),
-		}
-
-		// Competition membership (issue #307): a copy without one keeps
-		// the stored membership; one with a membership replaces it.
-		incomingMembership := story.Competitions != nil
-		if !incomingMembership {
-			story.Competitions = otherStory.Competitions
-		}
-
-		// Check if merged entities differ from existing (normalized comparison)
-		entitiesChanged := existing.changedBy(merged)
-
-		// Image metadata (issue #321): incoming images replace the stored
-		// ones; an image-less copy keeps them unless it is authoritative.
-		story.Images = domain.MergeStoredImages(otherStory.Images, story)
-
-		// Compare against the merged story: entities are a union, so an
-		// incoming story with fewer entities than the row is not a change (#263).
-		if !otherStory.MeaningfulFieldsChanged(merged.applyTo(story)) && !entitiesChanged {
-			upsertStatus = domain.UpsertUnchanged
-		} else {
-			upsertStatus = domain.UpsertUpdated
-		}
-
-		// Upsert articles into articles table using ArticleData
-		err = upsertArticles(db, story.ArticleData)
-		if err != nil {
-			return domain.UpsertUnchanged, fmt.Errorf("upsert articles: %w", err)
-		}
-
-		// Update story_articles links (use DB story_id, not story.ID)
-		err = upsertStoryArticles(db, existingID, story.ArticleIDs)
-		if err != nil {
-			return domain.UpsertUnchanged, fmt.Errorf("upsert story_articles: %w", err)
-		}
-
-		// Update story record with merged entities
-		mergedStory := withStoredByline(merged.applyTo(story), storyData)
-		data, _ := mergedStory.MarshalJSON()
-		displayTitle := story.DisplayTitle
-		if strings.TrimSpace(displayTitle) == "" {
-			displayTitle = story.Title
-		}
-		_, err = db.Exec(`UPDATE stories 
-			SET title = ?, summary = ?, canonical_url = ?, published_at = ?, 
-				story_data = ?, headline = ?, display_title = ?,
-				first_seen_at = ?, updated_at = datetime('now'),
-				url_key = ?, membership_status = ?
-			WHERE story_key = ?`,
-			title, summary, canonicalURL,
-			timestampToString(story.PublishedAt), string(data), headline,
-			displayTitle,
-			firstSeenAt, storyURLKey(story), nextMembershipStatus(incomingMembership, membershipStatus), story.ID)
-		if err != nil {
-			return domain.UpsertUnchanged, fmt.Errorf("update story: %w", err)
-		}
-		if err := syncStoryIndex(db, existingID, story.Competitions); err != nil {
-			return domain.UpsertUnchanged, err
-		}
-
-		return upsertStatus, nil
-	}
-
-	// Not found by story_key, try dedupe_key
-	var dedupeFound bool
-	err = db.QueryRow("SELECT 1 FROM stories WHERE dedupe_key = ? LIMIT 1", story.DedupeKey).Scan(&dedupeFound)
-	if err == nil && dedupeFound {
-		// Dedupe hit: update existing
-		// Get existing story_id and entities for the deduped row
-		var existingData []byte
-		var membershipStatus string
-		q := db.QueryRow(`SELECT story_id, story_data, membership_status FROM stories WHERE dedupe_key = ?`, story.DedupeKey)
-		err = q.Scan(&existingID, &existingData, &membershipStatus)
-		if err != nil {
-			return domain.UpsertUnchanged, fmt.Errorf("read existing entities: %w", err)
-		}
-		existing := parseStoredEntities(existingData)
-		existingImages := storedImages(existingData)
-		story.Images = domain.MergeStoredImages(existingImages, story)
-		existingCompetitions := storedCompetitions(existingData)
-		incomingMembership := story.Competitions != nil
-		if !incomingMembership {
-			story.Competitions = existingCompetitions
-		}
-
-		result, err := db.Exec(`UPDATE stories 
-			SET title = ?, summary = ?, canonical_url = ?, published_at = ?, 
-				display_title = ?, updated_at = datetime('now')
-			WHERE dedupe_key = ?`,
-			story.Title, story.Summary, story.CanonicalURL,
-			timestampToString(story.PublishedAt), storyDisplayTitle(story), story.DedupeKey)
-		if err != nil {
-			return domain.UpsertUnchanged, fmt.Errorf("dedupe update: %w", err)
-		}
-		affected, _ := result.RowsAffected()
-		if affected > 0 {
-			// Merge entities from the existing row and the current story
-			merged := existing.merge(story)
-
-			// Upsert articles
-			err = upsertArticles(db, story.ArticleData)
-			if err != nil {
-				return domain.UpsertUnchanged, fmt.Errorf("upsert articles: %w", err)
-			}
-			// Upsert story_articles (use dedupeKey path)
-			err = upsertStoryArticles(db, existingID, story.ArticleIDs)
-			if err != nil {
-				return domain.UpsertUnchanged, fmt.Errorf("upsert story_articles: %w", err)
-			}
-
-			// Check if merged entities differ from existing (normalized comparison)
-			entitiesChanged := existing.changedBy(merged)
-
-			// Update story_data with merged entities
-			mergedStory := withStoredByline(merged.applyTo(story), existingData)
-			data, _ := mergedStory.MarshalJSON()
-			_, err = db.Exec(`UPDATE stories SET story_data = ?, url_key = ?, membership_status = ? WHERE dedupe_key = ?`,
-				string(data), storyURLKey(story), nextMembershipStatus(incomingMembership, membershipStatus), story.DedupeKey)
-			if err != nil {
-				return domain.UpsertUnchanged, fmt.Errorf("update story_data: %w", err)
-			}
-			if err := syncStoryIndex(db, existingID, story.Competitions); err != nil {
-				return domain.UpsertUnchanged, err
-			}
-
-			// If only entities changed (same entities, different order), return unchanged
-			if !entitiesChanged && domain.ImagesEqual(existingImages, story.Images) &&
-				membershipPtrEqual(existingCompetitions, story.Competitions) {
-				return domain.UpsertUnchanged, nil
-			}
-			return domain.UpsertUpdated, nil
-		}
-	}
-
-	// Insert new story
-	story.Images = domain.SanitizeStoredImages(story.Images)
-	uuid := uuid.New().String()
-	nowStr := timestampToString(time.Now().UTC())
-	data, _ := story.MarshalJSON()
-	displayTitle := story.DisplayTitle
-	if strings.TrimSpace(displayTitle) == "" {
-		displayTitle = story.Title
-	}
-	result, err := db.Exec(`INSERT INTO stories 
-		(story_id, story_key, title, summary, published_at, 
-		 canonical_url, guid, story_data, dedupe_key, status, created_at, first_seen_at, updated_at, headline, display_title,
-		 url_key, membership_status)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', ?, ?, ?, ?, ?, ?, ?)`,
-		uuid, story.ID, story.Title, story.Summary,
-		timestampToString(story.PublishedAt), story.CanonicalURL, story.GUID,
-		string(data), story.DedupeKey, nowStr, nowStr, nowStr, story.Headline, displayTitle,
-		storyURLKey(story), nextMembershipStatus(story.Competitions != nil, string(domain.MembershipPending)))
-	if err != nil {
-		return domain.UpsertUnchanged, fmt.Errorf("insert story: %w", err)
-	}
-	_, _ = result.LastInsertId()
-	if err := syncStoryIndex(db, uuid, story.Competitions); err != nil {
-		return domain.UpsertUnchanged, err
-	}
-
-	// Upsert articles using ArticleData
-	err = upsertArticles(db, story.ArticleData)
-	if err != nil {
-		return domain.UpsertUnchanged, fmt.Errorf("upsert articles: %w", err)
-	}
-
-	// Insert story_articles links (use UUID of new story)
-	err = upsertStoryArticles(db, uuid, story.ArticleIDs)
-	if err != nil {
-		return domain.UpsertUnchanged, fmt.Errorf("upsert story_articles: %w", err)
-	}
-
-	return domain.UpsertCreated, nil
-}
-
-// upsertArticles inserts or updates articles in the articles table.
-func upsertArticles(db *sql.DB, articles []domain.Article) error {
-	if len(articles) == 0 {
-		return nil
-	}
-
-	// Use transaction for batch operations
-	tx, err := db.Begin()
-	if err != nil {
-		return fmt.Errorf("begin transaction: %w", err)
-	}
-
-	for _, article := range articles {
-		// Check if article exists; a missing row means a fresh insert
-		var exists bool
-		comps, status, found, err := storedArticleMembership(tx, article)
-		if err != nil {
-			_ = tx.Rollback()
-			return err
-		}
-		exists = found
-
-		if exists {
-			// Article exists, update with latest data (per HS-064: last writer wins)
-			_, err = tx.Exec(`UPDATE articles SET 
-				source_id = ?, url = ?, guid = ?, title = ?, display_title = ?, summary = ?, 
-				author = ?, published_at = ?, first_seen_at = ?, entities = ?,
-				url_key = ?, competitions = ?, membership_status = ?
-				WHERE article_id = ?`,
-				article.SourceID, article.URL, article.GUID, article.Title,
-				articleDisplayTitle(article),
-				article.Summary, article.Author, article.PublishedAt,
-				article.FirstSeenAt,
-				marshalEntities(article.Teams),
-				domain.URLKey(article.URL), comps, status,
-				article.ID)
-			if err != nil {
-				_ = tx.Rollback()
-				return fmt.Errorf("update article %s: %w", article.ID, err)
-			}
-		} else {
-			// Insert new article
-			_, err = tx.Exec(`INSERT INTO articles (
-				article_id, source_id, url, guid, title, display_title, summary, author, published_at, first_seen_at, entities,
-				url_key, competitions, membership_status
-			) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-				article.ID, article.SourceID, article.URL, article.GUID, article.Title,
-				articleDisplayTitle(article),
-				article.Summary, article.Author, article.PublishedAt, article.FirstSeenAt,
-				marshalEntities(article.Teams),
-				domain.URLKey(article.URL), comps, status)
-
-			if err != nil {
-				_ = tx.Rollback()
-				return fmt.Errorf("insert article %s: %w", article.ID, err)
-			}
-		}
-		if err := syncArticleMembershipIndex(tx, article.ID, comps); err != nil {
-			_ = tx.Rollback()
-			return err
-		}
-	}
-
-	err = tx.Commit()
-	if err != nil {
-		return fmt.Errorf("commit transaction: %w", err)
-	}
-
-	return nil
-}
-
-// upsertStoryArticles inserts or updates story_articles links.
-// Article IDs without a matching articles row are skipped: legacy story_data
-// IDs may predate the articles table, and linking them would violate the
-// foreign key.
-func upsertStoryArticles(db *sql.DB, storyID string, articleIDs []string) error {
-	if len(articleIDs) == 0 {
-		return nil
-	}
-
-	// Delete existing links for this story
-	_, err := db.Exec(`DELETE FROM story_articles WHERE story_id = ?`, storyID)
-	if err != nil {
-		return fmt.Errorf("delete existing story_articles: %w", err)
-	}
-
-	// Keep only article IDs that exist in the articles table
-	placeholders := make([]string, len(articleIDs))
-	args := make([]interface{}, len(articleIDs))
-	for i, id := range articleIDs {
-		placeholders[i] = "?"
-		args[i] = id
-	}
-	// #nosec G202: only static "?" placeholders are concatenated; IDs are bound as arguments
-	rows, err := db.Query(`SELECT article_id FROM articles WHERE article_id IN (`+strings.Join(placeholders, ",")+`)`, args...)
-	if err != nil {
-		return fmt.Errorf("check story_articles: %w", err)
-	}
-	existing := make(map[string]bool, len(articleIDs))
-	for rows.Next() {
-		var id string
-		if err := rows.Scan(&id); err != nil {
-			_ = rows.Close()
-			return fmt.Errorf("scan story_articles: %w", err)
-		}
-		existing[id] = true
-	}
-	_ = rows.Close()
-
-	// Insert new links
-	for _, articleID := range articleIDs {
-		if articleID == "" || !existing[articleID] {
-			continue
-		}
-		_, err := db.Exec(`INSERT OR IGNORE INTO story_articles (story_id, article_id) VALUES (?, ?)`,
-			storyID, articleID)
-		if err != nil {
-			return fmt.Errorf("insert story_articles: %w", err)
-		}
-	}
-
-	return nil
 }
 
 // List is a database/sql compatible List implementation. Quarantined stories
@@ -665,59 +314,6 @@ func CountWithCtx(ctx context.Context, db *sql.DB) (int, error) {
 	return count, nil
 }
 
-// UpsertArticle adds or updates an Article in the database.
-func UpsertArticle(db *sql.DB, article domain.Article) error {
-	comps, status, _, err := storedArticleMembership(db, article)
-	if err != nil {
-		return err
-	}
-	_, err = db.Exec(`INSERT OR REPLACE INTO articles 
-		(article_id, source_id, url, guid, title, display_title, summary, author, published_at, first_seen_at, entities,
-		 url_key, competitions, membership_status)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		article.ID, article.SourceID, article.URL, article.GUID, article.Title,
-		articleDisplayTitle(article),
-		article.Summary, article.Author, article.PublishedAt, article.FirstSeenAt,
-		marshalEntities(article.Teams),
-		domain.URLKey(article.URL), comps, status)
-	if err != nil {
-		return fmt.Errorf("upsert article: %w", err)
-	}
-	return syncArticleMembershipIndex(db, article.ID, comps)
-}
-
-// storedArticleMembership returns the membership and status to write for an
-// article (issue #307): an article that carries a membership replaces the
-// stored one and becomes assigned; one without keeps what is stored, so
-// re-grouping never erases a backfilled or classified membership. found
-// reports whether the row exists.
-func storedArticleMembership(db sqlQueryExecer, article domain.Article) (comps, status string, found bool, err error) {
-	qerr := db.QueryRow(`SELECT competitions, membership_status FROM articles WHERE article_id = ?`, article.ID).Scan(&comps, &status)
-	switch {
-	case errors.Is(qerr, sql.ErrNoRows):
-		comps, status = "", string(domain.MembershipPending)
-	case qerr != nil:
-		return "", "", false, fmt.Errorf("check article: %w", qerr)
-	default:
-		found = true
-	}
-	if !article.Competitions.IsZero() {
-		m := article.Competitions
-		comps, status = domain.MarshalMembership(&m), string(domain.MembershipAssigned)
-	}
-	return comps, status, found, nil
-}
-
-// syncArticleMembershipIndex rewrites an article's league index from its
-// stored membership JSON.
-func syncArticleMembershipIndex(db sqlExecer, articleID, comps string) error {
-	m, err := domain.UnmarshalMembership(comps)
-	if err != nil {
-		return fmt.Errorf("article %s: %w", articleID, err)
-	}
-	return syncArticleIndex(db, articleID, m)
-}
-
 // storyDisplayTitle returns the display title to persist for a story: the
 // original feed casing (DisplayTitle) when set, otherwise the normalized Title
 // (#201). This keeps the display_title column non-empty and consistent with the
@@ -729,10 +325,6 @@ func storyDisplayTitle(story domain.Story) string {
 	return story.Title
 }
 
-// storyDataDisplayTitle extracts the display title persisted for a story from the
-// story_data JSON (displayTitle key) when present, falling back to the
-// display_title column value. This lets unchanged-detection (#201) compare the
-// existing stored display title against the incoming DisplayTitle.
 // withStoredByline keeps the byline already stored for a story when the
 // incoming copy has none (issue #340): a feed that omits the author on a
 // later fetch must not erase the evidence it gave before.
@@ -762,20 +354,6 @@ func storedImages(storyData []byte) []domain.ImageCandidate {
 		return nil
 	}
 	return domain.SanitizeStoredImages(tmp.Images)
-}
-
-func storyDataDisplayTitle(storyData []byte, columnValue string) string {
-	if len(storyData) > 0 {
-		var tmp struct {
-			DisplayTitle string `json:"displayTitle"`
-		}
-		if err := json.Unmarshal(storyData, &tmp); err == nil {
-			if d := strings.TrimSpace(tmp.DisplayTitle); d != "" {
-				return tmp.DisplayTitle
-			}
-		}
-	}
-	return columnValue
 }
 
 // articleDisplayTitle returns the display title to persist for an article: the
@@ -838,27 +416,12 @@ func (e storedEntities) merge(story domain.Story) storedEntities {
 	}
 }
 
-// changedBy reports whether merged differs from the stored entities.
-func (e storedEntities) changedBy(merged storedEntities) bool {
-	return !equalStringArrays(normalizeEntities(e.Teams), normalizeEntities(merged.Teams)) ||
-		!equalStringArrays(refSlugs(e.People), refSlugs(merged.People)) ||
-		!equalStringArrays(refSlugs(e.Tags), refSlugs(merged.Tags))
-}
-
 // applyTo returns story with its entities replaced by e.
 func (e storedEntities) applyTo(story domain.Story) domain.Story {
 	story.Teams = e.Teams
 	story.People = e.People
 	story.Tags = e.Tags
 	return story
-}
-
-func refSlugs(refs []domain.EntityRef) []string {
-	slugs := make([]string, 0, len(refs))
-	for _, r := range refs {
-		slugs = append(slugs, r.Slug)
-	}
-	return normalizeEntities(slugs)
 }
 
 func mergeEntities(existing, new []string) []string {
@@ -912,12 +475,6 @@ func equalStringArrays(a, b []string) bool {
 // timestampToString converts time.Time to ISO8601 string (20 chars).
 func timestampToString(t time.Time) string {
 	return t.UTC().Format("2006-01-02T15:04:05Z")
-}
-
-// parseTimestamp parses ISO8601 string to time.Time.
-func parseTimestamp(s string) time.Time {
-	t, _ := time.Parse("2006-01-02T15:04:05Z", s)
-	return t
 }
 
 // marshalEntities converts a slice of strings to JSON or returns empty array

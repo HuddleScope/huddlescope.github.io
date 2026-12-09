@@ -1491,7 +1491,7 @@ stories may still share a `dedupe_key`).
 
 | Index | Serves |
 |-------|--------|
-| `idx_stories_dedupe_key` | the `dedupe_key` existence probe, read and both UPDATE paths in `repository.go` |
+| `idx_stories_dedupe_key` | the single `dedupe_key` identity lookup of a story upsert (`upsert.go`, issue #429) |
 | `idx_stories_published_story_id` | the bounded list range filter and its `published_at DESC, story_id ASC` order |
 
 On a database the operator already hotfixed with these exact definitions, the
@@ -1520,6 +1520,23 @@ unbounded list still reads every visible story and only loses its temporary
 sort. The `ingest_runs` last-success/attempt queries still scan + sort; that
 table is small and bounded (~90 days), so no index is added here without
 measured read evidence.
+
+## Story upserts (issue #429 / DB-PERF-05)
+
+Ingest persists each entry with one transaction per identity unit: one
+indexed `story_key` lookup, a `dedupe_key` lookup only on a miss, and writes
+by primary key only when a stored value would change. An identical replay of
+a feed (or of a persisted group) performs point reads only: no stories,
+articles, links or league-index writes. Links and the league index are
+synchronised by set difference, so a missing derived row is repaired on the
+next upsert of its story without touching the rest.
+
+Expect one burst of `updated` counts on the first ingest after deploying
+this change: rows whose columns had drifted from `story_data` (the former
+story-key path never refreshed `title`, `summary`, `canonical_url`,
+`headline`, `guid`) and rows stored with unsorted entities are rewritten once,
+then replays are unchanged again. Semantics, the duplicate-key rules and the
+before/after statement counts are in [story-upserts.md](story-upserts.md).
 
 ## Ingest run history and freshness (issue #159 / HS-PORT-03)
 
