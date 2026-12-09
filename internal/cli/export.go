@@ -62,6 +62,7 @@ func NewExportRunCommand(d *Deps) *cobra.Command {
 	cmd.Flags().String("summary", "", "Optional path to write a JSON export summary (published/quarantined story counts and IDs)")
 	cmd.Flags().String("media-dir", "", "Prepare images whose source permits copying into this directory (issue #322; empty: such images are omitted)")
 	cmd.Flags().String("media-cache-dir", "", "Optional cache of prepared images between runs, for sources that permit caching (issue #322)")
+	cmd.Flags().String("json-artifact", "", "After a successful commit, write the JSON-only v1 snapshot artifact (issue #454 / SNAP-05) to this .tar.gz path; empty disables it")
 
 	cmd.RunE = func(cmd *cobra.Command, args []string) error {
 		return runExport(cmd, d)
@@ -79,6 +80,7 @@ func runExport(cmd *cobra.Command, d *Deps) error {
 	summaryPath, _ := cmd.Flags().GetString("summary")
 	mediaDir, _ := cmd.Flags().GetString("media-dir")
 	mediaCacheDir, _ := cmd.Flags().GetString("media-cache-dir")
+	jsonArtifact, _ := cmd.Flags().GetString("json-artifact")
 
 	// Create runner
 	r := runner.NewRunner(
@@ -94,7 +96,7 @@ func runExport(cmd *cobra.Command, d *Deps) error {
 	)
 
 	// Run export
-	result := r.RunExportWithMedia(cmd.Context(), dryRun, dataDir, dataFile, contentDir, runner.MediaOptions{Dir: mediaDir, CacheDir: mediaCacheDir})
+	result := r.RunExportWithMedia(cmd.Context(), dryRun, dataDir, dataFile, contentDir, runner.MediaOptions{Dir: mediaDir, CacheDir: mediaCacheDir}, jsonArtifact)
 
 	// Issue #262: write the summary even when the export failed, so the
 	// workflow can report which stories were quarantined.

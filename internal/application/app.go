@@ -139,6 +139,13 @@ type Application struct {
 	publishedAsOf time.Time
 	// builtGroups are the groups of the last buildSnapshot call.
 	builtGroups []domain.StoryGroup
+	// lastBuiltStories are the stored stories the last buildSnapshot call
+	// projected (issue #454 / SNAP-05): the JSON artifact is projected from
+	// this exact in-memory state — never a second database read.
+	lastBuiltStories []domain.Story
+	// jsonSnapshotOut is the path the committed snapshot's JSON-only v1
+	// artifact is written to (issue #454 / SNAP-05); empty disables it.
+	jsonSnapshotOut string
 	// storyReads counts the routine content-window story loads this
 	// application performed (issue #428). It is the instrumentation behind
 	// the "zero loads per ingest, one per export" contract.
@@ -210,6 +217,15 @@ func WithFeedFetchers(fetchers ...domain.FeedFetcher) Option {
 	return func(a *Application) {
 		a.fetchers = fetchers
 	}
+}
+
+// WithJSONSnapshotOut enables the JSON-only v1 snapshot artifact (issue
+// #454 / SNAP-05): after a successful snapshot commit, the committed state
+// is projected into the presentation-independent contract and written as a
+// deterministic .tar.gz at path. No artifact is produced for a failed
+// commit, and the projection performs no second database read.
+func WithJSONSnapshotOut(path string) Option {
+	return func(a *Application) { a.jsonSnapshotOut = path }
 }
 
 // WithRegistry sets the feed registry (HS-006).
