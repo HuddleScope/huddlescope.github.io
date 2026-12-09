@@ -760,8 +760,14 @@ Non-go, after #464: [48308165999](https://github.com/HuddleScope/huddlescope.git
 (2.5 min wall, 7.6 runner-min) and [48306637612](https://github.com/HuddleScope/huddlescope.github.io/actions/runs/48306637612)
 (2.3 min, 7.9) against the baseline non-go warm median of 5.1 min / 9.1.
 Those two ran on the pre-#466 workflow (cross-builds still executed on non-go
-pushes); the docs-only skips and the npm caches first show up on runs after
-`e43358f`.
+pushes).
+
+The first **docs-only** run after #466 is [48317313418](https://github.com/HuddleScope/huddlescope.github.io/actions/runs/48317313418)
+(this page's own benchmark commit): `test`, `security`, `e2e` and all four
+cross-builds skipped on the validated classification, `Build` passed on the
+remaining jobs — **1.8 min wall, 3.1 runner-minutes** (site-qa 1:46 with the
+visual-npm cache hit, CLI checks 0:51, gofmt-only lint 0:07) against the
+baseline non-go warm median of 5.1 min / 9.1.
 
 ### Job breakdown of run 48310604885 (main push, go, warm)
 
