@@ -13,6 +13,20 @@
                                   of a grouping's child sections (issue #405)
     <path>conferences/<id>/       one conference: its teams and stories
 
+  RSS (issue #442 / RSS-OUT-02): a feed exists exactly where the site
+  represents a coverage scope, set per page through `outputs`:
+    <path>/index.xml              the competition overview feed; a grouping
+                                  carries the union of its rendered children
+    <path>stories/index.xml      every story of the section
+    <path>conferences/<id>/index.xml
+                                  the conference's stories
+    <path>conferences/<id>/divisions/<division id>/index.xml
+                                  the division's stories: an RSS-only page
+                                  (no HTML), for every catalog division that
+                                  has teams in the conference directory
+  The teams/ and conferences/ directories are not coverage scopes and get
+  no feed.
+
   Every page is a section page (never a regular page), so none of them is
   listed in the site feed or the story archive. Team pages themselves are
   the `teams` taxonomy terms at <league path>teams/<slug>/
@@ -20,6 +34,7 @@
 */}}
 {{ with hugo.Data.homepage }}
   {{ $all := .competitions }}
+  {{ $teams := .teams | default slice }}
   {{ range .competitions }}
     {{ if .section }}
       {{ $c := . }}
@@ -33,6 +48,7 @@
         "linkTitle" $label
         "type" "league"
         "layout" "league"
+        "outputs" (slice "html" "rss")
         "params" (dict "competition" .id "description" $about)
       ) }}
       {{ $.AddPage (dict
@@ -42,6 +58,7 @@
         "linkTitle" "Stories"
         "type" "league"
         "layout" "stories"
+        "outputs" (slice "html" "rss")
         "params" (dict "competition" .id "description" (printf "Every current %s story on HuddleScope, newest first." $label))
       ) }}
       {{ if gt .teams 0 }}
@@ -52,6 +69,7 @@
           "linkTitle" "Teams"
           "type" "league"
           "layout" "teams"
+          "outputs" (slice "html")
           "params" (dict "competition" .id "description" (printf "Follow the news of a single %s team." $label))
         ) }}
       {{ end }}
@@ -69,6 +87,7 @@
             "linkTitle" "Conferences"
             "type" "league"
             "layout" "conferences"
+            "outputs" (slice "html")
             "params" (dict "competition" $c.id "description" (printf "The conferences of the %s, by subdivision." $c.name))
           ) }}
         {{ end }}
@@ -81,9 +100,11 @@
           "linkTitle" "Conferences"
           "type" "league"
           "layout" "conferences"
+          "outputs" (slice "html")
           "params" (dict "competition" $c.id "description" (printf "The conferences of the %s." $c.name))
         ) }}
         {{ range . }}
+          {{ $conf := . }}
           {{ $.AddPage (dict
             "kind" "section"
             "path" (printf "%s/conferences/%s" $path .id)
@@ -91,8 +112,34 @@
             "linkTitle" .name
             "type" "league"
             "layout" "conference"
+            "outputs" (slice "html" "rss")
             "params" (dict "competition" $c.id "conference" .id "description" (printf "%s news on HuddleScope: its teams and their current stories." .name))
           ) }}
+          {{/* Issue #442 (RSS-OUT-02): one RSS-only page per catalog
+               division that has teams in this conference (the ones the
+               conference directory shows), at the collision-free route
+               <conference path>/divisions/<division id>/index.xml. The
+               division IDs are unique within the league and the route is
+               under the conference, so it can never collide. */}}
+          {{ range .divisions | default slice }}
+            {{ $div := . }}
+            {{ $shown := false }}
+            {{ range $teams }}
+              {{ if and (eq .league $c.id) (eq .conference $conf.id) (eq .divisionId $div.id) }}{{ $shown = true }}{{ end }}
+            {{ end }}
+            {{ if $shown }}
+              {{ $.AddPage (dict
+                "kind" "section"
+                "path" (printf "%s/conferences/%s/divisions/%s" $path $conf.id .id)
+                "title" (printf "%s %s" $label .name)
+                "linkTitle" .name
+                "type" "league"
+                "outputs" (slice "rss")
+                "sitemap" (dict "disable" true)
+                "params" (dict "competition" $c.id "conference" $conf.id "division" .id "description" (printf "Every current %s story on HuddleScope, newest first." .name))
+              ) }}
+            {{ end }}
+          {{ end }}
         {{ end }}
       {{ end }}
     {{ end }}

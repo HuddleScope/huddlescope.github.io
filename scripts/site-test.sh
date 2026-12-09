@@ -289,13 +289,13 @@ log "PASS: NEWS-04 people/topic pages, tag cloud and chips"
 
 # Issue #441 (RSS-OUT-01): the shared canonical story RSS 2.0 contract.
 # Feeds list only eligible canonical story pages with stable GUIDs, first
-# publication dates, publisher attribution and the snapshot lastBuildDate;
-# directory and taxonomy pages are valid zero-item feeds.
+# publication dates, publisher attribution and the snapshot lastBuildDate.
+# Issue #442 (RSS-OUT-02) narrowed the routes: only coverage scopes carry a
+# feed; directory and taxonomy pages have none at all (asserted below).
 rss441_fail() { log "FAIL: RSS-OUT-01: $*"; exit 1; }
 log "TEST: RSS-OUT-01 canonical story RSS feeds"
 for feed in index.xml stories/index.xml nfl/index.xml nfl/stories/index.xml \
-            nfl/teams/chiefs/index.xml people/index.xml teams/index.xml \
-            tags/index.xml sources/index.xml nfl/teams/index.xml nfl/conferences/index.xml; do
+            nfl/teams/chiefs/index.xml; do
   [[ -f "$WEB_DIR/public/$feed" ]] || rss441_fail "missing feed $feed"
   grep -q '<rss version="2.0"' "$WEB_DIR/public/$feed" || rss441_fail "$feed is not RSS 2.0"
   grep -q '</rss>' "$WEB_DIR/public/$feed" || rss441_fail "$feed is truncated"
@@ -348,12 +348,153 @@ for feed in index.xml stories/index.xml; do
   if grep -q 'Story Timeline\|This page aggregates' "$WEB_DIR/public/$feed"; then rss441_fail "$feed must not reproduce article bodies"; fi
 done
 
-# Directory, taxonomy and empty-scope pages are valid zero-item feeds.
+# Directory-only pages are not coverage scopes and carry no feed at all
+# (issue #442 / RSS-OUT-02; before that they were zero-item feeds).
 for feed in people/index.xml teams/index.xml tags/index.xml sources/index.xml nfl/teams/index.xml nfl/conferences/index.xml; do
-  count=$(grep -c '<item>' "$WEB_DIR/public/$feed" || true)
-  [[ $count -eq 0 ]] || rss441_fail "$feed must be a zero-item feed ($count items)"
+  [[ ! -e "$WEB_DIR/public/$feed" ]] || rss441_fail "directory feed $feed must not exist (RSS-OUT-02)"
 done
-log "PASS: RSS-OUT-01 canonical story RSS feeds (scope, GUIDs, dates, attribution, limits, zero-item feeds)"
+log "PASS: RSS-OUT-01 canonical story RSS feeds (scope, GUIDs, dates, attribution, limits, directory feeds removed)"
+
+# Issue #442 (RSS-OUT-02): scoped feeds for competitions, conferences and
+# divisions. cases/rss ships NFL (AFC East/West, NFC North), CFL (East with
+# a team, West without), the NCAA grouping over rendered FBS (SEC) and FCS
+# (Big Sky + a same-named "East Division" conference with a team but no
+# story) plus suppressed children (D-III under NCAA, UFL) that must create
+# no output. Stories: one cross-subdivision story (FBS+FCS), a Bills story
+# (AFC East), a cross-division trade (AFC East + AFC West) and two stories
+# of suppressed competitions.
+rss442_fail() { log "FAIL: RSS-OUT-02: $*"; exit 1; }
+log "TEST: RSS-OUT-02 scoped competition/conference/division feeds"
+RSS_WS="$WORK_DIR/case-rss"
+fixture_workspace "$RSS_WS" rss
+RSS_OUT="$RSS_WS/public"
+hugo -s "$RSS_WS" >> "$LOG_FILE" 2>&1 || rss442_fail "the rss snapshot must build"
+
+rss442_guids() { grep -o '<guid isPermaLink="false">[^<]*' "$1" | sed 's/.*>//' | sort; }
+rss442_has() { rss442_guids "$1" | grep -qx "$2" || rss442_fail "the $3 feed is missing $2"; }
+rss442_lacks() { rss442_guids "$1" | grep -qx "$2" && rss442_fail "the $3 feed must not carry $2" || true; }
+rss442_count() { rss442_guids "$1" | grep -cx "$2" || true; }
+
+# Every rendered competition overview and story archive publishes a valid
+# feed, and so does every conference page.
+for feed in nfl/index.xml nfl/stories/index.xml cfl/index.xml cfl/stories/index.xml \
+            ncaa/index.xml ncaa/stories/index.xml ncaa/fbs/index.xml ncaa/fbs/stories/index.xml \
+            ncaa/fcs/index.xml ncaa/fcs/stories/index.xml \
+            nfl/conferences/afc/index.xml nfl/conferences/nfc/index.xml \
+            ncaa/fbs/conferences/sec/index.xml ncaa/fcs/conferences/big-sky/index.xml; do
+  [[ -f "$RSS_OUT/$feed" ]] || rss442_fail "missing scope feed $feed"
+  grep -q '<rss version="2.0"' "$RSS_OUT/$feed" || rss442_fail "$feed is not RSS 2.0"
+  grep -q '</rss>' "$RSS_OUT/$feed" || rss442_fail "$feed is truncated"
+done
+
+# Directory-only pages and suppressed competitions create no output at all.
+for feed in teams/index.xml people/index.xml tags/index.xml sources/index.xml \
+            nfl/teams/index.xml nfl/conferences/index.xml cfl/teams/index.xml \
+            nfl/conferences/afc/divisions/afc-north/index.xml nfl/conferences/afc/divisions/afc-south/index.xml \
+            nfl/conferences/nfc/divisions/nfc-east/index.xml nfl/conferences/nfc/divisions/nfc-south/index.xml \
+            nfl/conferences/nfc/divisions/nfc-west/index.xml; do
+  [[ ! -e "$RSS_OUT/$feed" ]] || rss442_fail "feed $feed must not exist (not a visible scope)"
+done
+[[ ! -e "$RSS_OUT/ncaa/iii" ]] || rss442_fail "a suppressed child competition must not be published"
+[[ ! -e "$RSS_OUT/ufl" ]] || rss442_fail "a disabled competition must not be published"
+
+# The parent grouping feed is the union of its rendered children, each
+# story once; stories of suppressed children never leak in.
+rss442_has "$RSS_OUT/ncaa/index.xml" league-case-alabama-coach ncaa
+rss442_has "$RSS_OUT/ncaa/index.xml" rss-case-cross-subdivision ncaa
+[[ "$(rss442_count "$RSS_OUT/ncaa/index.xml" rss-case-cross-subdivision)" == "1" ]] || rss442_fail "a cross-subdivision story must appear once in the NCAA feed"
+rss442_lacks "$RSS_OUT/ncaa/index.xml" rss-case-suppressed-iii ncaa
+rss442_lacks "$RSS_OUT/ncaa/index.xml" rss-case-suppressed-ufl ncaa
+[[ "$(rss442_count "$RSS_OUT/index.xml" rss-case-suppressed-iii)" == "1" ]] || rss442_fail "a suppressed-competition story stays in the global feed"
+# FBS and FCS stay separated: the FBS-only story is not in the FCS feed.
+rss442_has "$RSS_OUT/ncaa/fbs/index.xml" league-case-alabama-coach ncaa/fbs
+rss442_lacks "$RSS_OUT/ncaa/fcs/index.xml" league-case-alabama-coach ncaa/fcs
+rss442_has "$RSS_OUT/ncaa/fcs/index.xml" rss-case-cross-subdivision ncaa/fcs
+
+# League feeds scope exactly: a cross-league story is in each league once,
+# an NFC story never reaches the AFC feed.
+rss442_has "$RSS_OUT/nfl/index.xml" rss-case-bills-extension nfl
+rss442_has "$RSS_OUT/nfl/index.xml" league-case-lions-signing nfl
+rss442_has "$RSS_OUT/cfl/index.xml" league-case-lions-signing cfl
+rss442_lacks "$RSS_OUT/nfl/conferences/afc/index.xml" league-case-lions-signing nfl/afc
+rss442_has "$RSS_OUT/nfl/conferences/afc/index.xml" rss-case-afc-cross-division nfl/afc
+rss442_has "$RSS_OUT/nfl/conferences/nfc/index.xml" league-case-lions-signing nfl/nfc
+
+# Division feeds exist only for catalog divisions with teams in the
+# directory, carry exactly their division's stories once, and link the
+# channel to the real conference directory anchor (no HTML page exists).
+for feed in nfl/conferences/afc/divisions/afc-east/index.xml nfl/conferences/afc/divisions/afc-west/index.xml nfl/conferences/nfc/divisions/nfc-north/index.xml; do
+  [[ -f "$RSS_OUT/$feed" ]] || rss442_fail "missing division feed $feed"
+  grep -q '<rss version="2.0"' "$RSS_OUT/$feed" || rss442_fail "$feed is not RSS 2.0"
+done
+[[ ! -e "$RSS_OUT/nfl/conferences/afc/divisions/afc-east/index.html" ]] || rss442_fail "a division feed must not create an HTML page"
+rss442_has "$RSS_OUT/nfl/conferences/afc/divisions/afc-east/index.xml" rss-case-bills-extension afc-east
+rss442_has "$RSS_OUT/nfl/conferences/afc/divisions/afc-east/index.xml" rss-case-afc-cross-division afc-east
+rss442_has "$RSS_OUT/nfl/conferences/afc/divisions/afc-west/index.xml" league-case-chiefs-extension afc-west
+[[ "$(rss442_count "$RSS_OUT/nfl/conferences/afc/divisions/afc-east/index.xml" rss-case-afc-cross-division)" == "1" ]] || rss442_fail "a cross-division story must appear once per division feed"
+rss442_lacks "$RSS_OUT/nfl/conferences/afc/divisions/afc-east/index.xml" league-case-chiefs-extension afc-east
+grep -q '<link>https://huddlescope.github.io/nfl/conferences/afc/#nfl-afc-east</link>' "$RSS_OUT/nfl/conferences/afc/divisions/afc-east/index.xml" || rss442_fail "the division feed must link the conference directory anchor"
+
+# Empty enabled coverage scopes are valid empty feeds: a conference without
+# teams (CFL West) and a same-named conference whose team has no story
+# (FCS "East Division" — never the CFL East stories).
+for feed in cfl/conferences/west/index.xml ncaa/fcs/conferences/east/index.xml; do
+  [[ -f "$RSS_OUT/$feed" ]] || rss442_fail "missing empty-scope feed $feed"
+  count=$(grep -c '<item>' "$RSS_OUT/$feed" || true)
+  [[ $count -eq 0 ]] || rss442_fail "$feed must be a valid empty feed ($count items)"
+done
+rss442_has "$RSS_OUT/cfl/conferences/east/index.xml" league-case-grey-cup cfl/east
+
+# A story outside the HTML top-ranked block is still eligible by recency,
+# and the configured limit applies after selection: 15 extra NFL stories
+# push the field past the ranked block (featured 1 + ranked 12).
+RSS_RANK_WS="$WORK_DIR/case-rss-rank"
+rm -rf "$RSS_RANK_WS"; cp -R "$RSS_WS" "$RSS_RANK_WS"; rm -rf "$RSS_RANK_WS/public" "$RSS_RANK_WS/resources"
+for i in $(seq 1 15); do
+  id="rss-rank-$(printf '%02d' "$i")"
+  pub="2024-03-14T$(printf '%02d' "$((23 - i))"):00:00Z"
+  cat > "$RSS_RANK_WS/content/stories/$id.md" <<EOF
++++
+title = "Ranked eligibility story $i"
+description = "Ranked eligibility story $i"
+source = "multi"
+storyID = "$id"
+slug = "$id"
+leagues = ["nfl"]
+firstPublished = "$pub"
+lastPublished = "$pub"
+firstSeen = "$pub"
+evidence = "confirmed"
+teams = ["chiefs"]
+
+[[articles]]
+  source = "Example"
+  sourceURL = "https://example.com/$id"
+  title = "Ranked eligibility story $i"
+  published = "$pub"
++++
+EOF
+  jq --arg id "$id" --arg t "Ranked eligibility story $i" --arg pub "$pub" '
+    .stories += [{id: $id, title: $t, summary: $t, firstPublishedAt: $pub, lastPublishedAt: $pub,
+                 score: (60 - ($id | ltrimstr("rss-rank-") | tonumber)), evidenceLevel: 3, evidenceLevelCSS: "confirmed",
+                 publishers: [{id: "example", name: "Example", url: ("https://example.com/" + $id)}],
+                 teams: ["chiefs"], storyPath: ("/stories/" + $id + "/"), leagues: ["nfl"]}] |
+    (.leagues[] | select(.id == "nfl") | .stories) += [$id]' "$RSS_RANK_WS/data/homepage.json" > "$RSS_RANK_WS/data/tmp.json" && mv "$RSS_RANK_WS/data/tmp.json" "$RSS_RANK_WS/data/homepage.json"
+done
+hugo -s "$RSS_RANK_WS" >> "$LOG_FILE" 2>&1 || rss442_fail "the ranked-eligibility snapshot must build"
+items=$(grep -c '<item>' "$RSS_RANK_WS/public/nfl/index.xml" || true)
+[[ $items -eq 19 ]] || rss442_fail "the NFL feed must carry all 19 eligible stories, not only the ranked block ($items items)"
+rss442_has "$RSS_RANK_WS/public/nfl/index.xml" rss-rank-15 nfl
+
+RSS_LIM_WS="$WORK_DIR/case-rss-limit"
+rm -rf "$RSS_LIM_WS"; cp -R "$RSS_RANK_WS" "$RSS_LIM_WS"; rm -rf "$RSS_LIM_WS/public" "$RSS_LIM_WS/resources"
+sed 's/limit = 50/limit = 3/' "$RSS_WS/hugo.toml" > "$RSS_LIM_WS/hugo.toml"
+hugo -s "$RSS_LIM_WS" >> "$LOG_FILE" 2>&1 || rss442_fail "the RSS-limit snapshot must build"
+items=$(grep -c '<item>' "$RSS_LIM_WS/public/nfl/index.xml" || true)
+[[ $items -eq 3 ]] || rss442_fail "services.rss.limit must bound the feed after selection ($items items)"
+rss442_has "$RSS_LIM_WS/public/nfl/index.xml" league-case-chiefs-extension nfl
+rss442_lacks "$RSS_LIM_WS/public/nfl/index.xml" rss-rank-15 nfl
+log "PASS: RSS-OUT-02 scoped competition/conference/division feeds (routes, parent union, scoping, division anchors, empty scopes, limit)"
 
 # Verify at least one source page exists
 if [[ ! -f "$WEB_DIR/public/sources/index.html" ]]; then

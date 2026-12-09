@@ -145,6 +145,34 @@ for before/after comparisons of a layout change.
   state note, section navigation, team groups).
 - Routes, states and the publication guard: [docs/site-sections.md](../docs/site-sections.md).
 
+### Scoped RSS feeds (issues #441/#442)
+
+- A feed exists exactly where the site represents a **coverage scope**; the
+  output chain in `hugo.toml` is HTML-only everywhere else, and each scope
+  page opts in with `outputs` in its content adapter. Item selection, stable
+  GUIDs, dates and the channel contract live in `partials/rss/`
+  (RSS-OUT-01).
+- Published routes: the home page and `/stories/` (the whole story
+  universe), every rendered competition overview (`<path>/index.xml`) and
+  story archive (`<path>stories/index.xml`), every conference page
+  (`<path>conferences/<id>/index.xml`, intersecting the league's stories
+  with the conference's team slugs exactly like the HTML page) and every
+  team term page (`<path>teams/<slug>/index.xml`).
+- A grouping's overview feed (NCAA) is the union of its **rendered**
+  children's coverage: a disabled child without a page never leaks its
+  stories in, and a story of several children appears once (stable GUIDs).
+- Division feeds are RSS-only pages at the collision-free route
+  `<conference path>/divisions/<division id>/index.xml` (division IDs are
+  unique within the league, the route sits under the conference). They are
+  created only for catalog divisions that have teams in the conference
+  directory — never fictitious pages or phantom divisions — and their
+  channel `<link>` is the real directory anchor that represents them
+  (`<conference page>#<league>-<division>`).
+- Directory-only pages (team/conference directories, `/teams/`, `/people/`,
+  `/tags/`, `/sources/`, `/status/`) and suppressed competitions create no
+  feed and no output; empty enabled scopes publish valid empty feeds. All
+  feeds stay capped by `[services.rss] limit` after selection.
+
 ### People, topics and the tag cloud (issues #264/#265)
 
 - `people` and `tags` taxonomies: `content/people/_content.gotmpl` and

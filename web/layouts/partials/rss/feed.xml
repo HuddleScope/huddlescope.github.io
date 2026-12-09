@@ -1,9 +1,12 @@
 {{- /*
   Shared RSS 2.0 channel renderer (issue #441 / RSS-OUT-01). Called with
   (dict "page" <page> "items" <slice from rss/select.html> "title" <string>
-  "description" <string>); renders the full feed document. The page
-  provides the channel link and the atom:link self URL from the configured
-  baseURL (Permalink), never a hard-coded host. lastBuildDate is the
+  "description" <string> "link" <optional absolute URL>); renders the full
+  feed document. The channel <link> is "link" when given, else the page
+  permalink (Permalink), and the atom:link self URL is always the page
+  permalink from the configured baseURL, never a hard-coded host. "link"
+  exists for feeds without an HTML page of their own (issue #442: division
+  feeds point at the conference directory anchor that represents them). lastBuildDate is the
   snapshot time (homepage.json generatedAt), never the wall clock.
 
   Items link to the canonical HuddleScope story page (Permalink), carry a
@@ -23,7 +26,7 @@
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
   <channel>
     <title>{{ .title | transform.XMLEscape | safeHTML }}</title>
-    <link>{{ $page.Permalink }}</link>
+    <link>{{ (.link | default $page.Permalink) }}</link>
     <description>{{ .description | transform.XMLEscape | safeHTML }}</description>
     {{- if $snapTime }}{{ $t := (time.AsTime $snapTime).UTC }}
     <lastBuildDate>{{ $t.Format "Mon, 02 Jan 2006 15:04:05 -0700" | safeHTML }}</lastBuildDate>

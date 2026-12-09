@@ -12,13 +12,21 @@
   - Home and /stories/: the whole universe.
   - League sections (/nfl/, /ncaa/fbs/...): stories whose `leagues`
     intersect the competition's league list, the same selector as
-    league/stories.html.
+    league/stories.html. A grouping (NCAA) carries the union of the
+    leagues of its *rendered* children (issue #442): a disabled child
+    without a page never leaks its stories into the parent feed, and a
+    story of several children appears once.
   - Conference sections: stories with a team of that conference, the same
     selector as league/conference.html.
+  - Division feeds (issue #442, RSS-only pages under
+    <conference>/divisions/<id>/): stories with a team of that
+    league, conference and division.
   - Team term pages: the term's own story pages, league-scoped exactly
     like teams/term.html.
   - Taxonomy directories (/teams/, /people/, /tags/) and team/conference
-    directory sections are not story scopes: a valid zero-item feed.
+    directory sections carry no feed at all (the site output chain is
+    HTML only for them); if one is ever rendered, it is a zero-item
+    feed, never a coverage scope.
   - Any other section (sources, ...): its own pages restricted to the
     story universe (empty: a valid zero-item feed).
 
@@ -57,6 +65,21 @@
         {{- /* A teams or conferences directory is not a story scope;
                its per-team/per-conference feeds carry the stories. */ -}}
         {{- $candidates = slice }}
+      {{- else if $page.Params.division }}
+        {{- /* A division feed (issue #442): the league's stories with a
+               team of this conference's division, by the exported
+               divisionId — never a similarly named division of another
+               league or conference. */ -}}
+        {{- $slugs := slice }}
+        {{- with hugo.Data.homepage }}
+          {{- range .teams }}
+            {{- if and (eq .league $c.id) (eq .conference ($page.Params.conference | default "")) (eq .divisionId ($page.Params.division | default "")) }}{{ $slugs = $slugs | append .slug }}{{ end }}
+          {{- end }}
+        {{- end }}
+        {{- $candidates = slice }}
+        {{- range $universe }}
+          {{- if and $slugs (intersect (.Params.teams | default slice) $slugs) }}{{ $candidates = $candidates | append . }}{{ end }}
+        {{- end }}
       {{- else if $page.Params.conference }}
         {{- $slugs := slice }}
         {{- with hugo.Data.homepage }}
@@ -69,7 +92,17 @@
           {{- if and $slugs (intersect (.Params.teams | default slice) $slugs) }}{{ $candidates = $candidates | append . }}{{ end }}
         {{- end }}
       {{- else }}
-        {{- $candidates = where $universe "Params.leagues" "intersect" ($c.leagues | default (slice $c.id)) }}
+        {{- $leagues := $c.leagues | default (slice $c.id) }}
+        {{- if eq ($c.kind | default "league") "grouping" }}
+          {{- /* A grouping's feed is the union of its rendered children
+                 (issue #442): only competitions with a page contribute,
+                 so a disabled child (no section) is never included. */ -}}
+          {{- $leagues = slice }}
+          {{- range $idx.sections }}
+            {{- if eq (.parent | default "") $c.id }}{{ $leagues = union $leagues (.leagues | default (slice .id)) }}{{ end }}
+          {{- end }}
+        {{- end }}
+        {{- $candidates = where $universe "Params.leagues" "intersect" $leagues }}
       {{- end }}
     {{- end }}
   {{- else if eq $page.Kind "taxonomy" }}
