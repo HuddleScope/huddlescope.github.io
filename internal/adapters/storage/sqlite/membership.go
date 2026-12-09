@@ -212,7 +212,8 @@ func ListScopedDB(ctx context.Context, db *sql.DB, scope domain.StoryScope) ([]d
 		}
 		rows = mergeScopedStoryRows(rows, groups)
 	}
-	return foldScopedStoryRows(rows, scope), nil
+	stories, _ := foldScopedStoryRows(rows, scope)
+	return stories, nil
 }
 
 // scopedStoryRow is one stored story row selected by a scope, with the
@@ -226,7 +227,7 @@ const scopedStorySelect = `SELECT story_id, story_data, display_title, url_key, 
 	FROM stories WHERE `
 
 // queryScopedStoryRows runs the ordered, index-backed scope query.
-func queryScopedStoryRows(ctx context.Context, db *sql.DB, scope domain.StoryScope) ([]scopedStoryRow, error) {
+func queryScopedStoryRows(ctx context.Context, db storyQuerier, scope domain.StoryScope) ([]scopedStoryRow, error) {
 	where := visibleStoriesWhere
 	var args []any
 	if !scope.IsGlobal() {
@@ -250,7 +251,7 @@ func queryScopedStoryRows(ctx context.Context, db *sql.DB, scope domain.StorySco
 // (issue #427). The league index restricts candidate groups; the member lookup
 // is a primary-key probe per candidate, so no story outside the group rows is
 // read.
-func queryWindowGroupRows(ctx context.Context, db *sql.DB, scope domain.StoryScope) ([]scopedStoryRow, error) {
+func queryWindowGroupRows(ctx context.Context, db storyQuerier, scope domain.StoryScope) ([]scopedStoryRow, error) {
 	where := visibleStoriesWhere
 	var args []any
 	if !scope.IsGlobal() {
@@ -298,7 +299,14 @@ func scopedCompetitionArgs(competitions []string) []any {
 	return args
 }
 
-func queryScopedRows(ctx context.Context, db *sql.DB, query string, args ...any) ([]scopedStoryRow, error) {
+// storyQuerier is the read surface both *sql.DB and *sql.Tx satisfy: the
+// bounded scope queries run either standalone or inside the working-set
+// loader's single read transaction (issue #451).
+type storyQuerier interface {
+	QueryContext(ctx context.Context, query string, args ...any) (*sql.Rows, error)
+}
+
+func queryScopedRows(ctx context.Context, db storyQuerier, query string, args ...any) ([]scopedStoryRow, error) {
 	rows, err := db.QueryContext(ctx, query, args...)
 	if err != nil {
 		return nil, fmt.Errorf("list scoped: %w", err)
@@ -360,8 +368,11 @@ func rowBefore(x, y scopedStoryRow) bool {
 
 // foldScopedStoryRows keeps one row per URL identity, as the earliest seen
 // (then lowest story_id) of the returned rows, carrying their merged
-// membership.
-func foldScopedStoryRows(all []scopedStoryRow, scope domain.StoryScope) []domain.Story {
+// membership. It also returns the stored rows behind the folded stories (in
+// the same order), so callers that need the storage story_id — the working
+// set's article link lookup (issue #451) — can map back without a second
+// read.
+func foldScopedStoryRows(all []scopedStoryRow, scope domain.StoryScope) ([]domain.Story, []scopedStoryRow) {
 	groups := map[string][]int{}
 	for i, r := range all {
 		if r.urlKey != "" {
@@ -379,9 +390,11 @@ func foldScopedStoryRows(all []scopedStoryRow, scope domain.StoryScope) []domain
 		rep[key] = best
 	}
 	out := make([]domain.Story, 0, len(all))
+	rows := make([]scopedStoryRow, 0, len(all))
 	for i, r := range all {
 		if r.urlKey == "" {
 			out = append(out, r.story)
+			rows = append(rows, r)
 			continue
 		}
 		if rep[r.urlKey] != i {
@@ -405,8 +418,9 @@ func foldScopedStoryRows(all []scopedStoryRow, scope domain.StoryScope) []domain
 			continue
 		}
 		out = append(out, st)
+		rows = append(rows, r)
 	}
-	return out
+	return out, rows
 }
 
 func concernsAny(m *domain.CompetitionMembership, ids []string) bool {

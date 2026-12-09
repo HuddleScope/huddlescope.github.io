@@ -1782,3 +1782,34 @@ func TestShippedEntitiesFileParses(t *testing.T) {
 		t.Fatalf("EntityRegistry() error = %v", err)
 	}
 }
+
+// TestConfig_WorkingSetLimits covers the bounded working-set guardrail
+// variables (issue #451 / SNAP-02): unset keeps zero (the loader applies
+// the documented defaults), a custom value wins, malformed keeps the
+// previous value.
+func TestConfig_WorkingSetLimits(t *testing.T) {
+	cfg, err := Load("")
+	if err != nil {
+		t.Fatalf("Load() error = %v", err)
+	}
+	if cfg.WorkingSetLimits != (domain.WorkingSetLimits{}) {
+		t.Errorf("default limits = %+v; want zero (loader defaults)", cfg.WorkingSetLimits)
+	}
+	if got := cfg.Storage().WorkingSet; got != cfg.WorkingSetLimits {
+		t.Errorf("Storage().WorkingSet = %+v; want the config value", got)
+	}
+
+	t.Setenv("HSC_WORKING_SET_MAX_STORIES", "1234")
+	t.Setenv("HSC_WORKING_SET_MAX_ARTICLES", "4321")
+	t.Setenv("HSC_WORKING_SET_MAX_BYTES", "not-a-number")
+	cfg, err = Load("")
+	if err != nil {
+		t.Fatalf("Load() error = %v", err)
+	}
+	if cfg.WorkingSetLimits.MaxStories != 1234 || cfg.WorkingSetLimits.MaxArticles != 4321 {
+		t.Errorf("limits = %+v; want stories 1234, articles 4321", cfg.WorkingSetLimits)
+	}
+	if cfg.WorkingSetLimits.MaxBytes != 0 {
+		t.Errorf("MaxBytes = %d; a malformed value must keep the default", cfg.WorkingSetLimits.MaxBytes)
+	}
+}

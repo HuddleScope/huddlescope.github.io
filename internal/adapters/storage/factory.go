@@ -29,9 +29,23 @@ func NewRepository(cfg config.StorageConfig) (domain.Repository, error) {
 		if cfg.Path == "" {
 			cfg.Path = "data/huddlescope.db"
 		}
-		return sqlite.NewRepository(cfg.Path)
+		repo, err := sqlite.NewRepository(cfg.Path)
+		if err != nil {
+			return nil, err
+		}
+		repo.SetWorkingSetLimits(cfg.WorkingSet)
+		return repo, nil
 	case "turso":
-		return turso.NewRepository(cfg.TursoURL, cfg.TursoToken)
+		repo, err := turso.NewRepository(cfg.TursoURL, cfg.TursoToken)
+		if err != nil {
+			return nil, err
+		}
+		if r, ok := repo.(interface {
+			SetWorkingSetLimits(domain.WorkingSetLimits)
+		}); ok {
+			r.SetWorkingSetLimits(cfg.WorkingSet)
+		}
+		return repo, nil
 	default:
 		return nil, fmt.Errorf("unknown backend %q; use memory, sqlite-file, or turso", cfg.Backend)
 	}

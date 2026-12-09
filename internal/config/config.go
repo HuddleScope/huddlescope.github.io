@@ -553,6 +553,11 @@ type Config struct {
 	// the run clock is withheld from storage until eligible or corrected.
 	// HSC_PUBLICATION_SKEW overrides it; the default is domain.PublicationSkew.
 	PublicationSkew time.Duration
+	// WorkingSetLimits configures the capacity guardrails of the bounded
+	// working-set loads (issue #451 / SNAP-02) via HSC_WORKING_SET_MAX_*
+	// variables. Zero values use the documented domain defaults; negative
+	// values fail every load instead of silently truncating it.
+	WorkingSetLimits domain.WorkingSetLimits
 	// New for HS-021: heartbeat file path
 	HeartbeatFile string
 	// New for HS-056: Hugo snapshot file paths
@@ -602,6 +607,10 @@ type StorageConfig struct {
 	Path       string
 	TursoURL   string
 	TursoToken string
+	// WorkingSet configures the capacity guardrails of the bounded
+	// working-set loads (issue #451 / SNAP-02). Zero values use the
+	// documented domain defaults; negative values fail every load.
+	WorkingSet domain.WorkingSetLimits
 }
 
 // Storage returns the storage configuration for repository construction.
@@ -611,6 +620,7 @@ func (c Config) Storage() StorageConfig {
 		Path:       c.StoragePath,
 		TursoURL:   c.TursoDatabaseURL,
 		TursoToken: c.TursoAuthToken,
+		WorkingSet: c.WorkingSetLimits,
 	}
 }
 
@@ -889,6 +899,34 @@ func (c *Config) loadFromEnv() {
 	if v := os.Getenv("HSC_PUBLICATION_SKEW"); v != "" {
 		if d, err := time.ParseDuration(v); err == nil {
 			c.PublicationSkew = d
+		}
+	}
+	// Bounded working-set guardrails (issue #451): zero keeps the default,
+	// a malformed value keeps the previous value, a negative value fails
+	// the loads with a clear error at the first working-set load.
+	if v := os.Getenv("HSC_WORKING_SET_MAX_STORIES"); v != "" {
+		if n, err := strconv.Atoi(v); err == nil {
+			c.WorkingSetLimits.MaxStories = n
+		}
+	}
+	if v := os.Getenv("HSC_WORKING_SET_MAX_ARTICLES"); v != "" {
+		if n, err := strconv.Atoi(v); err == nil {
+			c.WorkingSetLimits.MaxArticles = n
+		}
+	}
+	if v := os.Getenv("HSC_WORKING_SET_MAX_RULES"); v != "" {
+		if n, err := strconv.Atoi(v); err == nil {
+			c.WorkingSetLimits.MaxRules = n
+		}
+	}
+	if v := os.Getenv("HSC_WORKING_SET_MAX_TOMBSTONES"); v != "" {
+		if n, err := strconv.Atoi(v); err == nil {
+			c.WorkingSetLimits.MaxTombstones = n
+		}
+	}
+	if v := os.Getenv("HSC_WORKING_SET_MAX_BYTES"); v != "" {
+		if n, err := strconv.Atoi(v); err == nil {
+			c.WorkingSetLimits.MaxBytes = n
 		}
 	}
 	// New for HS-024

@@ -143,6 +143,25 @@ type Application struct {
 	// application performed (issue #428). It is the instrumentation behind
 	// the "zero loads per ingest, one per export" contract.
 	storyReads atomic.Int64
+	// lastWorkingSet holds the stats of the last bounded working-set load
+	// (issue #451): rows, queries, estimated bytes and wall time. These are
+	// engine-side counters, never Turso billed reads.
+	lastWorkingSet atomic.Pointer[domain.WorkingSetStats]
+}
+
+// recordWorkingSet stores the instrumentation of one bounded load.
+func (a *Application) recordWorkingSet(ws *domain.WorkingSet) {
+	if ws == nil {
+		return
+	}
+	stats := ws.Stats
+	a.lastWorkingSet.Store(&stats)
+}
+
+// LastWorkingSetStats returns the instrumentation of the last bounded
+// working-set load (issue #451), or nil when none ran yet.
+func (a *Application) LastWorkingSetStats() *domain.WorkingSetStats {
+	return a.lastWorkingSet.Load()
 }
 
 // StoryReads returns how many routine content-window story loads this

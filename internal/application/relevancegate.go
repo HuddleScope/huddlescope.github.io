@@ -162,6 +162,19 @@ func (a *Application) eligibilityGate() domain.EligibilityGate {
 // fallback: a repository that cannot list by scope fails the routine path
 // instead of silently reading the full history again.
 func (a *Application) publishableStories(ctx context.Context, asOf time.Time) ([]domain.Story, domain.EligibilityReport, error) {
+	// Preferred path (issue #451 / SNAP-02): one coherent bounded working
+	// set per generation, read in a single transaction. A repository that
+	// cannot provide one falls back to the scoped lister.
+	if loader, ok := a.repo.(domain.WorkingSetLoader); ok {
+		a.storyReads.Add(1)
+		ws, err := loader.LoadWorkingSet(ctx, a.contentWindow(asOf).Scope(nil), asOf)
+		if err != nil {
+			return nil, domain.EligibilityReport{}, fmt.Errorf("load working set: %w", err)
+		}
+		a.recordWorkingSet(ws)
+		eligible, rep := a.eligibilityGate().Filter(ws.Stories)
+		return eligible, rep, nil
+	}
 	lister, ok := a.repo.(domain.ScopedStoryLister)
 	if !ok {
 		return nil, domain.EligibilityReport{}, fmt.Errorf(

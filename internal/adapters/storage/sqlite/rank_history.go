@@ -75,7 +75,7 @@ func SaveRankObservation(ctx context.Context, db *sql.DB, obs domain.RankObserva
 
 // LoadRankObservations returns the observations with from <= observed_at <
 // to, oldest first, each with its entries in rank order.
-func LoadRankObservations(ctx context.Context, db *sql.DB, from, to time.Time) ([]domain.RankObservation, error) {
+func LoadRankObservations(ctx context.Context, db storyQuerier, from, to time.Time) ([]domain.RankObservation, error) {
 	ctx, cancel := opCtx(ctx)
 	defer cancel()
 
@@ -118,7 +118,7 @@ func LoadRankObservations(ctx context.Context, db *sql.DB, from, to time.Time) (
 // none of the requested stories: trend staleness is computed from the real
 // bucket set, not from the buckets that happen to mention a requested story.
 // An empty storyIDs reads all entries, like LoadRankObservations.
-func LoadRankObservationsFor(ctx context.Context, db *sql.DB, from, to time.Time, storyIDs []string) ([]domain.RankObservation, error) {
+func LoadRankObservationsFor(ctx context.Context, db storyQuerier, from, to time.Time, storyIDs []string) ([]domain.RankObservation, error) {
 	if len(storyIDs) == 0 {
 		return LoadRankObservations(ctx, db, from, to)
 	}
