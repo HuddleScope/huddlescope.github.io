@@ -1,8 +1,9 @@
-# HuddleScope dynamic entity extraction (issue #264 / NEWS-03)
+# HuddleScope dynamic entity extraction (issue #264 / NEWS-03) and the
+# controlled entity registry (issue #32 / HS-032).
 #
-# People are NOT listed here: they are extracted dynamically from news titles
-# and summaries. This file only tunes the heuristics, so changing it changes
-# the output without a code change.
+# People outside the `registry:` section are extracted dynamically from news
+# titles and summaries: the `people:` section below only tunes the
+# heuristics, so changing it changes the output without a code change.
 #
 #   min_sources:    distinct sources that must mention a candidate (in
 #                   sentence-cased text) before it is published as a person,
@@ -14,6 +15,15 @@
 #
 # Team names, cities and aliases come from conf/teams.yaml and publication
 # names from conf/sources.yaml; they never need to be repeated here.
+#
+# The controlled entity registry (issue #32 / HS-032) is the `registry:`
+# section below: roster players and coaching staff that HuddleScope knows
+# with certainty, without a commercial data feed. Each entry models the
+# name, aliases, kind and temporal team associations; a mention of a
+# registered name resolves to its canonical, stable identity and is
+# published (an entity page follows). An alias shared by two entities is
+# resolved by the story's team context and time, and an unresolvable
+# mention is never attached. See docs/entity-registry.md.
 
 people:
   min_sources: 2
@@ -303,6 +313,27 @@ people:
     - Depth Chart
 
   aliases: {}
+
+# The controlled entity registry (issue #32 / HS-032). Only names listed
+# here are confidently identified; people outside the registry keep the
+# dynamic extraction rules above. Example entry:
+#
+# registry:
+#   - name: Patrick Mahomes        # canonical display name (required)
+#     kind: player                 # player | coach (required)
+#     slug: patrick-mahomes        # stable URL slug; derived from name if empty
+#     aliases:                     # alternative spellings that resolve here
+#       - Mahomes
+#       - P. Mahomes
+#     teams:                       # temporal team associations
+#       - team: kansas-city-chiefs # team slug (or name/alias) from conf/teams.yaml
+#         from: 2017               # first season/year; omit for no lower bound
+#         # to: 2025               # last season/year; omit for "to this day"
+#
+# Identity rules: slugs are unique and never reused; two entities may share
+# an alias (they then disambiguate by team context and time, or neither is
+# published). A malformed registry fails the run.
+registry: []
 
 # Topic tags and the tag cloud (issue #265 / NEWS-04). Topics are one- or
 # two-word terms extracted from headlines; nothing is listed here except the

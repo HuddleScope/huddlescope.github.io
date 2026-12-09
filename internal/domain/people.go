@@ -6,6 +6,7 @@ import (
 	"sort"
 	"strings"
 	"unicode"
+	"unicode/utf8"
 )
 
 // PeopleConfig tunes dynamic people extraction (issue #264 / NEWS-03). It is
@@ -64,7 +65,16 @@ type PersonExtractor struct {
 	aliases    map[string]string // lowercased variant -> canonical
 	excluded   [][]string        // lowercased token phrases that are never people
 	teamWords  map[string]bool   // single words that name a team (short names)
+	// registry is the controlled entity registry (issue #32 / HS-032):
+	// mentions of registry names/aliases resolve to their canonical, stable
+	// identity and are always published; a shared alias without team context
+	// is never attached.
+	registry *EntityRegistry
 }
+
+// SetEntityRegistry attaches the controlled entity registry (issue #32 /
+// HS-032). A nil registry keeps the pure dynamic behaviour (issue #264).
+func (e *PersonExtractor) SetEntityRegistry(r *EntityRegistry) { e.registry = r }
 
 var (
 	// personTokenRe matches word tokens, keeping inner apostrophes, hyphens
@@ -339,11 +349,15 @@ func isTitleCased(text string) bool {
 
 // PersonDecision explains why a candidate was or was not published.
 type PersonDecision struct {
-	Ref       EntityRef `json:"person"`
-	Sources   int       `json:"sources"`
-	Stories   int       `json:"stories"`
-	Strong    bool      `json:"strong"`
-	Published bool      `json:"published"`
+	Ref     EntityRef `json:"person"`
+	Sources int       `json:"sources"`
+	Stories int       `json:"stories"`
+	Strong  bool      `json:"strong"`
+	// Registry marks a candidate resolved by the controlled entity registry
+	// (issue #32): its identity is confidently known and it is always
+	// published.
+	Registry  bool `json:"registry,omitempty"`
+	Published bool `json:"published"`
 }
 
 // AssignPeople extracts candidates from every story and returns the people
@@ -355,15 +369,28 @@ type PersonDecision struct {
 // people published on other evidence.
 func (e *PersonExtractor) AssignPeople(stories []Story) (map[string][]EntityRef, []PersonDecision) {
 	type stat struct {
-		name    map[string]int
-		sources map[string]bool
-		stories int
-		strong  bool
+		name     map[string]int
+		sources  map[string]bool
+		stories  int
+		strong   bool
+		registry bool
 	}
 	stats := map[string]*stat{}
 	perStory := make(map[string][]PersonCandidate, len(stories))
 	for _, s := range stories {
 		cands := e.Candidates(s.Display(), s.Summary)
+		if e.registry != nil {
+			// Issue #32: resolve registry names to their canonical identity
+			// (phrase matches on configured aliases, plus dynamic candidates
+			// that name a registry entity), and drop mentions of a shared
+			// alias the story context cannot disambiguate — an arbitrary
+			// name never becomes an entity.
+			var storyTeam string
+			if len(s.Teams) == 1 {
+				storyTeam = s.Teams[0]
+			}
+			cands = e.registryPass(s, storyTeam, cands)
+		}
 		perStory[s.ID] = cands
 		seen := map[string]bool{}
 		for _, c := range cands {
@@ -379,6 +406,9 @@ func (e *PersonExtractor) AssignPeople(stories []Story) (map[string][]EntityRef,
 			if c.Strength == PersonStrong && !c.TitleCase {
 				st.strong = true
 			}
+			if e.registry != nil && e.registry.Knows(c.Ref.Name) {
+				st.registry = true
+			}
 			if !seen[c.Ref.Slug] {
 				st.stories++
 				seen[c.Ref.Slug] = true
@@ -389,12 +419,12 @@ func (e *PersonExtractor) AssignPeople(stories []Story) (map[string][]EntityRef,
 	published := map[string]EntityRef{}
 	decisions := make([]PersonDecision, 0, len(stats))
 	for slug, st := range stats {
-		ok := st.strong || len(st.sources) >= e.minSources
+		ok := st.strong || st.registry || len(st.sources) >= e.minSources
 		ref := EntityRef{Slug: slug, Name: mostFrequent(st.name)}
 		if ok {
 			published[slug] = ref
 		}
-		decisions = append(decisions, PersonDecision{Ref: ref, Sources: len(st.sources), Stories: st.stories, Strong: st.strong, Published: ok})
+		decisions = append(decisions, PersonDecision{Ref: ref, Sources: len(st.sources), Stories: st.stories, Strong: st.strong, Registry: st.registry, Published: ok})
 	}
 	sort.Slice(decisions, func(i, j int) bool {
 		if decisions[i].Stories != decisions[j].Stories {
@@ -416,6 +446,87 @@ func (e *PersonExtractor) AssignPeople(stories []Story) (map[string][]EntityRef,
 		}
 	}
 	return out, decisions
+}
+
+// registryPass applies the controlled entity registry (issue #32) to one
+// story: it adds exact phrase matches of configured aliases (the one-word
+// "Mahomes" never reaches the dynamic extractor, which needs multi-word
+// runs), canonicalises dynamic candidates that name a registry entity, and
+// drops ambiguous mentions the team context and time cannot resolve.
+func (e *PersonExtractor) registryPass(s Story, team string, cands []PersonCandidate) []PersonCandidate {
+	var out []PersonCandidate
+	seenSlug := map[string]bool{}
+	titleCase := isTitleCased(s.Display())
+	for _, text := range []string{s.Display(), s.Summary} {
+		low := strings.ToLower(text)
+		used := make([]bool, len(low))
+		for _, alias := range e.registry.Aliases() {
+			a := strings.ToLower(strings.TrimSpace(alias))
+			if a == "" {
+				continue
+			}
+			from := 0
+			for {
+				idx := strings.Index(low[from:], a)
+				if idx < 0 {
+					break
+				}
+				start, end := from+idx, from+idx+len(a)
+				from = end
+				if (start > 0 && isWordRuneAt(low, start-1)) || (end < len(low) && isWordRuneAt(low, end)) {
+					continue // not a whole-word mention
+				}
+				covered := false
+				for i := start; i < end; i++ {
+					if used[i] {
+						covered = true
+						break
+					}
+				}
+				if covered {
+					continue // a longer alias already claimed this mention
+				}
+				ent, ok := e.registry.Resolve(alias, team, s.PublishedAt)
+				if !ok {
+					continue // ambiguous without context: never attached
+				}
+				for i := start; i < end; i++ {
+					used[i] = true
+				}
+				if !seenSlug[ent.Slug] {
+					seenSlug[ent.Slug] = true
+					out = append(out, PersonCandidate{Ref: ent.Ref(), Strength: PersonStrong, TitleCase: titleCase})
+				}
+			}
+		}
+	}
+	for _, c := range cands {
+		if ent, ok := e.registry.Resolve(c.Ref.Name, team, s.PublishedAt); ok {
+			if !seenSlug[ent.Slug] {
+				seenSlug[ent.Slug] = true
+				out = append(out, PersonCandidate{Ref: ent.Ref(), Strength: PersonStrong, TitleCase: c.TitleCase})
+			}
+			continue
+		}
+		if e.registry.Knows(c.Ref.Name) {
+			continue // ambiguous shared name: never attached
+		}
+		out = append(out, c)
+	}
+	return out
+}
+
+// isWordRuneAt reports whether the rune starting at byte i of s is a letter
+// or digit, so an alias only matches on whole word boundaries.
+func isWordRuneAt(s string, i int) bool {
+	if i < 0 || i >= len(s) {
+		return false
+	}
+	if s[i] < utf8.RuneSelf {
+		return unicode.IsLetter(rune(s[i])) || unicode.IsDigit(rune(s[i]))
+	}
+	r, _ := utf8.DecodeRuneInString(s[i:])
+	return unicode.IsLetter(r) || unicode.IsDigit(r)
 }
 
 func mostFrequent(counts map[string]int) string {

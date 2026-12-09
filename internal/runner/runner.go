@@ -1285,6 +1285,16 @@ func (r *Runner) RunExportWithMedia(ctx context.Context, dryRun bool, dataDir, d
 		_, _ = fmt.Fprintf(r.err, "Warning: no NFL relevance ruleset is loaded (%s); stories without a valid admission decision are withheld\n", cfg.RelevanceFile)
 	}
 
+	// The controlled roster/coaching entity registry (issue #32 / HS-032)
+	// is attached to the people extractor by cfg.PersonExtractor; a
+	// malformed registry fails the export instead of silently degrading
+	// disambiguation.
+	if _, err := cfg.EntityRegistry(teamRegistry); err != nil {
+		result.ExitCode = 1
+		result.Error = fmt.Errorf("failed to build entity registry: %w", err)
+		return result
+	}
+
 	// Build application
 	app := application.New(
 		application.WithRelevanceClassifier(relevance),
