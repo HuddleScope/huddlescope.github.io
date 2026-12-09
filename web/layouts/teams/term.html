@@ -46,25 +46,70 @@
   {{ $pager := .Paginate ($recent.ByDate.Reverse) $pageSize }}
   {{ $name := .Params.shortName | default .Title }}
 
-  <section class="content-list team-page" aria-labelledby="team-heading">
-    <header class="team-hero">
+  {{/* Issue #410 (UX-09): the header places the team in its competition
+       from registry data only: the competition's full name (the breadcrumb
+       trail above already links its parents), then the team's conference
+       and division, each linked to the page that lists it when that page
+       exists, else plain text. A division is shown only when it adds
+       something: a registry division (divisionId), or the conf/teams.yaml
+       label of a team without a known conference (never "SEC" next to
+       "Southeastern Conference"). The conference accent of
+       params.league.conferenceAccents is decoration only; the names carry
+       the meaning. The league state (off-season, paused, quiet, stale) and
+       a way back to the league's teams follow. */}}
+  {{ $comp := false }}
+  {{ with $league }}{{ $comp = index (partialCached "league/index.html" "league-index").byID . }}{{ end }}
+  {{ $label := "" }}
+  {{ $base := "" }}
+  {{ $teamsIndex := false }}
+  {{ $conf := false }}
+  {{ $confPage := false }}
+  {{ with $comp }}
+    {{ $label = .shortName | default .name }}
+    {{ $base = strings.TrimSuffix "/" .path }}
+    {{ $teamsIndex = site.GetPage (printf "%s/teams" $base) }}
+    {{ $confID := $.Params.conference }}
+    {{ range .conferences | default slice }}{{ if and $confID (eq .id $confID) }}{{ $conf = . }}{{ end }}{{ end }}
+    {{ with $conf }}{{ $confPage = site.GetPage (printf "%s/conferences/%s" $base .id) }}{{ end }}
+  {{ end }}
+  {{ $accent := "neutral" }}
+  {{ with $conf }}
+    {{ $accents := (site.Params.league | default dict).conferenceaccents | default dict }}
+    {{ $accent = index $accents (printf "%s-%s" $league .id) | default "neutral" }}
+  {{ end }}
+  {{ $division := "" }}
+  {{ $divisionHref := "" }}
+  {{ if .Params.divisionId }}
+    {{/* Only a registry division of the team's conference has an anchor
+         (`{league}-{division}`) on the conference page and the team
+         directory; any other division ID is shown as text, never as a
+         dead link. */}}
+    {{ $division = .Params.divisionName | default (partial "division-name.html" .Params.division) }}
+    {{ $known := false }}
+    {{ with $conf }}{{ range .divisions | default slice }}{{ if eq .id $.Params.divisionId }}{{ $known = true }}{{ end }}{{ end }}{{ end }}
+    {{ if $known }}
+      {{ $target := $confPage | default $teamsIndex }}
+      {{ with $target }}{{ $divisionHref = printf "%s#%s-%s" .RelPermalink $league $.Params.divisionId }}{{ end }}
+    {{ end }}
+  {{ else if and (not $conf) .Params.divisionName }}
+    {{ $division = .Params.divisionName }}
+    {{ if and (not $comp) .Params.division }}{{ $divisionHref = printf "%s#%s" ("teams/" | relURL) (.Params.division | urlize) }}{{ end }}
+  {{ end }}
+
+  <section class="content-list team-page" aria-labelledby="team-heading"{{ with $comp }} data-league="{{ .id }}"{{ end }}{{ with $conf }} data-conference="{{ .id }}"{{ end }}>
+    <header class="team-hero team-header conference-accent-{{ $accent }}">
       {{ with .Params.abbreviation }}<span class="team-mark" aria-hidden="true">{{ . }}</span>{{ end }}
       <div class="team-hero-text">
+        {{ with $comp }}<p class="eyebrow">{{ .name }}</p>{{ end }}
         <h1 class="content-title" id="team-heading">{{ .Title }}</h1>
         <p class="team-facts">
-          {{ $comp := false }}
-          {{ with $league }}{{ $comp = index (partialCached "league/index.html" "league-index").byID . }}{{ end }}
-          {{ with $comp }}{{ with partial "league/page.html" . }}<a href="{{ .RelPermalink }}">{{ $comp.shortName }}</a>{{ end }}{{ end }}
-          {{ $teamsIndex := "" }}
-          {{ with $comp }}{{ with site.GetPage (printf "%s/teams" (strings.TrimSuffix "/" $comp.path)) }}{{ $teamsIndex = .RelPermalink }}{{ end }}{{ end }}
-          {{ if and $teamsIndex .Params.divisionId }}
-            <a href="{{ $teamsIndex }}#{{ $league }}-{{ .Params.divisionId }}">{{ .Params.divisionName | default (partial "division-name.html" .Params.division) }}</a>
-          {{ else if and (not $comp) .Params.division }}
-            <a href="{{ "teams/" | relURL }}#{{ .Params.division | urlize }}">{{ partial "division-name.html" .Params.division }}</a>
-          {{ else if .Params.divisionName }}<span>{{ .Params.divisionName }}</span>{{ end }}
+          {{- with $conf }}{{ if $confPage }}<a href="{{ $confPage.RelPermalink }}">{{ .name }}</a>{{ else }}<span>{{ .name }}</span>{{ end }}{{ end -}}
+          {{- with $division }}{{ if $divisionHref }}<a href="{{ $divisionHref }}">{{ . }}</a>{{ else }}<span>{{ . }}</span>{{ end }}{{ end -}}
           <span>{{ $total }} {{ if eq $total 1 }}story{{ else }}stories{{ end }}</span>
-          {{ with .OutputFormats.Get "rss" }}<a href="{{ .RelPermalink }}" type="application/rss+xml">RSS feed</a>{{ end }}
+          {{- with .OutputFormats.Get "rss" }}<a href="{{ .RelPermalink }}" type="application/rss+xml">RSS feed</a>{{ end -}}
         </p>
+        {{ with $comp }}{{ partial "league/state.html" (dict "c" . "generatedAt" hugo.Data.homepage.generatedAt) }}{{ end }}
+        {{ with $teamsIndex }}<p class="page-back"><a href="{{ .RelPermalink }}">All {{ $label }} teams</a></p>{{ end }}
       </div>
     </header>
 
@@ -100,7 +145,10 @@
     {{ else }}
       <div class="page-block no-content">
         <p>No stories mention the {{ $name }} right now. Stories appear here as soon as a publisher covers them.</p>
-        <p><a href="{{ "stories/" | relURL }}">Browse all stories</a> or <a href="{{ "teams/" | relURL }}">pick another team</a>.</p>
+        {{/* Issue #410: stay in the team's league when it has a section. */}}
+        {{ $storiesPage := false }}
+        {{ with $base }}{{ $storiesPage = site.GetPage (printf "%s/stories" .) }}{{ end }}
+        <p><a href="{{ with $storiesPage }}{{ .RelPermalink }}{{ else }}{{ "stories/" | relURL }}{{ end }}">Browse all {{ with $storiesPage }}{{ $label }} {{ end }}stories</a> or <a href="{{ with $teamsIndex }}{{ .RelPermalink }}{{ else }}{{ "teams/" | relURL }}{{ end }}">pick another {{ with $teamsIndex }}{{ $label }} {{ end }}team</a>.</p>
       </div>
     {{ end }}
   </section>

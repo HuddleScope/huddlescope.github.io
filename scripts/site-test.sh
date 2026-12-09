@@ -1312,7 +1312,7 @@ done
 grep -q '<a href="/ncaa/fbs/">FBS</a>' "$ML_OUT/ncaa/index.html" || ml08_fail "the NCAA section must link FBS"
 grep -q '<a href="/ncaa/fcs/">FCS</a>' "$ML_OUT/ncaa/index.html" || ml08_fail "the NCAA section must link FCS"
 grep -q '<a href="/ncaa/fbs/" aria-current="page">Overview</a>' "$ML_OUT/ncaa/fbs/index.html" || ml08_fail "the section navigation must mark the current page"
-tr -d '\n' < "$ML_OUT/ncaa/fbs/teams/alabama/index.html" | grep -q '<li><a href="/">Home</a></li>[[:space:]]*<li><a href="/ncaa/">NCAA</a></li>[[:space:]]*<li><a href="/ncaa/fbs/">FBS</a></li>[[:space:]]*<li><a href="/ncaa/fbs/teams/">Teams</a></li>[[:space:]]*<li aria-current="page">Alabama</li>' \
+tr -d '\n' < "$ML_OUT/ncaa/fbs/teams/alabama/index.html" | grep -q '<li><a href="/">Home</a></li>[[:space:]]*<li><a href="/ncaa/">NCAA</a></li>[[:space:]]*<li><a href="/ncaa/fbs/">FBS</a></li>[[:space:]]*<li><a href="/ncaa/fbs/teams/">Teams</a></li>[[:space:]]*<li class="breadcrumbs-name" aria-current="page">Alabama</li>' \
   || ml08_fail "a team page's breadcrumbs must follow its league section"
 
 # The all-football index groups teams by league; labels come from data.
@@ -1746,6 +1746,158 @@ if grep -q 'data-source-filter\|source-directory' "$UX08_WS/public/sources/index
 cmp -s "$UX08_WS/public/index.html" "$WEB_DIR/public/index.html" || ux08_fail "the source directory (and its logos) must not change the homepage"
 check_internal_links "$WEB_DIR/public"
 log "PASS: UX-08 publisher directory"
+
+# =============================================================================
+# Issue #410 / UX-09: team and competition page headers and breadcrumbs
+# =============================================================================
+# Every league, conference and team page says where it sits, from registry
+# data only: one breadcrumb trail whose parents are real pages and whose last
+# item (only) is the current page, one H1, and a header that names the
+# competition, the team's conference and division (linked when their page
+# exists), real counts, the league state and a way back.
+ux09_fail() { log "FAIL: UX-09: $*"; exit 1; }
+log "TEST: UX-09 page headers and breadcrumbs (hierarchy, parent links, one H1, current page, states, missing metadata, long names, UFL)"
+# PAGE: the breadcrumb trail as "href text|...|*current".
+trail() {
+  tr -d '\n' < "$1" | grep -o '<nav class="breadcrumbs".*' | sed 's#</nav>.*##' \
+    | grep -o '<li[^>]*>[[:space:]]*\(<a href="[^"]*">\)\{0,1\}[^<]*' \
+    | sed -E 's#<li[^>]*aria-current="page"[^>]*>[[:space:]]*#*#; s#<li>[[:space:]]*<a href="([^"]*)">#\1 #' | paste -sd'|' -
+}
+# PAGE: the team header, one line, spaces squeezed.
+team_header() { tr -d '\n' < "$1" | grep -o '<header class="team-hero.*' | sed 's#</header>.*#</header>#' | tr -s ' '; }
+expect_trail() { # OUT PAGE TRAIL
+  local got; got="$(trail "$1/$2/index.html")"
+  [[ "$got" == "$3" ]] || ux09_fail "$2/ trail must be '$3', got '$got'"
+}
+# OUT: on every rendered page (alias redirects have no <main>), one H1, at
+# most one breadcrumb trail (none on the homepage), one current-page marker
+# in it, on its last item, and no empty header link or label.
+check_headers() {
+  local out="$1" f rel crumbs n
+  while IFS= read -r f; do
+    grep -q '<main' "$f" || continue
+    rel="${f#"$out/"}"
+    n="$(grep -o '<h1[ >]' "$f" | wc -l | tr -d ' ')"
+    [[ "$n" == "1" ]] || ux09_fail "$rel has $n H1 headings"
+    n="$(grep -c '<nav class="breadcrumbs"' "$f" || true)"
+    [[ "$rel" == "index.html" || "$rel" == "404.html" || "$n" == "1" ]] || ux09_fail "$rel has $n breadcrumb trails"
+    [[ "$n" == "0" ]] && continue
+    crumbs="$(tr -d '\n' < "$f" | grep -o '<nav class="breadcrumbs".*' | sed 's#</nav>.*##')"
+    [[ "$(grep -o 'aria-current=' <<< "$crumbs" | wc -l | tr -d ' ')" == "1" ]] || ux09_fail "$rel breadcrumbs must mark exactly one current page"
+    [[ "$crumbs" =~ aria-current=\"page\"\>[^\<]+\</li\>[[:space:]]*\</ol\>$ ]] || ux09_fail "$rel breadcrumbs must mark their last item, as text: $crumbs"
+    if tr -d '\n' < "$f" | grep -o '<header class="[^"]*\(team-hero\|page-header\|league-hero\)[^"]*".*</header>' | sed 's#</header>.*##' \
+      | grep -qE '<a [^>]*>[[:space:]]*</a>|<span>[[:space:]]*</span>|<p class="eyebrow">[[:space:]]*</p>'; then
+      ux09_fail "$rel header has an empty link or label"
+    fi
+  done < <(find "$out" -name index.html)
+}
+
+# Representative routes: hierarchy and working parent links.
+expect_trail "$ML_OUT" nfl/teams/chiefs '/ Home|/nfl/ NFL|/nfl/teams/ Teams|*Chiefs'
+expect_trail "$ML_OUT" cfl/teams/bc-lions '/ Home|/cfl/ CFL|/cfl/teams/ Teams|*Lions'
+expect_trail "$ML_OUT" ncaa/fbs/teams/alabama '/ Home|/ncaa/ NCAA|/ncaa/fbs/ FBS|/ncaa/fbs/teams/ Teams|*Alabama'
+expect_trail "$ML_OUT" ncaa/fcs/teams/montana '/ Home|/ncaa/ NCAA|/ncaa/fcs/ FCS|/ncaa/fcs/teams/ Teams|*Montana'
+expect_trail "$ML_OUT" nfl/conferences/afc '/ Home|/nfl/ NFL|/nfl/conferences/ Conferences|*American Football Conference'
+expect_trail "$ML_OUT" ncaa/fbs/conferences/sec '/ Home|/ncaa/ NCAA|/ncaa/fbs/ FBS|/ncaa/fbs/conferences/ Conferences|*Southeastern Conference'
+expect_trail "$ML_OUT" ncaa/fbs '/ Home|/ncaa/ NCAA|*FBS'
+expect_trail "$ML_OUT" ncaa/teams '/ Home|/ncaa/ NCAA|*Teams'
+grep -q '<li class="breadcrumbs-name" aria-current="page">Southeastern Conference</li>' "$ML_OUT/ncaa/fbs/conferences/sec/index.html" || ux09_fail "a conference name wraps instead of being truncated"
+grep -q '<li aria-current="page">' "$ML_OUT/stories/league-case-lions-signing/index.html" || ux09_fail "a story headline keeps the truncated current item"
+
+# Team headers: competition, conference and division from the registry.
+H="$(team_header "$ML_OUT/nfl/teams/chiefs/index.html")"
+[[ "$H" == *'conference-accent-red'* && "$H" == *'<p class="eyebrow">National Football League</p>'* ]] || ux09_fail "the Chiefs header names the NFL with the AFC accent: $H"
+[[ "$H" == *'<a href="/nfl/conferences/afc/">American Football Conference</a><a href="/nfl/conferences/afc/#nfl-afc-west">AFC West</a>'* ]] || ux09_fail "the Chiefs header links its conference and division: $H"
+[[ "$H" == *'<p class="page-back"><a href="/nfl/teams/">All NFL teams</a></p>'* && "$H" != *'league-state'* ]] || ux09_fail "the Chiefs header links back to the NFL teams, with no state for a fresh league: $H"
+H="$(team_header "$ML_OUT/ncaa/fbs/teams/alabama/index.html")"
+[[ "$H" == *'<a href="/ncaa/fbs/conferences/sec/">Southeastern Conference</a><span>'* && "$H" != *'>SEC<'* && "$H" == *'conference-accent-neutral'* ]] \
+  || ux09_fail "a college team links its conference once, without repeating its label as a division: $H"
+H="$(team_header "$ML_OUT/cfl/teams/bc-lions/index.html")"
+[[ "$H" == *'<p class="eyebrow">Canadian Football League</p>'* && "$H" != *'/conferences/'* ]] || ux09_fail "a team of a league without conferences links none: $H"
+# Real counts: the league-scoped story pages of the team.
+for t in nfl:chiefs nfl:detroit-lions cfl:bc-lions ncaa-fbs:alabama ncaa-fcs:montana; do
+  league="${t%%:*}"; slug="${t#*:}"
+  n="$(jq --arg l "$league" --arg s "$slug" '[.stories[] | select((.teams // []) | index($s)) | select((.leagues // []) | index($l))] | length' "$ML_HOME")"
+  dir="$(jq -r --arg id "$league" '.competitions[] | select(.id == $id) | .path' "$ML_HOME")"
+  word=stories; [[ "$n" == "1" ]] && word=story
+  [[ "$(team_header "$ML_OUT${dir}teams/$slug/index.html")" == *"<span>$n $word</span>"* ]] || ux09_fail "$slug must count its $n current $word"
+done
+# Off-season: the team and conference pages of FCS say so; empty states stay
+# in the league.
+H="$(team_header "$ML_OUT/ncaa/fcs/teams/montana/index.html")"
+[[ "$H" == *'data-league-state="off-season"'* && "$H" == *'All FCS teams'* ]] || ux09_fail "an off-season team page must say so: $H"
+grep -q '<a href="/ncaa/fcs/stories/">Browse all FCS stories</a> or <a href="/ncaa/fcs/teams/">pick another FCS team</a>' "$ML_OUT/ncaa/fcs/teams/montana/index.html" \
+  || ux09_fail "a team's empty state links its own league's stories and teams"
+for page in ncaa/fcs/conferences/big-sky ncaa/fcs/teams ncaa/fcs/conferences; do
+  grep -q 'data-league-state="off-season"' "$ML_OUT/$page/index.html" || ux09_fail "$page/ must say the FCS is off-season"
+done
+check_headers "$ML_OUT"
+
+# Paused leagues: every page of the section says so; a fresh one says nothing.
+PAUSED2="$(ml08_variant paused-pro '(.competitions[] | select(.id == "nfl" or .id == "cfl")) |= (.active = false | .state = "disabled")')"
+for page in nfl/teams/chiefs nfl/conferences/afc nfl/teams nfl/conferences cfl/teams/bc-lions cfl/teams; do
+  grep -q 'data-league-state="disabled"' "$PAUSED2/$page/index.html" && grep -q 'Coverage paused.' "$PAUSED2/$page/index.html" || ux09_fail "$page/ must say coverage is paused"
+done
+for page in nfl/teams/chiefs nfl/conferences/afc nfl/teams; do
+  if grep -q 'class="league-state"' "$ML_OUT/$page/index.html"; then ux09_fail "$page/ must not show a state for an active, fresh league"; fi
+done
+
+# Missing optional metadata: no short name, abbreviation, conference or a
+# registry division. Labels fall back to full names; nothing is empty or a
+# dead link.
+META="$(ml08_variant missing-meta '(.competitions[] | select(.id == "cfl")) |= del(.shortName)
+  | .teams |= map(if .slug == "bc-lions" then del(.abbreviation, .division)
+      elif .slug == "chiefs" then .divisionId = "afc-unknown"
+      elif .slug == "detroit-lions" then del(.conference, .divisionId) else . end)')"
+expect_trail "$META" cfl/teams/bc-lions '/ Home|/cfl/ Canadian Football League|/cfl/teams/ Teams|*Lions'
+H="$(team_header "$META/cfl/teams/bc-lions/index.html")"
+[[ "$H" != *'team-mark'* && "$H" == *'All Canadian Football League teams'* ]] || ux09_fail "a team without abbreviation or league short name still reads clearly: $H"
+H="$(team_header "$META/nfl/teams/chiefs/index.html")"
+[[ "$H" == *'<a href="/nfl/conferences/afc/">American Football Conference</a><span>AFC West</span>'* && "$H" != *'#nfl-afc-unknown'* ]] || ux09_fail "an unknown division is text, never a dead anchor: $H"
+H="$(team_header "$META/nfl/teams/detroit-lions/index.html")"
+[[ "$H" == *'<span>NFC North</span>'* && "$H" != *'/conferences/'* && "$H" == *'conference-accent-neutral'* ]] || ux09_fail "a team without conference shows its division label as text: $H"
+grep -q 'aria-label="Canadian Football League sections"' "$META/cfl/index.html" || ux09_fail "the section navigation is labelled without a short name"
+grep -q 'title="Canadian Football League">Canadian Football League</a>' "$META/stories/league-case-grey-cup/index.html" || ux09_fail "a league label falls back to the full name"
+check_headers "$META"
+check_internal_links "$META"
+
+# Long names and independent teams.
+LONG_U="The University of Extraordinarily Long Names at the Northern Plains Agricultural and Mechanical Campus Fighting Pioneers"
+LONG_S="Northern Plains Agricultural and Mechanical Campus"
+LONGT="$(ml08_variant long-team '(.competitions[] | select(.id == "ncaa-fbs") | .conferences) += [{"id": "independent", "name": "FBS Independents"}]
+  | .teams += [{slug: "long-u", name: "'"$LONG_U"'", short_name: "'"$LONG_S"'", abbreviation: "NPAM", league: "ncaa-fbs", conference: "independent"}]')"
+LONG_PAGE="$LONGT/ncaa/fbs/teams/long-u/index.html"
+grep -q "<h1 class=\"content-title\" id=\"team-heading\">$LONG_U</h1>" "$LONG_PAGE" || ux09_fail "a long university name is the H1 in full"
+expect_trail "$LONGT" ncaa/fbs/teams/long-u "/ Home|/ncaa/ NCAA|/ncaa/fbs/ FBS|/ncaa/fbs/teams/ Teams|*$LONG_S"
+grep -q "<li class=\"breadcrumbs-name\" aria-current=\"page\">$LONG_S</li>" "$LONG_PAGE" || ux09_fail "a long team name wraps in the trail"
+H="$(team_header "$LONG_PAGE")"
+[[ "$H" == *'<a href="/ncaa/fbs/conferences/independent/">FBS Independents</a><span>0 stories</span>'* ]] || ux09_fail "an independent team links its independents group, with no division: $H"
+check_headers "$LONGT"
+check_internal_links "$LONGT"
+
+# An enabled UFL with a team gets the same hierarchy; a disabled one has no
+# pages and nothing links to it.
+ufl='{"id": "ufl", "name": "United Football League", "shortName": "UFL", "kind": "league", "path": "/ufl/", "leagues": ["ufl"], "inSeason": false, "stories": 0, "teams": 1}'
+ufl_team='{slug: "synthetic-ufl", name: "Synthetic UFL Club", short_name: "Synthetic", abbreviation: "SYN", league: "ufl"}'
+UFL="$(ml08_variant ufl ".competitions += [$ufl + {section: true, active: true, state: \"off-season\"}] | .teams += [$ufl_team]")"
+expect_trail "$UFL" ufl/teams/synthetic-ufl '/ Home|/ufl/ UFL|/ufl/teams/ Teams|*Synthetic'
+H="$(team_header "$UFL/ufl/teams/synthetic-ufl/index.html")"
+[[ "$H" == *'<p class="eyebrow">United Football League</p>'* && "$H" == *'data-league-state="off-season"'* && "$H" == *'All UFL teams'* ]] || ux09_fail "a UFL team page shows its league, state and way back: $H"
+check_headers "$UFL"
+check_internal_links "$UFL"
+UFL_OFF="$(ml08_variant ufl-off ".competitions += [$ufl + {section: false, active: false, state: \"disabled\"}] | .teams += [$ufl_team]")"
+[[ ! -e "$UFL_OFF/ufl/index.html" && ! -e "$UFL_OFF/ufl/teams/synthetic-ufl/index.html" ]] || ux09_fail "a disabled UFL without a section gets no pages"
+if grep -rq 'href="/ufl/' "$UFL_OFF"; then ux09_fail "nothing may link to a disabled UFL"; fi
+check_internal_links "$UFL_OFF"
+
+# Mobile: trails and local navigation wrap; long names and team text shrink.
+CSS="$SRC_WEB_DIR/assets/css/main.css"
+for rule in '.breadcrumbs ol' '.league-nav-list' '.team-facts'; do
+  sed -n "/^$(sed 's/\./\\./g' <<< "$rule") {/,/^}/p" "$CSS" | grep -q 'flex-wrap: wrap' || ux09_fail "$rule must wrap"
+done
+sed -n '/^\.breadcrumbs \.breadcrumbs-name {/,/^}/p' "$CSS" | grep -q 'white-space: normal' || ux09_fail "a name in the trail must wrap"
+sed -n '/^\.team-hero-text {/,/^}/p' "$CSS" | grep -q 'min-width: 0' || ux09_fail "the team header text must be able to shrink"
+log "PASS: UX-09 page headers and breadcrumbs"
 
 # =============================================================================
 # Issue #251 / PUB-05: the repository tree was not touched
