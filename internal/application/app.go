@@ -147,6 +147,9 @@ type Application struct {
 	// (issue #451): rows, queries, estimated bytes and wall time. These are
 	// engine-side counters, never Turso billed reads.
 	lastWorkingSet atomic.Pointer[domain.WorkingSetStats]
+	// ingestMemory is the generation's in-memory ingest state (issue #452
+	// SNAP-03): identity decisions run against it, never per-entry SQL.
+	ingestMemory *domain.IngestMemory
 }
 
 // recordWorkingSet stores the instrumentation of one bounded load.
@@ -496,6 +499,15 @@ func (a *Application) RunIngest(ctx context.Context) domain.IngestionResult {
 		}
 	}
 
+	// Issue #452: one working-set-derived in-memory state per generation;
+	// the per-entry identity decisions run against it, not per-entry SQL.
+	now := func() time.Time { return time.Now().UTC() }
+	if _, err := a.beginIngestMemory(ctx, now); err != nil {
+		// A failed load is reported and the legacy path runs: it never
+		// becomes an empty state that erases prior coverage.
+		result.Errors = append(result.Errors, err)
+	}
+
 	for _, fetcher := range a.fetchers {
 		entries, err := fetcher.Fetch(ctx, "default")
 		if err != nil {
@@ -518,6 +530,16 @@ func (a *Application) RunIngest(ctx context.Context) domain.IngestionResult {
 			// If a custom team registry is configured, re-extract teams
 			// Extract teams if custom registry is configured
 			story = extractTeams(story, a.teamRegistry, a.gateLeague())
+
+			// Issue #452: the in-memory identity decision. Quarantined and
+			// unchanged stories never reach storage this generation.
+			if _, write, derr := a.ingestDecision(story); derr != nil {
+				result.Errors = append(result.Errors, derr)
+				continue
+			} else if !write {
+				result.StoriesSkipped += 1
+				continue
+			}
 
 			status, err := a.repo.Upsert(story)
 			if err != nil {
@@ -542,6 +564,12 @@ func (a *Application) RunIngest(ctx context.Context) domain.IngestionResult {
 // runIngestWithRegistry implements HS-006 registry-driven ingestion.
 func (a *Application) runIngestWithRegistry(ctx context.Context, result domain.IngestionResult) domain.IngestionResult {
 	enabledSources := a.registry.Enabled()
+
+	// Issue #452: one working-set-derived in-memory state per generation.
+	now := func() time.Time { return time.Now().UTC() }
+	if _, err := a.beginIngestMemory(ctx, now); err != nil {
+		result.Errors = append(result.Errors, err)
+	}
 
 	if len(enabledSources) == 0 {
 		return domain.IngestionResult{
@@ -588,6 +616,16 @@ func (a *Application) runIngestWithRegistry(ctx context.Context, result domain.I
 
 			// If a custom team registry is configured, re-extract teams
 			story = extractTeams(story, a.teamRegistry, a.gateLeague())
+
+			// Issue #452: the in-memory identity decision. Quarantined and
+			// unchanged stories never reach storage this generation.
+			if _, write, derr := a.ingestDecision(story); derr != nil {
+				result.Errors = append(result.Errors, derr)
+				continue
+			} else if !write {
+				result.StoriesSkipped += 1
+				continue
+			}
 
 			status, err := a.repo.Upsert(story)
 			if err != nil {

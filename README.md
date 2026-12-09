@@ -538,6 +538,11 @@ and `schema/snapshot/v1`. Every generation reads its catalogue through one
 bounded, fail-closed working-set load (SNAP-02, #451): index-backed queries,
 batched relationships, configurable guardrails and engine-side instrumentation
 (never Turso billed reads). See [docs/working-set.md](docs/working-set.md).
+Ingestion itself runs against one in-memory working-set-derived state per
+generation (SNAP-03, #452): identity, dedupe and quarantine decisions use map
+lookups instead of per-entry SQL, unchanged replays write nothing, and the
+durable merge stays authoritative. See
+[docs/in-memory-ingest.md](docs/in-memory-ingest.md).
 The static site is one all-football homepage plus one section per
 competition (`/nfl/`, `/cfl/`, `/ncaa/fbs/`, ...) with its stories, teams
 and conferences, built from the snapshot; the publish gate keeps an
