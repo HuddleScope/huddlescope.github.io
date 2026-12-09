@@ -1579,7 +1579,7 @@ main > .breadcrumbs + * {
   column-gap: var(--hs-space-8);
 }
 
-entity-index li {
+.entity-index li {
   display: flex;
   justify-content: space-between;
   gap: var(--hs-space-3);
@@ -1653,6 +1653,7 @@ entity-index li {
 
 .rss-feed-copy:hover {
   background: var(--hs-surface-alt);
+}
 
 .tag-cloud {
   display: flex;
