@@ -52,7 +52,7 @@ func setUpGateHarness(t *testing.T) (server *FixtureServer, registry *domain.Fee
 	t.Cleanup(func() { ts.Close() })
 
 	registry = buildRegistry(ts, loader, true)
-	rateLimiter := rss.NewHostRateLimiter(1 * time.Second)
+	rateLimiter := fixtureRateLimiter()
 	etagCache := rss.NewETagCache()
 	fetchers = buildFetchers(registry, rateLimiter, etagCache)
 	repo = storage.NewMemoryRepository()
@@ -105,7 +105,7 @@ func TestReleaseGateRepeatPublishNoDuplicates(t *testing.T) {
 	t.Cleanup(func() { ts.Close() })
 
 	registry := buildRegistry(ts, loader, true)
-	rateLimiter := rss.NewHostRateLimiter(1 * time.Second)
+	rateLimiter := fixtureRateLimiter()
 	etagCache := rss.NewETagCache()
 	fetchers := buildFetchers(registry, rateLimiter, etagCache)
 	repo := storage.NewMemoryRepository()
@@ -248,7 +248,7 @@ func TestReleaseGateFeedTotalFailureKeepsLastGood(t *testing.T) {
 	// (no cached If-None-Match) so the fetcher issues a real GET and observes the
 	// 500 rather than short-circuiting on a 304 from run1's cached ETag. The repo
 	// is the SAME instance, so run1's stories are still present for the rebuild.
-	freshLimit := rss.NewHostRateLimiter(1 * time.Second)
+	freshLimit := fixtureRateLimiter()
 	freshEtag := rss.NewETagCache()
 	freshFetchers := buildFetchers(registry, freshLimit, freshEtag)
 	failApp := buildAppWith(server, registry, freshFetchers, repo, snapshotPub)
@@ -302,7 +302,7 @@ func TestReleaseGateEmptyExport(t *testing.T) {
 		t.Cleanup(func() { ts.Close() })
 
 		registry := buildRegistry(ts, loader, true)
-		rateLimiter := rss.NewHostRateLimiter(1 * time.Second)
+		rateLimiter := fixtureRateLimiter()
 		etagCache := rss.NewETagCache()
 		fetchers := buildFetchers(registry, rateLimiter, etagCache)
 		repo := storage.NewMemoryRepository()

@@ -1,3 +1,5 @@
+//go:build e2e
+
 package e2e
 
 import (
@@ -399,6 +401,7 @@ func assertNoWithheld(t *testing.T, ws mlWorkspace) {
 // stories, withheld entries stay out, two consecutive refreshes are stable,
 // status reports every league fresh, and the run stays within budget.
 func TestBinaryMultiLeague_RefreshesAndBudgets(t *testing.T) {
+	t.Parallel()
 	s := newMLServer(t)
 	ws := newMLWorkspace(t, s, nil, "")
 
@@ -494,6 +497,7 @@ func TestBinaryMultiLeague_RefreshesAndBudgets(t *testing.T) {
 // and a missing or stale competition catalog each degrade only what they
 // must; already published news of every league stays in the snapshot.
 func TestBinaryMultiLeague_FailureIsolation(t *testing.T) {
+	t.Parallel()
 	s := newMLServer(t)
 	ws := newMLWorkspace(t, s, nil, "")
 	if code := ws.refresh(t); code != 0 {
@@ -768,6 +772,7 @@ func appendConf(t *testing.T, dir, rel, extra string) string {
 }
 
 func TestBinaryMultiLeague_SyntheticCompetition(t *testing.T) {
+	t.Parallel()
 	s := newMLServer(t)
 	s.extra["/hfl.xml"] = mlFeed("HFL Wire",
 		mlItem("mlhfla", "Harbor Football League title game set for Sunday mlhfla", "https://hfl.example/hfl/mlhfla-title-game", "", "", 9),

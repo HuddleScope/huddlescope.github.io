@@ -10,6 +10,9 @@ import (
 	"testing"
 )
 
+// The guard self-tests of the dedicated E2E run (issue #437): they run with
+// the other `e2e`-tagged suites under `make e2e`, never under `make test`.
+
 // scriptPath resolves scripts/e2e-matrix.sh relative to the package dir
 // (go test runs with cwd = package dir).
 func scriptPath(t *testing.T) string {

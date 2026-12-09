@@ -14,7 +14,7 @@ measure is marked **unavailable**.
 |---|---|
 | `scripts/ci-timing.sh runs [LIMIT] [WORKFLOW]` | Prints one row per completed run from the Actions API: queue time, wall time, Build job time, total runner-minutes and input class. Then prints median and p90 per class for successful runs. Needs `gh`. |
 | `scripts/ci-timing.sh go-tests [args]` | Runs `go test -json` (default `./... -race`) and lists the slowest packages and tests from the JSON events. |
-| `scripts/ci-timing.sh summary JOB` | Used by the `CI timing summary` step in the `Build` and `Site visual and accessibility` jobs. On success or failure it adds step durations, the setup-go `cache-hit` value, the Go version, the build-cache size and the runner image to the job summary. It reads only the jobs API and a fixed list of values, never the environment, always exits 0 and enforces no time limit. |
+| `scripts/ci-timing.sh summary JOB` | Used by the `CI timing summary` step in the `Test and verify` (named `Build` before #437), `E2E (offline)` and `Site visual and accessibility` jobs. On success or failure it adds step durations, the setup-go `cache-hit` value, the Go version, the build-cache size and the runner image to the job summary. It reads only the jobs API and a fixed list of values, never the environment, always exits 0 and enforces no time limit. |
 
 Input class follows `ci.yml`'s own split. A run is **go** when the Build job
 ran `Test (race, vet)`, because the change touched `*.go`, `go.mod` or
@@ -383,6 +383,113 @@ tests, so the go path should lose about a minute.
 **Unavailable until CI has run it:** the hosted-runner time of the combined
 step; the `CI timing summary` records it on every run.
 
+## What #437 changed: a separate offline E2E job, one verified CLI build
+
+Before, `internal/e2e/binary_test.go` and the other files that exec the CLI
+had no build tag. The ordinary `-race` suite ran them, and `make e2e` ran
+them again with `-tags e2e`. Every run of the package also built the CLI in
+`TestMain`, and the seven publish tests ran their own `go build` each.
+`scripts/e2e-matrix.sh` built `dist/huddlescope-e2e`, which nothing used. 76
+test and subtest results ran in both suites.
+
+Now:
+
+- **One owner per test.** Every internal/e2e file that execs the CLI, the
+  failover scenarios and the guard self-tests carry the `e2e` build tag:
+  `binary`, `evidence_golden`, `relevance_gate`, `reported_leaks`,
+  `multi_league`, `publish`, `publish_safety`, `failover`,
+  `matrix_script` and the new `e2e_binary`. `go test ./...` compiles none
+  of them. `scripts/e2e-matrix.sh` runs
+  `go test ./internal/e2e/ -tags e2e -race -count=1 -v -run "$E2E_RUN"`,
+  where `E2E_RUN='^Test(Binary|Failover|E2E|Publish)'` selects exactly the
+  tagged tests. The in-process pipeline tests and the workflow contracts
+  stay in the ordinary suite. No file uses `!e2e`, so `.golangci.yml` lints
+  with the `e2e` tag and sees every file. That linted the publish tests for
+  the first time and fixed six unchecked errors in them.
+- **Inventory guard.** `internal/e2e/e2e_ownership_contract_test.go`
+  (ordinary suite) parses the package. It fails when a tagged test is not
+  selected by `E2E_RUN`, an ordinary test is, or the E2E tests differ from
+  the committed 40-test inventory, which includes the 8 failover scenarios.
+  It also checks the script (one `go test`, no build), the Makefile, the
+  lint tag and the workflow wiring below.
+- **One CLI build, verified.** `TestMain` resolves the binary once. With
+  `E2E_BINARY` (an absolute path) it reuses that binary. Otherwise it runs
+  `make build` once into a temp dir and removes the dir after the run, so
+  the suites test the production flags: `CGO_ENABLED=0`, `-trimpath`, and
+  the stamped version, revision and build time. Either way `huddlescope
+  version` must report this checkout's commit and the host's GOOS/GOARCH,
+  and the binary must match `E2E_BINARY_SHA256` when that is set.
+  Otherwise the run fails before any test starts. `e2e_binary_test.go`
+  covers a wrong commit, wrong platform, bad checksum, relative path,
+  non-executable file and garbage `version` output. It also re-executes the
+  test binary with a wrong-commit `E2E_BINARY` to prove `TestMain` exits
+  non-zero. `-race` instruments the test harness (fixture servers,
+  in-process failover). The spawned CLI is the production build without
+  race instrumentation.
+- **CI.** The E2E matrix left the build job (now named `Test and verify`).
+  It runs in a new `E2E (offline)` job in parallel. That job sets up Go and
+  Hugo (needed by the reported-leaks render), runs `make build` once and
+  runs `make e2e E2E_BINARY=$PWD/dist/huddlescope E2E_BINARY_SHA256=...`.
+  Building in the job takes seconds with the build cache. That is cheaper
+  than an artifact round trip and keeps E2E independent of the build job;
+  sharing one same-run artifact is left to #438. The required **`Build`**
+  check is now a small aggregate job. It needs both jobs and runs
+  `if: always()`, so a failed or cancelled dependency fails `Build` instead
+  of leaving a skipped check that the ruleset would accept.
+  `scripts/ci-timing.sh runs` now finds the build job by its Go test step
+  rather than by the name `Build`.
+- **Fixed waits removed.**
+  - The in-process pipeline tests created the production per-host limiter
+    (1 s between requests). Every fixture feed is served by the one
+    127.0.0.1 server, so each run waited about 1 s per feed. They now use a
+    zero interval (`fixtureRateLimiter`). The rss package's own tests still
+    cover the interval, Retry-After cooldown and shared limiter.
+  - The two failover takeovers slept a fixed `TTL + 500 ms`. They now poll
+    `Acquire` until the lease expires (`acquireAfterExpiry`), bounded at
+    TTL + 5 s. A refused `Acquire` is a no-op, and the first attempt must
+    still be refused. `lease_until` has one-second resolution, so the old
+    sleep sat on the expiry boundary.
+  - The binary tests run with `t.Parallel()`. Each one has its own temp
+    dir, sqlite file, fixture server (own port) and CLI env, and none uses
+    `t.Setenv`. The multi-league failure-isolation subtests share one
+    workspace on purpose and stay sequential. The failover scenarios stay
+    sequential because they assert on short real-time lease windows, and
+    the script self-tests use `t.Setenv`.
+  - The production CLI keeps its 1 s per-host interval, so the
+    `TestBinaryMultiLeague_FailureIsolation` sequence (about 42 s) is now
+    the floor of the E2E run.
+
+### Duration and memory (#437)
+
+Local measurement (darwin/arm64, 8 cores, Go 1.27.4, warm build cache,
+fresh test results). Time and peak RSS come from `/usr/bin/time -l` of the
+`go test`/`make` process. User CPU counts only that process and the
+processes it waited for, so read it as a trend.
+
+| | Before | After |
+|---|---:|---:|
+| `internal/e2e` in the ordinary suite (`go test -race -count=1`) | 186.9 s wall, 8.6 s user, 369 MB | 8.6 s wall, 2.2 s user, 370 MB |
+| `make e2e` (fallback: one `make build` inside) | 198.3 s wall, 20.9 s user, 376 MB | 53.7 s wall, 11.5 s user, 379 MB |
+| `make e2e E2E_BINARY=...` (reuses `dist/huddlescope`) | n/a | 52.2 s wall, 10.1 s user |
+| `make test`, fresh (whole suite; `-count=1`) | 205.5 s (#436 measurement; `internal/e2e` was the longest package) | 144.0 s, 412 MB (`sqlite`, 140.8 s, is now the longest package) |
+| CLI builds per E2E run | 1 shell + 1 `TestMain` + 7 publish tests | 1 (or 0 with `E2E_BINARY`) |
+| Test results run in both suites | 76 | 0 |
+
+Inventory: the before and after test (and subtest) names from the JSON and
+`-v` logs give the same union, minus nothing. Seven tests are new: the four
+ownership contracts and the three binary-verification tests.
+
+Stability: two `make e2e` runs at the same time both passed (51.2 s each).
+`go test ./internal/e2e/ -race -count=5` passed, and so did the failover and
+verification tests with `-tags e2e -race -count=5`, run at the same time
+as the ordinary repeats. A wrong checksum, a relative path and a binary
+stamped with another commit each failed `make e2e` within a second, with
+the reason printed.
+
+**Unavailable until CI has run it:** the hosted-runner time of the new E2E
+job and the effect on full-CI wall time. The `CI timing summary` of both jobs
+records them on every run.
+
 ## Provisional targets
 
 | Metric (go class, warm cache, successful runs) | Baseline | Target |
@@ -398,13 +505,14 @@ by dropping or weakening a check.
 
 ## Top remaining bottlenecks
 
-1. **Race tests, about 5 min.** The `sqlite` and `e2e` packages take over
-   3 min each. Since #436 coverage comes from the same run instead of a
+1. **Race tests, about 5 min.** The `sqlite` and `e2e` packages took over
+   3 min each; since #437 `e2e` takes seconds in this suite, which leaves
+   `sqlite` as the longest package. Since #436 coverage comes from the same run instead of a
    second pass.
-2. **E2E matrix, about 4 min, also on non-go changes.** It recompiles the
-   CLI and a `-race` test binary, and its scenarios run one after another
-   with fixed waits. Covered by #437 (separate E2E, reuse one CLI build) and
-   #439 (skip work a change cannot affect).
+2. **E2E matrix, also on non-go changes.** Since #437 it runs in its own
+   parallel job in about 1 min locally: one CLI build, parallel binary
+   tests and no fixed waits. It still compiles a `-race -tags e2e` test
+   binary. #439 covers skipping work a change cannot affect.
 3. **Tool setup, 1.5–3.3 min.** `go install` builds golangci-lint, gosec and
    govulncheck on every go run, and Hugo builds from source when the cache
    is cold. Addressed by #435 (cached, verified binaries; see above).

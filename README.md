@@ -111,7 +111,7 @@ npm test
 - `make build` — Build binaries to dist/ (stamped, static, -trimpath)
 - `make cross-build` — Build the release matrix (linux amd64/arm64/armv7l + darwin/arm64)
 - `make docker-build` — Build the huddlescope runtime image locally
-- `make e2e` — Run the offline end-to-end matrix (binary + failover suites; `make test` does NOT run this)
+- `make e2e` — Run the offline end-to-end matrix (every `e2e`-tagged test: binary, failover and guard suites; `make test` does NOT run them). Builds the CLI once, or reuses `E2E_BINARY=/abs/path` (verified against this checkout and platform)
 - `make clean` — Remove build artifacts
 - `make check` — Run fmt, lint, test (suite runs once), coverage gate from its reports, security
 
@@ -159,9 +159,12 @@ Offline: scores `conf/clustering.yaml` against the labelled corpus in
 
 ### Run the offline e2e matrix
 ```sh
-make e2e   # builds the binary + runs the binary suite and the 8 failover
-           # scenarios against the real sqlite-file backend (build tag `e2e`).
+make e2e   # builds the CLI once (make build) and runs every `e2e`-tagged test:
+           # the binary suites, the 8 failover scenarios against the real
+           # sqlite-file backend and the guard self-tests.
            # Offline: 127.0.0.1 fixture server, temp-dir DBs, no web/data writes.
+make build && make e2e E2E_BINARY="$PWD/dist/huddlescope"   # reuse a build
+           # of this checkout; a binary of another commit or platform fails.
 ```
 
 ### Migrating from the legacy cron scripts / recovery

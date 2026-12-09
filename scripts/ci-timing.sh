@@ -12,9 +12,11 @@
 #   ci-timing.sh runs [LIMIT] [WORKFLOW]
 #       Locally (gh CLI): completed runs of WORKFLOW (default ci.yml), one
 #       TSV row each: run id, commit, event, conclusion, input class (go when
-#       the Build job ran its Go test step, non-go when it skipped it), queue
-#       seconds, wall minutes, Build job minutes, total runner-minutes. Then
-#       median / p90 per input class for successful runs.
+#       the build job ran its Go test step, non-go when it skipped it), queue
+#       seconds, wall minutes, build job minutes, total runner-minutes. Then
+#       median / p90 per input class for successful runs. The build job is
+#       the job with the Go test step: "Build" before issue #437, "Test and
+#       verify" since (the required "Build" check is now an aggregate).
 #
 #   ci-timing.sh go-tests [go test args...]
 #       Locally: run `go test -json` (default: ./... -race) and list the
@@ -74,8 +76,9 @@ runs)
 			def t: fromdateiso8601;
 			def mins(a; b): ((b | t) - (a | t)) / 60;
 			($j.jobs | map(select(.completed_at != null))) as $jobs
-			| ($jobs | map(select(.name == "Build")) | first) as $b
-			| ($b.steps // [] | map(select(.name == "Test (race, vet)" or .name == "Test (vet, race + coverage)")) | first | .conclusion // "") as $go
+			| def gostep: .name == "Test (race, vet)" or .name == "Test (vet, race + coverage)";
+			  ($jobs | map(select(.steps // [] | any(gostep))) | first) as $b
+			| ($b.steps // [] | map(select(gostep)) | first | .conclusion // "") as $go
 			| [ $r.id, $r.head_sha[0:7], $r.event, $r.conclusion,
 				(if $go == "success" then "go" elif $go == "skipped" then "non-go" else "unknown" end),
 				([$jobs[] | (.started_at | t) - (.created_at | t)] | max // 0),

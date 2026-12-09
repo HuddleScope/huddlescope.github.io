@@ -6,7 +6,9 @@
 // sqlite-file backend + the shared ingest lease (internal/adapters/storage/
 // sqlite), exercised at the repository/runner seam. They are gated behind the
 // `e2e` build tag so they do NOT run under `go test ./...` / `make test`;
-// they run only under `make e2e` (which passes -tags e2e).
+// they run only under `make e2e` (scripts/e2e-matrix.sh: -tags e2e, once per
+// full CI check). They stay sequential (no t.Parallel): they assert on
+// short real-time lease windows, which concurrent load could stretch.
 //
 // Invariants (AC-9):
 //   - DBs live in t.TempDir(); no TURSO_* / GITHUB_* env; no external feeds
@@ -14,6 +16,8 @@
 //   - Lease expiry is exercised with a SHORT real-time TTL (the lease repo uses
 //     server-side strftime('now'), so expiry is real-time; a short TTL makes the
 //     tests deterministic without waiting the production 20-minute TTL).
+//     Takeovers poll Acquire until the lease has expired (acquireAfterExpiry)
+//     instead of sleeping a fixed TTL plus margin (issue #437).
 //   - The injected clock (HSC_FAKE_NOW) pins the freshness DECISIONS
 //     (DecideShouldRun) but never the lease (server-side time).
 
@@ -44,6 +48,34 @@ func newFailoverRepos(t *testing.T, dbPath string) (domain.IngestRunRepository, 
 		t.Fatalf("open sqlite repo at %s: %v", dbPath, err)
 	}
 	return sqlite.NewIngestRunRepoFromDB(repo.DB()), sqlite.NewIngestLeaseRepoFromDB(repo.DB())
+}
+
+// acquireAfterExpiry is the takeover by holder of a lease another holder
+// took with shortLeaseTTL just before. Instead of a fixed sleep it retries
+// Acquire until the server-side expiry passes: a refused Acquire is a no-op
+// upsert, so the retries change nothing. The lease_until column has
+// one-second resolution, so expiry lands 1-2 s after the grant; the first
+// attempt must still be refused (the lease is valid right after the grant)
+// and the wait is bounded so a lease that never expires fails the test.
+func acquireAfterExpiry(ctx context.Context, t *testing.T, lease domain.LeaseRepository, holder string) *domain.Lease {
+	t.Helper()
+	if _, ok, err := lease.Acquire(ctx, holder, shortLeaseTTL); err != nil || ok {
+		t.Fatalf("%s acquired a lease that was granted moments ago: ok=%v err=%v", holder, ok, err)
+	}
+	deadline := time.Now().Add(shortLeaseTTL + 5*time.Second)
+	for {
+		l, ok, err := lease.Acquire(ctx, holder, shortLeaseTTL)
+		if err != nil {
+			t.Fatalf("%s acquire: %v", holder, err)
+		}
+		if ok {
+			return l
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("%s: the short lease did not expire within %s", holder, shortLeaseTTL+5*time.Second)
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
 }
 
 // okRun builds a finished, successful IngestRun for the given origin and finish
@@ -163,17 +195,9 @@ func TestFailoverS2CrashedHolderLeaseExpires(t *testing.T) {
 	}
 	// A crashes here: no Finish, no Release.
 
-	// Wait for the short TTL to elapse (server-side expiry).
-	time.Sleep(shortLeaseTTL + 500*time.Millisecond)
-
-	// Host B acquires: the expired lease must be taken over (token + 1).
-	lb, ok, err := lease.Acquire(ctx, holderB, shortLeaseTTL)
-	if err != nil {
-		t.Fatalf("holder B acquire: %v", err)
-	}
-	if !ok {
-		t.Fatal("holder B should take over the expired lease")
-	}
+	// Host B takes over once the short TTL has elapsed (server-side expiry):
+	// the expired lease must be taken over (token + 1).
+	lb := acquireAfterExpiry(ctx, t, lease, holderB)
 	if lb.FencingToken < 2 {
 		t.Errorf("holder B fencing token = %d, want >= 2 (takeover increments)", lb.FencingToken)
 	}
@@ -369,11 +393,7 @@ func TestFailoverS5FencingBlocksStaleHolder(t *testing.T) {
 	}
 
 	// A "crashes"/lags (no renewal). The TTL elapses; B takes over (token 2).
-	time.Sleep(shortLeaseTTL + 500*time.Millisecond)
-	lb, okB, err := lease.Acquire(ctx, holderB, shortLeaseTTL)
-	if err != nil || !okB {
-		t.Fatalf("holder B takeover: ok=%v err=%v", okB, err)
-	}
+	lb := acquireAfterExpiry(ctx, t, lease, holderB)
 	if lb.FencingToken != la.FencingToken+1 {
 		t.Fatalf("B's token = %d, want %d (advanced by 1)", lb.FencingToken, la.FencingToken+1)
 	}

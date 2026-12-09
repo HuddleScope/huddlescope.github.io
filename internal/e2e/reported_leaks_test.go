@@ -1,3 +1,5 @@
+//go:build e2e
+
 package e2e
 
 import (
@@ -101,6 +103,7 @@ func assertNoReportedLeak(t *testing.T, stage string, files map[string][]byte) {
 }
 
 func TestBinaryReportedLeaks_EndToEnd(t *testing.T) {
+	t.Parallel()
 	ts := gateFeedServer(t)
 	ws := newGateWorkspace(t, ts, false, false, true)
 	writeReportedSources(t, ws.sourcesPath, ts.URL)

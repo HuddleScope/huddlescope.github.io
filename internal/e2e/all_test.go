@@ -492,6 +492,17 @@ func buildRegistry(ts *httptest.Server, loader *FixtureLoader, enabledOnly bool)
 }
 
 // buildFetchers creates HTTPFetchers for all sources.
+// fixtureRateLimiter is the per-host limiter for the in-process pipeline
+// tests. Every fixture feed is served by the one 127.0.0.1 test server, so
+// the production 1 s per-host interval only serialised the fixture fetches
+// behind fixed waits (about 1 s per feed per run, most of this package's
+// time) without being what these tests check. The interval itself, the
+// Retry-After cooldown and the shared-limiter behaviour are covered by the
+// rss package's own tests (issue #437).
+func fixtureRateLimiter() *rss.HostRateLimiter {
+	return rss.NewHostRateLimiter(0)
+}
+
 func buildFetchers(registry *domain.FeedRegistry, limiter *rss.HostRateLimiter, etagCache *rss.ETagCache) map[string]domain.FeedFetcher {
 	fetchers := make(map[string]domain.FeedFetcher)
 	for _, src := range registry.Enabled() {
@@ -625,7 +636,7 @@ func TestIngestIdempotency(t *testing.T) {
 	defer ts.Close()
 
 	registry := buildRegistry(ts, loader, true)
-	rateLimiter := rss.NewHostRateLimiter(1 * time.Second)
+	rateLimiter := fixtureRateLimiter()
 	etagCache := rss.NewETagCache()
 	fetchers := buildFetchers(registry, rateLimiter, etagCache)
 	repo := storage.NewMemoryRepository()
@@ -690,7 +701,7 @@ func TestFeedUpdate(t *testing.T) {
 	defer ts.Close()
 
 	registry := buildRegistry(ts, loader, true)
-	rateLimiter := rss.NewHostRateLimiter(1 * time.Second)
+	rateLimiter := fixtureRateLimiter()
 	etagCache := rss.NewETagCache()
 	fetchers := buildFetchers(registry, rateLimiter, etagCache)
 	repo := storage.NewMemoryRepository()
@@ -768,7 +779,7 @@ func TestRetryAndCatchup(t *testing.T) {
 	// Run1: failing source fails
 	server.SetFailure("failing-v1", "v1", http.StatusInternalServerError)
 	registry := buildRegistry(ts, loader, true)
-	rateLimiter := rss.NewHostRateLimiter(1 * time.Second)
+	rateLimiter := fixtureRateLimiter()
 	etagCache := rss.NewETagCache()
 	fetchers := buildFetchers(registry, rateLimiter, etagCache)
 	repo := storage.NewMemoryRepository()
@@ -825,7 +836,7 @@ func TestConcurrentPipeline(t *testing.T) {
 	defer ts.Close()
 
 	registry := buildRegistry(ts, loader, true)
-	rateLimiter := rss.NewHostRateLimiter(1 * time.Second)
+	rateLimiter := fixtureRateLimiter()
 	etagCache := rss.NewETagCache()
 	fetchers := buildFetchers(registry, rateLimiter, etagCache)
 	repo := storage.NewMemoryRepository()
@@ -901,7 +912,7 @@ func TestSnapshotIdempotency(t *testing.T) {
 	defer ts.Close()
 
 	registry := buildRegistry(ts, loader, true)
-	rateLimiter := rss.NewHostRateLimiter(1 * time.Second)
+	rateLimiter := fixtureRateLimiter()
 	etagCache := rss.NewETagCache()
 	fetchers := buildFetchers(registry, rateLimiter, etagCache)
 	repo := storage.NewMemoryRepository()
@@ -982,7 +993,7 @@ func TestConcurrentSnapshot(t *testing.T) {
 	defer ts.Close()
 
 	registry := buildRegistry(ts, loader, true)
-	rateLimiter := rss.NewHostRateLimiter(1 * time.Second)
+	rateLimiter := fixtureRateLimiter()
 	etagCache := rss.NewETagCache()
 	fetchers := buildFetchers(registry, rateLimiter, etagCache)
 	repo := storage.NewMemoryRepository()
@@ -1110,7 +1121,7 @@ func TestDescriptionlessItemPipeline(t *testing.T) {
 	defer ts.Close()
 
 	registry := buildRegistry(ts, loader, true)
-	rateLimiter := rss.NewHostRateLimiter(1 * time.Second)
+	rateLimiter := fixtureRateLimiter()
 	etagCache := rss.NewETagCache()
 	fetchers := buildFetchers(registry, rateLimiter, etagCache)
 	repo := storage.NewMemoryRepository()
