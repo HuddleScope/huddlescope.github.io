@@ -39,10 +39,10 @@ This runbook walks you through provisioning the Cloudflare Worker (`huddlescope-
    cd huddlescope.github.io/scheduler
    ```
 
-2. Install dependencies:
+2. Install dependencies (from the committed lockfile, as CI does):
 
    ```bash
-   npm install
+   npm ci
    ```
 
 3. Log in to Cloudflare:
@@ -142,7 +142,7 @@ It maps the narrative steps above to a verifiable sequence.
 
 - [ ] 1. Free Cloudflare account created; free `*.workers.dev` subdomain active (no paid plan, no custom domain).
 - [ ] 2. Fine-grained GitHub PAT created (`huddlescope-cf-worker`, repo access: this repo only, Actions: Read and write, 90-day expiry).
-- [ ] 3. `cd scheduler && npm install` (Node 20+).
+- [ ] 3. `cd scheduler && npm ci` (Node 20+).
 - [ ] 4. `npx wrangler login` (browser) — or set `CLOUDFLARE_API_TOKEN`+`CLOUDFLARE_ACCOUNT_ID` env for CI-style auth.
 - [ ] 5. `npx wrangler whoami` shows the expected account/ID.
 - [ ] 6. `npx wrangler deploy` succeeds; note the deployed `workers.dev` URL.

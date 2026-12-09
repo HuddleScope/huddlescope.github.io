@@ -4,6 +4,9 @@ coverage.out
 test-events.jsonl
 /huddlescope
 
+# Local tool caches (issue #439: the Playwright suite's npm download cache)
+/.cache/
+
 # Editor/backup leftovers (issue #269)
 *.bak
 *.orig

@@ -20,18 +20,27 @@ import (
 	"testing"
 )
 
-// The mandatory jobs behind "Build" and the subset that may be skipped on a
-// change without Go sources. Changing either is a decision about what blocks
-// merges: update the ruleset discussion in docs/ci-performance.md too.
+// The mandatory jobs behind "Build" and the subsets that may be skipped:
+// test and security on a change without Go sources, e2e additionally on a
+// determined docs-only change (issue #439). Changing either is a decision
+// about what blocks merges: update the ruleset discussion in
+// docs/ci-performance.md too.
 var (
-	ciRequiredJobs = []string{"changes", "cli", "e2e", "lint", "security", "test"}
-	ciSkipWhenNoGo = []string{"security", "test"}
+	ciRequiredJobs    = []string{"changes", "cli", "e2e", "lint", "security", "test"}
+	ciSkipWhenNoGo    = []string{"security", "test"}
+	ciSkipWhenDocsArg = []string{"e2e"}
+	// Jobs outside "Build" that wait for the classification: cross-build is
+	// not required by the ruleset, so its Go-only skip needs no aggregate.
+	ciGoOnlySeparateJobs = []string{"cross-build"}
 	// Separate checks that are not part of "Build" (the ruleset requires
 	// some of them by their own names). Build must not silently absorb them.
 	ciSeparateJobs = []string{"cross-build", "scheduler", "site-qa"}
 )
 
-const noGoCondition = "needs.changes.outputs.has_go == 'true'"
+const (
+	noGoCondition     = "needs.changes.outputs.has_go == 'true'"
+	docsOnlyCondition = "needs.changes.outputs.docs_only != 'true'"
+)
 
 func ciJobs(t *testing.T) map[string]any {
 	t.Helper()
@@ -128,6 +137,13 @@ func TestCIContract_Parallel_SingleBuildAggregate(t *testing.T) {
 	if got := words(env["SKIP_WHEN_NO_GO"].(string)); !slices.Equal(got, ciSkipWhenNoGo) {
 		t.Errorf("SKIP_WHEN_NO_GO = %v, want %v", got, ciSkipWhenNoGo)
 	}
+	docsSkip, ok := env["SKIP_WHEN_DOCS_ONLY"].(string)
+	if !ok {
+		t.Fatal("Build must pass SKIP_WHEN_DOCS_ONLY (the docs-only skip must be validated, issue #439)")
+	}
+	if got := words(docsSkip); !slices.Equal(got, ciSkipWhenDocsArg) {
+		t.Errorf("SKIP_WHEN_DOCS_ONLY = %v, want %v", got, ciSkipWhenDocsArg)
+	}
 	if v, _ := step["continue-on-error"].(bool); v {
 		t.Error("the Build decision must be blocking")
 	}
@@ -136,8 +152,9 @@ func TestCIContract_Parallel_SingleBuildAggregate(t *testing.T) {
 	}
 }
 
-// Only the jobs that may be validly skipped carry a job-level if, and it is
-// exactly the Go-change condition; nothing else waits for another job.
+// Only the jobs that may be validly skipped carry a job-level if, and each
+// is exactly its classification condition; nothing else waits for another job
+// beyond the classification its skip rule needs.
 func TestCIContract_Parallel_IndependentJobsAndExplicitSkips(t *testing.T) {
 	t.Parallel()
 	jobs := ciJobs(t)
@@ -153,12 +170,20 @@ func TestCIContract_Parallel_IndependentJobsAndExplicitSkips(t *testing.T) {
 			if cond != noGoCondition {
 				t.Errorf("job %s: if = %q, want %q", id, cond, noGoCondition)
 			}
+		case id == "e2e":
+			if cond != docsOnlyCondition {
+				t.Errorf("job %s: if = %q, want %q", id, cond, docsOnlyCondition)
+			}
+		case slices.Contains(ciGoOnlySeparateJobs, id):
+			if cond != noGoCondition {
+				t.Errorf("job %s: if = %q, want %q", id, cond, noGoCondition)
+			}
 		case hasIf:
 			t.Errorf("job %s must run on every CI run (if = %q); a new skip needs a validated rule", id, cond)
 		}
 		needs := jobNeeds(job)
 		switch id {
-		case "test", "lint", "security":
+		case "test", "lint", "security", "e2e", "cross-build":
 			if !slices.Equal(needs, []string{"changes"}) {
 				t.Errorf("job %s must wait only for changes, needs = %v", id, needs)
 			}
@@ -177,8 +202,11 @@ func TestCIContract_Parallel_IndependentJobsAndExplicitSkips(t *testing.T) {
 	}
 	changes := jobs["changes"].(map[string]any)
 	outputs, _ := changes["outputs"].(map[string]any)
-	if outputs["has_go"] != "${{ steps.go-changes.outputs.has_go }}" {
-		t.Errorf("changes must export has_go from the Detect Go changes step, got %v", outputs["has_go"])
+	if outputs["has_go"] != "${{ steps.changes.outputs.has_go }}" {
+		t.Errorf("changes must export has_go from the Classify changes step, got %v", outputs["has_go"])
+	}
+	if outputs["docs_only"] != "${{ steps.changes.outputs.docs_only }}" {
+		t.Errorf("changes must export docs_only from the Classify changes step, got %v", outputs["docs_only"])
 	}
 }
 
@@ -188,7 +216,7 @@ func TestCIContract_Parallel_EveryOriginalCheckIsRequired(t *testing.T) {
 	t.Parallel()
 	jobs := ciJobs(t)
 	checks := map[string]*regexp.Regexp{
-		"Go change detection":      regexp.MustCompile(`grep -qE '\\\.go\$`),
+		"change classification":    regexp.MustCompile(`scripts/ci-changes\.sh`),
 		"vet + race + coverage":    regexp.MustCompile(`^make test$`),
 		"coverage gate":            regexp.MustCompile(`^make check-coverage-report$`),
 		"gofmt":                    regexp.MustCompile(`gofmt -l`),
@@ -240,8 +268,8 @@ func TestCIContract_Parallel_LeastPrivilege(t *testing.T) {
 	for id, j := range jobs {
 		job := j.(map[string]any)
 		perms, _ := job["permissions"].(map[string]any)
-		if _, ok := perms["pull-requests"]; ok && id != "changes" {
-			t.Errorf("job %s: pull-requests access is only for the changes job", id)
+		if _, ok := perms["pull-requests"]; ok {
+			t.Errorf("job %s: pull-requests access is no longer needed (issue #439)", id)
 		}
 		steps, _ := job["steps"].([]any)
 		for _, s := range steps {
@@ -264,8 +292,8 @@ func TestCIContract_Parallel_LeastPrivilege(t *testing.T) {
 	}
 	changes := jobs["changes"].(map[string]any)
 	perms, _ := changes["permissions"].(map[string]any)
-	if perms["contents"] != "read" || perms["pull-requests"] != "read" || len(perms) != 2 {
-		t.Errorf("changes job permissions = %v, want contents: read, pull-requests: read", perms)
+	if perms["contents"] != "read" || len(perms) != 1 {
+		t.Errorf("changes job permissions = %v, want contents: read only (the diff is local now, issue #439)", perms)
 	}
 	_, gate := buildGate(t, jobs)
 	if perms, _ := gate["permissions"].(map[string]any); len(perms) != 1 || perms["contents"] != "read" {
@@ -329,14 +357,21 @@ type jobResult struct {
 	Outputs map[string]string `json:"outputs"`
 }
 
-// allSuccess is the needs context of a green run with Go changes.
-func allSuccess(hasGo string) map[string]jobResult {
+// allSuccess is the needs context of a green run with the given
+// classification (has_go, docs_only as reported by the changes job).
+func allSuccessClassified(hasGo, docsOnly string) map[string]jobResult {
 	n := map[string]jobResult{}
 	for _, j := range ciRequiredJobs {
 		n[j] = jobResult{Result: "success", Outputs: map[string]string{}}
 	}
-	n["changes"] = jobResult{Result: "success", Outputs: map[string]string{"has_go": hasGo}}
+	n["changes"] = jobResult{Result: "success", Outputs: map[string]string{"has_go": hasGo, "docs_only": docsOnly}}
 	return n
+}
+
+// allSuccess is a green run whose change is not docs-only (the conservative
+// default for the non-docs cases; docs-only sets it explicitly).
+func allSuccess(hasGo string) map[string]jobResult {
+	return allSuccessClassified(hasGo, "false")
 }
 
 func withResults(n map[string]jobResult, results map[string]string) map[string]jobResult {
@@ -357,10 +392,16 @@ func TestCIRequired_Decisions(t *testing.T) {
 	_, gate := buildGate(t, ciJobs(t))
 	wfEnv, _ := gateStep(t, gate)["env"].(map[string]any)
 	env := map[string]string{
-		"REQUIRED_JOBS":   wfEnv["REQUIRED_JOBS"].(string),
-		"SKIP_WHEN_NO_GO": wfEnv["SKIP_WHEN_NO_GO"].(string),
+		"REQUIRED_JOBS":       wfEnv["REQUIRED_JOBS"].(string),
+		"SKIP_WHEN_NO_GO":     wfEnv["SKIP_WHEN_NO_GO"].(string),
+		"SKIP_WHEN_DOCS_ONLY": wfEnv["SKIP_WHEN_DOCS_ONLY"].(string),
 	}
 	noGoSkip := withResults(allSuccess("false"), map[string]string{"test": "skipped", "security": "skipped"})
+	// A determined docs-only change: test, security and e2e skipped.
+	docsSkip := withResults(allSuccessClassified("false", "true"), map[string]string{"test": "skipped", "security": "skipped", "e2e": "skipped"})
+	// A pre-#439 changes job: has_go only, no docs_only report.
+	legacy := allSuccess("false")
+	delete(legacy["changes"].Outputs, "docs_only")
 	changesFailed := withResults(allSuccess(""), map[string]string{"changes": "failure", "test": "skipped", "lint": "skipped", "security": "skipped"})
 	missingE2E := allSuccess("true")
 	delete(missingE2E, "e2e")
@@ -389,6 +430,11 @@ func TestCIRequired_Decisions(t *testing.T) {
 		{"e2e skipped on a non-Go change", withResults(noGoSkip, map[string]string{"e2e": "skipped"}), 1, "e2e: skipped (NOT allowed"},
 		{"cli skipped on a non-Go change", withResults(noGoSkip, map[string]string{"cli": "skipped"}), 1, "cli: skipped (NOT allowed"},
 		{"lint skipped on a non-Go change", withResults(noGoSkip, map[string]string{"lint": "skipped"}), 1, "lint: skipped (NOT allowed"},
+		{"all succeeded, docs-only", allSuccessClassified("false", "true"), 0, "all mandatory CI jobs passed"},
+		{"valid skip: docs-only change", docsSkip, 0, "e2e: skipped (allowed: docs-only change)"},
+		{"e2e skipped although the change is not docs-only", withResults(allSuccess("false"), map[string]string{"e2e": "skipped"}), 1, "e2e: skipped (NOT allowed"},
+		{"e2e skipped with docs_only but a Go change", withResults(allSuccessClassified("true", "true"), map[string]string{"e2e": "skipped"}), 1, "e2e: skipped (NOT allowed"},
+		{"e2e skipped with no docs_only report", withResults(legacy, map[string]string{"e2e": "skipped"}), 1, "docs_only=unset"},
 		{"unknown result", withResults(allSuccess("true"), map[string]string{"cli": "neutral"}), 1, "cli: neutral"},
 		{"required job missing from needs", missingE2E, 1, "e2e: missing from needs"},
 		{"unexpected job in needs", extra, 1, "site-qa: not a required job"},
@@ -413,9 +459,11 @@ func TestCIRequired_RejectsBadConfiguration(t *testing.T) {
 	t.Parallel()
 	needs := allSuccess("true")
 	for name, env := range map[string]map[string]string{
-		"skippable job not required": {"REQUIRED_JOBS": "changes test", "SKIP_WHEN_NO_GO": "e2e"},
-		"skips without changes job":  {"REQUIRED_JOBS": "test e2e", "SKIP_WHEN_NO_GO": "test"},
-		"no required jobs":           {"REQUIRED_JOBS": ""},
+		"skippable job not required":      {"REQUIRED_JOBS": "changes test", "SKIP_WHEN_NO_GO": "e2e"},
+		"skips without changes job":       {"REQUIRED_JOBS": "test e2e", "SKIP_WHEN_NO_GO": "test"},
+		"docs-only job not required":      {"REQUIRED_JOBS": "changes test", "SKIP_WHEN_DOCS_ONLY": "e2e"},
+		"docs-only skips without changes": {"REQUIRED_JOBS": "test e2e", "SKIP_WHEN_DOCS_ONLY": "e2e"},
+		"no required jobs":                {"REQUIRED_JOBS": ""},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
