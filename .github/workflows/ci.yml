@@ -1,5 +1,24 @@
 # GitHub Actions CI/CD workflow for HuddleScope
 # See docs/ops-runbook.md for status and known issues
+#
+# Job graph (issue #438 / CI-PERF-05). Independent checks start together;
+# only the jobs that need the Go change classification wait for it:
+#
+#   changes ──┬─> test      (vet, race + coverage, coverage gate; Go changes only)
+#             ├─> lint      (gofmt always; golangci-lint on Go changes)
+#             └─> security  (gosec, govulncheck; Go changes only)
+#   cli       (CLI build, smoke, cluster/rank gates, fixture site, entry point)
+#   e2e       (offline E2E matrix against a verified CLI build)
+#   site-qa, cross-build, scheduler (separate checks, unchanged)
+#
+#   Build = aggregate of changes, test, lint, security, cli and e2e
+#
+# "Build" is the required status check of the main-branch ruleset. It runs
+# always() and passes only when every job it needs succeeded, or (test and
+# security only) was skipped because the changes job reported no Go change;
+# scripts/ci-required.sh makes that decision. Site visual and accessibility
+# and Scheduler worker are required by the ruleset on their own, not through
+# Build; the cross-builds are not required.
 
 name: CI
 
@@ -19,33 +38,32 @@ concurrency:
   cancel-in-progress: true
 
 # actions: read lets the timing summary (scripts/ci-timing.sh, issue #434)
-# read this run's step durations from the jobs API. Read-only.
+# read this run's step durations from the jobs API. Read-only. Jobs that
+# need less (or, for the changes job, pull-requests: read) set their own.
 permissions:
   contents: read
   actions: read
 
 jobs:
-  # Tests, static analysis, security, CLI smoke/evaluation gates and site
-  # checks. Since issue #437 the offline E2E matrix runs in its own job (e2e,
-  # below) in parallel; the required "Build" check is the build-required
-  # aggregate at the end, which needs both.
-  build:
-    name: Test and verify
+  # Go change classification, once per run. Test, lint and security steps
+  # only run when the change touches Go sources (PR file list via API; for
+  # pushes to main, compare the push range). Non-Go changes (docs, site
+  # templates, workflows) skip the race tests, the linter and the scanners.
+  # A change to the linter pins or their setup (tools/ci-tools.txt,
+  # scripts/ci-tools.sh, the setup-ci-tool action) counts as a Go change, so
+  # a linter bump is built, verified and run on its own PR (issue #435).
+  # No checkout: it only reads the API.
+  changes:
+    name: Detect changes
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      has_go: ${{ steps.go-changes.outputs.has_go }}
     steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-
       - name: Detect Go changes
-        # Test, lint and security steps only run when the change touches Go
-        # sources (PR file list via API; for pushes to main, compare the push
-        # range). Non-Go changes (docs, site templates, workflows) pass Build
-        # with just checkout + gofmt + build + smoke, skipping the slow race
-        # tests and the ~4 min linter/gosec/govulncheck pass. A change to the
-        # linter pins or their setup (tools/ci-tools.txt, scripts/ci-tools.sh,
-        # the setup-ci-tool action) counts as a Go change, so a linter bump
-        # is built, verified and run on its own PR (issue #435).
         id: go-changes
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -66,6 +84,190 @@ jobs:
           else
             echo "has_go=false" >> "$GITHUB_OUTPUT"
           fi
+          echo "Go changes: $(grep -o 'has_go=.*' "$GITHUB_OUTPUT" | tail -1)"
+
+  # Issue #436 / CI-PERF-03: the full `go vet ./...` (blocking), then the
+  # ordinary suite exactly once with the race detector and atomic coverage
+  # together (scripts/test-suite.sh). It writes coverage.out and
+  # test-events.jsonl, which the coverage gate reads without running any
+  # test. The longest job, so nothing else waits for it.
+  test:
+    name: Test (race + coverage)
+    needs: changes
+    if: needs.changes.outputs.has_go == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Go
+        id: setup-go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache-dependency-path: |
+            go.sum
+            tools/hugo/go.sum
+
+      - name: Test (vet, race + coverage)
+        run: make test
+
+      # Report only (issue #436): per-package, statement-weighted coverage
+      # from the reports of the Test step. Runs zero tests and fails closed
+      # on a missing, malformed or truncated report, any failed test or
+      # package, or a package below its threshold (>= 80% for
+      # internal/application, config and domain, >= 70% for the other
+      # internal packages; runner exempt).
+      - name: Coverage gate (report only, per package)
+        run: make check-coverage-report
+
+      - name: Upload test reports (on failure)
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: go-test-reports-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            coverage.out
+            test-events.jsonl
+          retention-days: 7
+          if-no-files-found: ignore
+
+      # Issue #434 / CI-PERF-01: step durations, Go cache state and runner
+      # image in the job summary, on success and failure alike, so CI
+      # timing is measured from every run. Informational only: it reads the
+      # jobs API and a fixed allow-list of values (never the environment),
+      # always exits 0, and sets no wall-time limit.
+      - name: CI timing summary
+        if: always()
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GO_CACHE_HIT: ${{ steps.setup-go.outputs.cache-hit }}
+          HAS_GO: ${{ needs.changes.outputs.has_go }}
+        run: bash scripts/ci-timing.sh summary "Test (race + coverage)"
+
+  # Formatting on every run (cheap, no tools); golangci-lint (pinned in
+  # tools/ci-tools.txt, cached and verified, issue #435) on Go changes. The
+  # full `go vet ./...` runs in the test job, as part of `make test`.
+  lint:
+    name: Static analysis (gofmt, golangci-lint)
+    needs: changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      # gofmt comes from the go.mod toolchain on every run. The module and
+      # build cache is only restored when golangci-lint will need it.
+      - name: Set up Go
+        id: setup-go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: ${{ needs.changes.outputs.has_go == 'true' }}
+          cache-dependency-path: |
+            go.sum
+            tools/hugo/go.sum
+
+      - name: Format (gofmt)
+        run: |
+          # shellcheck disable=SC2046  # gofmt needs one argument per file
+          files=$(gofmt -l $(find . -name '*.go' -not -path './vendor/*' -not -path './dist/*'))
+          if [ -n "$files" ]; then
+            echo "Error: gofmt found files that need formatting:"
+            echo "$files"
+            exit 1
+          fi
+
+      # golangci-lint, gosec and govulncheck at the versions in
+      # tools/ci-tools.txt, cached and verified (issue #435) and exposed as
+      # $GOLANGCI_LINT, $GOSEC and $GOVULNCHECK for the Makefile.
+      - name: Set up linters (pinned in tools/ci-tools.txt)
+        id: linters
+        if: needs.changes.outputs.has_go == 'true'
+        uses: ./.github/actions/setup-ci-tool
+        with:
+          group: lint
+
+      - name: Lint
+        if: needs.changes.outputs.has_go == 'true'
+        run: make lint
+
+      - name: CI timing summary
+        if: always()
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GO_CACHE_HIT: ${{ steps.setup-go.outputs.cache-hit }}
+          LINT_CACHE_HIT: ${{ steps.linters.outputs.cache-hit }}
+          HAS_GO: ${{ needs.changes.outputs.has_go }}
+        run: bash scripts/ci-timing.sh summary "Static analysis (gofmt, golangci-lint)"
+
+  # gosec and govulncheck, on Go changes. govulncheck still downloads the
+  # current vulnerability database on every run; only the executable is
+  # cached. gosec (about 1.5 min) type-checks from source, so it gains
+  # nothing from the Go build cache and runs here in parallel with the tests
+  # rather than after them. The two scanners stay in one job: together they
+  # finish well inside the test job, so a second runner would only add
+  # setup time and runner-minutes.
+  security:
+    name: Security (gosec, govulncheck)
+    needs: changes
+    if: needs.changes.outputs.has_go == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Go
+        id: setup-go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache-dependency-path: |
+            go.sum
+            tools/hugo/go.sum
+
+      - name: Set up linters (pinned in tools/ci-tools.txt)
+        id: linters
+        uses: ./.github/actions/setup-ci-tool
+        with:
+          group: lint
+
+      - name: Security (gosec, govulncheck)
+        run: make security
+
+      - name: CI timing summary
+        if: always()
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GO_CACHE_HIT: ${{ steps.setup-go.outputs.cache-hit }}
+          LINT_CACHE_HIT: ${{ steps.linters.outputs.cache-hit }}
+          HAS_GO: ${{ needs.changes.outputs.has_go }}
+        run: bash scripts/ci-timing.sh summary "Security (gosec, govulncheck)"
+
+  # The stamped native CLI and everything that runs it, on every run (Go or
+  # not): a config, fixture or template change can break these without
+  # touching Go. Offline: no DB, no network, no secrets.
+  cli:
+    name: CLI and site checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Set up Go
         id: setup-go
@@ -81,74 +283,12 @@ jobs:
       # it current. Since issue #435 the binary is cached across jobs and runs
       # under an exact key and verified before use (rebuilt on a miss or a
       # mismatch); see .github/actions/setup-ci-tool. It is exposed as $HUGO
-      # and on PATH. It runs before the tests: the reported non-NFL leak E2E
-      # (issue #338) renders the exported site with it and fails under CI
-      # when Hugo is missing.
+      # and on PATH.
       - name: Set up Hugo (pinned in tools/hugo/go.mod)
         id: hugo
         uses: ./.github/actions/setup-ci-tool
         with:
           group: hugo
-
-      # golangci-lint, gosec and govulncheck at the versions in
-      # tools/ci-tools.txt, cached and verified the same way (issue #435) and
-      # exposed as $GOLANGCI_LINT, $GOSEC and $GOVULNCHECK for the Makefile.
-      # govulncheck still downloads the current vulnerability database on
-      # every run; only the executable is cached.
-      - name: Set up linters (pinned in tools/ci-tools.txt)
-        id: linters
-        if: steps.go-changes.outputs.has_go == 'true'
-        uses: ./.github/actions/setup-ci-tool
-        with:
-          group: lint
-
-      # Issue #436 / CI-PERF-03: the full `go vet ./...` (blocking), then
-      # the ordinary suite exactly once with the race detector and atomic
-      # coverage together (scripts/test-suite.sh). It writes coverage.out
-      # and test-events.jsonl, which the coverage gate below reads without
-      # running any test.
-      - name: Test (vet, race + coverage)
-        if: steps.go-changes.outputs.has_go == 'true'
-        run: make test
-
-      - name: Format (gofmt)
-        run: |
-          # shellcheck disable=SC2046  # gofmt needs one argument per file
-          files=$(gofmt -l $(find . -name '*.go' -not -path './vendor/*' -not -path './dist/*'))
-          if [ -n "$files" ]; then
-            echo "Error: gofmt found files that need formatting:"
-            echo "$files"
-            exit 1
-          fi
-
-      - name: Lint
-        if: steps.go-changes.outputs.has_go == 'true'
-        run: make lint
-
-      - name: Security (gosec, govulncheck)
-        if: steps.go-changes.outputs.has_go == 'true'
-        run: make security
-
-      # Report only (issue #436): per-package, statement-weighted coverage
-      # from the reports of the Test step. Runs zero tests and fails closed
-      # on a missing, malformed or truncated report, any failed test or
-      # package, or a package below its threshold (>= 80% for
-      # internal/application, config and domain, >= 70% for the other
-      # internal packages; runner exempt).
-      - name: Coverage gate (report only, per package)
-        if: steps.go-changes.outputs.has_go == 'true'
-        run: make check-coverage-report
-
-      - name: Upload test reports (on failure)
-        if: failure() && steps.go-changes.outputs.has_go == 'true'
-        uses: actions/upload-artifact@v7
-        with:
-          name: go-test-reports-${{ github.run_id }}-${{ github.run_attempt }}
-          path: |
-            coverage.out
-            test-events.jsonl
-          retention-days: 7
-          if-no-files-found: ignore
 
       - name: Build binaries
         run: make build
@@ -165,8 +305,10 @@ jobs:
       # Story clustering quality gate (issue #268 / NEWS-07): score the
       # configured clusterer (conf/clustering.yaml) against the committed
       # labelled corpus and fail if F1 or precision drops below the pre-#268
-      # baseline. Offline: no DB, no network. The same gate also runs as a Go
-      # test (internal/clustereval) in `make test`.
+      # baseline. Offline: no DB, no network. internal/clustereval asserts the
+      # same thresholds as a Go test, but only on Go changes; this gate also
+      # runs on a conf/ or corpus-only change and checks the CLI wiring and
+      # exit status (issue #438 inventory: not redundant, kept).
       - name: Clustering evaluation (labelled corpus)
         run: ./dist/huddlescope cluster eval --gate --errors 10
 
@@ -175,7 +317,8 @@ jobs:
       # configured scorer and fail if any expectation breaks: confirmed news
       # above rumors, rumor labels, wire copies collapsed, cross-team
       # diversity, no reward for sensational framing. Offline: no DB, no
-      # network. The same gate also runs as a Go test (internal/rankeval).
+      # network. internal/rankeval runs the same fixtures as a Go test on Go
+      # changes; this gate also covers conf/ and fixture-only changes.
       - name: Ranking evaluation (editorial fixtures)
         run: ./dist/huddlescope rank eval --gate
 
@@ -204,11 +347,6 @@ jobs:
       - name: Verify deploy.sh syntax (bash -n)
         run: bash -n scripts/deploy.sh
 
-      # Issue #434 / CI-PERF-01: step durations, Go cache state and runner
-      # image in the job summary, on success and failure alike, so CI
-      # timing is measured from every run. Informational only: it reads the
-      # jobs API and a fixed allow-list of values (never the environment),
-      # always exits 0, and sets no wall-time limit.
       - name: CI timing summary
         if: always()
         continue-on-error: true
@@ -216,22 +354,21 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GO_CACHE_HIT: ${{ steps.setup-go.outputs.cache-hit }}
           HUGO_CACHE_HIT: ${{ steps.hugo.outputs.cache-hit }}
-          LINT_CACHE_HIT: ${{ steps.linters.outputs.cache-hit }}
-          HAS_GO: ${{ steps.go-changes.outputs.has_go }}
-        run: bash scripts/ci-timing.sh summary "Test and verify"
+        run: bash scripts/ci-timing.sh summary "CLI and site checks"
 
   # E2E matrix (offline) — issue #165 / HS-PORT-09 / AC-1, AC-2; its own job
-  # since issue #437 / CI-PERF-04, in parallel with the build job. It runs
-  # every internal/e2e test with the `e2e` build tag exactly once: the
-  # binary suites (exec the CLI against a 127.0.0.1 fixture RSS server + local
-  # sqlite-file DBs), the 8 failover scenarios (real sqlite-file backend +
-  # shared lease) and the guard self-tests. The ordinary suite of the build
-  # job compiles none of them.
+  # since issue #437 / CI-PERF-04, with no needs, so it starts with the
+  # other checks. It runs every internal/e2e test with the `e2e` build tag
+  # exactly once: the binary suites (exec the CLI against a 127.0.0.1
+  # fixture RSS server + local sqlite-file DBs), the 8 failover scenarios
+  # (real sqlite-file backend + shared lease) and the guard self-tests. The
+  # ordinary suite of the test job compiles none of them.
   # The CLI is built once here with `make build` (the production flags) and
   # handed to the suites by absolute path and checksum; they refuse a binary
   # of another commit or platform. Building in this job costs seconds with
-  # the Go build cache, less than an artifact round trip, and keeps E2E off
-  # the build job's critical path.
+  # the Go build cache, less than an artifact round trip, and does not make
+  # E2E wait for another job (issue #438 kept this: see
+  # docs/ci-performance.md, "What #438 changed").
   # Purely offline: no TURSO_* / GITHUB_* env (the script scrubs them and the
   # CLI runs in a hermetic env), DBs and outputs in temp dirs, no external
   # feeds, no web/data writes, no secrets.
@@ -285,28 +422,36 @@ jobs:
 
   # The job name is the required status check of the main-branch ruleset
   # ("Require CI before merging to main"): merges to main are blocked until
-  # this check passes. It passes only when the build job AND the offline E2E
-  # job both succeeded (issue #437). It runs on failure and cancellation too
-  # (always()), so a failed or cancelled dependency reports a failed "Build"
-  # instead of a skipped check that the ruleset would accept.
+  # this check passes. It is the only "Build" context: it passes only when
+  # every mandatory job succeeded, or, for test and security alone, was
+  # skipped because the changes job succeeded and reported no Go change
+  # (scripts/ci-required.sh, issue #438). It runs on failure and
+  # cancellation too (always()), so a failed, cancelled or wrongly skipped
+  # dependency reports a failed "Build" instead of a skipped check that the
+  # ruleset would accept. A failed job also fails the workflow run, so
+  # publish-site.yml (successful CI on main only) never publishes it.
   build-required:
     name: Build
-    needs: [build, e2e]
+    needs: [changes, test, lint, security, cli, e2e]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      contents: read
     steps:
-      - name: Require the build and E2E jobs
+      - name: Checkout (the decision script only)
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts/ci-required.sh
+          sparse-checkout-cone-mode: false
+
+      - name: Require every mandatory CI job
         env:
-          BUILD_RESULT: ${{ needs.build.result }}
-          E2E_RESULT: ${{ needs.e2e.result }}
-        run: |
-          echo "Test and verify: $BUILD_RESULT"
-          echo "E2E (offline): $E2E_RESULT"
-          if [ "$BUILD_RESULT" != "success" ] || [ "$E2E_RESULT" != "success" ]; then
-            echo "::error::Build requires both the build and the E2E jobs to succeed"
-            exit 1
-          fi
+          NEEDS_JSON: ${{ toJSON(needs) }}
+          REQUIRED_JOBS: changes test lint security cli e2e
+          SKIP_WHEN_NO_GO: test security
+        run: bash scripts/ci-required.sh
 
   # Issue #150 / BRAND-07: what the public site looks like, not only whether
   # Hugo compiles. Builds the deterministic visual fixture
@@ -434,9 +579,13 @@ jobs:
           - { goos: linux,  goarch: arm64 }
           - { goos: linux,  goarch: arm,   goarm: '7' }
           - { goos: darwin, goarch: arm64 }
+    permissions:
+      contents: read
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Set up Go
         uses: actions/setup-go@v7
@@ -469,15 +618,19 @@ jobs:
           fi
           echo "OK: $BIN is statically linked"
 
-  # Scheduled worker: Cloudflare Worker Cron
-  # Independent job — does not block merges (not a required status check)
+  # Scheduled worker: Cloudflare Worker Cron. Independent job, required by
+  # the main-branch ruleset on its own ("Scheduler worker"), not via Build.
   scheduler:
     name: Scheduler worker
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      contents: read
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Set up Node.js
         uses: actions/setup-node@v7

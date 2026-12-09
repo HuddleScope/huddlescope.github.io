@@ -14,7 +14,7 @@ measure is marked **unavailable**.
 |---|---|
 | `scripts/ci-timing.sh runs [LIMIT] [WORKFLOW]` | Prints one row per completed run from the Actions API: queue time, wall time, Build job time, total runner-minutes and input class. Then prints median and p90 per class for successful runs. Needs `gh`. |
 | `scripts/ci-timing.sh go-tests [args]` | Runs `go test -json` (default `./... -race`) and lists the slowest packages and tests from the JSON events. |
-| `scripts/ci-timing.sh summary JOB` | Used by the `CI timing summary` step in the `Test and verify` (named `Build` before #437), `E2E (offline)` and `Site visual and accessibility` jobs. On success or failure it adds step durations, the setup-go `cache-hit` value, the Go version, the build-cache size and the runner image to the job summary. It reads only the jobs API and a fixed list of values, never the environment, always exits 0 and enforces no time limit. |
+| `scripts/ci-timing.sh summary JOB` | Used by the `CI timing summary` step of every CI job that does work: `Test (race + coverage)`, `Static analysis (gofmt, golangci-lint)`, `Security (gosec, govulncheck)`, `CLI and site checks` (all four were one `Build` job before #437 and one `Test and verify` job until #438), `E2E (offline)` and `Site visual and accessibility`. On success or failure it adds step durations, the setup-go `cache-hit` value, the Go version, the build-cache size and the runner image to the job summary. It reads only the jobs API and a fixed list of values, never the environment, always exits 0 and enforces no time limit. |
 
 Input class follows `ci.yml`'s own split. A run is **go** when the Build job
 ran `Test (race, vet)`, because the change touched `*.go`, `go.mod` or
@@ -490,6 +490,132 @@ the reason printed.
 job and the effect on full-CI wall time. The `CI timing summary` of both jobs
 records them on every run.
 
+## What #438 changed: parallel jobs behind one required Build check
+
+Until #438, one `Test and verify` job ran Go change detection, vet and the
+race + coverage suite, gofmt, golangci-lint, gosec and govulncheck, the
+coverage gate, the CLI build and smoke checks, the clustering and ranking
+gates, the fixture site, the production entry-point tests and the
+`deploy.sh` syntax check, one after the other. Its wall time was the sum of
+all of them.
+
+Now `ci.yml` is this graph:
+
+| Job (status context) | Needs | Runs when | Does |
+|---|---|---|---|
+| `changes` (Detect changes) | – | always | Go change classification (unchanged rule), no checkout |
+| `test` (Test (race + coverage)) | changes | Go change | `make test` (full vet, then one race + coverage run), coverage gate, reports on failure |
+| `lint` (Static analysis (gofmt, golangci-lint)) | changes | always; lint on Go change | gofmt with the `go.mod` toolchain; `make lint` |
+| `security` (Security (gosec, govulncheck)) | changes | Go change | `make security` |
+| `cli` (CLI and site checks) | – | always | `make build`, smoke, cluster and rank gates, fixture site, entry point, `bash -n scripts/deploy.sh` |
+| `e2e` (E2E (offline)) | – | always | one verified CLI build, `make e2e` (unchanged from #437) |
+| `build-required` (**Build**) | all six above | `always()` | `scripts/ci-required.sh` |
+| `site-qa`, `cross-build` ×4, `scheduler` | – | always | unchanged |
+
+- **Nothing waits for unrelated work.** `cli` and `e2e` start at once.
+  `test`, `lint` and `security` wait only for `changes`, a few-second job
+  that reads the PR file list (or the push range) from the API without a
+  checkout. The longest job (`test`) sets the critical path; the scanners,
+  linter, CLI gates and E2E all run beside it.
+- **One `Build` context, explicit decision.** `Build` is the only job with
+  that name. It needs exactly the six mandatory jobs, runs `if: always()`
+  and hands `toJSON(needs)` to `scripts/ci-required.sh`, which passes only
+  when every one of them succeeded. The single exception: `test` and
+  `security` may be **skipped** when, and only when, `changes` succeeded and
+  reported `has_go == "false"`. That is the same rule that skipped their
+  steps inside the old job; no new skip is accepted. A failed or cancelled
+  job, a skip with Go changes or an unknown `has_go`, a skip of any other
+  job, a job missing from `needs` or an unexpected one all fail `Build`.
+  The decision is listed in the job summary. Broader, validated skipping
+  (docs-only changes and so on) is #439, which has to extend this script's
+  rule explicitly.
+- **What stayed out of `Build`.** The ruleset ("Require CI before merging
+  to main") requires `Build`, `Site visual and accessibility`, `Scheduler
+  worker` and `Validate RSS sources` by name. The cross-builds are not
+  required. #438 did not change the ruleset and does not fold any of these
+  into `Build`, so nothing that was optional became mandatory. Their job
+  names are unchanged, so the ruleset and Autopilot's required-check
+  observation see the same contexts.
+- **Publication unchanged.** Any failed job fails the workflow run, and
+  `publish-site.yml` only accepts a successful `CI` run for a push to
+  `main` (`workflow_run`). The workflow name, triggers and
+  `cancel-in-progress` concurrency group are unchanged.
+- **Re-runs.** "Re-run failed jobs" re-runs the failed job and every job
+  that needs it, so `Build` is re-decided; `changes` keeps its outputs from
+  the first attempt. Artifact names carry `run_id-run_attempt`, so a
+  re-run never overwrites the first attempt's reports.
+- **Least privilege.** `changes` gets `contents: read` and
+  `pull-requests: read` (the PR file list) and nothing else; `Build`,
+  `cross-build` and `scheduler` get `contents: read`; the rest keep the
+  workflow default (`contents: read`, `actions: read` for the timing
+  summary). Every checkout sets `persist-credentials: false`. The only
+  secret is the read-only `GITHUB_TOKEN`; PR jobs see no deployment secret.
+- **Local commands unchanged.** `make test`, `make lint`, `make security`,
+  `make check-coverage-report`, `make build`, `make e2e` and `make check`
+  are what the jobs run.
+
+`internal/e2e/ci_parallel_contract_test.go` guards this: `Build` is unique,
+needs exactly the mandatory jobs, runs always and passes the full `needs`
+context; only `test` and `security` have a job-level `if`, and it is the Go
+change condition; nothing but those three waits for another job; no
+mandatory step has `continue-on-error`; every check of the old job runs in
+a job `Build` requires; permissions, credentials and artifact scope; and
+the trigger and concurrency model. It also runs `scripts/ci-required.sh`
+with the workflow's own `REQUIRED_JOBS` and `SKIP_WHEN_NO_GO` over 21
+`needs` contexts (success, failure, cancellation of one job and of the
+whole run, valid and invalid skips, a failed or cancelled `changes`, a
+malformed `has_go`, missing and extra jobs, bad input). Deliberately
+weakening the workflow (dropping `security` from `needs`, adding a skip
+to `cli`, making `e2e` skippable, `continue-on-error` on the scanners,
+making `e2e` wait for `cli`) fails those tests.
+
+### Decisions
+
+- **Vet stays in `make test`.** `make test` runs the full `go vet ./...`
+  before the suite and the contract from #436 depends on that order. With
+  the restored build cache vet takes seconds, so moving it to the lint job
+  would save little and would break `make test` as the local equivalent.
+- **The two scanners share one job.** gosec (about 1.5 min) and
+  govulncheck (seconds) together finish well inside the test job. A second
+  job would add a checkout, a Go cache restore and a tool cache restore
+  (runner-minutes) without shortening the critical path.
+- **No shared CLI artifact.** Three jobs build the native CLI (`cli`,
+  `e2e`, `site-qa`). A warm `make build` takes 0.4 s locally and 1–4 s on
+  the hosted runner (non-go median 3 s in the baseline). Handing over one
+  artifact means uploading and downloading a 17 MB binary (7 MB
+  compressed) and, worse, making `e2e` and `site-qa` wait for the producer
+  job, which is exactly the serialization #438 removes. Each consumer
+  verifies what it runs instead: the E2E `TestMain` checks commit,
+  platform and checksum (#437), and the visual build stamps and checks
+  this commit's build marker. The cross-builds stay separate on purpose
+  (other targets, static linking checks).
+- **Clustering and ranking gates: both kept.** `internal/clustereval` and
+  `internal/rankeval` assert the same thresholds and fixtures as Go tests,
+  but those run only on Go changes. The CLI gates (`cluster eval --gate`,
+  `rank eval --gate`) also run when only `conf/` or the corpus changes,
+  and test the CLI flags, config loading and exit status. They are not
+  redundant executions, so nothing was removed.
+- **No Hugo in the test job.** Since #437 the only ordinary test that
+  rendered with Hugo (the reported-leaks E2E) carries the `e2e` tag, so the
+  ordinary suite needs no Hugo binary.
+- **setup-go cache.** Up to five jobs now share the setup-go key, and the
+  first to finish saves it (see "first-writer effect" above). On a cold
+  `go.sum` change every job compiles its dependencies itself, in parallel:
+  more runner-minutes, not more wall time. The `test` job's race objects
+  are still never in the saved entry, as before.
+
+### Measurement
+
+**Unavailable until CI has run it on enough runs:** median warm full-CI
+wall time, queue time and runner-minutes of the new graph. `scripts/ci-timing.sh runs`
+reports them per class (a run whose `Test (race + coverage)` job was
+skipped is non-go) and the `CI timing summary` of each job records its
+steps. The first measured runs are listed in the #438 pull request; #440
+benchmarks the series. Expected shape: wall time ≈ `changes` + the `test`
+job (vet + race suite + coverage gate), instead of the sum of every step;
+runner-minutes rise by the per-job setup (checkout and cache restores) of
+the three extra jobs.
+
 ## Provisional targets
 
 | Metric (go class, warm cache, successful runs) | Baseline | Target |
@@ -517,7 +643,8 @@ by dropping or weakening a check.
    govulncheck on every go run, and Hugo builds from source when the cache
    is cold. Addressed by #435 (cached, verified binaries; see above).
 4. **gosec, about 1.5 min.** It type-checks from source, so the build cache
-   does not help it. Covered by #438 (run it in parallel instead of in the
-   single serial Build job).
-5. **Everything runs in one serial job,** so the critical path is the sum
-   of the steps above. Covered by #438. #440 benchmarks the result.
+   does not help it. Since #438 it runs in its own job, in parallel with
+   the tests, so it is off the critical path.
+5. **Everything ran in one serial job,** so the critical path was the sum
+   of the steps above. Since #438 the checks run as parallel jobs and the
+   critical path is the test job. #440 benchmarks the result.

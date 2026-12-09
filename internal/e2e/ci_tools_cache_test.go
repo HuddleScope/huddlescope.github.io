@@ -19,8 +19,10 @@ func TestCIToolsContract_JobsUseCachedTools(t *testing.T) {
 	t.Parallel()
 	wf := loadWorkflow(t, filepath.Join(workflowsDir, "ci.yml"))
 	for _, c := range []struct{ job, step, group, cond string }{
-		{"build", "Set up Hugo (pinned in tools/hugo/go.mod)", "hugo", ""},
-		{"build", "Set up linters (pinned in tools/ci-tools.txt)", "lint", "steps.go-changes.outputs.has_go == 'true'"},
+		{"cli", "Set up Hugo (pinned in tools/hugo/go.mod)", "hugo", ""},
+		{"e2e", "Set up Hugo (pinned in tools/hugo/go.mod)", "hugo", ""},
+		{"lint", "Set up linters (pinned in tools/ci-tools.txt)", "lint", "needs.changes.outputs.has_go == 'true'"},
+		{"security", "Set up linters (pinned in tools/ci-tools.txt)", "lint", ""},
 		{"site-qa", "Set up Hugo (pinned in tools/hugo/go.mod)", "hugo", ""},
 	} {
 		step := findStepByNameIn(t, wf, c.job, c.step)
@@ -290,9 +292,9 @@ func TestCITools_VerifyRejectsStaleBinaries(t *testing.T) {
 func TestCIToolsContract_LinterPinChangeRunsGoChecks(t *testing.T) {
 	t.Parallel()
 	wf := loadWorkflow(t, filepath.Join(workflowsDir, "ci.yml"))
-	step := findStepByNameIn(t, wf, "build", "Detect Go changes")
+	step := findStepByNameIn(t, wf, "changes", "Detect Go changes")
 	if step == nil {
-		t.Fatal("ci.yml build: missing 'Detect Go changes' step")
+		t.Fatal("ci.yml changes: missing 'Detect Go changes' step")
 	}
 	m := regexp.MustCompile(`grep -qE '([^']+)'`).FindStringSubmatch(stepRunScript(step))
 	if m == nil {

@@ -90,7 +90,7 @@ func TestCIContract_MakefileHasNoEagerPackageDiscovery(t *testing.T) {
 func TestCIContract_TimingSummaryIsInformational(t *testing.T) {
 	t.Parallel()
 	wf := loadWorkflow(t, filepath.Join(workflowsDir, "ci.yml"))
-	for _, job := range []string{"build", "site-qa"} {
+	for _, job := range []string{"test", "lint", "security", "cli", "e2e", "site-qa"} {
 		step := findStepByNameIn(t, wf, job, "CI timing summary")
 		if step == nil {
 			t.Errorf("ci.yml %s: missing 'CI timing summary' step", job)

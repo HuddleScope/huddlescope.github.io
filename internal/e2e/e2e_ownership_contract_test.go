@@ -294,28 +294,14 @@ func TestCIContract_E2EOwnership_CIRunsE2EOnceInItsOwnRequiredJob(t *testing.T) 
 	if gate == nil {
 		t.Fatal(`ci.yml: no job named "Build" (the required status check)`)
 	}
+	// Since issue #438 the aggregate covers every mandatory job; its full
+	// contract is TestCIContract_Parallel_* (ci_parallel_contract_test.go).
 	needs, _ := gate["needs"].([]any)
-	if !slices.Contains(needs, any("build")) || !slices.Contains(needs, any("e2e")) {
-		t.Errorf("the Build check must need the build and e2e jobs, needs = %v", needs)
+	if !slices.Contains(needs, any("e2e")) {
+		t.Errorf("the Build check must need the e2e job, needs = %v", needs)
 	}
 	if gate["if"] != "always()" {
 		t.Errorf("the Build check must run even when a dependency fails or is cancelled, if = %v", gate["if"])
-	}
-	steps, _ := gate["steps"].([]any)
-	var script string
-	for _, s := range steps {
-		st, _ := s.(map[string]any)
-		script += stepRunScript(st)
-		if env, ok := st["env"].(map[string]any); ok {
-			for _, v := range env {
-				script += " " + v.(string)
-			}
-		}
-	}
-	for _, want := range []string{"needs.build.result", "needs.e2e.result", `!= "success"`, "exit 1"} {
-		if !strings.Contains(script, want) {
-			t.Errorf("the Build check must fail unless both jobs succeeded (missing %q)", want)
-		}
 	}
 }
 
