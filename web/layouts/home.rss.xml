@@ -1,0 +1,3 @@
+{{- $items := partial "rss/select.html" (dict "page" .) }}
+{{- $desc := site.Params.description | default "Independent football news discovery and story aggregation" }}
+{{- partial "rss/feed.xml" (dict "page" . "items" $items "title" site.Title "description" $desc) }}
