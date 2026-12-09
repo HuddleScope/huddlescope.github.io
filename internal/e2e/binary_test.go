@@ -1,12 +1,20 @@
+//go:build e2e
+
 // Package e2e: binary-level integration tests (issue #165 / HS-PORT-09 AC-1).
 //
-// These tests build the real ./cmd/huddlescope binary once (TestMain) and
-// exec it against a local sqlite-file store + an embedded-fixture HTTP RSS
-// server (127.0.0.1) with an injected clock (HSC_FAKE_NOW). They exercise
-// every CLI command end-to-end at the process boundary:
+// These tests exec ONE real ./cmd/huddlescope binary, resolved once by
+// TestMain (issue #437 / CI-PERF-04), against a local sqlite-file store + an
+// embedded-fixture HTTP RSS server (127.0.0.1) with an injected clock
+// (HSC_FAKE_NOW). They exercise every CLI command end-to-end at the process
+// boundary:
 //
 //	version, config check, ingest run, ingest status, ingest should-run
 //	(fresh/stale/never-succeeded), export run, heartbeat check.
+//
+// Like every other suite of the dedicated E2E run they carry the `e2e` build
+// tag: `go test ./...` / `make test` never runs them; `make e2e`
+// (scripts/e2e-matrix.sh) does, exactly once (see e2eBinary for where the
+// binary comes from and how it is verified).
 //
 // Invariants (AC-9):
 //   - DBs live in t.TempDir(); the fixture server is 127.0.0.1 only; no
@@ -29,7 +37,7 @@ import (
 	"testing"
 )
 
-// e2eBinaryPath is set by TestMain once the binary is built.
+// e2eBinaryPath is set by TestMain once the binary is resolved and verified.
 var e2eBinaryPath string
 
 // e2eFakeNow is the injected clock used by the binary tests. It sits after
@@ -38,51 +46,65 @@ var e2eBinaryPath string
 var e2eFakeNow = "2024-07-31T14:00:00Z"
 
 func TestMain(m *testing.M) {
-	bin, err := buildE2EBinary()
-	if err != nil {
-		// A build failure is fatal for the binary suite.
-		fmt.Fprintln(os.Stderr, "e2e binary build failed:", err)
-		os.Exit(1)
-	}
-	e2eBinaryPath = bin
-	code := m.Run()
-	os.Exit(code)
+	os.Exit(runE2E(m))
 }
 
-// buildE2EBinary compiles ./cmd/huddlescope into a temp dir with a known
-// stamped version so TestBinaryVersion can assert the stamping contract. It
-// reuses the module cache (no network) and is independent of `make` ordering.
-func buildE2EBinary() (string, error) {
-	tmp, err := os.MkdirTemp("", "huddlescope-e2e-bin-*")
+// runE2E resolves the one CLI binary every E2E test execs, runs the tests and
+// removes the binary it built (a supplied binary is left alone). Any failure
+// to resolve or verify the binary fails the whole run before a test starts.
+func runE2E(m *testing.M) int {
+	bin, cleanup, err := e2eBinary()
 	if err != nil {
-		return "", err
+		fmt.Fprintln(os.Stderr, "e2e: no usable CLI binary:", err)
+		return 1
 	}
+	defer cleanup()
+	fmt.Fprintln(os.Stderr, "e2e: CLI binary", bin)
+	e2eBinaryPath = bin
+	return m.Run()
+}
 
-	bin := filepath.Join(tmp, "huddlescope")
-	// Resolve the module root by walking up from the package dir until go.mod
-	// is found (tests run from internal/e2e).
+// e2eBinary returns the CLI binary for this run (issue #437):
+//
+//   - E2E_BINARY set: that binary (an absolute path), typically the one CI
+//     just built with `make build`. Nothing is built.
+//   - otherwise: one `make build` into a temporary directory, so the suite
+//     tests the production build (CGO_ENABLED=0, -trimpath, stamped version,
+//     revision and build time). The directory is removed after the run.
+//
+// Either way the binary must pass verifyE2EBinary for this checkout and
+// platform, and match E2E_BINARY_SHA256 when that is set. The `-race` flag of
+// the E2E run instruments the test harness only; the spawned CLI is the
+// ordinary production build, not race-instrumented.
+func e2eBinary() (string, func(), error) {
+	noop := func() {}
 	root, err := findModuleRoot()
 	if err != nil {
-		return "", err
+		return "", noop, err
 	}
-
-	cmd := exec.Command("go", "build", "-o", bin, "./cmd/huddlescope")
-	cmd.Dir = root
-	cmd.Env = os.Environ()
-	out, err := cmd.CombinedOutput()
+	want := e2eExpect{commit: gitHead(root), goos: runtime.GOOS, goarch: runtime.GOARCH}
+	if bin := os.Getenv("E2E_BINARY"); bin != "" {
+		want.sha256 = os.Getenv("E2E_BINARY_SHA256")
+		return bin, noop, verifyE2EBinary(bin, want)
+	}
+	tmp, err := os.MkdirTemp("", "huddlescope-e2e-bin-*")
 	if err != nil {
-		return "", err2("go build ./cmd/huddlescope: " + string(out))
+		return "", noop, err
 	}
-	return bin, nil
+	cleanup := func() { _ = os.RemoveAll(tmp) }
+	cmd := exec.Command("make", "-s", "build", "PREFIX="+tmp) //nolint:gosec // fixed target, temp dir
+	cmd.Dir = root
+	if out, err := cmd.CombinedOutput(); err != nil {
+		cleanup()
+		return "", noop, fmt.Errorf("make build: %v\n%s", err, out)
+	}
+	bin := filepath.Join(tmp, "huddlescope")
+	if err := verifyE2EBinary(bin, want); err != nil {
+		cleanup()
+		return "", noop, err
+	}
+	return bin, cleanup, nil
 }
-
-// err2 wraps a message into an error without importing errors (kept local to
-// avoid a package-level import churn).
-type err2Msg string
-
-func (e err2Msg) Error() string { return string(e) }
-
-func err2(s string) error { return err2Msg(s) }
 
 // findModuleRoot walks up from the current working directory until it finds
 // a go.mod, returning that directory.
@@ -101,7 +123,7 @@ func findModuleRoot() (string, error) {
 		}
 		dir = parent
 	}
-	return "", err2("could not find go.mod from " + dir)
+	return "", fmt.Errorf("could not find go.mod from %s", dir)
 }
 
 // runBinaryResult captures the output of an executed binary.
@@ -258,6 +280,7 @@ func findRepoFile(rel string) (string, error) {
 // TestBinaryVersion asserts the version command prints the stable
 // `huddlescope version <v>` line and a revision/built/target block, and exits 0.
 func TestBinaryVersion(t *testing.T) {
+	t.Parallel()
 	env := minimalEnvMap()
 	res := runBinary(t, env, "version")
 	if res.exitCode != 0 {
@@ -292,6 +315,7 @@ func minimalEnvMap() map[string]string {
 // TestBinaryConfigCheck asserts `config check` against the dev config exits 0
 // and prints a recognizable config summary (no network needed).
 func TestBinaryConfigCheck(t *testing.T) {
+	t.Parallel()
 	feeds := LoadEmbeddedFixtures()
 	server := NewFixtureServer(feeds...)
 	ts := httptest.NewServer(server.Handler())
@@ -312,6 +336,7 @@ func TestBinaryConfigCheck(t *testing.T) {
 // ingest never builds the homepage). The DB is
 // t.TempDir()-scoped; the source points at the 127.0.0.1 fixture server.
 func TestBinaryIngestRunSQLite(t *testing.T) {
+	t.Parallel()
 	feeds := LoadEmbeddedFixtures()
 	server := NewFixtureServer(feeds...)
 	ts := httptest.NewServer(server.Handler())
@@ -339,6 +364,7 @@ func TestBinaryIngestRunSQLite(t *testing.T) {
 // shared sqlite DB. With no runs yet it must report "no runs recorded" and
 // exit 0. After an ingest run it must report the last success.
 func TestBinaryIngestStatus(t *testing.T) {
+	t.Parallel()
 	feeds := LoadEmbeddedFixtures()
 	server := NewFixtureServer(feeds...)
 	ts := httptest.NewServer(server.Handler())
@@ -381,6 +407,7 @@ func TestBinaryIngestStatus(t *testing.T) {
 // TestBinaryIngestShouldRun asserts `ingest should-run` returns the correct
 // decision across the three freshness states, all against the shared sqlite DB.
 func TestBinaryIngestShouldRun(t *testing.T) {
+	t.Parallel()
 	feeds := LoadEmbeddedFixtures()
 	server := NewFixtureServer(feeds...)
 	ts := httptest.NewServer(server.Handler())
@@ -427,6 +454,7 @@ func assertShouldRun(t *testing.T, res runBinaryResult, wantRun bool, wantReason
 // TestBinaryExportRun asserts `export run` produces a validating homepage.json
 // in the temp data dir (never web/data).
 func TestBinaryExportRun(t *testing.T) {
+	t.Parallel()
 	feeds := LoadEmbeddedFixtures()
 	server := NewFixtureServer(feeds...)
 	ts := httptest.NewServer(server.Handler())
@@ -462,6 +490,7 @@ func TestBinaryExportRun(t *testing.T) {
 // heartbeat file. A missing file is a clean exit 0 (first run); a published
 // fresh file with a passing injected clock is not stale (exit 0).
 func TestBinaryHeartbeatCheck(t *testing.T) {
+	t.Parallel()
 	feeds := LoadEmbeddedFixtures()
 	server := NewFixtureServer(feeds...)
 	ts := httptest.NewServer(server.Handler())
@@ -498,6 +527,7 @@ func TestBinaryHeartbeatCheck(t *testing.T) {
 // clock fail with a non-zero exit and a clear error. This guards against a
 // misconfigured production host silently using a doctored clock.
 func TestBinaryProductionRejectsFakeNow(t *testing.T) {
+	t.Parallel()
 	feeds := LoadEmbeddedFixtures()
 	server := NewFixtureServer(feeds...)
 	ts := httptest.NewServer(server.Handler())
@@ -530,6 +560,7 @@ func TestBinaryProductionRejectsFakeNow(t *testing.T) {
 // large stale-after makes a fresh DB's should-run still true (never succeeded),
 // while the duration parsing is validated (a bad duration fails non-zero).
 func TestBinaryIngestRunStaleAfter(t *testing.T) {
+	t.Parallel()
 	feeds := LoadEmbeddedFixtures()
 	server := NewFixtureServer(feeds...)
 	ts := httptest.NewServer(server.Handler())

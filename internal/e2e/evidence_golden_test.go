@@ -1,3 +1,5 @@
+//go:build e2e
+
 package e2e
 
 import (
@@ -231,6 +233,7 @@ func storyWithURL(stories []homepageStory, url string) *homepageStory {
 }
 
 func TestBinaryEvidenceGolden_ShoughIncident(t *testing.T) {
+	t.Parallel()
 	corpus, arts := loadIncident(t)
 	byID := map[string]incidentArticle{}
 	for _, a := range arts {

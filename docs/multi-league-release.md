@@ -15,7 +15,7 @@ Two kinds of evidence are kept apart:
 
 | What | Where | CI step |
 |---|---|---|
-| Every enabled league publishes its own stories and only those. Withheld entries reach no file. Two consecutive refreshes keep the same stories. | `TestBinaryMultiLeague_RefreshesAndBudgets` (`internal/e2e/multi_league_test.go`) | `make test`, `make e2e` |
+| Every enabled league publishes its own stories and only those. Withheld entries reach no file. Two consecutive refreshes keep the same stories. | `TestBinaryMultiLeague_RefreshesAndBudgets` (`internal/e2e/multi_league_test.go`) | `make e2e` |
 | Per-league admission counters and freshness in `ingest status` match the fixture feeds | same test | same |
 | A provider outage (one source of a league, or every source of the NCAA) leaves the other leagues fresh and keeps every published story | `TestBinaryMultiLeague_FailureIsolation` (provider outage, league-wide outage) | same |
 | Reachable but empty feeds are not a failure and drop no story | same, `empty feeds` | same |

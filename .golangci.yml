@@ -5,3 +5,7 @@ linters:
     - unused
 run:
   timeout: 5m
+  # Issue #437: the dedicated E2E suites in internal/e2e carry the `e2e`
+  # build tag. No file uses `!e2e`, so linting with the tag covers every file.
+  build-tags:
+    - e2e

@@ -216,12 +216,18 @@ release-gate: ## Run the end-to-end release gate script
 	@bash scripts/release-gate.sh
 
 # e2e runs the offline end-to-end matrix (issue #165 / HS-PORT-09 / AC-1, AC-2):
-# the binary-level suite + the failover suite (8 scenarios) against the real
-# sqlite-file backend. Gated behind the `e2e` build tag so it does NOT run under
-# `make test` / `go test ./...`. Purely offline: the fixture server binds
-# 127.0.0.1, DBs live in temp dirs, no TURSO_* / GITHUB_* env.
+# every internal/e2e test with the `e2e` build tag: the binary suites, the 8
+# failover scenarios against the real sqlite-file backend and the guard
+# self-tests. `make test` / `go test ./...` compiles none of them (issue #437).
+# Purely offline: the fixture server binds 127.0.0.1, DBs live in temp dirs,
+# no TURSO_* / GITHUB_* env. The CLI is built once: pass E2E_BINARY (absolute
+# path, e.g. $(CURDIR)/dist/huddlescope after `make build`; optionally
+# E2E_BINARY_SHA256) to reuse a binary of this checkout, or leave it empty
+# and the suite runs `make build` once into a temp dir.
+E2E_BINARY ?=
+E2E_BINARY_SHA256 ?=
 e2e: ## Run the offline e2e matrix (binary + failover suites; make test does not run this)
-	@bash scripts/e2e-matrix.sh
+	@E2E_BINARY="$(E2E_BINARY)" E2E_BINARY_SHA256="$(E2E_BINARY_SHA256)" bash scripts/e2e-matrix.sh
 
 # Phony targets
 .PHONY: help tools fmt lint test coverage check-coverage check-coverage-report security build check clean css-check site site-build site-build-test site-check-hugo site-test site-seed site-watch visual-build visual-test live-smoke-test release-gate e2e retention cross-build docker-build

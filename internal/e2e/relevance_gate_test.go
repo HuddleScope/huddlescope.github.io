@@ -1,3 +1,5 @@
+//go:build e2e
+
 package e2e
 
 import (
@@ -296,6 +298,7 @@ func filterURLs(urls []string, host string) []string {
 }
 
 func TestBinaryRelevanceGate_EndToEnd(t *testing.T) {
+	t.Parallel()
 	ts := gateFeedServer(t)
 
 	gated := newGateWorkspace(t, ts, true, true, true)
@@ -396,6 +399,7 @@ func TestBinaryRelevanceGate_EndToEnd(t *testing.T) {
 // TestBinaryRelevanceShadow_StoresNothing: the shadow run reads the feed and
 // reports decisions, but writes no database, site data or story page.
 func TestBinaryRelevanceShadow_StoresNothing(t *testing.T) {
+	t.Parallel()
 	ts := gateFeedServer(t)
 	ws := newGateWorkspace(t, ts, true, false, true)
 
@@ -497,6 +501,7 @@ func writePFNSources(t *testing.T, path string, ts *httptest.Server, admission s
 // while PFN's NFL news is still published; a sources file without an
 // admission policy fails closed instead of ingesting ungated.
 func TestBinaryAdmission_PFNIncident(t *testing.T) {
+	t.Parallel()
 	ts := gateFeedServer(t)
 	leaks := []string{"pfnleaka", "pfnleakb", "pfnleakc", "pfnleakd"}
 

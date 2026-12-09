@@ -30,7 +30,7 @@ func sqliteEnv(dbPath string) []string {
 // stored generatedAt is preserved (AC3).
 func TestPublishManifest_PutMonotonic_LateRun_Skips(t *testing.T) {
 	t.Parallel()
-	cli := buildCLI(t)
+	cli := e2eBinaryPath
 	tmpDir := t.TempDir()
 	dbPath := filepath.Join(tmpDir, "storage.db")
 	candidateNew := filepath.Join(tmpDir, "new.json")
@@ -93,7 +93,9 @@ func TestPublishManifest_PutMonotonic_LateRun_Skips(t *testing.T) {
 			GeneratedAt string `json:"generatedAt"`
 		} `json:"manifest"`
 	}{}
-	json.Unmarshal(out, &stored)
+	if err := json.Unmarshal(out, &stored); err != nil {
+		t.Fatalf("manifest get output: %v\n%s", err, out)
+	}
 	if stored.Manifest.GeneratedAt != "2026-01-03T00:00:00Z" {
 		t.Errorf("P-SAFE-1: late run regressed generatedAt to %q (want 2026-01-03T00:00:00Z)", stored.Manifest.GeneratedAt)
 	}
@@ -104,7 +106,7 @@ func TestPublishManifest_PutMonotonic_LateRun_Skips(t *testing.T) {
 // and they round-trip through manifest get.
 func TestPublishManifest_PutV2_BindingFields(t *testing.T) {
 	t.Parallel()
-	cli := buildCLI(t)
+	cli := e2eBinaryPath
 	tmpDir := t.TempDir()
 	dbPath := filepath.Join(tmpDir, "storage.db")
 	candidate := filepath.Join(tmpDir, "homepage.json")
@@ -162,7 +164,7 @@ func TestPublishManifest_PutV2_BindingFields(t *testing.T) {
 // credential.
 func TestPublishReport_SecretFree(t *testing.T) {
 	t.Parallel()
-	cli := buildCLI(t)
+	cli := e2eBinaryPath
 	tmpDir := t.TempDir()
 
 	// A gate JSON file.
