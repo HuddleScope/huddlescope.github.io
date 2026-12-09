@@ -1,0 +1,4 @@
+{"dataAsOf":"2026-12-08T00:00:00Z","rankings":[
+  {"storyId":"st-1002","rank":1,"score":80.0,"components":{"freshness":90.0,"momentum":60.0,"diversity":55.0},"trend":"up"},
+  {"storyId":"st-1001","rank":2,"score":66.5,"components":{"freshness":55.0,"momentum":72.0,"diversity":60.0},"trend":"down"}
+]}

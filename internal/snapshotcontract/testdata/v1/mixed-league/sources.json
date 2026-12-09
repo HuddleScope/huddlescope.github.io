@@ -1,0 +1,5 @@
+{"sources":[
+  {"id":"example-press","name":"Example Press","publication":"Example Press","url":"https://feeds.example.com/press.xml"},
+  {"id":"fixture-wire","name":"Fixture Wire","url":"https://feeds.example.com/wire.xml"},
+  {"id":"mock-times","name":"Mock Times","publication":"The Mock Times","url":"https://feeds.example.com/times.xml"}
+]}

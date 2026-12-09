@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Teams (teams.json)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["teams"],
+  "properties": {
+    "teams": {
+      "type":"array",
+      "items":{
+        "type":"object","additionalProperties":false,
+        "required":["slug","name","shortName","abbreviation","competitionId"],
+        "properties":{
+          "slug":{"type":"string","pattern":"^[0-9a-z][0-9a-z-]*$"},
+          "name":{"type":"string","minLength":1},
+          "shortName":{"type":"string","minLength":1},
+          "abbreviation":{"type":"string","minLength":1},
+          "competitionId":{"type":"string","minLength":1},
+          "conference":{"type":"string"},
+          "division":{"type":"string"}
+        }
+      }
+    }
+  }
+}

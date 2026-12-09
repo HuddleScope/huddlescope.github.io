@@ -1,0 +1,5 @@
+{"generatedAt":"2026-12-08T17:40:00Z","sources":[
+  {"sourceId":"example-press","lastFetchAt":"2026-12-08T17:30:00Z","status":"ok","items":12},
+  {"sourceId":"fixture-wire","lastFetchAt":"2026-12-08T17:29:00Z","status":"stale","items":0,"lastError":"no new items since 2026-12-07T22:00:00Z"},
+  {"sourceId":"mock-times","lastFetchAt":"2026-12-08T17:30:00Z","status":"ok","items":9}
+]}

@@ -1,0 +1,4 @@
+{"teams":[
+  {"slug":"buffalo-bills","name":"Buffalo Bills","shortName":"Bills","abbreviation":"BUF","competitionId":"nfl","conference":"AFC","division":"AFC East"},
+  {"slug":"kansas-city-chiefs","name":"Kansas City Chiefs","shortName":"Chiefs","abbreviation":"KC","competitionId":"nfl","conference":"AFC","division":"AFC West"}
+]}

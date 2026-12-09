@@ -1,0 +1,7 @@
+{"people":[
+  {"slug":"fictional-coach","name":"Fictional Coach","kind":"coach","registry":false},
+  {"slug":"patrick-mahomes","name":"Patrick Mahomes","kind":"player","registry":true}
+],"tags":[
+  {"slug":"playoff-race","name":"playoff race"},
+  {"slug":"afc-west","name":"AFC West"}
+]}

@@ -528,6 +528,12 @@ coaching staff with aliases and temporal team associations) plus dynamic
 title/summary extraction; entity pages exist only for confidently
 identified entities, and shared aliases disambiguate by team context and
 time. See [docs/entity-registry.md](docs/entity-registry.md).
+The engine's output boundary is a presentation-independent, versioned,
+JSON-only snapshot contract (SNAP series, starting at #450): normalized
+datasets with stable identities, checksums and compatibility rules that any
+website revision consumes without ingestion or Turso. See
+[docs/adr/0001-json-snapshot-contract.md](docs/adr/0001-json-snapshot-contract.md)
+and `schema/snapshot/v1`.
 The static site is one all-football homepage plus one section per
 competition (`/nfl/`, `/cfl/`, `/ncaa/fbs/`, ...) with its stories, teams
 and conferences, built from the snapshot; the publish gate keeps an

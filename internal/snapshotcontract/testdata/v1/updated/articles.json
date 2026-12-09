@@ -1,0 +1,4 @@
+{"articles":[
+  {"id":"art-1001","sourceId":"example-press","url":"https://example.com/press/starting-qb-change","title":"Press confirms starting quarterback change","summary":"The starter was replaced at halftime.","publishedAt":"2026-12-08T12:00:00Z","updatedAt":"2026-12-08T17:00:00Z"},
+  {"id":"art-1002","sourceId":"example-press","url":"https://example.com/press/coach-ejects","title":"Coach ejected in the second quarter","summary":"A rare ejection decided the tone of the game.","publishedAt":"2026-12-08T16:45:00Z"}
+]}

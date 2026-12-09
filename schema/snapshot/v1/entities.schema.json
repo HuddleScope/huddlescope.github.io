@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Entities (entities.json)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["people","tags"],
+  "properties": {
+    "people": {
+      "type":"array",
+      "items":{
+        "type":"object","additionalProperties":false,"required":["slug","name","kind","registry"],
+        "properties":{
+          "slug":{"type":"string","pattern":"^[0-9a-z][0-9a-z-]*$"},
+          "name":{"type":"string","minLength":1},
+          "kind":{"enum":["player","coach","official","unknown"]},
+          "registry":{"type":"boolean"}
+        }
+      }
+    },
+    "tags": {
+      "type":"array",
+      "items":{
+        "type":"object","additionalProperties":false,"required":["slug","name"],
+        "properties":{
+          "slug":{"type":"string","pattern":"^[0-9a-z][0-9a-z-]*$"},
+          "name":{"type":"string","minLength":1}
+        }
+      }
+    }
+  }
+}

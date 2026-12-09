@@ -1,0 +1,73 @@
+{
+  "schemaVersion": "1",
+  "generationId": "8d63b8910b131b3c0f2bc0d79fecf8bf",
+  "generatedAt": "2026-12-08T17:40:00Z",
+  "dataAsOf": "2026-12-08T00:00:00Z",
+  "lastSuccessfulIngestAt": "2026-12-08T17:30:00Z",
+  "expiresAt": "2026-12-22T17:40:00Z",
+  "stateRevision": "rev-00041",
+  "rules": {
+    "competition-rules": "2026-11-01",
+    "relevance": "2026-12-01",
+    "scoring": "2026-10-15"
+  },
+  "counts": {
+    "articles": 0,
+    "stories": 0,
+    "rankings": 0,
+    "competitions": 0,
+    "teams": 0,
+    "people": 0,
+    "tags": 0,
+    "sources": 0,
+    "feedHealth": 0
+  },
+  "emptyReason": "no stories in lookback",
+  "files": [
+    {
+      "path": "articles.json",
+      "size": 16,
+      "sha256": "48ca23c4b7c09e3cdf22eb5abc7299e950695a5182d860866aee8720748819cf"
+    },
+    {
+      "path": "competitions.json",
+      "size": 20,
+      "sha256": "7c284dca6993863c158185aa293cdcfdf77ee580d089203d864efece244be3a7"
+    },
+    {
+      "path": "entities.json",
+      "size": 24,
+      "sha256": "d4e2ba2e01966fac9dbfe50746e2aa28a724113c34df34830767776dc4a3a3f8"
+    },
+    {
+      "path": "feed-health.json",
+      "size": 52,
+      "sha256": "5e8a50b528b3ab7f1edac4d46966807aad1f536b6e06af8919edb57459a7bce3"
+    },
+    {
+      "path": "heartbeat.json",
+      "size": 146,
+      "sha256": "5c49127d94364efa3b7652d128e393bd7b50635e46b544100c4afb452a4a45ef"
+    },
+    {
+      "path": "rankings.json",
+      "size": 50,
+      "sha256": "87e0a4bdb31ce331c879338fc4e661fed43fb3e56c35446a9b6567a8b7a750f1"
+    },
+    {
+      "path": "sources.json",
+      "size": 15,
+      "sha256": "bee7a88039d6c7375b5ec2d8eb062c1766a9113ff51c2a15c5290d27e4d8841d"
+    },
+    {
+      "path": "stories.json",
+      "size": 15,
+      "sha256": "e108cb9da7c67d3325e9c7a244f152fe10283197fd5c104f5814f389c7db1072"
+    },
+    {
+      "path": "teams.json",
+      "size": 13,
+      "sha256": "10d5894846d2142e373b998eae40879100e62eb23f7f8f9d076f4f68a05e5153"
+    }
+  ]
+}

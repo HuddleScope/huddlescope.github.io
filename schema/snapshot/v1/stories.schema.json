@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Stories (stories.json)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["stories"],
+  "properties": {
+    "stories": {
+      "type":"array",
+      "items":{
+        "type":"object","additionalProperties":false,
+        "required":["id","headline","firstPublishedAt","lastPublishedAt","articleIds","competitionId","evidence"],
+        "properties":{
+          "id":{"type":"string","pattern":"^[0-9a-z][0-9a-z-]*$"},
+          "headline":{"type":"string","minLength":1,"maxLength":512},
+          "summary":{"type":"string","maxLength":1024},
+          "firstPublishedAt":{"type":"string","pattern":"^(19|20)\\d\\d-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])T([01]\\d|2[0-3]):[0-5]\\d:([0-5]\\d|60)(\\.\\d+)?Z$"},
+          "lastPublishedAt":{"type":"string","pattern":"^(19|20)\\d\\d-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])T([01]\\d|2[0-3]):[0-5]\\d:([0-5]\\d|60)(\\.\\d+)?Z$"},
+          "articleIds":{"type":"array","items":{"type":"string"},"uniqueItems":true},
+          "competitionId":{"type":"string","minLength":1},
+          "teamIds":{"type":"array","items":{"type":"string"},"uniqueItems":true},
+          "entityIds":{"type":"array","items":{"type":"string"},"uniqueItems":true},
+          "evidence":{"enum":["rumor","reported","corroborated","confirmed","unknown"]},
+          "correctedAt":{"type":"string","pattern":"^(19|20)\\d\\d-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])T([01]\\d|2[0-3]):[0-5]\\d:([0-5]\\d|60)(\\.\\d+)?Z$"}
+        }
+      }
+    }
+  }
+}
