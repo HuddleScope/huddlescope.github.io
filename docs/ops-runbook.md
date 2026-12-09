@@ -1216,10 +1216,11 @@ use `make site-seed` for representative sample content (see
 - `make help` — Show all available targets
 - `make build` — Build the unified `dist/huddlescope` binary
 - `make fmt` — Format Go files
-- `make lint` — Run golangci-lint (may fail locally due to Go version mismatch; rely on CI)
+- `make tools` — Build the pinned linters/scanners from `tools/ci-tools.txt` with the active Go into `~/go/bin` (fixes toolchain mismatches)
+- `make lint` — Run golangci-lint (`GOLANGCI_LINT=~/go/bin/golangci-lint` to use the pinned build)
 - `make test` — Run vet and tests with race detector
 - `make coverage` — Run tests with coverage report
-- `make security` — Run gosec and govulncheck (may fail locally; rely on CI)
+- `make security` — Run gosec and govulncheck (run `make tools` first if they were built with another Go)
 - `make check` — Run fmt, lint, test, coverage, security
 - `scripts/ci-timing.sh runs|go-tests` — Measure CI and test timings (see `docs/ci-performance.md`)
 - `make site` — Build Hugo site (local development, in place)

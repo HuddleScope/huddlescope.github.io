@@ -1,0 +1,99 @@
+# Issue #435 / CI-PERF-02: restore, verify (or rebuild) and expose one group
+# of pinned tool binaries, cached across jobs and runs.
+#
+#   group: hugo  Hugo from tools/hugo/go.mod  -> $HUGO, on PATH
+#   group: lint  golangci-lint, gosec, govulncheck from tools/ci-tools.txt
+#                -> $GOLANGCI_LINT, $GOSEC, $GOVULNCHECK, on PATH
+#
+# The cache stores only the executables (exact paths, no directories, no
+# module or build caches, no credentials) under an exact key: Go toolchain,
+# OS/architecture, build settings and a hash of the group's pins
+# (scripts/ci-tools.sh key). There are no restore-keys, so a version,
+# toolchain, platform or build-setting change never restores an older
+# binary. A restored binary is still verified from its embedded build info
+# before use; a mismatch rebuilds it. Needs actions/setup-go first.
+#
+# Trust boundary: GitHub scopes caches by ref. A pull request's cache is
+# visible only to that pull request, never to main. Production publishing
+# (publish-site.yml) does not use this action and builds Hugo from source.
+name: Set up pinned CI tool
+description: Restore or build a verified, version-pinned tool group (hugo or lint).
+inputs:
+  group:
+    description: Tool group, hugo or lint.
+    required: true
+outputs:
+  cache-hit:
+    description: true when the exact key was restored.
+    value: ${{ steps.restore.outputs.cache-hit }}
+runs:
+  using: composite
+  steps:
+    - name: Compute tool cache key
+      id: key
+      shell: bash
+      env:
+        GROUP: ${{ inputs.group }}
+      run: |
+        set -euo pipefail
+        dir="$HOME/.cache/huddlescope-ci-tools/$GROUP"
+        echo "start=$(date +%s)" >> "$GITHUB_OUTPUT"
+        echo "dir=$dir" >> "$GITHUB_OUTPUT"
+        echo "key=$(bash "$GITHUB_WORKSPACE/scripts/ci-tools.sh" key "$GROUP")" >> "$GITHUB_OUTPUT"
+        {
+          echo "paths<<CI_TOOLS_PATHS"
+          bash "$GITHUB_WORKSPACE/scripts/ci-tools.sh" paths "$GROUP" "$dir"
+          echo "CI_TOOLS_PATHS"
+        } >> "$GITHUB_OUTPUT"
+
+    - name: Restore tool binaries (exact key)
+      id: restore
+      uses: actions/cache/restore@v6
+      with:
+        key: ${{ steps.key.outputs.key }}
+        path: ${{ steps.key.outputs.paths }}
+
+    - name: Verify or build tool binaries
+      shell: bash
+      env:
+        GROUP: ${{ inputs.group }}
+        DIR: ${{ steps.key.outputs.dir }}
+      run: |
+        set -euo pipefail
+        bash "$GITHUB_WORKSPACE/scripts/ci-tools.sh" install "$GROUP" "$DIR"
+        echo "$DIR" >> "$GITHUB_PATH"
+        case "$GROUP" in
+          hugo)
+            echo "HUGO=$DIR/hugo" >> "$GITHUB_ENV"
+            "$DIR/hugo" version
+            ;;
+          lint)
+            {
+              echo "GOLANGCI_LINT=$DIR/golangci-lint"
+              echo "GOSEC=$DIR/gosec"
+              echo "GOVULNCHECK=$DIR/govulncheck"
+            } >> "$GITHUB_ENV"
+            ;;
+        esac
+
+    # Saved only after a miss and a successful verify; an existing key is
+    # never overwritten. Saving right away (not in a post step) keeps the
+    # binaries even when a later check fails.
+    - name: Save tool binaries
+      if: steps.restore.outputs.cache-hit != 'true'
+      uses: actions/cache/save@v6
+      with:
+        key: ${{ steps.key.outputs.key }}
+        path: ${{ steps.key.outputs.paths }}
+
+    - name: Report tool setup time
+      if: always()
+      shell: bash
+      env:
+        GROUP: ${{ inputs.group }}
+        KEY: ${{ steps.key.outputs.key }}
+        HIT: ${{ steps.restore.outputs.cache-hit }}
+        START: ${{ steps.key.outputs.start }}
+      run: |
+        hit="${HIT:-false}"
+        echo "- Tool cache \`$GROUP\`: exact hit=${hit}, setup incl. restore/save $(( $(date +%s) - ${START:-$(date +%s)} )) s (key \`$KEY\`)" >> "${GITHUB_STEP_SUMMARY:-/dev/stdout}"

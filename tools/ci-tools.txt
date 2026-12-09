@@ -1,0 +1,17 @@
+# Pinned linters and security scanners (issue #435 / CI-PERF-02).
+#
+# The single place these versions live. CI (.github/actions/setup-ci-tool)
+# and `make tools` build them from here with scripts/ci-tools.sh, which runs
+# `go install PACKAGE@VERSION`: each tool resolves its own go.mod, so none of
+# their dependencies enter the application module (go.mod) or its scans.
+# Hugo is not listed here: its one pin is tools/hugo/go.mod (issue #289).
+#
+# To update a tool, change its version below and open a PR. The CI tool
+# cache key hashes this file, so the change rebuilds the binaries once and
+# CI verifies the new version (scripts/ci-tools.sh verify) before lint and
+# security run.
+#
+# name           package                                                version
+golangci-lint    github.com/golangci/golangci-lint/v2/cmd/golangci-lint v2.15.0
+gosec            github.com/securego/gosec/v2/cmd/gosec                 v2.30.0
+govulncheck      golang.org/x/vuln/cmd/govulncheck                      v1.9.0

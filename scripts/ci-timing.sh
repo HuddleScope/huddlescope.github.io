@@ -2,9 +2,9 @@
 # ci-timing.sh: CI timing measurements (issue #434 / CI-PERF-01).
 #
 #   ci-timing.sh summary JOB_NAME
-#       In a GitHub Actions job: append this job's step durations, Go cache
-#       state and runner image to $GITHUB_STEP_SUMMARY. Reads only the
-#       Actions jobs API for the current run (GITHUB_TOKEN, actions: read)
+#       In a GitHub Actions job: append this job's step durations, Go and
+#       tool-binary cache state and runner image to $GITHUB_STEP_SUMMARY.
+#       Reads only the Actions jobs API for the current run (GITHUB_TOKEN, actions: read)
 #       and a fixed allow-list of non-secret values; it never dumps the
 #       environment. Informational: it always exits 0, so it can never fail
 #       or slow down a check beyond one API call.
@@ -36,6 +36,7 @@ summary)
 		echo
 		echo "- Runner image: ${ImageOS:-unknown} ${ImageVersion:-unknown} (${RUNNER_OS:-?}/${RUNNER_ARCH:-?})"
 		echo "- Go module/build cache restored (setup-go cache-hit): ${GO_CACHE_HIT:-unknown}"
+		echo "- Tool binary cache exact hit (issue #435): hugo=${HUGO_CACHE_HIT:-n/a}, lint=${LINT_CACHE_HIT:-n/a}"
 		echo "- Go source changes in this run: ${HAS_GO:-unknown}"
 		if command -v go >/dev/null 2>&1; then
 			echo "- Go: $(go env GOVERSION 2>/dev/null || echo unknown); build cache size at end: $(du -sh "$(go env GOCACHE 2>/dev/null)" 2>/dev/null | cut -f1 || echo unknown)"

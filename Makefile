@@ -9,10 +9,16 @@ SHELL := /bin/bash
 
 GO ?= go
 GOFMT ?= gofmt
-GOLINT ?= golangci-lint run ./...
+# Tool executables (issue #435). Each honours an environment override: CI
+# points them at the cached, verified binaries built from tools/ci-tools.txt
+# (.github/actions/setup-ci-tool). Local defaults are unchanged; `make tools`
+# installs the pinned versions into TOOLS_BIN.
+GOLANGCI_LINT ?= golangci-lint
+GOLINT ?= $(GOLANGCI_LINT) run ./...
 GOCOVER ?= $(GO) tool cover
 GOSEC ?= ~/go/bin/gosec
 GOVULNCHECK ?= ~/go/bin/govulncheck
+TOOLS_BIN ?= $(HOME)/go/bin
 
 PREFIX ?= dist
 
@@ -38,9 +44,16 @@ coverage: ## Run tests with coverage report
 	$(GO) test ./... -coverprofile=coverage.out -covermode=atomic
 	$(GOCOVER) -func=coverage.out
 
+# Pinned linters and scanners (issue #435): build golangci-lint, gosec and
+# govulncheck at the versions in tools/ci-tools.txt (the versions CI uses)
+# into TOOLS_BIN, skipping any that already match. golangci-lint is taken
+# from PATH unless GOLANGCI_LINT points at $(TOOLS_BIN)/golangci-lint.
+tools: ## Install the pinned linters/scanners from tools/ci-tools.txt into TOOLS_BIN (default ~/go/bin)
+	@bash scripts/ci-tools.sh install lint "$(TOOLS_BIN)"
+
 # Security
-# Note: gosec and govulncheck binaries live in ~/go/bin (installed via
-# `go install` locally; CI installs the same in `.github/workflows/ci.yml`).
+# Note: gosec and govulncheck binaries live in ~/go/bin (`make tools` installs
+# the pinned versions there; CI uses its cached copies via GOSEC/GOVULNCHECK).
 # Override with GOSEC / GOVULNCHECK env vars if installed elsewhere.
 # The shared Go build cache is left alone (issue #434): clearing it before
 # each scanner (an HS-002 workaround for scanners built with an older Go
@@ -196,4 +209,4 @@ e2e: ## Run the offline e2e matrix (binary + failover suites; make test does not
 	@bash scripts/e2e-matrix.sh
 
 # Phony targets
-.PHONY: help fmt lint test coverage check-coverage security build check clean css-check site site-build site-build-test site-check-hugo site-test site-seed site-watch visual-build visual-test live-smoke-test release-gate e2e retention cross-build docker-build
+.PHONY: help tools fmt lint test coverage check-coverage security build check clean css-check site site-build site-build-test site-check-hugo site-test site-seed site-watch visual-build visual-test live-smoke-test release-gate e2e retention cross-build docker-build
