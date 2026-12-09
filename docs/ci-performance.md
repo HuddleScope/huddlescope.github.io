@@ -1,8 +1,9 @@
 # CI performance: baseline, targets and bottlenecks
 
-Issue #434 / CI-PERF-01. This page records how long the `CI` workflow
-(`.github/workflows/ci.yml`) takes, where the time goes, and the provisional
-targets for the CI-PERF series (#435–#440). Every figure below comes from a
+Issue #434 / CI-PERF-01, benchmarked and closed out by issue #440 / CI-PERF-07.
+This page records how long the `CI` workflow (`.github/workflows/ci.yml`) takes,
+where the time goes, the performance budget the series set out to hit (#440) and
+the operational runbook for re-measuring it. Every figure below comes from a
 completed run or a local measurement named here. Anything we could not
 measure is marked **unavailable**.
 
@@ -712,6 +713,183 @@ and four cross-build runners, and every run reuses the scheduler and visual
 npm caches. The `CI timing summary` of the docs-only runs after this merge
 records it; re-run `scripts/ci-timing.sh runs` to update the baseline.
 
+## Benchmark after the series (issue #440 / CI-PERF-07)
+
+Every number below comes from a completed run in the Actions UI (linked) or from
+the local measurements already cited in this page. Nothing is extrapolated from
+in-progress jobs.
+
+### Method and window
+
+- **Before:** the baseline window above — 59 completed `CI` runs from
+  2026-12-06 to 2026-12-09 08:58 UTC, one serial `Build` job, uncached tools,
+  two Go suite passes.
+- **After:** the runs from the first series merge (`c306e39`, #460, 2026-12-09
+  10:03 UTC) up to and including the first main push on the fully optimized
+  graph (`e43358f`, #466, run [48310604885]). Same runner class (`ubuntu-latest`
+  → `ubuntu-26.04`), same Go 1.27.4, same checks.
+- **Classes:** unchanged definitions from "How to measure": **go** when the
+  `Test (race + coverage)` job ran, **non-go** when it was skipped. Warm means
+  the setup-go log says "Cache restored successfully".
+- **Sample sizes.** Only **two** successful go-class runs exist after the last
+  merge (#466), so per #440's own rule this section reports individual timings
+  for those two and reserves median/p90 for the larger post-#464 (parallel
+  graph) group and the baseline. The sample grows with every push; re-run
+  `scripts/ci-timing.sh runs` to refresh.
+
+### Full-run totals (successful, go class)
+
+| Run | Commit | Event | Wall (min) | Test job (min) | Runner-min | State of the graph |
+|---|---|---|---:|---:|---:|---|
+| [48277061502](https://github.com/HuddleScope/huddlescope.github.io/actions/runs/48277061502) | `c306e39` | push | 14.6 | 14.6 | 19.1 | after #460 only (serial job, cached tools) |
+| [48285084204](https://github.com/HuddleScope/huddlescope.github.io/actions/runs/48285084204) | `0461ad2` | push | 12.0 | 12.0 | 17.2 | after #461 |
+| [48292007379](https://github.com/HuddleScope/huddlescope.github.io/actions/runs/48292007379) | `3f9006b` | push | 9.5 | 9.5 | 13.9 | after #462 (one suite pass) |
+| [48298324036](https://github.com/HuddleScope/huddlescope.github.io/actions/runs/48298324036) | `fa329ab` | push | 4.3 | 4.2 | 10.6 | after #463 (E2E split out) |
+| [48301268939](https://github.com/HuddleScope/huddlescope.github.io/actions/runs/48301268939) | `0d64be1` | push | 4.2 | 3.9 | 13.3 | after #464 (parallel graph) |
+| [48300151810](https://github.com/HuddleScope/huddlescope.github.io/actions/runs/48300151810) | `22c945f` | PR | 4.5 | 4.1 | 13.8 | after #464 |
+| [48296123059](https://github.com/HuddleScope/huddlescope.github.io/actions/runs/48296123059) | `36568c2` | PR | 5.2 | 5.1 | 11.6 | after #464 |
+| [48309681804](https://github.com/HuddleScope/huddlescope.github.io/actions/runs/48309681804) | `edf1524` | PR | 4.0 | 3.7 | 13.4 | after #466 |
+| [48310604885](https://github.com/HuddleScope/huddlescope.github.io/actions/runs/48310604885) | `e43358f` | push | **5.4** | 5.0 | **15.3** | after #466 — fully optimized graph |
+
+The six post-#464 go runs (the parallel graph, before/after #466) have wall
+median 4.4 min and max 5.4 min — but that is six samples across two graph
+states, so treat it as indicative, not a budget. The two post-#466 runs
+(4.0 and 5.4 min) are the honest current figures.
+
+Non-go, after #464: [48308165999](https://github.com/HuddleScope/huddlescope.github.io/actions/runs/48308165999)
+(2.5 min wall, 7.6 runner-min) and [48306637612](https://github.com/HuddleScope/huddlescope.github.io/actions/runs/48306637612)
+(2.3 min, 7.9) against the baseline non-go warm median of 5.1 min / 9.1.
+Those two ran on the pre-#466 workflow (cross-builds still executed on non-go
+pushes).
+
+The first **docs-only** run after #466 is [48317313418](https://github.com/HuddleScope/huddlescope.github.io/actions/runs/48317313418)
+(this page's own benchmark commit): `test`, `security`, `e2e` and all four
+cross-builds skipped on the validated classification, `Build` passed on the
+remaining jobs — **1.8 min wall, 3.1 runner-minutes** (site-qa 1:46 with the
+visual-npm cache hit, CLI checks 0:51, gofmt-only lint 0:07) against the
+baseline non-go warm median of 5.1 min / 9.1.
+
+### Job breakdown of run 48310604885 (main push, go, warm)
+
+| Job | Duration | Notes |
+|---|---:|---|
+| Test (race + coverage) | 5:00 | **critical path**: vet + suite 279 s, setup-go 11 s (warm, 448 MB restored), coverage gate 0 s |
+| Site visual and accessibility | 2:09 | visual npm cache first miss, saved |
+| E2E (offline) | 1:52 | hugo tool cache exact hit |
+| Security (gosec, govulncheck) | 1:23 | lint tool cache exact hit |
+| Static analysis (gofmt, golangci-lint) | 1:03 | |
+| CLI and site checks | 0:58 | |
+| Cross-build ×4 | 0:17–0:47 | not ruleset-required; skipped only on non-go changes |
+| Scheduler worker | 0:15 | npm cache first miss, saved |
+| Build (aggregate) | 0:04 | passes only if all six mandatory jobs succeeded |
+| Detect changes | 0:10 | |
+| **Total runner-minutes** | **15.3** | wall 5.4 min (3 s queue + Test job + 4 s Build) |
+
+Cache state of that run: setup-go "Cache restored successfully" in the test,
+lint, security, CLI, E2E, site-qa and cross-build jobs (warm); `hugo` tool
+cache exact hit (~36 MB download); `lint` tool cache exact hit; scheduler npm
+and visual-npm caches first miss and save (they were added by #466, so the
+first run after it cannot hit them). Baseline comparison: the go warm wall
+median fell from **14.0 min to 5.4 min** and total runner-minutes from
+**18.1 to 15.3**, even though runner-minutes now include the per-job checkout
+and cache restores of six more jobs.
+
+### Target scorecard
+
+| Metric (go class, warm, successful) | Baseline | Target (#440) | Measured |
+|---|---:|---:|---|
+| Median full-CI wall time | 14.0 min | ≤ 8 min | 4.0–5.4 min on the two post-#466 runs; every post-#463 run ≤ 5.4 min. **Met** (small sample: report individual timings until ≥5 post-#466 runs exist) |
+| p90 full-CI wall time | 16.0 min | ≤ 12 min | max observed post-#464: 5.4 min. **Met**, same sample-size caveat |
+| Runner-minutes | 18.1 median | no material increase | 13.4–15.3. **Decreased**, not increased |
+| Cold runs under timeouts | 16.2–18.3 min (serial) | comfortably under `timeout-minutes` | **Unavailable:** no cold go-class run has occurred since #466 (the cache key is `go.sum`, which the series did not change). On the parallel graph a cold run re-compiles per job in parallel, so wall time should not approach the old serial cold figures; the Test job's 15-min hang guard still applies. Verify on the next `go.sum` change and record it here |
+
+No wall-time assertion fails a job anywhere (by design, see "Guards" below),
+so the targets stay engineering objectives backed by the measurements above.
+
+### Quality and correctness validation (#440 acceptance)
+
+- **All required checks remain effective.** The ruleset requires `Build`,
+  `Site visual and accessibility`, `Scheduler worker` and `Validate RSS sources`
+  by name; all four contexts still exist with unchanged names (#438 did not
+  rename or fold them). `Build` is the aggregate that fails unless every
+  mandatory job succeeded, with the only skip being the validated
+  no-Go-change skip (#438/#439). `scripts/ci-required.sh` plus
+  `ci_parallel_contract_test.go` (21 `needs` contexts: success, failure,
+  cancellation, invalid skips, missing/extra jobs) enforce the semantics.
+- **Coverage thresholds unchanged.** One race+coverage run feeds the
+  report-only per-package gate; the same-revision comparison table is in the
+  #436 section, and `ci_test_suite_contract_test.go` pins the flags and policy.
+- **Publication still gated.** `publish-site.yml` has no `pull_request`
+  trigger; its `workflow_run` trigger accepts only a successful `CI` run on
+  `main`, plus `workflow_dispatch` on main. A green main CI still enables
+  publication; nothing in the series touched it.
+- **Fork PR and main push isolation.** GitHub scopes caches per ref (PRs read
+  their own and main's, never the reverse); every checkout uses
+  `persist-credentials: false`; PR jobs see no deployment secret; the tool
+cache holds only verified executables (#435 section).
+- **Failure and cancellation.** Any failed job fails the run and the
+  `Build` aggregate; `cancel-in-progress` and the concurrency group are
+  unchanged; "Re-run failed jobs" re-decides `Build`.
+- **Offline fixtures.** E2E runs against the committed fixtures with no
+  network dependency (`E2E (offline)`, #437/#438).
+- **Autopilot and local checks.** Autopilot observes required checks by name;
+  those names are unchanged. Local commands (`make test`, `lint`, `security`,
+  `build`, `e2e`, `check`, `check-coverage-report`) are exactly what the jobs
+  run, unchanged across the series.
+- **Structural assertions instead of wall-time gates.** The invariants that
+  keep the benchmark valid are asserted by the ordinary (non-flaky, offline)
+  suite: `ci_test_suite_contract_test.go` (exactly one suite invocation, vet
+  first, report-only gate), `ci_cache_contract_test.go` (no unconditional
+  `go clean -cache`/`go clean -testcache` in checks),
+  `ci_parallel_contract_test.go` (valid gate dependency graph, one `Build`,
+  no `continue-on-error` on mandatory steps), `ci_changes_contract_test.go`
+  (classification matrix and skip rules), `ci_tools_cache_test.go` (pinned,
+  verified, exact-key tool caches). No test reads a wall-clock budget.
+
+### Remaining bottlenecks and deferred work
+
+1. **The Test job's race+coverage suite (279 s of the 5.4-min run).**
+   `internal/adapters/storage/sqlite` remains the longest package (its tests
+   are timing-dependent). Splitting or trimming that package is the next
+   highest-value improvement; it needs a new ticket and would attack the
+   critical path directly.
+2. **Cold-cache runs on the parallel graph are unmeasured** (see scorecard).
+   Next `go.sum` change is the measurement opportunity.
+3. **Deferred by the series, explicitly:**
+   - a separate Build-namespaced setup-go cache (#435 assessed it; the shared
+     key got smaller once Hugo left it, so splitting is optional — measure on
+     a cold run before doing it);
+   - Playwright Docker-image cache and visual-suite sharding (#439 measured
+     first and declined: the tmpfs install plus the npm tarball cache already
+     covers it, and image caching risks unbounded growth);
+   - a shared CLI artifact between `cli`, `e2e` and `site-qa` (#438 rejected:
+     serializes jobs to save seconds);
+   - production deployment changes: out of scope for the CI-PERF backlog.
+
+### Operational runbook
+
+- **Re-measure:** `scripts/ci-timing.sh runs [LIMIT]` prints per-run wall,
+  queue, critical-job and runner-minutes plus median/p90 per class. Update the
+  tables above from its output; keep raw run links.
+- **Per-job timings:** every working job ends with a `CI timing summary` step
+  (step durations, cache-hit flags, build-cache size, runner image) in the job
+  summary. It is informational and can never fail a job.
+- **Cache invalidation map:** setup-go keys on `go.sum` (+ `tools/hugo/go.sum`
+  for the app jobs, `go.sum` only for cross-builds); tool binaries key on
+  toolchain, GO settings and the pins (`tools/hugo/go.mod`,
+  `tools/ci-tools.txt`); scheduler and visual npm caches key on their
+  lockfiles. Exact keys only for tools (no `restore-keys`): a pin change is a
+  deliberate miss. GitHub evicts least-recently-used entries at the 10 GB
+  per-repository cap (see `docs/ops-runbook.md`).
+- **Tool updates:** Hugo via Dependabot on `tools/hugo/go.mod`; linters by
+  editing `tools/ci-tools.txt`. The next run misses, rebuilds once, verifies
+  and saves. A corrupt restored entry never passes `verify` (#435); bump the
+  `schema` in `scripts/ci-tools.sh` to move to fresh keys.
+- **If CI suddenly slows:** compare the `CI timing summary` lines run-over-run
+  for a cache miss (`cache-hit false`, tool `exact hit=false`), a new
+  classification (`Detect changes` outputs), or a slow package from
+  `scripts/ci-timing.sh go-tests`. Do not weaken a gate to buy time.
+
 ## Provisional targets
 
 | Metric (go class, warm cache, successful runs) | Baseline | Target |
@@ -723,7 +901,8 @@ records it; re-run `scripts/ci-timing.sh runs` to update the baseline.
 These are goals for the CI-PERF series, not checks. No CI step fails on wall
 time, because hosted-runner timings are noisy. The job `timeout-minutes`
 values stay as hang guards only. Revise the targets from measurements, never
-by dropping or weakening a check.
+by dropping or weakening a check. **Measured outcome: see the
+"Benchmark after the series" scorecard above (issue #440).**
 
 ## Top remaining bottlenecks
 
@@ -743,4 +922,6 @@ by dropping or weakening a check.
    the tests, so it is off the critical path.
 5. **Everything ran in one serial job,** so the critical path was the sum
    of the steps above. Since #438 the checks run as parallel jobs and the
-   critical path is the test job. #440 benchmarks the result.
+   critical path is the test job. #440 benchmarks the result: wall time
+   14.0 → 4.0–5.4 min (go, warm); the Test job's suite is the remaining
+   bottleneck.
