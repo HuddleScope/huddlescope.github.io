@@ -33,11 +33,15 @@
     {{ with $division }}{{ $about = printf "%s (%s)" $about . }}{{ end }}
     {{ $where := "league" }}
     {{ with $comp }}{{ $where = .shortName }}{{ end }}
+    {{/* Issue #442 (RSS-OUT-02): a team is a coverage scope, so its term
+         page opts in to the RSS output explicitly (the site default chain
+         is HTML only). */}}
     {{ $page := dict
       "kind" "term"
       "path" .slug
       "title" .name
       "linkTitle" .short_name
+      "outputs" (slice "html" "rss")
       "params" (dict
         "abbreviation" .abbreviation
         "division" (.division | default "")

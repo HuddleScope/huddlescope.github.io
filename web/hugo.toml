@@ -33,6 +33,19 @@ hasCJKLanguage = false
   date = ["date", "lastPublished", "firstPublished"]
   publishDate = ["publishDate", "firstSeen", "date"]
 
+# Output formats (issue #442 / RSS-OUT-02): an RSS feed exists only where
+# the site represents a coverage scope. The home page and the story archive
+# keep their feeds; every other list page opts in per page (the league
+# overview, story archive and conference pages set `outputs` in their
+# content adapter, team term pages in content/teams/_content.gotmpl).
+# Directory pages (team/conference directories, taxonomy and section
+# indexes) are not coverage scopes and get no feed at all.
+[outputs]
+  home = ["HTML", "RSS"]
+  section = ["HTML"]
+  taxonomy = ["HTML"]
+  term = ["HTML"]
+
 # Permalinks
 [permalinks]
   stories = "/stories/:slug/"

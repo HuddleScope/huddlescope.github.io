@@ -1,14 +1,30 @@
 {{- /*
-  Every list-kind RSS feed (/stories/, league sections and story pages,
-  conference directories, team/person/tag terms and term directories;
-  issue #441 / RSS-OUT-01): the canonical story pages in the page's scope,
-  newest first. Pages without eligible stories (static directories, empty
-  scopes) render a valid zero-item feed. Item selection, ordering and the
-  feed contract live in partials/rss; this template only supplies the
-  channel identity.
+  Every list-kind RSS feed that opts in (issue #442 / RSS-OUT-02: the
+  output chain is HTML only; scope pages set `outputs` in their content
+  adapter — league overviews, story archives, conference pages, team term
+  pages — plus the home page and /stories/): the canonical story pages in
+  the page's scope, newest first. Pages without eligible stories render a
+  valid zero-item feed. Item selection, ordering and the feed contract
+  live in partials/rss; this template only supplies the channel identity.
+
+  Division feeds are RSS-only pages with no HTML counterpart: their
+  channel <link> is the real directory anchor that represents them (the
+  division block of the conference page), never a fictitious page URL.
 */ -}}
 {{- $items := partial "rss/select.html" (dict "page" .) }}
 {{- $title := printf "%s · %s" .Title site.Title }}
 {{- $desc := .Description }}
 {{- if not $desc }}{{ $desc = site.Params.description | default "Independent football news discovery and story aggregation" }}{{ end }}
-{{- partial "rss/feed.xml" (dict "page" . "items" $items "title" $title "description" $desc) }}
+{{- $link := "" }}
+{{- with .Params.division }}
+  {{- $idx := partialCached "league/index.html" "league-index" }}
+  {{- with index $idx.byID ($.Params.competition | default "") }}
+    {{- $c := . }}
+    {{- with site.GetPage (printf "%s/conferences/%s" (strings.TrimSuffix "/" .path) $.Params.conference) }}
+      {{- /* The division block anchor of the conference page
+             (partials/league/team-groups.html): {league}-{division}. */ -}}
+      {{- $link = printf "%s#%s-%s" .Permalink $c.id $.Params.division }}
+    {{- end }}
+  {{- end }}
+{{- end }}
+{{- partial "rss/feed.xml" (dict "page" . "items" $items "title" $title "description" $desc "link" $link) }}
