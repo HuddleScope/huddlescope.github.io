@@ -1178,13 +1178,13 @@ type MediaOptions struct {
 
 // RunExport runs the export pipeline without image preparation.
 func (r *Runner) RunExport(ctx context.Context, dryRun bool, dataDir, dataFile, contentDir string) *RunExportResult {
-	return r.RunExportWithMedia(ctx, dryRun, dataDir, dataFile, contentDir, MediaOptions{})
+	return r.RunExportWithMedia(ctx, dryRun, dataDir, dataFile, contentDir, MediaOptions{}, "")
 }
 
 // RunExportWithMedia runs the export pipeline. With media.Dir set, images
 // whose source permits copying are prepared into it (never in a dry run).
 // Media problems never fail the export: they omit images.
-func (r *Runner) RunExportWithMedia(ctx context.Context, dryRun bool, dataDir, dataFile, contentDir string, mediaOpts MediaOptions) *RunExportResult {
+func (r *Runner) RunExportWithMedia(ctx context.Context, dryRun bool, dataDir, dataFile, contentDir string, mediaOpts MediaOptions, jsonArtifactPath string) *RunExportResult {
 	result := &RunExportResult{}
 
 	cfg, err := r.loadConfig("", config.Overrides{})
@@ -1333,6 +1333,9 @@ func (r *Runner) RunExportWithMedia(ctx context.Context, dryRun bool, dataDir, d
 		// any other repository exports without trends.
 		application.WithRankHistory(rankHistoryOf(repo), cfg.Trends),
 		application.WithImagePreparer(imagePreparer),
+		// Issue #454 / SNAP-05: the JSON-only v1 artifact is projected
+		// from the committed state; empty path keeps it disabled.
+		application.WithJSONSnapshotOut(jsonArtifactPath),
 	)
 	if preparer != nil {
 		defer func() {
@@ -1428,6 +1431,12 @@ func (r *Runner) RunExportWithMedia(ctx context.Context, dryRun bool, dataDir, d
 			result.Error = err
 			result.ExitCode = 1
 			return result
+		}
+
+		// Issue #454 / SNAP-05: report the JSON artifact built from the
+		// committed state (secret-free, one line).
+		if info := snapshotResult.JSONArtifact; info != nil {
+			_, _ = fmt.Fprintf(r.out, "JSON artifact: %s (generation %s, revision %s)\n", info.Path, info.GenerationID, info.StateRevision)
 		}
 
 		// Issue #408 (UX-07): the source directory (sources.json) lists

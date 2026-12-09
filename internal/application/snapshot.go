@@ -32,6 +32,10 @@ type SnapshotResult struct {
 	// publishers that have no story page reference (issue #345): the
 	// homepage links them to an original article instead of their page.
 	MissingStoryRoutes []QuarantinedStory
+	// JSONArtifact describes the JSON-only v1 artifact built from the
+	// committed state (issue #454 / SNAP-05); nil when the artifact is
+	// disabled or the commit did not succeed.
+	JSONArtifact *JSONArtifactInfo
 	// Window is the routine content window this build read (issue #427).
 	Window domain.ContentWindow
 	// StoryPages is the story page run of a published snapshot (issue
@@ -152,6 +156,20 @@ func (a *Application) runSnapshot(ctx context.Context, now time.Time, dryRun boo
 		a.recordRanking(ctx, snapshot, now, &result.Trends)
 	}
 
+	// Issue #454 / SNAP-05: the JSON-only v1 artifact is built from the
+	// committed state only — a failed commit never produces an artifact.
+	// A projection/build failure is reported in the errors and leaves the
+	// committed snapshot untouched; delivery of the artifact is retried
+	// from the pending spool, never by rerunning the export.
+	if a.jsonSnapshotOut != "" && err == nil && pubResult.Committed && len(pubResult.Errors) == 0 {
+		info, jerr := a.buildJSONArtifact(ctx, snapshot, now, a.jsonSnapshotOut)
+		if jerr != nil {
+			result.Errors = append(result.Errors, fmt.Errorf("json snapshot artifact: %w", jerr))
+		} else {
+			result.JSONArtifact = info
+		}
+	}
+
 	// Run story pages (HS-061)
 	if a.storyPagePublisher != nil {
 		pages := a.RunStoryPages(ctx, now, a.storyPagePublisher)
@@ -260,6 +278,9 @@ func (a *Application) buildSnapshot(ctx context.Context, now time.Time) (domain.
 	stories = withTitle(stories)
 	stories = a.withEntities(stories)
 	stories = a.withDisplayTitles(stories)
+	// Issue #454 / SNAP-05: the JSON artifact projects from this exact
+	// in-memory state after the commit — never a second database read.
+	a.lastBuiltStories = stories
 
 	if len(stories) == 0 {
 		// Empty snapshot. The competitions index is still built, so every

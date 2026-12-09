@@ -26,13 +26,13 @@ func TestRunExportWithMedia(t *testing.T) {
 	require.NoError(t, os.WriteFile(stale, []byte("old"), 0o600))
 
 	dry := exportTestRunner(t, cfg, &exportFakeIngestRunRepo{}).
-		RunExportWithMedia(context.Background(), true, cfg.DataDir, "homepage.json", cfg.HugoContentDir, MediaOptions{Dir: mediaDir})
+		RunExportWithMedia(context.Background(), true, cfg.DataDir, "homepage.json", cfg.HugoContentDir, MediaOptions{Dir: mediaDir}, "")
 	assert.NoError(t, dry.Error)
 	assert.False(t, dry.Media.Enabled, "a dry run must not prepare media")
 	assert.FileExists(t, stale)
 
 	res := exportTestRunner(t, cfg, &exportFakeIngestRunRepo{}).
-		RunExportWithMedia(context.Background(), false, cfg.DataDir, "homepage.json", cfg.HugoContentDir, MediaOptions{Dir: mediaDir, CacheDir: filepath.Join(t.TempDir(), "cache")})
+		RunExportWithMedia(context.Background(), false, cfg.DataDir, "homepage.json", cfg.HugoContentDir, MediaOptions{Dir: mediaDir, CacheDir: filepath.Join(t.TempDir(), "cache")}, "")
 	require.NoError(t, res.Error)
 	assert.Equal(t, 0, res.ExitCode)
 	assert.True(t, res.Media.Enabled)
@@ -44,7 +44,7 @@ func TestRunExportWithMedia(t *testing.T) {
 	bad := cfg
 	bad.Media.Widths = nil
 	res = exportTestRunner(t, bad, &exportFakeIngestRunRepo{}).
-		RunExportWithMedia(context.Background(), false, cfg.DataDir, "homepage.json", cfg.HugoContentDir, MediaOptions{Dir: mediaDir})
+		RunExportWithMedia(context.Background(), false, cfg.DataDir, "homepage.json", cfg.HugoContentDir, MediaOptions{Dir: mediaDir}, "")
 	require.NoError(t, res.Error)
 	assert.False(t, res.Media.Enabled)
 }

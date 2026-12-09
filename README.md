@@ -546,6 +546,12 @@ durable merge stays authoritative. See
 persists as one atomic, fenced generation commit with an ingest-generation
 record and a snapshot outbox marker (SNAP-04, #453). See
 [docs/transactional-generation-commit.md](docs/transactional-generation-commit.md).
+From that committed state the export also projects the immutable,
+versioned, JSON-only snapshot artifact (SNAP-05, #454): a deterministic
+`.tar.gz` of the `schema/snapshot/v1` contract documents with a manifest,
+checksums and fail-closed validation, plus offline `snapshot validate /
+inspect / restore` operations. See
+[docs/versioned-json-snapshots.md](docs/versioned-json-snapshots.md).
 The static site is one all-football homepage plus one section per
 competition (`/nfl/`, `/cfl/`, `/ncaa/fbs/`, ...) with its stories, teams
 and conferences, built from the snapshot; the publish gate keeps an

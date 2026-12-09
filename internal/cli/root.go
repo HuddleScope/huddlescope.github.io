@@ -95,6 +95,7 @@ For more information, visit https://huddlescope.github.io/
 	// Add commands
 	rootCmd.AddCommand(NewIngestCommand(d))
 	rootCmd.AddCommand(NewExportCommand(d))
+	rootCmd.AddCommand(NewSnapshotCommand())
 	rootCmd.AddCommand(NewHeartbeatCommand(d))
 	rootCmd.AddCommand(NewRetentionCommand(d))
 	rootCmd.AddCommand(NewConfigCommand(d))
