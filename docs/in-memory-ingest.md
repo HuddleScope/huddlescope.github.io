@@ -74,5 +74,8 @@ identically on the same input.
 ## Scope of SNAP-03
 
 No Hugo, page or image work. Correction reconciliation happens at export
-time from the same working-set state (SNAP-04 onward); the ingest graph
-reconciles identity, dedupe, membership and quarantine.
+time from the same working-set state; the ingest graph reconciles identity,
+dedupe, membership and quarantine. Persisting the change set as one atomic,
+fenced generation commit is covered by
+[transactional-generation-commit.md](transactional-generation-commit.md)
+(SNAP-04, #453).

@@ -570,6 +570,14 @@ func (r *Runner) RunIngestLeagues(ctx context.Context, mode string, staleAfter t
 		}
 	}
 
+	// Issue #453 / SNAP-04: the generation commits under the held lease's
+	// identity; the commit transaction verifies holder + fencing token
+	// against the lease row, so a deposed or expired holder can never
+	// advance the committed generation.
+	if lease != nil {
+		appOpts = append(appOpts, application.WithIngestIdentity(holderID, lease.FencingToken))
+	}
+
 	app := application.New(appOpts...)
 
 	// Build timestamp for pipeline

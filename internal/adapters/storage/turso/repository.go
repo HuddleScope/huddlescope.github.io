@@ -90,7 +90,35 @@ func (r *Repository) SetWorkingSetLimits(limits domain.WorkingSetLimits) {
 	r.workingSetLimits = limits
 }
 
+// CommitIngest implements domain.IngestCommitter (issue #453 / SNAP-04): the
+// same atomic generation commit as the SQLite adapter over libsql.
+func (r *Repository) CommitIngest(ctx context.Context, req domain.IngestCommitRequest) (*domain.IngestCommitResult, error) {
+	return sqlite.CommitIngestDB(ctx, r.db, req)
+}
+
+// LatestCommittedRevision implements domain.IngestCommitter.
+func (r *Repository) LatestCommittedRevision(ctx context.Context) (string, error) {
+	return sqlite.LatestCommittedRevisionDB(ctx, r.db)
+}
+
+// ListPendingSnapshots implements domain.IngestCommitter.
+func (r *Repository) ListPendingSnapshots(ctx context.Context) ([]domain.PendingSnapshot, error) {
+	return sqlite.ListPendingSnapshotsDB(ctx, r.db)
+}
+
+// MarkSnapshotDelivered implements domain.IngestCommitter.
+func (r *Repository) MarkSnapshotDelivered(ctx context.Context, generationID string) error {
+	return sqlite.MarkSnapshotDeliveredDB(ctx, r.db, generationID)
+}
+
+// MarkSnapshotSuperseded implements domain.IngestCommitter.
+func (r *Repository) MarkSnapshotSuperseded(ctx context.Context, generationID, supersededBy string) error {
+	return sqlite.MarkSnapshotSupersededDB(ctx, r.db, generationID, supersededBy)
+}
+
 var _ domain.WorkingSetLoader = (*Repository)(nil)
+
+var _ domain.IngestCommitter = (*Repository)(nil)
 
 var _ domain.StoryWindowReporter = (*Repository)(nil)
 

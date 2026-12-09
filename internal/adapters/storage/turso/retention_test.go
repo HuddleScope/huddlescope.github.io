@@ -84,8 +84,8 @@ func TestTursoRetentionService_ExportApplyImportStatus(t *testing.T) {
 	if st.Backend != "turso" {
 		t.Errorf("backend: want turso, got %q", st.Backend)
 	}
-	if st.SchemaVersion != 23 {
-		t.Errorf("schema: want 23, got %d", st.SchemaVersion)
+	if st.SchemaVersion != 24 {
+		t.Errorf("schema: want 24, got %d", st.SchemaVersion)
 	}
 }
 
@@ -147,8 +147,8 @@ func TestTursoRetentionService_InitDSNBranch(t *testing.T) {
 	if err != nil {
 		t.Fatalf("status: %v", err)
 	}
-	if st.SchemaVersion != 23 {
-		t.Errorf("schema: want 23, got %d", st.SchemaVersion)
+	if st.SchemaVersion != 24 {
+		t.Errorf("schema: want 24, got %d", st.SchemaVersion)
 	}
 }
 
