@@ -616,6 +616,102 @@ job (vet + race suite + coverage gate), instead of the sum of every step;
 runner-minutes rise by the per-job setup (checkout and cache restores) of
 the three extra jobs.
 
+## What #439 changed: conservative change classification and deterministic frontend caches
+
+Before #439, `changes` ran one grep over the API file list: `.go`, root
+`go.mod`/`go.sum`, `tools/ci-tools.txt`, `scripts/ci-tools.sh` and the
+setup-ci-tool action counted as a Go change, everything else did not. The
+compare-API path for pushes could truncate, renames were invisible, and
+the only possible skip was `test`/`security` on "no Go change". Docs,
+config, migrations, fixtures, templates, tool manifests, scripts and
+workflow changes all went down the same non-go path, and the frontend
+installs (`npm install` for the scheduler, uncached `npm ci` inside the
+Playwright image) repeated on every run.
+
+Now `scripts/ci-changes.sh` is the change-impact matrix. The `changes` job
+checks out with `fetch-depth: 0` and classifies the diff **locally with
+git** (`base...head` for PRs, `before..head` for pushes): no pagination to
+truncate, no compare-API file cap, renames classify both sides, deletions
+count. An initial push, a force push, a missing revision or a failed diff
+is a fail-safe "everything changed" (`has_go=true`), never a silent
+undercount. `pull-requests: read` is gone: no job reads the API any more.
+
+### The matrix
+
+| Category | Paths | Effect |
+|---|---|---|
+| **go** | `*.go`, `go.mod`, `go.sum`, `Makefile`, `Dockerfile*`, `.golangci.yml`, `conf/**`, `tools/**` (except `tools/hugo/**`), `scripts/**`, `.github/**`, any `*/testdata/**`, `*.sql` (the embedded SQLite migrations), `web/fixtures/**` (Go tests assert against them), **and every path not listed below** | `has_go=true`: `test`, `security` and golangci-lint run; `cross-build` runs |
+| **site** | `web/**` (outside fixtures), `tests/**`, `tools/hugo/**` | no Go checks; the always-on `cli` job (fixture site, production entry point, eval gates) and `site-qa` (visual + accessibility) cover them on every run |
+| **scheduler** | `scheduler/**` | no Go checks; the `scheduler` job runs on every run anyway (ruleset-required by its own name) |
+| **docs** | `docs/**`, any `*.md`, `LICENSE*` | contributes to `docs_only` only |
+
+A change set is **docs-only** (`docs_only=true`) only when the diff was
+determined and *every* file is in the docs category. It implies
+`has_go=false`.
+
+### What may now skip, and who validates it
+
+| Job | Skip rule | Validated by |
+|---|---|---|
+| `test`, `security`, golangci-lint steps | `has_go == false` | `scripts/ci-required.sh` (as since #438) |
+| `e2e` | `docs_only == true` (added by #439) | `scripts/ci-required.sh` via `SKIP_WHEN_DOCS_ONLY=e2e`: the skip passes only when `changes` succeeded and reported `has_go=false` **and** `docs_only=true`; anything else (unreported flag, contradictory flags, failed `changes`) fails `Build` |
+| `cross-build` ×4 | `has_go == false` (added by #439) | not part of `Build` and not required by the ruleset, so no aggregate rule; a docs-only or site-only change cannot alter a cross-compiled Go binary |
+
+Everything else runs on every PR and push, exactly as before: the workflow
+has no path filters, `cli` still builds and checks the CLI and the fixture
+site on every run (so a config, SQL, fixture or template change that breaks
+them is caught even without Go edits), `site-qa` and `scheduler` are
+ruleset-required by their own names and were not touched, and security is
+never skipped for dependency or toolchain changes (`go.sum`, `tools/**`,
+`.github/**` are all go-category). Aggregate `Build` still cannot pass on an
+unexplained skip: `scripts/ci-required.sh` reports one line per job and
+fails on any skip whose classification was not reported.
+
+### Deterministic frontend caches
+
+- **Scheduler:** `npm ci` instead of `npm install` (the committed
+  `scheduler/package-lock.json` is lockfileVersion 3 and matches
+  `package.json`), with `setup-node`'s npm cache keyed by that lockfile.
+- **Visual suite:** the pinned Playwright image still installs into a
+  tmpfs `node_modules` (never a shared writable tree — the image's Linux
+  binaries must not land in the working tree), but `npm ci` now runs with
+  `npm_config_cache=/work/.cache/visual-npm` and `--prefer-offline`, and
+  `site-qa` caches `.cache/visual-npm` under a key derived from
+  `tests/visual/package-lock.json`. One entry per lockfile, replaced on
+  change: no unbounded growth. Platform, font and image pins and the
+  committed screenshot baselines are unchanged; the cache holds tarballs
+  only.
+- **Fixture builds:** there is no duplicate visual/team-directory fixture
+  build to remove — `site-qa` builds the visual fixture once and
+  `visual-test.sh` (with `VISUAL_SKIP_BUILD=1`) reuses it and builds the
+  team-directory fixture once; `site.yml` is a manual dispatch check and
+  `publish-site.yml` builds production output from live data. Measured
+  before adding anything else: no Docker-image cache and no sharding was
+  added (#439 guidance: measure first, avoid unbounded cache growth).
+- **Other workflows:** `site.yml` and the release checks share no fixture
+  build with `ci.yml` in the same run (`site.yml` is manual-only), so
+  nothing was consolidated; production export and Pages stay separate.
+
+### Guards
+
+`internal/e2e/ci_changes_contract_test.go` runs the classifier as a
+table-driven matrix (Go, modules, migrations, config, fixtures, templates,
+assets, tool pins, scripts, workflows, scheduler, docs, renames, deletions,
+unknown paths, quoted paths, empty diffs), the fail-safe modes (initial
+push, force push, missing revision, bad mode), the local diff modes and the
+workflow wiring (checkout depth, outputs, permissions, skip conditions,
+`SKIP_WHEN_DOCS_ONLY`, scheduler `npm ci` + cache, visual npm cache).
+`ci_parallel_contract_test.go` and `e2e_ownership_contract_test.go` now
+require the docs-only skip to be declared and validated, and
+ci_tools_cache_contract's linter-pin test runs the classifier instead of
+grepping a pattern.
+
+**Unavailable until CI has run it:** the hosted-runner saving. Expected:
+a docs-only PR skips the race suite (median 5 min), security (median 2 min)
+and four cross-build runners, and every run reuses the scheduler and visual
+npm caches. The `CI timing summary` of the docs-only runs after this merge
+records it; re-run `scripts/ci-timing.sh runs` to update the baseline.
+
 ## Provisional targets
 
 | Metric (go class, warm cache, successful runs) | Baseline | Target |

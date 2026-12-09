@@ -5,6 +5,7 @@
 #   NEEDS_JSON='${{ toJSON(needs) }}' \
 #   REQUIRED_JOBS='changes test lint security cli e2e' \
 #   SKIP_WHEN_NO_GO='test security' \
+#   SKIP_WHEN_DOCS_ONLY='e2e' \
 #   scripts/ci-required.sh
 #
 # NEEDS_JSON is the `needs` context of the aggregate job: one entry per job
@@ -15,9 +16,13 @@
 #     wiring error, never a silent pass);
 #   - every required job succeeded, except that a job listed in
 #     SKIP_WHEN_NO_GO may be skipped when, and only when, the `changes` job
-#     succeeded and reported has_go == "false". A skip with has_go "true",
-#     an empty or unknown has_go, or a failed/cancelled `changes` job fails
-#     the check, and no other job may be skipped at all.
+#     succeeded and reported has_go == "false", and a job listed in the
+#     optional SKIP_WHEN_DOCS_ONLY (issue #439) may additionally be skipped
+#     when `changes` also reported docs_only == "true" (docs_only implies
+#     has_go == "false", so the SKIP_WHEN_NO_GO jobs stay validly skipped on
+#     a docs-only change). A skip whose classification was not reported, or
+#     a failed/cancelled `changes` job fails the check, and no other job may
+#     be skipped at all.
 # Failed and cancelled jobs always fail the check.
 #
 # The decision is printed one job per line and, in Actions, added to the job
@@ -30,6 +35,7 @@ set -euo pipefail
 : "${NEEDS_JSON:?NEEDS_JSON (the needs context as JSON) is required}"
 : "${REQUIRED_JOBS:?REQUIRED_JOBS is required}"
 SKIP_WHEN_NO_GO="${SKIP_WHEN_NO_GO:-}"
+SKIP_WHEN_DOCS_ONLY="${SKIP_WHEN_DOCS_ONLY:-}"
 
 if ! jq -e 'type == "object"' >/dev/null 2>&1 <<<"$NEEDS_JSON"; then
 	echo "::error::NEEDS_JSON is not a JSON object" >&2
@@ -40,6 +46,7 @@ fi
 # ships. Job ids never contain spaces or glob characters.
 required=" $(tr -s '[:space:]' ' ' <<<"$REQUIRED_JOBS")"
 skippable=" $(tr -s '[:space:]' ' ' <<<"$SKIP_WHEN_NO_GO")"
+skippable_docs=" $(tr -s '[:space:]' ' ' <<<"$SKIP_WHEN_DOCS_ONLY")"
 set -f # the lists below are split into words on purpose, never globbed
 
 # member LIST WORD: LIST is a space-padded word list.
@@ -52,8 +59,15 @@ for job in $skippable; do
 		exit 2
 	fi
 done
-if [ -n "${skippable// /}" ] && ! member "$required" changes; then
-	echo "::error::SKIP_WHEN_NO_GO needs the changes job among the required jobs" >&2
+# shellcheck disable=SC2086
+for job in $skippable_docs; do
+	if ! member "$required" "$job"; then
+		echo "::error::SKIP_WHEN_DOCS_ONLY lists $job, which is not a required job" >&2
+		exit 2
+	fi
+done
+if { [ -n "${skippable// /}" ] || [ -n "${skippable_docs// /}" ]; } && ! member "$required" changes; then
+	echo "::error::skip rules need the changes job among the required jobs" >&2
 	exit 2
 fi
 
@@ -70,9 +84,14 @@ done
 
 changes_result=$(jq -r '.changes.result // ""' <<<"$NEEDS_JSON")
 has_go=$(jq -r '.changes.outputs.has_go // ""' <<<"$NEEDS_JSON")
+docs_only=$(jq -r '.changes.outputs.docs_only // ""' <<<"$NEEDS_JSON")
 no_go=false
 if [ "$changes_result" = "success" ] && [ "$has_go" = "false" ]; then
 	no_go=true
+fi
+docs=false
+if [ "$no_go" = true ] && [ "$docs_only" = "true" ]; then
+	docs=true
 fi
 
 # shellcheck disable=SC2086
@@ -85,8 +104,10 @@ for job in $required; do
 	skipped)
 		if member "$skippable" "$job" && [ "$no_go" = true ]; then
 			add "$job: skipped (allowed: no Go changes)"
+		elif member "$skippable_docs" "$job" && [ "$docs" = true ]; then
+			add "$job: skipped (allowed: docs-only change)"
 		else
-			add "$job: skipped (NOT allowed: changes=$changes_result, has_go=${has_go:-unset})"
+			add "$job: skipped (NOT allowed: changes=$changes_result, has_go=${has_go:-unset}, docs_only=${docs_only:-unset})"
 			fail=1
 		fi
 		;;

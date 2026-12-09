@@ -1,24 +1,30 @@
 # GitHub Actions CI/CD workflow for HuddleScope
 # See docs/ops-runbook.md for status and known issues
 #
-# Job graph (issue #438 / CI-PERF-05). Independent checks start together;
-# only the jobs that need the Go change classification wait for it:
+# Job graph (issue #438 / CI-PERF-05, issue #439 / CI-PERF-06). The changes
+# job classifies the diff once (scripts/ci-changes.sh, a conservative
+# change-impact matrix); the Go checks wait for it and the docs-only skip
+# is decided by the aggregate:
 #
-#   changes ──┬─> test      (vet, race + coverage, coverage gate; Go changes only)
-#             ├─> lint      (gofmt always; golangci-lint on Go changes)
-#             └─> security  (gosec, govulncheck; Go changes only)
+#   changes ──┬─> test       (vet, race + coverage, coverage gate; Go changes only)
+#             ├─> lint       (gofmt always; golangci-lint on Go changes)
+#             ├─> security   (gosec, govulncheck; Go changes only)
+#             └─> e2e        (offline E2E matrix; skipped only for docs-only changes)
 #   cli       (CLI build, smoke, cluster/rank gates, fixture site, entry point)
-#   e2e       (offline E2E matrix against a verified CLI build)
-#   site-qa, cross-build, scheduler (separate checks, unchanged)
+#   site-qa, scheduler (separate required checks, unchanged)
+#   cross-build (not required; Go changes only, issue #439)
 #
 #   Build = aggregate of changes, test, lint, security, cli and e2e
 #
 # "Build" is the required status check of the main-branch ruleset. It runs
-# always() and passes only when every job it needs succeeded, or (test and
-# security only) was skipped because the changes job reported no Go change;
-# scripts/ci-required.sh makes that decision. Site visual and accessibility
-# and Scheduler worker are required by the ruleset on their own, not through
-# Build; the cross-builds are not required.
+# always() and passes only when every job it needs succeeded, or was skipped
+# under a classification the changes job reported: test and security when
+# has_go is false, e2e additionally when docs_only is true; scripts/ci-
+# required.sh makes that decision, so an unexplained skip fails the check.
+# Site visual and accessibility and Scheduler worker are required by the
+# ruleset on their own, not through Build; the cross-builds are not required.
+# No job is hidden behind path filters: the workflow triggers on every PR
+# and push to main, and the classification decides what runs inside it.
 
 name: CI
 
@@ -45,46 +51,42 @@ permissions:
   actions: read
 
 jobs:
-  # Go change classification, once per run. Test, lint and security steps
-  # only run when the change touches Go sources (PR file list via API; for
-  # pushes to main, compare the push range). Non-Go changes (docs, site
-  # templates, workflows) skip the race tests, the linter and the scanners.
-  # A change to the linter pins or their setup (tools/ci-tools.txt,
-  # scripts/ci-tools.sh, the setup-ci-tool action) counts as a Go change, so
-  # a linter bump is built, verified and run on its own PR (issue #435).
-  # No checkout: it only reads the API.
+  # Change classification, once per run (issue #439 / CI-PERF-06):
+  # scripts/ci-changes.sh maps the diff onto a conservative matrix (Go,
+  # migrations, configs, fixtures, templates/assets, tool manifests, scripts,
+  # scheduler, docs, workflows/actions) and reports has_go and docs_only.
+  # The diff is computed locally with git over a full checkout — no compare
+  # API pagination to truncate, renames and deletions visible — and an
+  # initial push, a force push or a missing revision fails safe to
+  # "everything changed". Test, lint and security steps only run on Go
+  # changes; e2e runs on everything except a determined docs-only change.
+  # The linter pins and their setup (tools/ci-tools.txt, scripts/ci-tools.sh,
+  # the setup-ci-tool action) are in the Go category, so a linter bump is
+  # built, verified and run on its own PR (issue #435).
   changes:
     name: Detect changes
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
       contents: read
-      pull-requests: read
     outputs:
-      has_go: ${{ steps.go-changes.outputs.has_go }}
+      has_go: ${{ steps.changes.outputs.has_go }}
+      docs_only: ${{ steps.changes.outputs.docs_only }}
     steps:
-      - name: Detect Go changes
-        id: go-changes
+      - name: Checkout (full history for the local diff)
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Classify changes
+        id: changes
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          set -euo pipefail
-          if [ "${{ github.event_name }}" = "pull_request" ]; then
-            FILES=$(gh api "repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}/files" --paginate --jq '.[].filename')
-          else
-            BEFORE="${{ github.event.before }}"
-            if [ "$BEFORE" = "0000000000000000000000000000000000000000" ]; then
-              echo "has_go=true" >> "$GITHUB_OUTPUT"
-              exit 0
-            fi
-            FILES=$(gh api "repos/${{ github.repository }}/compare/${BEFORE}...${{ github.sha }}" --jq '.files[].filename')
-          fi
-          if printf '%s\n' "$FILES" | grep -qE '\.go$|^go\.(mod|sum)$|^tools/ci-tools\.txt$|^scripts/ci-tools\.sh$|^\.github/actions/setup-ci-tool/'; then
-            echo "has_go=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "has_go=false" >> "$GITHUB_OUTPUT"
-          fi
-          echo "Go changes: $(grep -o 'has_go=.*' "$GITHUB_OUTPUT" | tail -1)"
+          CI_CHANGES_MODE: ${{ github.event_name == 'pull_request' && 'pr' || 'push' }}
+          CI_CHANGES_BASE: ${{ github.event.pull_request.base.sha }}
+          CI_CHANGES_BEFORE: ${{ github.event.before }}
+          CI_CHANGES_HEAD: ${{ github.sha }}
+        run: bash scripts/ci-changes.sh
 
   # Issue #436 / CI-PERF-03: the full `go vet ./...` (blocking), then the
   # ordinary suite exactly once with the race detector and atomic coverage
@@ -357,8 +359,13 @@ jobs:
         run: bash scripts/ci-timing.sh summary "CLI and site checks"
 
   # E2E matrix (offline) — issue #165 / HS-PORT-09 / AC-1, AC-2; its own job
-  # since issue #437 / CI-PERF-04, with no needs, so it starts with the
-  # other checks. It runs every internal/e2e test with the `e2e` build tag
+  # since issue #437 / CI-PERF-04. Issue #439 added the only skip rule: a
+  # docs-only change (the changes job determined every changed file is a doc)
+  # cannot affect a Go binary, so e2e is skipped and scripts/ci-required.sh
+  # validates that skip against the reported classification. Everything else,
+  # including every uncertain diff, runs it.
+  #
+  # It runs every internal/e2e test with the `e2e` build tag
   # exactly once: the binary suites (exec the CLI against a 127.0.0.1
   # fixture RSS server + local sqlite-file DBs), the 8 failover scenarios
   # (real sqlite-file backend + shared lease) and the guard self-tests. The
@@ -374,6 +381,8 @@ jobs:
   # feeds, no web/data writes, no secrets.
   e2e:
     name: E2E (offline)
+    needs: changes
+    if: needs.changes.outputs.docs_only != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -451,6 +460,7 @@ jobs:
           NEEDS_JSON: ${{ toJSON(needs) }}
           REQUIRED_JOBS: changes test lint security cli e2e
           SKIP_WHEN_NO_GO: test security
+          SKIP_WHEN_DOCS_ONLY: e2e
         run: bash scripts/ci-required.sh
 
   # Issue #150 / BRAND-07: what the public site looks like, not only whether
@@ -501,6 +511,18 @@ jobs:
 
       - name: Public smoke check against the fixture build (offline)
         run: bash scripts/live-smoke-test.sh
+
+      - name: Cache the Playwright suite's npm downloads
+        # Issue #439 / CI-PERF-06: scripts/visual-test.sh runs `npm ci` inside
+        # the pinned Playwright image with npm_config_cache pointed at
+        # .cache/visual-npm, so the tarballs survive across runs while
+        # node_modules stays on tmpfs (never a shared writable tree). One key
+        # per lockfile, replaced on change: no unbounded growth.
+        uses: actions/cache@v6
+        with:
+          path: .cache/visual-npm
+          key: visual-npm-${{ runner.os }}-${{ hashFiles('tests/visual/package-lock.json') }}
+          restore-keys: visual-npm-${{ runner.os }}-
 
       - name: Visual regression and accessibility (Playwright)
         env:
@@ -567,8 +589,15 @@ jobs:
   # release target per-PR. The release workflow (build-and-release.yaml) also
   # enforces the readelf NEEDED check on its own linux artifacts; this job is
   # the per-PR guard so a cgo-gated transitive dep is caught before release.
+  # Issue #439: it compiles the Go binary, so it runs only on Go changes
+  # (docs-only and site-only changes cannot alter the cross-compiled output);
+  # it is not part of Build and not required by the ruleset, so the skip needs
+  # no aggregate validation. go.sum changes are Go changes, so dependency
+  # bumps still run it.
   cross-build:
     name: Cross-build ${{ matrix.goos }}/${{ matrix.goarch }}
+    needs: changes
+    if: needs.changes.outputs.has_go == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
@@ -636,10 +665,14 @@ jobs:
         uses: actions/setup-node@v7
         with:
           node-version: '22'
+          # Issue #439: reproducible install from the committed lockfile and
+          # its module cache across runs, keyed by the scheduler lockfile.
+          cache: npm
+          cache-dependency-path: scheduler/package-lock.json
 
       - name: Install dependencies
         working-directory: scheduler
-        run: npm install
+        run: npm ci
 
       - name: Run tests
         working-directory: scheduler

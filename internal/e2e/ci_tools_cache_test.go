@@ -288,20 +288,20 @@ func TestCITools_VerifyRejectsStaleBinaries(t *testing.T) {
 }
 
 // A linter bump touches only tools/ci-tools.txt; it must still run lint and
-// security on its own PR, or the new version would merge unverified.
+// security on its own PR, or the new version would merge unverified. Since
+// issue #439 the classification is scripts/ci-changes.sh, so this asserts the
+// wiring and runs the classifier on each pin-adjacent path.
 func TestCIToolsContract_LinterPinChangeRunsGoChecks(t *testing.T) {
 	t.Parallel()
 	wf := loadWorkflow(t, filepath.Join(workflowsDir, "ci.yml"))
-	step := findStepByNameIn(t, wf, "changes", "Detect Go changes")
+	step := findStepByNameIn(t, wf, "changes", "Classify changes")
 	if step == nil {
-		t.Fatal("ci.yml changes: missing 'Detect Go changes' step")
+		t.Fatal("ci.yml changes: missing 'Classify changes' step")
 	}
-	m := regexp.MustCompile(`grep -qE '([^']+)'`).FindStringSubmatch(stepRunScript(step))
-	if m == nil {
-		t.Fatal("Detect Go changes: no grep -qE pattern found")
+	if !strings.Contains(stepRunScript(step), "scripts/ci-changes.sh") {
+		t.Fatal("Classify changes must run scripts/ci-changes.sh")
 	}
-	re := regexp.MustCompile(m[1])
-	for file, want := range map[string]bool{
+	for file, wantGo := range map[string]bool{
 		"tools/ci-tools.txt":                       true,
 		"scripts/ci-tools.sh":                      true,
 		".github/actions/setup-ci-tool/action.yml": true,
@@ -311,8 +311,9 @@ func TestCIToolsContract_LinterPinChangeRunsGoChecks(t *testing.T) {
 		"tools/hugo/go.mod":                        false,
 		"web/layouts/index.html":                   false,
 	} {
-		if got := re.MatchString(file); got != want {
-			t.Errorf("Detect Go changes on %s = %v, want %v", file, got, want)
+		hasGo, _ := classifyFiles(t, "M\t"+file)
+		if (hasGo == "true") != wantGo {
+			t.Errorf("classification of %s = %s, want has_go %v", file, hasGo, wantGo)
 		}
 	}
 }

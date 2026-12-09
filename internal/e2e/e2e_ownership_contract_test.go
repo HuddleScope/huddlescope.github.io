@@ -250,11 +250,16 @@ func TestCIContract_E2EOwnership_CIRunsE2EOnceInItsOwnRequiredJob(t *testing.T) 
 	if e2e == nil {
 		t.Fatal("ci.yml: no e2e job")
 	}
-	if _, ok := e2e["needs"]; ok {
-		t.Error("the e2e job must not wait for another job")
+	// Issue #439: e2e waits only for the change classification and is skipped
+	// only for a determined docs-only change (scripts/ci-required.sh validates
+	// that skip against the reported classification).
+	if needs, _ := e2e["needs"].(string); needs != "changes" {
+		if arr, ok := e2e["needs"].([]any); !ok || len(arr) != 1 || arr[0] != "changes" {
+			t.Errorf("the e2e job must wait only for the changes job, needs = %v", e2e["needs"])
+		}
 	}
-	if _, ok := e2e["if"]; ok {
-		t.Error("the e2e job must run on every CI run")
+	if cond, _ := e2e["if"].(string); cond != docsOnlyCondition {
+		t.Errorf("the e2e job must run on every CI run except a determined docs-only change, if = %q", cond)
 	}
 	build := findStepByNameIn(t, wf, "e2e", "Build CLI (once for the E2E suites)")
 	matrix := findStepByNameIn(t, wf, "e2e", "E2E matrix (offline)")
