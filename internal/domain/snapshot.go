@@ -322,7 +322,7 @@ func BuildSnapshot(
 	}
 
 	// Collect latest articles (from stories' ArticleIDs)
-	latestArticles, err := buildLatestArticles(stories, latestLimit, sourceNameResolver)
+	latestArticles, err := buildLatestArticles(stories, latestLimit, sourceNameResolver, now)
 	if err != nil {
 		return Snapshot{}, fmt.Errorf("build latest: %w", err)
 	}
@@ -383,11 +383,17 @@ func buildStories(stories []Story, clusters []StoryGroup, scorer *Scorer, now ti
 		}
 
 		ss = append(ss, SnapshotStory{
-			ID:                  g.ID,
-			Title:               displayHeadline,
-			Summary:             snapshotStorySummary(g),
-			FirstPublishedAt:    g.FirstPublishedAt.UTC().Format(time.RFC3339),
-			LastPublishedAt:     g.LastPublishedAt.UTC().Format(time.RFC3339),
+			ID:      g.ID,
+			Title:   displayHeadline,
+			Summary: snapshotStorySummary(g),
+			// Issue #446: a story timestamp is capped at the snapshot
+			// generation time, so first and last publication are valid and
+			// chronologically consistent and no public article timestamp
+			// exceeds generatedAt. (Future-dated input beyond the skew is
+			// already withheld at ingestion and by the content window; this
+			// caps the residual within-skew residue.)
+			FirstPublishedAt:    capPublicationTime(g.FirstPublishedAt, now).UTC().Format(time.RFC3339),
+			LastPublishedAt:     capPublicationTime(g.LastPublishedAt, now).UTC().Format(time.RFC3339),
 			Score:               score,
 			EvidenceLevel:       evidence,
 			EvidenceLevelCSS:    evidence.String(),
@@ -511,15 +517,31 @@ func buildPublishers(articles []Article, resolver SourceNameResolver) []Publishe
 	return refs
 }
 
-func buildLatestArticles(stories []Story, limit int, resolver SourceNameResolver) ([]SnapshotArticle, error) {
+// capPublicationTime caps t at now (issue #446): a future-dated instant
+// never exceeds the snapshot generation time. A missing (zero) date stays
+// missing; it is never assumed recent.
+func capPublicationTime(t, now time.Time) time.Time {
+	if t.IsZero() || !t.After(now) {
+		return t
+	}
+	return now.UTC()
+}
+
+func buildLatestArticles(stories []Story, limit int, resolver SourceNameResolver, now time.Time) ([]SnapshotArticle, error) {
 	if len(stories) == 0 {
 		return nil, nil
 	}
 
-	// Collect articles with valid URLs
+	// Collect articles with valid URLs. Issue #446: an article dated after
+	// the snapshot's generation time never appears in a public "latest"
+	// list — no public article timestamp exceeds generatedAt. Undated
+	// articles are kept (they sort last, deterministically).
 	var articles []SnapshotArticle
 	for _, s := range stories {
 		if strings.TrimSpace(s.URL) == "" {
+			continue
+		}
+		if !s.PublishedAt.IsZero() && s.PublishedAt.After(now) {
 			continue
 		}
 		articles = append(articles, SnapshotArticle{

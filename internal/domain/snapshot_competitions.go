@@ -228,7 +228,10 @@ func BuildCompetitions(r *CompetitionRegistry, s Snapshot, now time.Time) []Snap
 		section := sections[c.ID]
 		sc.Stories = coveredStories(section.Stories, stories, covered, len(covered) < len(leaves))
 		for _, a := range section.Latest {
-			if a.PublishedAt > sc.LastPublishedAt {
+			// Issue #446: only articles published by the snapshot's
+			// generation time count toward LastPublishedAt, so the public
+			// section date never exceeds generatedAt.
+			if a.PublishedAt > sc.LastPublishedAt && a.PublishedAt <= now.Format(time.RFC3339) {
 				sc.LastPublishedAt = a.PublishedAt
 			}
 		}

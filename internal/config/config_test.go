@@ -1166,6 +1166,46 @@ func TestConfig_LookbackWindow(t *testing.T) {
 	}
 }
 
+func TestConfig_PublicationSkew(t *testing.T) {
+	tests := []struct {
+		name string
+		set  string
+		want time.Duration
+	}{
+		{"default is five minutes", "", defaultPublicationSkew},
+		{"custom", "10m", 10 * time.Minute},
+		{"zero disables tolerance", "0s", 0},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if tt.set != "" {
+				t.Setenv("HSC_PUBLICATION_SKEW", tt.set)
+			}
+			cfg, err := Load("")
+			if err != nil {
+				t.Fatalf("Load() error = %v", err)
+			}
+			if err := cfg.Validate(); err != nil {
+				t.Fatalf("Validate() error = %v", err)
+			}
+			if cfg.PublicationSkew != tt.want {
+				t.Errorf("PublicationSkew = %v, want %v", cfg.PublicationSkew, tt.want)
+			}
+		})
+	}
+
+	t.Run("negative is rejected", func(t *testing.T) {
+		t.Setenv("HSC_PUBLICATION_SKEW", "-5m")
+		if _, err := Load(""); err == nil {
+			t.Error("negative PublicationSkew must be rejected")
+		}
+		cfg := Config{PublicationSkew: -time.Minute}
+		if err := cfg.Validate(); err == nil {
+			t.Error("negative PublicationSkew must fail validation")
+		}
+	})
+}
+
 func TestStorage(t *testing.T) {
 	cfg := Config{
 		StorageBackend:   "turso",

@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/HuddleScope/huddlescope.github.io/internal/adapters/rss"
 	"github.com/HuddleScope/huddlescope.github.io/internal/adapters/storage"
 	"github.com/HuddleScope/huddlescope.github.io/internal/config"
 	"github.com/HuddleScope/huddlescope.github.io/internal/domain"
@@ -50,6 +51,19 @@ func TestIngestRun_PerformsNoStoryLoads(t *testing.T) {
 			runs := storage.NewMemoryIngestRunRepository()
 			r := exportTestRunner(t, cfg, runs)
 			r.newRepository = func(config.StorageConfig) (domain.Repository, error) { return repo, nil }
+			// Issue #446: the entry carries the run's pinned clock (the
+			// shared fastFetcher dates entries at the real now, which the
+			// publication timestamp policy would withhold as future).
+			r.newFetcher = func(source domain.FeedSource, _ ...rss.Option) domain.FeedFetcher {
+				return fastFetcher{entry: domain.FeedEntry{
+					Title:       "Test story",
+					Source:      source.ID,
+					PublishedAt: time.Date(2024, 1, 15, 11, 0, 0, 0, time.UTC),
+					Summary:     "A test summary",
+					URL:         "https://example.invalid/story-1",
+					GUID:        "guid-1",
+				}}
+			}
 
 			result := r.RunIngest(context.Background(), tc.mode, 75*time.Minute, true)
 

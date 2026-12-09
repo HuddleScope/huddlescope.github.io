@@ -62,7 +62,7 @@ func (s *Scorer) LeagueSections(stories []SnapshotStory, articles []Story, lates
 
 	out := make([]SnapshotLeague, 0, len(leagues))
 	for _, l := range leagues {
-		latest, err := buildLatestArticles(byLeague[l], latestLimit, resolver)
+		latest, err := buildLatestArticles(byLeague[l], latestLimit, resolver, s.Now)
 		if err != nil {
 			return nil, fmt.Errorf("league %s latest: %w", l, err)
 		}
