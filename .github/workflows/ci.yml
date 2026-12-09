@@ -41,7 +41,10 @@ jobs:
         # sources (PR file list via API; for pushes to main, compare the push
         # range). Non-Go changes (docs, site templates, workflows) pass Build
         # with just checkout + gofmt + build + smoke, skipping the slow race
-        # tests and the ~4 min linter/gosec/govulncheck pass.
+        # tests and the ~4 min linter/gosec/govulncheck pass. A change to the
+        # linter pins or their setup (tools/ci-tools.txt, scripts/ci-tools.sh,
+        # the setup-ci-tool action) counts as a Go change, so a linter bump
+        # is built, verified and run on its own PR (issue #435).
         id: go-changes
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -57,7 +60,7 @@ jobs:
             fi
             FILES=$(gh api "repos/${{ github.repository }}/compare/${BEFORE}...${{ github.sha }}" --jq '.files[].filename')
           fi
-          if printf '%s\n' "$FILES" | grep -qE '\.go$|^go\.(mod|sum)$'; then
+          if printf '%s\n' "$FILES" | grep -qE '\.go$|^go\.(mod|sum)$|^tools/ci-tools\.txt$|^scripts/ci-tools\.sh$|^\.github/actions/setup-ci-tool/'; then
             echo "has_go=true" >> "$GITHUB_OUTPUT"
           else
             echo "has_go=false" >> "$GITHUB_OUTPUT"
@@ -74,26 +77,29 @@ jobs:
 
       # Hugo is pinned in tools/hugo/go.mod (issue #289), the same version
       # `make site` and scripts/site-test.sh use locally, and Dependabot keeps
-      # it current. Build it once (Go build cache) and expose it as $HUGO and
-      # on PATH for the later steps. It runs before the tests: the reported
-      # non-NFL leak E2E (issue #338) renders the exported site with it and
-      # fails under CI when Hugo is missing.
+      # it current. Since issue #435 the binary is cached across jobs and runs
+      # under an exact key and verified before use (rebuilt on a miss or a
+      # mismatch); see .github/actions/setup-ci-tool. It is exposed as $HUGO
+      # and on PATH. It runs before the tests: the reported non-NFL leak E2E
+      # (issue #338) renders the exported site with it and fails under CI
+      # when Hugo is missing.
       - name: Set up Hugo (pinned in tools/hugo/go.mod)
-        run: |
-          go build -modfile=tools/hugo/go.mod -o "$RUNNER_TEMP/hugo-bin/hugo" github.com/gohugoio/hugo
-          echo "$RUNNER_TEMP/hugo-bin" >> "$GITHUB_PATH"
-          echo "HUGO=$RUNNER_TEMP/hugo-bin/hugo" >> "$GITHUB_ENV"
-          echo "Hugo version: $("$RUNNER_TEMP/hugo-bin/hugo" version)"
+        id: hugo
+        uses: ./.github/actions/setup-ci-tool
+        with:
+          group: hugo
 
-      - name: Install linters
+      # golangci-lint, gosec and govulncheck at the versions in
+      # tools/ci-tools.txt, cached and verified the same way (issue #435) and
+      # exposed as $GOLANGCI_LINT, $GOSEC and $GOVULNCHECK for the Makefile.
+      # govulncheck still downloads the current vulnerability database on
+      # every run; only the executable is cached.
+      - name: Set up linters (pinned in tools/ci-tools.txt)
+        id: linters
         if: steps.go-changes.outputs.has_go == 'true'
-        # The Makefile expects golangci-lint, gosec and govulncheck on PATH
-        # (it documents local Homebrew installs). On a clean runner they are
-        # absent, so install them here.
-        run: |
-          go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0
-          go install github.com/securego/gosec/v2/cmd/gosec@v2.30.0
-          go install golang.org/x/vuln/cmd/govulncheck@v1.9.0
+        uses: ./.github/actions/setup-ci-tool
+        with:
+          group: lint
 
       - name: Test (race, vet)
         if: steps.go-changes.outputs.has_go == 'true'
@@ -195,6 +201,8 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GO_CACHE_HIT: ${{ steps.setup-go.outputs.cache-hit }}
+          HUGO_CACHE_HIT: ${{ steps.hugo.outputs.cache-hit }}
+          LINT_CACHE_HIT: ${{ steps.linters.outputs.cache-hit }}
           HAS_GO: ${{ steps.go-changes.outputs.has_go }}
         run: bash scripts/ci-timing.sh summary "Build"
 
@@ -231,11 +239,12 @@ jobs:
             go.sum
             tools/hugo/go.sum
 
+      # Same cached, verified Hugo binary as the Build job (issue #435).
       - name: Set up Hugo (pinned in tools/hugo/go.mod)
-        run: |
-          go build -modfile=tools/hugo/go.mod -o "$RUNNER_TEMP/hugo-bin/hugo" github.com/gohugoio/hugo
-          echo "HUGO=$RUNNER_TEMP/hugo-bin/hugo" >> "$GITHUB_ENV"
-          echo "Hugo version: $("$RUNNER_TEMP/hugo-bin/hugo" version)"
+        id: hugo
+        uses: ./.github/actions/setup-ci-tool
+        with:
+          group: hugo
 
       - name: Build CLI
         run: make build
@@ -303,6 +312,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GO_CACHE_HIT: ${{ steps.setup-go.outputs.cache-hit }}
+          HUGO_CACHE_HIT: ${{ steps.hugo.outputs.cache-hit }}
         run: bash scripts/ci-timing.sh summary "Site visual and accessibility"
 
   # Cross-architecture static build matrix (issue #161 AC-7): proves the

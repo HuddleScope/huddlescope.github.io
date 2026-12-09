@@ -164,6 +164,126 @@ recompilation cost removed there is probably larger. The `CI timing
 summary` of this PR's run and later runs record it. Re-run
 `scripts/ci-timing.sh runs` to update the baseline above.
 
+## What #435 changed: cached tool binaries
+
+Before #435, every Build run on a go change ran `go install` for
+golangci-lint, gosec and govulncheck (median 93 s, max 120 s). Build and
+Site visual and accessibility each built Hugo from `tools/hugo/go.mod`
+(6 s with a warm Go build cache, 85 s cold). setup-go caches modules and
+build output, but not those executables.
+
+Now `.github/actions/setup-ci-tool` provides each tool group to the jobs
+that need it:
+
+| Group | Pinned in | Used by | Exposed as |
+|---|---|---|---|
+| `hugo` | `tools/hugo/go.mod` (unchanged, #289) | Build, Site visual and accessibility | `$HUGO`, PATH |
+| `lint` | `tools/ci-tools.txt` | Build, go changes only | `$GOLANGCI_LINT`, `$GOSEC`, `$GOVULNCHECK`, PATH |
+
+- **Exact key, exact paths.** `scripts/ci-tools.sh key` builds the key
+  from the Go toolchain (`go env GOVERSION`), OS and architecture,
+  `GOAMD64`/`GOARM64`/`GOFLAGS`, the build settings (`CGO_ENABLED=0`,
+  `-trimpath`), a schema number and a hash of the group's pins. The
+  `hugo` group also hashes `tools/hugo/go.mod` and `go.sum`. Comment-only
+  edits of `tools/ci-tools.txt` keep the key. The cache stores only the
+  executables (`~/.cache/huddlescope-ci-tools/<group>/<tool>`), has no
+  `restore-keys` and is saved only after a miss, once the binaries pass
+  verification. A Hugo bump invalidates only `hugo` and a linter bump only
+  `lint`.
+- **Verified before use.** A restored binary is not trusted because its key
+  matched. `scripts/ci-tools.sh verify` reads its embedded build info
+  (`go version -m`) and checks the package path, the module version against
+  the pin, the Go toolchain, GOOS/GOARCH, `CGO_ENABLED=0` and
+  `-trimpath=true`. On any mismatch it rebuilds that tool and verifies
+  again, failing the step if the rebuilt binary still does not match. If a
+  corrupt entry is ever restored, every run rebuilds (correct, but slow)
+  because an existing key is never overwritten. Bump `schema` in the script
+  to move to fresh keys.
+- **Same versions as before.** The tools are still built with
+  `go install PACKAGE@VERSION` (each from its own `go.mod`, so none of
+  their dependencies enter the application module or its scans), and Hugo
+  is still built from `tools/hugo/go.mod`. Only the build settings changed:
+  `CGO_ENABLED=0 -trimpath` makes static binaries that do not depend on the
+  runner image's C library. No official release archives or install
+  scripts are downloaded.
+- **Vulnerability data stays fresh.** govulncheck downloads the current
+  database from vuln.go.dev on every run. Only the executable is cached.
+- **Trust boundary.** GitHub scopes caches by ref: a pull request reads its
+  own caches and those of `main`, and `main` never reads a pull request's.
+  The cache holds only executables built by the script, no credentials and
+  no module cache. `publish-site.yml` (production) does not use the action
+  and still builds Hugo from source. `site.yml` keeps its own build too,
+  because it checks out an arbitrary ref that may predate the action.
+- **Local parity.** `make lint` and `make security` read
+  `GOLANGCI_LINT`, `GOSEC` and `GOVULNCHECK` (defaults unchanged:
+  `golangci-lint` on PATH, `~/go/bin/gosec`, `~/go/bin/govulncheck`).
+  `make tools` builds the pinned versions into `TOOLS_BIN` (default
+  `~/go/bin`), skipping any that already verify. Hugo still runs through
+  `scripts/hugo.sh` locally.
+- **Updating a version.** For Hugo, Dependabot bumps `tools/hugo/go.mod`
+  as before. For a linter, edit its line in `tools/ci-tools.txt`. Either
+  way the next CI run misses, rebuilds once, verifies and saves. Build's
+  "Detect Go changes" step counts a change to `tools/ci-tools.txt`,
+  `scripts/ci-tools.sh` or the action as a Go change, so a linter bump
+  runs lint and security on its own PR. Hugo runs on every PR anyway. The
+  `CI timing summary` and the action's summary line report the exact-hit
+  state and the setup time (restore and save included) of each group.
+  Dependabot also watches the actions pinned inside `.github/actions/*`.
+
+`internal/e2e/ci_tools_cache_test.go` checks the wiring (both jobs use
+the action, no tool version or build left in `ci.yml`, a pin change runs
+the Go checks, no restore keys,
+verify before save, production does not use the cache, Makefile paths
+are overridable). It also checks the key behaviour (deterministic, scoped
+per group, ignores comments, changes with Go settings) and that verify
+rejects a missing binary, another version, another package, other build
+flags and a non-Go executable.
+
+### Cold vs warm setup
+
+Local measurement (darwin/arm64, 8 cores, Go 1.27.4, empty `GOCACHE`,
+modules already downloaded):
+
+| Group | Cold (miss: build + verify) | Warm (binaries present: verify only) | Size |
+|---|---:|---:|---:|
+| `hugo` | 31 s | 0.2 s | 80 MB |
+| `lint` | 46 s | 0.5 s | 167 MB (3 binaries) |
+
+On a warm hosted-runner hit the setup cost is the cache download of
+those executables (compressed) plus under a second of verification.
+**Unavailable until CI has run it:** the hosted-runner cold and warm
+times, including restore and save. The action's summary line and the
+`CI timing summary` record them on every run. The target is warm setup in
+tens of seconds or less, against the 93–120 s linter install and up to
+85 s cold Hugo build of the baseline. The first run after this change, and
+the first run after any pin change, is a cold miss.
+
+### setup-go cache: first-writer effect (assessed, unchanged)
+
+Build and Site visual and accessibility share one setup-go key (`go.sum`
+and `tools/hugo/go.sum`). The four Cross-build jobs share another (`go.sum`
+only). setup-go saves in a post step, so the first job to finish writes
+the entry. In cold run 48157304102, Site visual and accessibility saved
+the shared key about 4 minutes in, and Build's save failed 18 minutes in
+("Unable to reserve cache … another job may be creating this cache"). So
+the Go build cache that Build restores holds the module downloads, the CLI
+build and (until now) Hugo's compiled packages, never Build's `-race` or
+coverage objects. Among the Cross-build jobs, whichever finishes first
+writes their key.
+
+This change leaves the namespaces as they are. With the `hugo` group
+cached, the shared entry no longer needs Hugo's compiled packages, so it
+gets smaller and Build restores it faster. A separate Build namespace
+would let Build keep its race and coverage objects across runs, but it
+would add a larger second entry per `go.sum` (more quota pressure and
+eviction, longer restore and save). Whether that pays off depends on how
+#436 (race and coverage in one pass) and #438 (parallel jobs) reshape the
+Build job, so measure it there before splitting. Sharing a Hugo artifact
+between the two jobs would serialize them (one job builds, the other
+waits). The exact-key cache avoids that: on a cold miss both jobs build
+Hugo in parallel, costing runner-minutes but not wall time, and the second
+save is a harmless "already exists".
+
 ## Provisional targets
 
 | Metric (go class, warm cache, successful runs) | Baseline | Target |
@@ -188,7 +308,7 @@ by dropping or weakening a check.
    #439 (skip work a change cannot affect).
 3. **Tool setup, 1.5–3.3 min.** `go install` builds golangci-lint, gosec and
    govulncheck on every go run, and Hugo builds from source when the cache
-   is cold. Covered by #435 (cache the pinned binaries).
+   is cold. Addressed by #435 (cached, verified binaries; see above).
 4. **gosec, about 1.5 min.** It type-checks from source, so the build cache
    does not help it. Covered by #438 (run it in parallel instead of in the
    single serial Build job).

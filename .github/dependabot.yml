@@ -47,9 +47,12 @@ updates:
       prefix: "chore(hugo):"
       include: "scope"
 
-  # GitHub Actions
+  # GitHub Actions: the workflows and the local composite actions
+  # (.github/actions/*, issue #435), which pin actions of their own.
   - package-ecosystem: "github-actions"
-    directory: "/"
+    directories:
+      - "/"
+      - "/.github/actions/*"
     schedule:
       interval: "daily"
       time: "08:00"

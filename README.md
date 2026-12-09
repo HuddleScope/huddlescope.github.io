@@ -101,10 +101,11 @@ npm test
 **Go targets**
 - `make help` — Show all available targets
 - `make fmt` — Format Go files with gofmt
+- `make tools` — Install the pinned golangci-lint, gosec and govulncheck (`tools/ci-tools.txt`, the CI versions) into `~/go/bin`
 - `make lint` — Run golangci-lint
 - `make test` — Run vet and tests with race detector
 - `make coverage` — Run tests with coverage report
-- `make security` — Run gosec security scanner
+- `make security` — Run gosec and govulncheck
 - `make build` — Build binaries to dist/ (stamped, static, -trimpath)
 - `make cross-build` — Build the release matrix (linux amd64/arm64/armv7l + darwin/arm64)
 - `make docker-build` — Build the huddlescope runtime image locally
