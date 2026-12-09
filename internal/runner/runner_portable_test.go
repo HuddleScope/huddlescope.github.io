@@ -307,7 +307,7 @@ func TestBuildJSONRunLogNoSecrets(t *testing.T) {
 		"time": true, "run_id": true, "origin": true, "command": true,
 		"status": true, "exit_code": true, "committed": true,
 		"entries_fetched": true, "stories_created": true, "stories_updated": true,
-		"stories_skipped": true, "errors": true,
+		"stories_skipped": true, "errors": true, "story_reads": true,
 	}
 	for k := range m {
 		if !allowed[k] {

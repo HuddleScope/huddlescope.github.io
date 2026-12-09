@@ -292,7 +292,7 @@ legacy steps map onto CLI commands as follows;
 | Fetch all RSS feeds (per-feed `curl` + parse)    | `huddlescope ingest run --mode primary`          | The runner fetches every enabled source through the registry; a per-feed failure is non-fatal (the run is `partial`, not `failed`). |
 | "Is the data fresh yet?" ad-hoc check            | `huddlescope ingest should-run --output json`    | Prints `{should_run, reason, last_successful_ingest_at}`; the reason is `never_succeeded`, `stale`, or `fresh`. Exit 0 either way; non-zero only on a DB query error (fail closed). |
 | Record the run outcome / last success            | (automatic during `ingest run`) + `huddlescope ingest status` | Every run is recorded in the shared `ingest_runs` table; `ingest status` reads the last attempt/success from the shared source of truth. |
-| Score + rank stories                             | (inside `ingest run`)                            | Scoring/ranking is part of the pipeline, not a separate script. |
+| Score + rank stories                             | (inside `export run`)                            | Since issue #428 ingest is ingestion-only; clustering, scoring and ranking run once per export, from one read of the content window. |
 | Export homepage.json + story pages               | `huddlescope export run`                         | Reads the stored snapshot and publishes `web/data/homepage.json`, `web/data/sources.json` (every configured feed, issue #408) + story pages. `--dry-run` previews without committing. |
 | Write heartbeat.json                             | (automatic during `ingest run`)                  | `heartbeat.json` + `feeds.json` are written to the workspace when `HSC_PUBLISH_SITE_DATA=true` (`publish-site.yml` sets this and ships them in the snapshot artifact; nothing is committed; a Pi/VPS leaves it unset). |
 | Heartbeat staleness gate (`heartbeat-check.yml`) | `huddlescope heartbeat check --file … --stale-after 90m` | Exit 1 if stale; a missing file is a clean exit 0 (first run). |
@@ -303,7 +303,7 @@ legacy steps map onto CLI commands as follows;
 
 ```bash
 # Ingest (primary host, e.g. the Raspberry Pi):
-huddlescope ingest run --mode primary            # fetch + group + score + rank + commit
+huddlescope ingest run --mode primary            # fetch + admit + persist entries, health and run outcome
 huddlescope ingest run --mode backup             # re-check freshness; skip if fresh (no fetch)
 
 # Freshness decision (cron-ready; parse the JSON):
@@ -400,7 +400,7 @@ verifiable; stop and roll back (below) if any step fails.
 | **b** | Install the unified binary: `make build` (or copy `dist/huddlescope` from a release). | `./dist/huddlescope version` prints the stamped version + revision. |
 | **c** | Point the host's config at the shared storage backend: set `HSC_STORAGE_BACKEND=turso`, `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`, `HSC_ENV=production`, `HSC_RUNNER_ORIGIN=<raspberry\|vps>`. | `./dist/huddlescope config check` exits 0 and shows `turso`. |
 | **d** | Do a **dry-run freshness read** to confirm the CLI sees the shared run history: `./dist/huddlescope ingest status --output json`. | The `state` is `healthy`/`degraded`/`unknown` (not a DB error). |
-| **e** | Run the **first CLI ingest**: `./dist/huddlescope ingest run --mode primary`. | Exit 0; `Homepage committed successfully`; a new `ingest_runs` row appears. |
+| **e** | Run the **first CLI ingest**: `./dist/huddlescope ingest run --mode primary`. | Exit 0; `Ingest committed successfully`; a new `ingest_runs` row appears. |
 | **f** | Verify the **heartbeat** was published: after the next `publish-site.yml` run, `curl -s https://huddlescope.github.io/data/heartbeat.json`, or check the run log. | `status` is `ok` (or `partial` with a known failing feed); `published_at` is fresh. |
 | **g** | Run the **heartbeat gate**: `./dist/huddlescope heartbeat check --file web/data/heartbeat.json --stale-after 90m`. | Exit 0 (not stale). |
 | **h** | (If two hosts) On the **standby host**, run `./dist/huddlescope ingest run --mode backup` to confirm it correctly **skips** when the primary is fresh: it must print "Ingest skipped" and exit 0 without fetching. | Exit 0; `ingest status` shows a `skipped_fresh` row from the standby origin. |
@@ -902,6 +902,28 @@ huddlescope storage timestamps repair --apply
 `repair` canonicalizes the *form* only: it never changes the instant, never
 touches a story id/key, never guesses an unparseable value and never clamps a
 future date.
+
+### Story-load budget per command (issue #428)
+
+Each routine command has a fixed budget of story-catalogue loads (a "load" is
+one content-window read of the `stories` table; bounded batching inside it is
+one load):
+
+| Command | Story loads | Notes |
+| ------- | ----------- | ----- |
+| `ingest run` (primary, backup, `--force`, `--leagues`) | **0** | Fetches, admits and upserts the new/changed entries, then persists the source health and the run outcome. It never reads the catalogue, clusters or ranks; the old in-process homepage was discarded (log publisher) and is gone. A skipped run (fresh, locked) does no story work at all. |
+| `export run` | **1** | One coherent read of the content window at one as-of. The snapshot, the league/team/tag/people projections, trends and the story pages are built from that single result; the story pages reuse the snapshot's corrected groups (only for the same as-of) and are written once. |
+| `export run --dry-run` | **1** | The preview build only. |
+| `export package`, `export validate`, `export restore`, `publish gate`, `publish verify-html`, `publish manifest`, code-only deploys | **0** | They work from the validated artifact and manifest; they never open the story repository. |
+
+Justified exceptions: the zero-over-N diagnostic of an empty export runs the
+`storage window` count query (cold path, only when the export is empty), and
+the explicit full-history maintenance commands (`relevance reclassify`, tag
+and people audits, import, membership tools) keep their `List()` read.
+
+The count is reported as `story_reads` in the JSON run log of `ingest run`
+and `export run` (`HSC_JSON_LOG=true`) and in the `export run --summary`
+file, so a regression is visible per run without the provider dashboard.
 
 
 **Isolation (issue #252):** retention is a dedicated, separately scheduled

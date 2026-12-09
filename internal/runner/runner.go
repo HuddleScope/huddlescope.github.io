@@ -175,6 +175,9 @@ type RunIngestResult struct {
 	RunResult
 	Result  *domain.RunRecord
 	Summary string
+	// StoryReads is the number of content-window story loads of the run
+	// (issue #428): zero for the ingestion-only pipeline.
+	StoryReads int
 }
 
 // LeaseTTL is the default distributed lease lifetime (issue #160 / plan §6).
@@ -230,9 +233,6 @@ func (r *Runner) RunIngestLeagues(ctx context.Context, mode string, staleAfter t
 	}
 	nowFn := func() time.Time { return effNow }
 
-	// Build publisher
-	publisher := r.newPublisher()
-
 	// Issue #158 / AC-4: warn (one line, stderr) when the backend is memory or
 	// sqlite-file so an operator does not silently assume shared/persistent
 	// storage on a production host. Non-fatal: dev/test use of memory is legal.
@@ -284,11 +284,7 @@ func (r *Runner) RunIngestLeagues(ctx context.Context, mode string, staleAfter t
 	// Build application
 	var appOpts []application.Option
 	appOpts = append(appOpts, application.WithRepository(repo))
-	appOpts = append(appOpts, application.WithPublisher(publisher))
 	appOpts = append(appOpts, application.WithLookback(cfg.LookbackWindow))
-	// Issue #427: the routine content window bounds grouping, ranking and the
-	// committed homepage to the recent editorial range.
-	appOpts = append(appOpts, application.WithContentRetention(cfg.ContentRetentionDays))
 
 	// Registry-driven ingestion with real HTTP fetchers
 	rateLimiter := rss.NewHostRateLimiter(1 * time.Second)
@@ -338,24 +334,10 @@ func (r *Runner) RunIngestLeagues(ctx context.Context, mode string, staleAfter t
 		catalogRuleset, catalogDigest = competitions.Version(), competitions.CatalogDigest()
 	}
 
-	// Add clusterer and scorer (required for pipeline)
-	appOpts = append(appOpts, application.WithClusterer(cfg.ClustererSettings()))
-	scorer, err := r.evidenceScorer(cfg, domain.NewScorer())
-	if err != nil {
-		result.ExitCode = 1
-		result.Error = err
-		return result
-	}
-	appOpts = append(appOpts, application.WithScorer(scorer))
-
-	// Wire the correction-rule repository (issue #25, AC-3b). A construction
-	// failure is non-fatal: rules are simply skipped and the engine stays
-	// independent of storage.
-	if r.newRuleRepo != nil {
-		if ruleRepo, rerr := r.newRuleRepo(cfg.Storage()); rerr == nil && ruleRepo != nil {
-			appOpts = append(appOpts, application.WithRuleRepository(ruleRepo))
-		}
-	}
+	// Issue #428: ingest is ingestion-only. It persists new and changed
+	// entries, the source health and the run outcome, and never reads the
+	// story catalogue, clusters, ranks or applies correction rules: the
+	// export builds every projection from one read of the content window.
 
 	// Issue #159 (HS-PORT-03): register the run in the shared database.
 	// Tracking is best-effort: a storage failure must never fail the ingest
@@ -640,8 +622,9 @@ func (r *Runner) RunIngestLeagues(ctx context.Context, mode string, staleAfter t
 		}()
 	}
 
-	runRecord := app.RunPipeline(runCtx, now)
+	runRecord := app.RunIngestOnly(runCtx, now)
 	result.Result = &runRecord
+	result.StoryReads = app.StoryReads()
 
 	// If the lease was lost during the pipeline, force a failed outcome: the
 	// homepage must NOT be committed by a holder that no longer owns the lease
@@ -695,6 +678,7 @@ func (r *Runner) RunIngestLeagues(ctx context.Context, mode string, staleAfter t
 	if cfg.ShouldJSONLog() {
 		if line, jerr := buildJSONRunLog(result.Result, cfg.RunnerOrigin, result.ExitCode, runLogExtras{
 			Leagues: runLeagueOutcomes(cfg, *result.Result), Ruleset: catalogRuleset, Catalog: catalogDigest,
+			StoryReads: app.StoryReads(),
 		}); jerr == nil {
 			_, _ = fmt.Fprintln(r.err, string(line))
 		}
@@ -964,6 +948,8 @@ type runLogExtras struct {
 	Leagues []domain.LeagueRunOutcome
 	Ruleset string
 	Catalog string
+	// StoryReads is the number of content-window story loads (issue #428).
+	StoryReads int
 }
 
 func buildJSONRunLog(rec *domain.RunRecord, origin string, exitCode int, extras runLogExtras) ([]byte, error) {
@@ -983,26 +969,29 @@ func buildJSONRunLog(rec *domain.RunRecord, origin string, exitCode int, extras 
 		Updated   int    `json:"stories_updated"`
 		Skipped   int    `json:"stories_skipped"`
 		Errors    int    `json:"errors"`
+		// Issue #428: content-window story loads of the run (0 for ingest).
+		StoryReads int `json:"story_reads"`
 		// Issue #317: omitted in the legacy single-league mode.
 		Ruleset string                    `json:"competition_ruleset,omitempty"`
 		Catalog string                    `json:"catalog_digest,omitempty"`
 		Leagues []domain.LeagueRunOutcome `json:"leagues,omitempty"`
 	}{
-		Time:      rec.StartedAt.UTC().Format(time.RFC3339),
-		RunID:     rec.RunID.String(),
-		Origin:    origin,
-		Command:   "ingest run",
-		Status:    rec.Status.String(),
-		ExitCode:  exitCode,
-		Committed: rec.Committed,
-		Fetched:   rec.EntriesFetched,
-		Created:   rec.StoriesCreated,
-		Updated:   rec.StoriesUpdated,
-		Skipped:   rec.StoriesSkipped,
-		Errors:    len(rec.Errors),
-		Ruleset:   extras.Ruleset,
-		Catalog:   extras.Catalog,
-		Leagues:   extras.Leagues,
+		Time:       rec.StartedAt.UTC().Format(time.RFC3339),
+		RunID:      rec.RunID.String(),
+		Origin:     origin,
+		Command:    "ingest run",
+		Status:     rec.Status.String(),
+		ExitCode:   exitCode,
+		Committed:  rec.Committed,
+		Fetched:    rec.EntriesFetched,
+		Created:    rec.StoriesCreated,
+		Updated:    rec.StoriesUpdated,
+		Skipped:    rec.StoriesSkipped,
+		Errors:     len(rec.Errors),
+		StoryReads: extras.StoryReads,
+		Ruleset:    extras.Ruleset,
+		Catalog:    extras.Catalog,
+		Leagues:    extras.Leagues,
 	}
 	return json.Marshal(payload)
 }
@@ -1085,10 +1074,12 @@ func buildIngestSummary(result *domain.RunRecord) string {
 		fmt.Fprintf(buf, "Last published at: %s\n", result.LastPublishedAt.Format(time.RFC3339))
 	}
 
+	// Issue #428: ingest stores entries only; the homepage is built and
+	// published by the export.
 	if result.Committed {
-		fmt.Fprintf(buf, "Homepage committed successfully\n")
+		fmt.Fprintf(buf, "Ingest committed successfully\n")
 	} else {
-		fmt.Fprintf(buf, "Homepage was not committed\n")
+		fmt.Fprintf(buf, "Ingest was not committed\n")
 	}
 
 	fmt.Fprintf(buf, "\nEntries:\n")
@@ -1133,10 +1124,14 @@ func buildIngestSummary(result *domain.RunRecord) string {
 		fmt.Fprintf(buf, "  Notes added: %d\n", len(result.Homepage.Notes))
 	}
 
-	fmt.Fprintf(buf, "\nGroups:\n")
-	fmt.Fprintf(buf, "  Created: %d\n", result.GroupsCreated)
-	fmt.Fprintf(buf, "  Articles grouped: %d\n", result.ArticlesGrouped)
-	fmt.Fprintf(buf, "  Articles solo: %d\n", result.ArticlesSolo)
+	// Issue #428: the ingestion-only pipeline never clusters; groups are
+	// only reported for a record of the legacy combined pipeline.
+	if result.GroupsCreated > 0 {
+		fmt.Fprintf(buf, "\nGroups:\n")
+		fmt.Fprintf(buf, "  Created: %d\n", result.GroupsCreated)
+		fmt.Fprintf(buf, "  Articles grouped: %d\n", result.ArticlesGrouped)
+		fmt.Fprintf(buf, "  Articles solo: %d\n", result.ArticlesSolo)
+	}
 
 	if len(result.Errors) > 0 {
 		fmt.Fprintf(buf, "\nErrors:\n")
@@ -1153,6 +1148,10 @@ type RunExportResult struct {
 	RunResult
 	SnapshotResult   application.SnapshotResult
 	StoryPagesResult application.StoryPageResult
+	// StoryReads is the number of content-window story loads of the export
+	// (issue #428): one for a normal export. The zero-over-N diagnostic
+	// (StoryWindowReport) is a separate cold-path count query.
+	StoryReads int
 	// Media reports the image preparation of this export (issue #322);
 	// Enabled is false when no media directory was given.
 	Media domain.MediaReport
@@ -1340,11 +1339,14 @@ func (r *Runner) RunExportWithMedia(ctx context.Context, dryRun bool, dataDir, d
 		r.publishSiteDataFromRepo(ctx, cfg)
 	}
 
-	// Run snapshot export
-	snapshotResult := app.RunSnapshotPreview(context.Background(), asOf)
-	result.SnapshotResult = snapshotResult
-
+	// Issue #428: the export reads the content window once. A dry run
+	// builds the preview; a live run builds and publishes in one pass (a
+	// preview before it would read and cluster the same working set again).
+	defer func() { result.StoryReads = app.StoryReads() }()
 	if dryRun {
+		snapshotResult := app.RunSnapshotPreview(context.Background(), asOf)
+		result.SnapshotResult = snapshotResult
+
 		// Dry run: output result but skip write and heartbeat update
 		_, _ = fmt.Fprintf(r.out, "Snapshot preview complete\n")
 		_, _ = fmt.Fprintf(r.out, "  Committed: %v\n", snapshotResult.PubResult.Committed)
@@ -1427,7 +1429,14 @@ func (r *Runner) RunExportWithMedia(ctx context.Context, dryRun bool, dataDir, d
 		// pages), not just the snapshot. Guarded by HSC_PUBLISH_SITE_DATA.
 		// The story pages are gitignored/untracked since issue #247.
 		if cfg.ShouldPublishSiteData() {
-			storyPagesResult := app.RunStoryPages(ctx, asOf, storyPagePublisher)
+			// Issue #428: the snapshot run already published the pages from
+			// its own groups; reuse that result instead of writing them twice.
+			var storyPagesResult application.StoryPageResult
+			if snapshotResult.StoryPages != nil {
+				storyPagesResult = *snapshotResult.StoryPages
+			} else {
+				storyPagesResult = app.RunStoryPages(ctx, asOf, storyPagePublisher)
+			}
 			result.StoryPagesResult = storyPagesResult
 			// Issue #262: failing pages are quarantined (skipped, reported);
 			// the export only fails above the tolerated failure ratio.
@@ -1476,6 +1485,7 @@ func (r *Runner) RunExportWithMedia(ctx context.Context, dryRun bool, dataDir, d
 				Origin          string `json:"origin"`
 				Command         string `json:"command"`
 				ExportedStories int    `json:"exported_stories"`
+				StoryReads      int    `json:"story_reads"`
 				Latest          int    `json:"latest"`
 				GeneratedAt     string `json:"generated_at"`
 				ExitCode        int    `json:"exit_code"`
@@ -1484,6 +1494,7 @@ func (r *Runner) RunExportWithMedia(ctx context.Context, dryRun bool, dataDir, d
 				Origin:          cfg.RunnerOrigin,
 				Command:         "export run",
 				ExportedStories: exported,
+				StoryReads:      app.StoryReads(),
 				Latest:          latest,
 				GeneratedAt:     snapshotResult.Snapshot.GeneratedAt,
 				ExitCode:        result.ExitCode,

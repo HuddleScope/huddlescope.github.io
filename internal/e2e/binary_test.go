@@ -308,7 +308,8 @@ func TestBinaryConfigCheck(t *testing.T) {
 }
 
 // TestBinaryIngestRunSQLite asserts `ingest run` against a local sqlite-file
-// DB ingests the fixture stories and commits the homepage. The DB is
+// DB ingests the fixture stories and commits the ingest outcome (issue #428:
+// ingest never builds the homepage). The DB is
 // t.TempDir()-scoped; the source points at the 127.0.0.1 fixture server.
 func TestBinaryIngestRunSQLite(t *testing.T) {
 	feeds := LoadEmbeddedFixtures()
@@ -321,9 +322,9 @@ func TestBinaryIngestRunSQLite(t *testing.T) {
 	if res.exitCode != 0 {
 		t.Fatalf("ingest run exit = %d, want 0 (stdout=%q stderr=%q)", res.exitCode, res.stdout, res.stderr)
 	}
-	// A successful primary ingest must report a committed homepage.
-	if !strings.Contains(res.stdout, "Homepage committed successfully") {
-		t.Errorf("ingest run stdout = %q, want 'Homepage committed successfully'", res.stdout)
+	// A successful primary ingest must report its committed outcome (issue #428: ingest never builds the homepage).
+	if !strings.Contains(res.stdout, "Ingest committed successfully") {
+		t.Errorf("ingest run stdout = %q, want 'Ingest committed successfully'", res.stdout)
 	}
 
 	// Site-data (heartbeat.json) must be written to the temp data dir (never

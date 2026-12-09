@@ -42,6 +42,9 @@ type exportSummary struct {
 	// selection and delivery of the published stories (issue #324). It is
 	// evidence for rolling out sources, never a gate: zero is valid.
 	ImageCoverage domain.ImageCoverageReport `json:"image_coverage"`
+	// StoryReads is the number of content-window story loads of the export
+	// (issue #428): one for a normal export.
+	StoryReads int `json:"story_reads"`
 }
 
 // buildExportSummary derives the export summary from a runner result.
@@ -58,6 +61,7 @@ func buildExportSummary(res *runner.RunExportResult) exportSummary {
 		AdmissionEligibility:       res.SnapshotResult.Eligibility,
 		Media:                      mediaSummary(res.Media),
 		ImageCoverage:              res.SnapshotResult.Images,
+		StoryReads:                 res.StoryReads,
 	}
 }
 
