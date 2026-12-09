@@ -689,6 +689,179 @@ grep -q 'class="rss-feed-link" href="/hs/index.xml"' "$RSS_SUB/rss/index.html" |
 if grep -q 'class="rss-feed-link" href="/index.xml"' "$RSS_SUB/rss/index.html"; then rss444_fail "a directory feed link ignores the base path"; fi
 log "PASS: RSS-OUT-04 discovery (absolute alternates, no duplicates or directory tags), subscription directory (scope coverage, no dead links, instructions) and coverage-page links"
 
+# Issue #445 (RSS-OUT-05): validate the published RSS with a real XML parser
+# instead of grep. scripts/rss-validate.py checks the RSS 2.0 structure, the
+# self URL, RFC 822 dates, the item cap, unique non-URL GUIDs, absolute
+# links that resolve to rendered pages, UTF-8 and — against the rendered
+# HTML itself — that every feed matches its scope's eligible coverage set.
+# The negative fixtures below prove the validator actually fails on broken
+# output, and the variant snapshot covers malicious characters, duplicate
+# titles, future-dated and ancient stories and an over-limit universe.
+rss445_fail() { log "FAIL: RSS-OUT-05: $*"; exit 1; }
+log "TEST: RSS-OUT-05 parsed-XML validation, coverage agreement, negative fixtures and publication report"
+RSS_VALIDATE=(python3 scripts/rss-validate.py)
+# check + membership against both fixture snapshots and the subpath build;
+# membership compares feeds to the rendered HTML (canonical base only).
+"${RSS_VALIDATE[@]}" check "$RSS_OUT" >> "$LOG_FILE" 2>&1 || rss445_fail "the rss snapshot feeds must parse and satisfy the RSS contract"
+"${RSS_VALIDATE[@]}" membership "$RSS_OUT" >> "$LOG_FILE" 2>&1 || rss445_fail "the rss snapshot feeds must match the HTML coverage"
+"${RSS_VALIDATE[@]}" check "$WEB_DIR/public" >> "$LOG_FILE" 2>&1 || rss445_fail "the main fixture feeds must parse and satisfy the RSS contract"
+"${RSS_VALIDATE[@]}" membership "$WEB_DIR/public" >> "$LOG_FILE" 2>&1 || rss445_fail "the main fixture feeds must match the HTML coverage"
+"${RSS_VALIDATE[@]}" check "$RSS_SUB" >> "$LOG_FILE" 2>&1 || rss445_fail "the subpath build feeds must parse and resolve their links"
+
+# Negative fixtures: each corrupted feed must fail the parser checks (never
+# grep), and the corruption must be the one reported.
+rss445_neg_dir="$WORK_DIR/rss-negative"
+rm -rf "$rss445_neg_dir"; cp -R "$RSS_OUT" "$rss445_neg_dir"
+neg_feed="$rss445_neg_dir/nfl/index.xml"
+cp "$neg_feed" "$rss445_neg_dir/original.xml"
+rss445_expect_fail() { # description, feed, expected message fragment
+  local desc="$1" feed="$2" needle="$3" out
+  if "${RSS_VALIDATE[@]}" check "$rss445_neg_dir" >> "$LOG_FILE" 2>&1; then
+    rss445_fail "the validator must reject: $desc"
+  fi
+  out=$(python3 scripts/rss-validate.py check "$rss445_neg_dir" 2>&1 || true)
+  grep -q "$needle" <<< "$out" \
+    || rss445_fail "the validator must report '$needle' for: $desc"
+  cp "$rss445_neg_dir/original.xml" "$neg_feed"
+}
+rss445_mutate() { python3 - "$1" "$2" <<'PYEOF'
+import re, sys
+orig = open(sys.argv[1] + "/original.xml").read()
+out = sys.argv[1] + "/nfl/index.xml"
+m = sys.argv[2]
+if m == "truncated":
+    open(out, "w").write(orig[:400])
+elif m == "bad-date":
+    open(out, "w").write(re.sub(r"<lastBuildDate>[^<]*</lastBuildDate>", "<lastBuildDate>not a date</lastBuildDate>", orig, count=1))
+elif m == "dup-guid":
+    g = re.search(r"<guid[^>]*>([^<]+)</guid>", orig).group(1)
+    open(out, "w").write(orig.replace("</guid>", f'</guid><guid isPermaLink="false">{g}</guid>', 1))
+elif m == "url-guid":
+    open(out, "w").write(re.sub(r"<guid[^>]*>[^<]*</guid>", '<guid isPermaLink="true">https://example.com/x</guid>', orig, count=1))
+elif m == "relative-link":
+    open(out, "w").write(re.sub(r"<link>https://[^<]*/stories/[^<]*</link>", "<link>/stories/x/</link>", orig, count=1))
+elif m == "dead-link":
+    open(out, "w").write(re.sub(r"<link>https://[^<]*/stories/[^<]*</link>", "<link>https://huddlescope.github.io/stories/does-not-exist/</link>", orig, count=1))
+elif m == "non-utf8":
+    open(out, "ab").write(b"\xff\xfe")
+elif m == "no-title":
+    open(out, "w").write(re.sub(r"<title>[^<]*</title>", "", orig, count=1))
+else:
+    sys.exit(1)
+PYEOF
+}
+rss445_mutate "$rss445_neg_dir" truncated
+rss445_expect_fail "malformed XML" "$neg_feed" "malformed XML"
+rss445_mutate "$rss445_neg_dir" bad-date
+rss445_expect_fail "a non-RFC 822 lastBuildDate" "$neg_feed" "not RFC 822"
+rss445_mutate "$rss445_neg_dir" dup-guid
+rss445_expect_fail "a duplicated GUID" "$neg_feed" "guid"
+rss445_mutate "$rss445_neg_dir" url-guid
+rss445_expect_fail "a URL GUID" "$neg_feed" "must not be a URL"
+rss445_mutate "$rss445_neg_dir" relative-link
+rss445_expect_fail "a relative item link" "$neg_feed" "not an absolute page URL"
+rss445_mutate "$rss445_neg_dir" dead-link
+rss445_expect_fail "an item link that resolves to no page" "$neg_feed" "does not resolve"
+rss445_mutate "$rss445_neg_dir" non-utf8
+rss445_expect_fail "non-UTF-8 bytes" "$neg_feed" "UTF-8"
+rss445_mutate "$rss445_neg_dir" no-title
+rss445_expect_fail "a missing channel title" "$neg_feed" "title"
+# The configured item cap is enforced, not assumed.
+if "${RSS_VALIDATE[@]}" check "$rss445_neg_dir" --limit 2 >> "$LOG_FILE" 2>&1; then
+  rss445_fail "the validator must enforce the item cap"
+fi
+out=$(python3 scripts/rss-validate.py check "$rss445_neg_dir" --limit 2 2>&1 || true)
+grep -q "exceed the limit" <<< "$out" \
+  || rss445_fail "the validator must report the item cap violation"
+
+# Variant snapshot: an over-limit universe plus the awkward stories. Six
+# hand-written edge cases and 51 cap stories keep every scope feed under the
+# limit except the global ones, so the capped-feed path (coverage subset +
+# withheld items last) and the exact-match path are both exercised.
+RSS_VAR="$WORK_DIR/case-rss-variant"
+rm -rf "$RSS_VAR"; cp -R "$RSS_WS" "$RSS_VAR"; rm -rf "$RSS_VAR/public" "$RSS_VAR/resources"
+rss445_story() { # slug title leagues first last teams people tags
+  cat > "$RSS_VAR/content/stories/$1.md" <<EOF
++++
+title = "$2"
+description = "$2"
+source = "multi"
+storyID = "$1"
+slug = "$1"
+leagues = $3
+firstPublished = "$4"
+lastPublished = "$5"
+firstSeen = "$4"
+evidence = "confirmed"
+teams = $6
+people = $7
+tags = $8
+
+[[articles]]
+  source = "Example"
+  sourceURL = "https://example.com/$1"
+  title = "$2"
+  published = "$4"
++++
+EOF
+}
+rss445_story rss-case-evil-chars 'Evil <b>tags</b> & \"quotes\" ]]> tail caf\u00e9' '["nfl"]' "2024-03-15T06:00:00Z" "2024-03-15T06:30:00Z" '["chiefs"]' '["kane-wommack"]' '["contracts"]'
+rss445_story rss-case-dupe-alpha 'Identical duplicate title' '["nfl"]' "2024-03-15T05:00:00Z" "2024-03-15T05:00:00Z" '["chiefs"]' '[]' '[]'
+rss445_story rss-case-dupe-beta 'Identical duplicate title' '["nfl"]' "2024-03-15T04:00:00Z" "2024-03-15T04:30:00Z" '["buffalo-bills"]' '[]' '[]'
+rss445_story rss-case-future-dated 'Future dated story' '["nfl"]' "2035-01-01T00:00:00Z" "2035-01-01T00:00:00Z" '["chiefs"]' '[]' '[]'
+rss445_story rss-case-old-timer 'Ancient but valid coverage' '["cfl"]' "2015-01-01T00:00:00Z" "2015-01-02T00:00:00Z" '["bc-lions"]' '[]' '[]'
+rss445_story rss-case-multi-league 'Cross league story' '["nfl","cfl"]' "2024-03-15T03:00:00Z" "2024-03-15T03:30:00Z" '["chiefs","bc-lions"]' '[]' '[]'
+for i in $(seq 1 51); do
+  n=$(printf "%02d" "$i")
+  stamp=$(printf "2024-03-%02dT%02d:00:00Z" "$(( 10 + (62 - i) / 24 ))" "$(( (62 - i) % 24 ))")
+  rss445_story "rss-case-cap-$n" "Cap story $n" '["nfl"]' "$stamp" "$stamp" '["chiefs"]' '[]' '[]'
+done
+hugo -s "$RSS_VAR" >> "$LOG_FILE" 2>&1 || rss445_fail "the rss variant snapshot must build"
+RSS_VAR_OUT="$RSS_VAR/public"
+"${RSS_VALIDATE[@]}" check "$RSS_VAR_OUT" >> "$LOG_FILE" 2>&1 || rss445_fail "the variant feeds must parse (escaped entities, UTF-8, GUID identity)"
+"${RSS_VALIDATE[@]}" membership "$RSS_VAR_OUT" >> "$LOG_FILE" 2>&1 || rss445_fail "the variant feeds must match the HTML coverage (cap truncation, withheld future stamps)"
+# The cap is exact: the global feeds carry exactly 50 items and drop the
+# oldest stories of the over-limit universe.
+[[ "$(rss442_count "$RSS_VAR_OUT/index.xml" rss-case-cap-51)" == "0" ]] \
+  || rss445_fail "the global feed must cap at 50 items and drop the oldest story"
+[[ "$(grep -c "<item>" "$RSS_VAR_OUT/index.xml")" == "50" ]] \
+  || rss445_fail "the global feed must carry exactly the configured limit"
+# Identity is title-independent: both same-titled stories publish once each,
+# and the evil-character story parses with its entities escaped.
+[[ "$(rss442_count "$RSS_VAR_OUT/index.xml" rss-case-dupe-alpha)" == "1" \
+  && "$(rss442_count "$RSS_VAR_OUT/index.xml" rss-case-dupe-beta)" == "1" ]] \
+  || rss445_fail "same-titled stories must keep distinct GUIDs"
+grep -q "&lt;b&gt;" "$RSS_VAR_OUT/index.xml" || rss445_fail "the malicious-character title must be XML-escaped"
+# A future-dated story is withheld from the feed ordering, never fabricated:
+# if it appears it must carry no pubDate. An ancient story stays visible.
+python3 - "$RSS_VAR_OUT" <<'PYEOF' || rss445_fail "the future-dated story must never carry a fabricated pubDate"
+import sys, xml.etree.ElementTree as ET
+ch = ET.parse(sys.argv[1] + "/index.xml").getroot().find("channel")
+for item in ch.findall("item"):
+    if item.findtext("guid") == "rss-case-future-dated":
+        pub = item.find("pubDate")
+        sys.exit(1 if pub is not None and (pub.text or "").strip() else 0)
+sys.exit(0)
+PYEOF
+rss442_has "$RSS_VAR_OUT/cfl/index.xml" rss-case-old-timer cfl
+# Consecutive builds publish byte-identical feeds (stable GUIDs, deterministic
+# ordering): rebuilding the same inputs must not churn the public output.
+RSS_VAR2="$WORK_DIR/case-rss-variant-rebuild"
+hugo -s "$RSS_VAR" -d "$RSS_VAR2" >> "$LOG_FILE" 2>&1 || rss445_fail "the rss variant snapshot must rebuild"
+diff -r "$RSS_VAR_OUT" "$RSS_VAR2" >> "$LOG_FILE" 2>&1 \
+  || rss445_fail "consecutive builds must publish byte-identical feeds"
+
+# Publication performance baseline (documented in docs/rss-publication.md):
+# the fixture budgets catch accidental feed explosions; the real-site
+# baseline is re-measured with `scripts/rss-validate.py report public/`.
+RSS_REPORT=$("${RSS_VALIDATE[@]}" report "$RSS_OUT")
+[[ "$(jq -r '.max_bytes' <<< "$RSS_REPORT")" -le "${RSS445_MAX_BYTES:-65536}" ]] \
+  || rss445_fail "a single fixture feed exceeds the publication budget (RSS445_MAX_BYTES)"
+[[ "$(jq -r '.total_bytes' <<< "$RSS_REPORT")" -le "${RSS445_TOTAL_BYTES:-1048576}" ]] \
+  || rss445_fail "the fixture feeds exceed the total publication budget (RSS445_TOTAL_BYTES)"
+log "PASS: RSS-OUT-05 parsed-XML validation (structure, self URL, dates, cap, GUIDs, links, UTF-8), feed/HTML coverage agreement, negative fixtures, deterministic publication and the performance report"
+
+
 # Verify at least one source page exists
 if [[ ! -f "$WEB_DIR/public/sources/index.html" ]]; then
   log "FAIL: sources/index.html not found"

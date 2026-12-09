@@ -208,7 +208,25 @@ bash scripts/site-build.sh --snapshot "$WORK/snap-a.tar.gz" --out "$OUT" > "$LOG
 bash scripts/site-build.sh --snapshot "$WORK/snap-b.tar.gz" --out "$OUT" > "$LOG" 2>&1 || fail "snapshot B must build"
 [[ ! -e "$OUT/stories/$DROPPED" ]] || fail "a story dropped from the next snapshot must not survive"
 [[ "$(site_story_pages "$OUT")" == "$((A_PAGES - 1))" ]] || fail "snapshot B must render $((A_PAGES - 1)) story pages"
-pass "consecutive builds: reproducible, dropped story removed"
+# Issue #445 (RSS-OUT-05): consecutive builds leave no stale RSS content —
+# the dropped story's GUID disappears from every published feed, and the
+# remaining feeds still validate against the new snapshot's HTML coverage.
+bash scripts/site-build.sh --snapshot "$WORK/snap-a.tar.gz" --out "$OUT" > "$LOG" 2>&1 ||
+  fail "snapshot A must rebuild for the feed baseline"
+if find "$OUT" -name index.xml -exec grep -l "$DROPPED" {} + | grep -q .; then
+  : # expected: snapshot A still publishes the story
+else
+  fail "snapshot A feeds must carry the story before it is dropped"
+fi
+bash scripts/site-build.sh --snapshot "$WORK/snap-b.tar.gz" --out "$OUT" > "$LOG" 2>&1 ||
+  fail "snapshot B must rebuild for the feed check"
+if find "$OUT" -name index.xml -exec grep -l "$DROPPED" {} + | grep -q .; then
+  fail "a story dropped from the next snapshot must not survive in any feed"
+fi
+python3 scripts/rss-validate.py check "$OUT" > /dev/null || fail "the rebuilt feeds must parse"
+python3 scripts/rss-validate.py membership "$OUT" > /dev/null ||
+  fail "the rebuilt feeds must match the HTML coverage"
+pass "consecutive builds: reproducible, dropped story removed from pages and feeds"
 
 # --- Repository untouched ----------------------------------------------------------
 [[ "$(site_tree_digest web)" == "$WEB_DIGEST_BEFORE" ]] || fail "site-build modified files under web/"
