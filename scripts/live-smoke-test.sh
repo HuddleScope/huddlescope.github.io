@@ -119,4 +119,28 @@ pass "text-only release (zero photographs) passes"
 restore
 pass "story photographs: served, framed and credited"
 
+# Issue #445 (RSS-OUT-05): the published homepage feed is part of the
+# release smoke check — served, parseable, one channel, absolute link and
+# unique item GUIDs.
+out=$(smoke --build "$BUILD") || fail "feed: matching release must pass: $out"
+grep -q "feed item(s)" <<<"$out" || fail "feed: the summary must report the items: $out"
+pass "published feed: served and parsed"
+
+# A truncated (half-deployed or corrupted) feed must fail the release.
+head -c 300 "$WORK/site/index.xml" > "$WORK/site/index.xml.tmp"
+mv "$WORK/site/index.xml.tmp" "$WORK/site/index.xml"
+expect_fail "corrupt published feed" "does not parse as XML"
+restore
+
+# A deployment without the feed at all.
+rm "$WORK/site/index.xml"
+expect_fail "missing published feed" "is not served"
+restore
+
+# Duplicated item GUIDs (the same story published twice).
+perl -0pi -e 's/(<item>.*?<\/item>)/$1$1/s' "$WORK/site/index.xml"
+expect_fail "duplicated feed GUIDs" "GUIDs are missing or duplicated"
+restore
+pass "published feed: corruption, absence and duplicate GUIDs fail"
+
 echo "All live-smoke tests passed"

@@ -145,7 +145,7 @@ for before/after comparisons of a layout change.
   state note, section navigation, team groups).
 - Routes, states and the publication guard: [docs/site-sections.md](../docs/site-sections.md).
 
-### Scoped RSS feeds (issues #441/#442/#443/#444)
+### Scoped RSS feeds (issues #441/#442/#443/#444/#445)
 
 - A feed exists exactly where the site represents a **coverage scope**; the
   output chain in `hugo.toml` is HTML-only everywhere else, and each scope
@@ -211,6 +211,14 @@ for before/after comparisons of a layout change.
   50-entry default, the credit contract, and the difference from
   `/sources/` (original publisher feeds) and `/status/feeds/` (ingestion
   health).
+- **CI validation (issue #445 / RSS-OUT-05):** `scripts/rss-validate.py`
+  parses every published feed with a real XML parser and compares each one
+  to the eligible HTML coverage derived from the rendered pages; the
+  fixture suite also exercises corrupted feeds, a 50-item over-limit
+  universe, future-dated/ancient stories, duplicate titles and
+  malicious characters, plus byte-identical consecutive rebuilds. Routes,
+  the identity/GUID policy, retention, the performance budgets and the
+  troubleshooting table live in `docs/rss-publication.md`.
 
 ### People, topics and the tag cloud (issues #264/#265)
 

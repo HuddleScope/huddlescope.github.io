@@ -25,7 +25,12 @@
 #      image body, each embedded publisher photograph is https (it is not
 #      fetched: a publisher outage must never fail a release), and every
 #      credit links to its original article over https. A page with no
-#      photographs at all passes: coverage may be zero.
+#      photographs at all passes: coverage may be zero;
+#   5. the published homepage feed (issue #445 / RSS-OUT-05): /index.xml is
+#      served, parses as RSS 2.0 with exactly one channel, an absolute
+#      channel link and unique item GUIDs. A bounded, parsed-XML check only:
+#      the full scope/coverage validation runs in CI against the fixture
+#      build (scripts/site-test.sh), never against production data.
 # Exit 0 when every check passes on some attempt; 1 when the attempts run out
 # (the last failure is printed); 2 on usage errors.
 
@@ -102,6 +107,45 @@ check_media() {
   echo "$figs story photograph(s) ($local served, $remote embedded)"
 }
 
+# check_feed: the published homepage feed (issue #445 / RSS-OUT-05).
+# Prints a one-line summary, or the first problem and returns 1.
+check_feed() {
+  local feed="$WORK/feed.xml" count
+  if ! curl -fsSL --max-time 30 -o "$feed" "${URL}index.xml?smoke=$(date +%s)"; then
+    echo "the homepage feed /index.xml is not served"
+    return 1
+  fi
+  if ! count=$(python3 - "$feed" <<'PYEOF'
+import sys, xml.etree.ElementTree as ET
+try:
+    root = ET.parse(sys.argv[1]).getroot()
+except ET.ParseError as exc:
+    print(f"the feed does not parse as XML: {exc}")
+    sys.exit(1)
+if root.tag != "rss" or root.get("version") != "2.0":
+    print("the feed root is not <rss version=\"2.0\">")
+    sys.exit(1)
+channels = root.findall("channel")
+if len(channels) != 1:
+    print(f"the feed holds {len(channels)} channels")
+    sys.exit(1)
+link = channels[0].find("link")
+if link is None or not (link.text or "").startswith(("https://", "http://")):
+    print("the channel link is missing or not absolute")
+    sys.exit(1)
+guids = [i.findtext("guid") for i in channels[0].findall("item")]
+if any(not g for g in guids) or len(set(guids)) != len(guids):
+    print("feed item GUIDs are missing or duplicated")
+    sys.exit(1)
+print(len(guids))
+PYEOF
+  ); then
+    echo "${count:-the feed check failed}"
+    return 1
+  fi
+  echo "$count feed item(s)"
+}
+
 # check_once: one full check; prints the first problem and returns 1.
 check_once() {
   local page="$WORK/index.html" marker ref href integrity asset name fp
@@ -167,10 +211,11 @@ check_once() {
     return 1
   fi
 
-  local media
+  local media feed_items
   media=$(check_media "$page") || { echo "$media"; return 1; }
+  feed_items=$(check_feed) || { echo "$feed_items"; return 1; }
 
-  echo "OK: $URL serves build $marker with the approved header/hero, $n verified asset(s) and $media"
+  echo "OK: $URL serves build $marker with the approved header/hero, $n verified asset(s), $media and $feed_items"
 }
 
 echo "Smoke-checking $URL (expected build $BUILD, up to $ATTEMPTS attempts)..."
