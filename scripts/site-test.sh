@@ -265,10 +265,14 @@ for page in tags/index.html tags/free-agency/index.html people/index.html people
     exit 1
   fi
 done
-if [[ -f "$WEB_DIR/public/people/patrick-mahomes/index.xml" ]]; then
-  log "FAIL: person pages must be HTML only (no per-person RSS)"
-  exit 1
-fi
+# Issue #443 (RSS-OUT-03): people and topic term pages publish their scoped
+# RSS feeds (the full scoped-feed matrix is asserted in RSS-OUT-03 below).
+for feed in people/patrick-mahomes/index.xml tags/free-agency/index.xml; do
+  if [[ ! -f "$WEB_DIR/public/$feed" ]]; then
+    log "FAIL: missing person/topic RSS feed $feed (RSS-OUT-03)"
+    exit 1
+  fi
+done
 if ! grep -q 'class="tag-cloud"' "$WEB_DIR/public/index.html" || ! grep -q 'href="/tags/free-agency/"' "$WEB_DIR/public/index.html"; then
   log "FAIL: homepage must render the trending tag cloud"
   exit 1
@@ -495,6 +499,109 @@ items=$(grep -c '<item>' "$RSS_LIM_WS/public/nfl/index.xml" || true)
 rss442_has "$RSS_LIM_WS/public/nfl/index.xml" league-case-chiefs-extension nfl
 rss442_lacks "$RSS_LIM_WS/public/nfl/index.xml" rss-rank-15 nfl
 log "PASS: RSS-OUT-02 scoped competition/conference/division feeds (routes, parent union, scoping, division anchors, empty scopes, limit)"
+
+# Issue #443 (RSS-OUT-03): team RSS stays aligned with the HTML team pages
+# (multileague leakage), and person and topic term pages publish scoped
+# feeds with the same canonical story contract. cases/rss additionally
+# ships a story-less person and tag (valid empty feeds), a team of a
+# disabled competition (no page, no feed), and the block below builds a
+# story of an entity that is absent from the snapshot indexes (HTML-only
+# term page, never a feed).
+rss443_fail() { log "FAIL: RSS-OUT-03: $*"; exit 1; }
+log "TEST: RSS-OUT-03 team alignment + person/topic feeds"
+
+# Team feeds keep the HTML league scoping, including its deliberate legacy
+# fallback: the two same-named Lions (BC in the CFL, Detroit in the NFL)
+# never see each other's league-only stories, and a shared two-league
+# story sits in each team feed exactly once.
+[[ -f "$RSS_OUT/cfl/teams/bc-lions/index.xml" ]] || rss443_fail "missing BC Lions feed"
+[[ -f "$RSS_OUT/nfl/teams/detroit-lions/index.xml" ]] || rss443_fail "missing Detroit Lions feed"
+rss442_has "$RSS_OUT/cfl/teams/bc-lions/index.xml" league-case-lions-signing cfl/bc-lions
+rss442_has "$RSS_OUT/cfl/teams/bc-lions/index.xml" league-case-grey-cup cfl/bc-lions
+rss442_lacks "$RSS_OUT/cfl/teams/bc-lions/index.xml" league-case-chiefs-extension cfl/bc-lions
+rss442_has "$RSS_OUT/nfl/teams/detroit-lions/index.xml" league-case-lions-signing nfl/detroit-lions
+rss442_lacks "$RSS_OUT/nfl/teams/detroit-lions/index.xml" league-case-grey-cup nfl/detroit-lions
+[[ "$(rss442_count "$RSS_OUT/cfl/teams/bc-lions/index.xml" league-case-lions-signing)" == "1" ]] || rss443_fail "a two-league story must appear once in the BC Lions feed"
+[[ "$(rss442_count "$RSS_OUT/nfl/teams/detroit-lions/index.xml" league-case-lions-signing)" == "1" ]] || rss443_fail "a two-league story must appear once in the Detroit Lions feed"
+# The legacy single-league snapshot (cases/teams) still publishes team
+# feeds at /teams/<slug>/ with the same GUID contract (asserted in HS-031
+# above); the shared story is in both feeds, stored once.
+
+# Canonical GUIDs match across team, league and entity feeds: the same
+# story carries the same stable GUID everywhere it appears.
+for feed in nfl/index.xml cfl/index.xml nfl/teams/detroit-lions/index.xml \
+            cfl/teams/bc-lions/index.xml tags/contracts/index.xml; do
+  grep -q '<guid isPermaLink="false">league-case-lions-signing</guid>' "$RSS_OUT/$feed" || rss443_fail "$feed must carry the canonical story GUID for league-case-lions-signing"
+done
+
+# Person and topic term feeds: correct scope, once per feed, and the
+# entity channel identity comes from the term page.
+[[ -f "$RSS_OUT/people/kane-wommack/index.xml" ]] || rss443_fail "missing person feed"
+[[ -f "$RSS_OUT/tags/coaching-changes/index.xml" ]] || rss443_fail "missing topic feed"
+[[ -f "$RSS_OUT/tags/contracts/index.xml" ]] || rss443_fail "missing topic feed"
+rss442_has "$RSS_OUT/people/kane-wommack/index.xml" league-case-alabama-coach people/kane-wommack
+rss442_has "$RSS_OUT/tags/coaching-changes/index.xml" league-case-alabama-coach tags/coaching-changes
+rss442_has "$RSS_OUT/tags/contracts/index.xml" league-case-lions-signing tags/contracts
+rss442_has "$RSS_OUT/tags/contracts/index.xml" league-case-chiefs-extension tags/contracts
+rss442_lacks "$RSS_OUT/people/kane-wommack/index.xml" league-case-chiefs-extension people/kane-wommack
+for feed in people/kane-wommack/index.xml tags/coaching-changes/index.xml tags/contracts/index.xml; do
+  grep -q '<rss version="2.0"' "$RSS_OUT/$feed" || rss443_fail "$feed is not RSS 2.0"
+  grep -q '</rss>' "$RSS_OUT/$feed" || rss443_fail "$feed is truncated"
+done
+grep -q '<title>Contracts · HuddleScope</title>' "$RSS_OUT/tags/contracts/index.xml" || rss443_fail "the topic feed channel title must be the term name"
+grep -q '<link>https://huddlescope.github.io/people/kane-wommack/</link>' "$RSS_OUT/people/kane-wommack/index.xml" || rss443_fail "the person feed channel link must be the term page"
+
+# An entity without stories is a valid empty feed, never a missing file
+# and never an error page.
+for feed in people/retired-coach-no-stories/index.xml tags/no-current-stories/index.xml; do
+  [[ -f "$RSS_OUT/$feed" ]] || rss443_fail "missing empty-entity feed $feed"
+  count=$(grep -c '<item>' "$RSS_OUT/$feed" || true)
+  [[ $count -eq 0 ]] || rss443_fail "$feed must be a valid empty feed ($count items)"
+done
+
+# Negative scope: a team of a disabled competition (no section) has no
+# page and no feed anywhere, and an entity that is only recognised inside
+# a story but absent from the snapshot indexes never gets a feed.
+if find "$RSS_OUT" -path '*sample-iii-team*' | grep -q .; then
+  rss443_fail "a team of a disabled competition must not be published (page or feed)"
+fi
+RSS443_WS="$WORK_DIR/case-rss-unlisted"
+rm -rf "$RSS443_WS"; cp -R "$RSS_WS" "$RSS443_WS"; rm -rf "$RSS443_WS/public" "$RSS443_WS/resources"
+cat > "$RSS443_WS/content/stories/rss443-unlisted.md" <<'EOF'
++++
+title = "An unlisted entity surfaces in a story"
+description = "The story names an entity the snapshot indexes do not list."
+source = "multi"
+storyID = "rss443-unlisted"
+slug = "rss443-unlisted"
+leagues = ["nfl"]
+firstPublished = "2024-03-13T08:00:00Z"
+lastPublished = "2024-03-13T08:00:00Z"
+firstSeen = "2024-03-13T08:00:00Z"
+evidence = "confirmed"
+teams = []
+people = ["unlisted-person"]
+tags = ["unlisted-topic"]
+
+[[articles]]
+  source = "Example"
+  sourceURL = "https://example.com/rss443-unlisted"
+  title = "An unlisted entity surfaces in a story"
+  published = "2024-03-13T08:00:00Z"
++++
+EOF
+hugo -s "$RSS443_WS" >> "$LOG_FILE" 2>&1 || rss443_fail "the unlisted-entity snapshot must build"
+[[ ! -e "$RSS443_WS/public/people/unlisted-person/index.xml" ]] || rss443_fail "an unrecognised person term must never get a feed"
+[[ ! -e "$RSS443_WS/public/tags/unlisted-topic/index.xml" ]] || rss443_fail "an unrecognised topic term must never get a feed"
+# The main-sample entity feeds stay inside the configured limit and never
+# reproduce article bodies (the shared contract holds for them too).
+for feed in people/patrick-mahomes/index.xml tags/free-agency/index.xml; do
+  count=$(grep -c '<item>' "$WEB_DIR/public/$feed" || true)
+  (( count <= 50 )) || rss443_fail "$feed exceeds the configured RSS limit ($count items)"
+  grep -q '<link>https://huddlescope.github.io/stories/top-free-agents-2024/</link>' "$WEB_DIR/public/$feed" || rss443_fail "$feed must carry its story with the canonical link"
+  if grep -q 'Story Timeline\|This page aggregates' "$WEB_DIR/public/$feed"; then rss443_fail "$feed must not reproduce article bodies"; fi
+done
+log "PASS: RSS-OUT-03 team RSS alignment (multileague leakage) and person/topic feeds (scope, GUIDs, empty entities, no orphan feeds)"
 
 # Verify at least one source page exists
 if [[ ! -f "$WEB_DIR/public/sources/index.html" ]]; then

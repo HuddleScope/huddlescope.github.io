@@ -145,7 +145,7 @@ for before/after comparisons of a layout change.
   state note, section navigation, team groups).
 - Routes, states and the publication guard: [docs/site-sections.md](../docs/site-sections.md).
 
-### Scoped RSS feeds (issues #441/#442)
+### Scoped RSS feeds (issues #441/#442/#443)
 
 - A feed exists exactly where the site represents a **coverage scope**; the
   output chain in `hugo.toml` is HTML-only everywhere else, and each scope
@@ -156,8 +156,11 @@ for before/after comparisons of a layout change.
   universe), every rendered competition overview (`<path>/index.xml`) and
   story archive (`<path>stories/index.xml`), every conference page
   (`<path>conferences/<id>/index.xml`, intersecting the league's stories
-  with the conference's team slugs exactly like the HTML page) and every
-  team term page (`<path>teams/<slug>/index.xml`).
+  with the conference's team slugs exactly like the HTML page), every team
+  term page (`<path>teams/<slug>/index.xml`, league-scoped exactly like
+  the HTML page including its legacy no-league fallback) and every person
+  and topic term page (`/people/<slug>/index.xml`, `/tags/<slug>/index.xml`,
+  issue #443 / RSS-OUT-03).
 - A grouping's overview feed (NCAA) is the union of its **rendered**
   children's coverage: a disabled child without a page never leaks its
   stories in, and a story of several children appears once (stable GUIDs).
@@ -168,6 +171,21 @@ for before/after comparisons of a layout change.
   directory — never fictitious pages or phantom divisions — and their
   channel `<link>` is the real directory anchor that represents them
   (`<conference page>#<league>-<division>`).
+- Person and topic feeds carry exactly the stories the term page lists, so
+  a shared story appears once in **each** relevant feed with the same
+  canonical GUID as in the team and league feeds. Feeds are created only
+  for entities in the snapshot `people` / `tags` indexes: a term that is
+  merely recognised inside a story never gets a feed (its auto-created
+  term page keeps the HTML-only default output).
+- **Dynamic entity feed lifecycle (retention):** people and topics are
+  extracted per snapshot, and the export rebuilds the term pages — and
+  with them their feeds — on every publish. When an entity drops out of
+  the snapshot indexes (no longer mentioned, or the term is no longer
+  recognised), its page and feed disappear together with it: there is no
+  durable identity behind a person/topic URL, so no permanent feed URL is
+  promised. An entity that stays listed but loses all its stories keeps a
+  valid empty feed until it drops out. The feed count therefore tracks the
+  snapshot index size, bounded by `[services.rss] limit` per feed.
 - Directory-only pages (team/conference directories, `/teams/`, `/people/`,
   `/tags/`, `/sources/`, `/status/`) and suppressed competitions create no
   feed and no output; empty enabled scopes publish valid empty feeds. All
@@ -177,7 +195,7 @@ for before/after comparisons of a layout change.
 
 - `people` and `tags` taxonomies: `content/people/_content.gotmpl` and
   `content/tags/_content.gotmpl` create one page per entry of the snapshot
-  `people` / `tags` indexes (HTML only, no per-entity RSS). Story pages
+  `people` / `tags` indexes (HTML + scoped RSS, issue #443). Story pages
   carry `people:` / `tags:` front matter.
 - `/tags/` (Topics) shows the trending cloud and every topic; `/people/`
   lists people by story count; term pages reuse `partials/entity-term.html`.
