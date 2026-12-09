@@ -68,32 +68,74 @@ func nextMembershipStatus(incoming bool, stored string) string {
 	return stored
 }
 
-// syncStoryIndex rewrites the league index rows of one story.
-func syncStoryIndex(db sqlExecer, storyID string, m *domain.CompetitionMembership) error {
+// syncStoryIndex brings the league index rows of one story in line with its
+// membership, reporting whether a row was written.
+func syncStoryIndex(db sqlQueryExecer, storyID string, m *domain.CompetitionMembership) (bool, error) {
 	return syncIndex(db, "story_competitions", "story_id", storyID, m)
 }
 
-// syncArticleIndex rewrites the league index rows of one article.
-func syncArticleIndex(db sqlExecer, articleID string, m *domain.CompetitionMembership) error {
+// syncArticleIndex brings the league index rows of one article in line with
+// its membership, reporting whether a row was written.
+func syncArticleIndex(db sqlQueryExecer, articleID string, m *domain.CompetitionMembership) (bool, error) {
 	return syncIndex(db, "article_competitions", "article_id", articleID, m)
 }
 
-func syncIndex(db sqlExecer, table, idCol, id string, m *domain.CompetitionMembership) error {
+// syncIndex synchronises a record's index rows with the entries its
+// membership derives (issue #429): it reads the record's rows (a primary-key
+// prefix lookup), deletes only the rows no longer derived and writes only
+// the missing or re-roled ones. An index already in line is not written.
+func syncIndex(db sqlQueryExecer, table, idCol, id string, m *domain.CompetitionMembership) (bool, error) {
 	// #nosec G201: table and column names are fixed identifiers of this package
-	if _, err := db.Exec(fmt.Sprintf(`DELETE FROM %s WHERE %s = ?`, table, idCol), id); err != nil {
-		return fmt.Errorf("clear %s: %w", table, err)
+	rows, err := db.Query(fmt.Sprintf(`SELECT competition_id, role FROM %s WHERE %s = ?`, table, idCol), id)
+	if err != nil {
+		return false, fmt.Errorf("read %s: %w", table, err)
 	}
-	if m == nil {
-		return nil
+	have := map[string]string{}
+	for rows.Next() {
+		var comp, role string
+		if err := rows.Scan(&comp, &role); err != nil {
+			_ = rows.Close()
+			return false, fmt.Errorf("scan %s: %w", table, err)
+		}
+		have[comp] = role
 	}
-	for _, e := range m.IndexEntries() {
+	_ = rows.Close()
+	if err := rows.Err(); err != nil {
+		return false, fmt.Errorf("read %s: %w", table, err)
+	}
+
+	want := map[string]string{}
+	var entries []domain.MembershipIndexEntry
+	if m != nil {
+		entries = m.IndexEntries()
+	}
+	for _, e := range entries {
+		want[e.Competition] = string(e.Role)
+	}
+
+	changed := false
+	for comp := range have {
+		if _, ok := want[comp]; ok {
+			continue
+		}
+		// #nosec G201: table and column names are fixed identifiers of this package
+		if _, err := db.Exec(fmt.Sprintf(`DELETE FROM %s WHERE %s = ? AND competition_id = ?`, table, idCol), id, comp); err != nil {
+			return false, fmt.Errorf("clear %s: %w", table, err)
+		}
+		changed = true
+	}
+	for _, e := range entries {
+		if role, ok := have[e.Competition]; ok && role == string(e.Role) {
+			continue
+		}
 		// #nosec G201: table and column names are fixed identifiers of this package
 		if _, err := db.Exec(fmt.Sprintf(`INSERT OR REPLACE INTO %s (%s, competition_id, role) VALUES (?, ?, ?)`, table, idCol),
 			id, e.Competition, string(e.Role)); err != nil {
-			return fmt.Errorf("index %s: %w", table, err)
+			return false, fmt.Errorf("index %s: %w", table, err)
 		}
+		changed = true
 	}
-	return nil
+	return changed, nil
 }
 
 // expectedStoryIndexSQL / expectedArticleIndexSQL derive the league index
@@ -781,7 +823,7 @@ func writeChange(tx *sql.Tx, c domain.MembershipChange, from, to domain.Membersh
 		if err := tx.QueryRow(`SELECT story_id, story_data FROM stories WHERE story_key = ?`, c.Key).Scan(&storyID, &data); err != nil {
 			return false, fmt.Errorf("reread story %s: %w", c.Key, err)
 		}
-		if err := syncStoryIndex(tx, storyID, storedCompetitions([]byte(data.String))); err != nil {
+		if _, err := syncStoryIndex(tx, storyID, storedCompetitions([]byte(data.String))); err != nil {
 			return false, err
 		}
 		return true, nil
@@ -799,7 +841,7 @@ func writeChange(tx *sql.Tx, c domain.MembershipChange, from, to domain.Membersh
 		if err != nil {
 			return false, fmt.Errorf("article %s: %w", c.Key, err)
 		}
-		if err := syncArticleIndex(tx, c.Key, m); err != nil {
+		if _, err := syncArticleIndex(tx, c.Key, m); err != nil {
 			return false, err
 		}
 		return true, nil
