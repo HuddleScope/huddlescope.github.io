@@ -34,6 +34,11 @@ type SnapshotResult struct {
 	MissingStoryRoutes []QuarantinedStory
 	// Window is the routine content window this build read (issue #427).
 	Window domain.ContentWindow
+	// StoryPages is the story page run of a published snapshot (issue
+	// #428), from the snapshot's own groups; nil when no story page
+	// publisher is configured or the snapshot was not published. Callers
+	// reuse it instead of publishing the pages a second time.
+	StoryPages *StoryPageResult
 }
 
 // TrendReport describes the ranking history step of a snapshot run (issue
@@ -139,6 +144,7 @@ func (a *Application) runSnapshot(ctx context.Context, now time.Time, dryRun boo
 	// Story pages are published from the groups of this snapshot (issue
 	// #345), so its storyPath references and the pages agree.
 	a.publishedGroups = a.builtGroups
+	a.publishedAsOf = now
 
 	// Record the published ranking (issue #29) only once the snapshot is
 	// committed, so a failed publish never becomes trend history.
@@ -148,7 +154,9 @@ func (a *Application) runSnapshot(ctx context.Context, now time.Time, dryRun boo
 
 	// Run story pages (HS-061)
 	if a.storyPagePublisher != nil {
-		result.StoriesBuilt = a.RunStoryPages(ctx, now, a.storyPagePublisher).PagesPublished
+		pages := a.RunStoryPages(ctx, now, a.storyPagePublisher)
+		result.StoryPages = &pages
+		result.StoriesBuilt = pages.PagesPublished
 	}
 
 	return result

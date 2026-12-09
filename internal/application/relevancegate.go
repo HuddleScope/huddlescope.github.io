@@ -167,6 +167,7 @@ func (a *Application) publishableStories(ctx context.Context, asOf time.Time) ([
 		return nil, domain.EligibilityReport{}, fmt.Errorf(
 			"repository %T cannot list stories by scope; routine publication requires a time-bounded read (issue #427)", a.repo)
 	}
+	a.storyReads.Add(1)
 	stories, err := lister.ListScoped(ctx, a.contentWindow(asOf).Scope(nil))
 	if err != nil {
 		return nil, domain.EligibilityReport{}, err

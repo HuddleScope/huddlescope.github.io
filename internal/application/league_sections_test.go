@@ -70,7 +70,7 @@ func TestBuildSnapshot_SiteSections(t *testing.T) {
 	}
 
 	// Story pages carry the same leagues as their snapshot stories.
-	app.publishedGroups = app.builtGroups
+	app.publishedGroups, app.publishedAsOf = app.builtGroups, now
 	pub := &sectionPagesRecorder{}
 	app.RunStoryPages(context.Background(), now, pub)
 	leagues := map[string][]string{}

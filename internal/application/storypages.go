@@ -79,9 +79,11 @@ func (a *Application) RunStoryPages(ctx context.Context, now time.Time, publishe
 // last published snapshot (issue #345), so each homepage storyPath names a
 // page written here, or, without one, a fresh clustering of the same
 // prepared stories — over the same routine content window ending at now
-// (issue #427) — with the stored corrections applied.
+// (issue #427) — with the stored corrections applied. The snapshot's groups
+// are reused only for the same as-of (issue #428): a different as-of is a
+// different working set and is read again.
 func (a *Application) storyPageGroups(ctx context.Context, now time.Time) ([]domain.StoryGroup, error) {
-	if a.publishedGroups != nil {
+	if a.publishedGroups != nil && a.publishedAsOf.Equal(now) {
 		return a.publishedGroups, nil
 	}
 	stories, _, err := a.publishableStories(ctx, now)

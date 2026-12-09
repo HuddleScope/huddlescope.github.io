@@ -3,6 +3,7 @@ package application
 import (
 	"context"
 	"fmt"
+	"sync/atomic"
 	"time"
 
 	"github.com/HuddleScope/huddlescope.github.io/internal/domain"
@@ -131,8 +132,23 @@ type Application struct {
 	// so every homepage storyPath names a page this export writes. Nil
 	// until a snapshot is published; RunStoryPages then clusters itself.
 	publishedGroups []domain.StoryGroup
+	// publishedAsOf is the as-of of the snapshot publishedGroups came
+	// from (issue #428): the groups are reused only for that same as-of, so
+	// a later run never projects a stale working set.
+	publishedAsOf time.Time
 	// builtGroups are the groups of the last buildSnapshot call.
 	builtGroups []domain.StoryGroup
+	// storyReads counts the routine content-window story loads this
+	// application performed (issue #428). It is the instrumentation behind
+	// the "zero loads per ingest, one per export" contract.
+	storyReads atomic.Int64
+}
+
+// StoryReads returns how many routine content-window story loads this
+// application performed (issue #428). An ingestion-only run performs none
+// and a normal export performs exactly one.
+func (a *Application) StoryReads() int {
+	return int(a.storyReads.Load())
 }
 
 // WithImagePreparer sets the preparer of copied images (issue #322).
@@ -760,27 +776,57 @@ func (a *Application) RunScoring(ctx context.Context, now time.Time) ScoringResu
 	return result
 }
 
-// RunPipeline executes the complete ingestion pipeline:
-// 1. Fetch feeds (with lookback filter)
-// 2. Upsert articles
-// 3. Group stories
-// 4. Score and rank
-// 5. Commit homepage (if not Failed)
-func (a *Application) RunPipeline(ctx context.Context, now time.Time) domain.RunRecord {
+// RunIngestOnly executes the ingestion-only pipeline (issue #428): fetch
+// feeds (with the lookback filter and the admission gate), persist the new
+// and changed entries, and update the per-source health. It never reads the
+// stored story catalogue, clusters or ranks: the homepage, the story pages
+// and every projection are built by the export, from one coherent read of
+// the content window. Committed reports that the ingest outcome was stored,
+// i.e. that the run did not fail.
+func (a *Application) RunIngestOnly(ctx context.Context, now time.Time) domain.RunRecord {
+	ctx, cancel := context.WithTimeout(ctx, 10*time.Minute)
+	defer cancel()
+
+	result := a.ingestPhase(ctx, now)
+	result.Committed = result.Status != domain.RunStatusFailed
+
+	endedAt := time.Now().UTC()
+	result.EndedAt = &endedAt
+
+	return result
+}
+
+// ingestPhase runs the fetch/admit/upsert phase shared by RunIngestOnly and
+// the legacy combined RunPipeline, and applies the run to the source health.
+func (a *Application) ingestPhase(ctx context.Context, now time.Time) domain.RunRecord {
 	result := domain.RunRecord{
 		RunID:     domain.NewRunID(),
 		StartedAt: now.UTC(),
 	}
-
-	ctx, cancel := context.WithTimeout(ctx, 10*time.Minute)
-	defer cancel()
-
-	// Phase 1: Ingest
 	result = a.runIngestPipeline(ctx, result)
 	result.IngestedAt = result.EndedAt // Ingestion phase completed when first endedAt is set
 	if a.sourceHealth != nil {
 		a.sourceHealth = domain.ApplyRunToSourceHealth(a.sourceHealth, result, a.HealthPolicy)
 	}
+	return result
+}
+
+// RunPipeline executes the legacy combined pipeline:
+// 1. Fetch feeds (with lookback filter)
+// 2. Upsert articles
+// 3. Group stories
+// 4. Score and rank
+// 5. Commit homepage (if not Failed)
+//
+// The `ingest run` command uses RunIngestOnly instead (issue #428): this
+// combined form reads the whole content window and is kept for library
+// callers that rank in the same process.
+func (a *Application) RunPipeline(ctx context.Context, now time.Time) domain.RunRecord {
+	ctx, cancel := context.WithTimeout(ctx, 10*time.Minute)
+	defer cancel()
+
+	// Phase 1: Ingest
+	result := a.ingestPhase(ctx, now)
 
 	// Phase 2: Group and Score
 	if result.Status != domain.RunStatusFailed {

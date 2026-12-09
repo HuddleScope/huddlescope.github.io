@@ -594,7 +594,7 @@ func TestBuildIngestSummaryComplete(t *testing.T) {
 	assert.Contains(t, summary, "Started at:")
 	assert.Contains(t, summary, "Ended at:")
 	assert.Contains(t, summary, "Status:")
-	assert.Contains(t, summary, "Homepage committed successfully")
+	assert.Contains(t, summary, "Ingest committed successfully")
 }
 
 // TestBuildIngestSummaryNoCommitted tests buildIngestSummary when not committed
@@ -626,7 +626,7 @@ func TestBuildIngestSummaryNoCommitted(t *testing.T) {
 	summary := buildIngestSummary(runRecord)
 	assert.Contains(t, summary, "Run ID:")
 	assert.Contains(t, summary, "Status:")
-	assert.NotContains(t, summary, "Homepage committed successfully")
+	assert.NotContains(t, summary, "Ingest committed successfully")
 }
 
 // TestBuildIngestSummaryWithErrors tests buildIngestSummary with errors
