@@ -8,7 +8,7 @@
   <header class="entity-hero">
     <p class="entity-kind">{{ .kind }}</p>
     <h1 class="content-title" id="entity-heading">{{ $p.Title }}</h1>
-    <p class="team-facts"><span>{{ $total }} {{ if eq $total 1 }}story{{ else }}stories{{ end }}</span></p>
+    <p class="team-facts"><span>{{ $total }} {{ if eq $total 1 }}story{{ else }}stories{{ end }}</span>{{ with $p.OutputFormats.Get "rss" }} {{ partial "rss-link.html" $p }}{{ end }}</p>
   </header>
   {{ if gt $total 0 }}
     {{ $pager := $p.Paginate ($p.Pages.ByDate.Reverse) 20 }}

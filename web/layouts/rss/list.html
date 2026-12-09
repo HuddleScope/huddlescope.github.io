@@ -1,0 +1,114 @@
+{{ define "main" }}
+  {{/* Subscription directory (issue #444 / RSS-OUT-04): built from the
+       rendered pages themselves — every page that publishes an RSS output
+       format contributes its row — so the directory can never drift from
+       the feeds and no second catalog exists. The same output-format
+       registry drives the <link rel="alternate"> autodiscovery tags
+       (partials/head.html) and the coverage-page links
+       (partials/rss-link.html). Plain links only: everything works
+       without JavaScript; the copy buttons are progressive enhancement
+       (assets/js/rss-copy.js). */}}
+  {{- $idx := partialCached "league/index.html" "league-index" }}
+  {{- $seen := newScratch }}
+  {{- $groups := slice "All of HuddleScope" "Competitions" "Conferences" "Divisions" "Teams" "People" "Topics" }}
+  {{- $rows := newScratch }}
+  {{- range $groups }}{{ $rows.Set . slice }}{{ end }}
+  {{- range site.Pages }}
+    {{- $p := . }}
+    {{- with .OutputFormats.Get "rss" }}
+      {{- /* Feed URLs: $f (relative, for links) and $fAbs (absolute, for
+         deduplication). One row per feed URL: a paginated archive page
+         shares its feed with the archive root, so a repeated feed never
+         lists twice. Page properties come from $p; only Permalink and
+         RelPermalink come from the output format ($f/$fAbs). */}}
+      {{- $f := .RelPermalink }}{{- $fAbs := .Permalink }}
+      {{- if not ($seen.Get $fAbs) }}
+        {{- $seen.Set $fAbs true }}
+        {{- $group := "" }}{{- $label := "" }}{{- $note := "" }}{{- $url := "" }}{{- $urlLabel := "" }}{{- $key := "" }}
+        {{- if $p.IsHome }}
+          {{- $group = index $groups 0 }}{{- $label = "Everything on HuddleScope" }}{{- $note = "Every current story across all leagues, newest first." }}{{- $url = $p.RelPermalink }}{{- $urlLabel = "Homepage" }}{{- $key = $label }}
+        {{- else if and (eq $p.Kind "section") (eq $p.Section "stories") }}
+          {{- $group = index $groups 0 }}{{- $label = "All stories" }}{{- $note = "The full story archive, newest first." }}{{- $url = $p.RelPermalink }}{{- $urlLabel = "Story archive" }}{{- $key = $label }}
+        {{- else if eq $p.Kind "term" }}
+          {{- if eq $p.Section "teams" }}
+            {{- $group = index $groups 4 }}
+            {{- $lk := "" }}{{- with $p.Params.league }}{{- with index $idx.byID . }}{{- $lk = .name }}{{- end }}{{- end }}
+            {{- $label = $p.Title }}{{- with $lk }}{{- $label = printf "%s (%s)" $label . }}{{- end }}
+            {{- $note = "The stories mentioning this team." }}
+            {{- $url = $p.RelPermalink }}{{- $urlLabel = "Team page" }}
+            {{- $key = printf "%s\x1f%s" $lk $p.Title }}
+          {{- else if eq $p.Section "people" }}
+            {{- $group = index $groups 5 }}{{- $label = $p.Title }}{{- $note = "The stories mentioning this person." }}
+            {{- $url = $p.RelPermalink }}{{- $urlLabel = "Person page" }}{{- $key = $label }}
+          {{- else if eq $p.Section "tags" }}
+            {{- $group = index $groups 6 }}{{- $label = $p.Title }}{{- $note = "The stories under this topic." }}
+            {{- $url = $p.RelPermalink }}{{- $urlLabel = "Topic page" }}{{- $key = $label }}
+          {{- end }}
+        {{- else if and (eq $p.Kind "section") $p.Params.division }}
+          {{- $group = index $groups 3 }}{{- $c := index $idx.byID ($p.Params.competition | default "") }}
+          {{- $label = printf "%s · %s" ($c.shortName | default $c.name | default ($p.Params.competition | default "")) $p.Title }}
+          {{- $note = "The stories of this division." }}
+          {{- with $p.Parent }}{{- $url = printf "%s#%s-%s" .RelPermalink ($p.Params.competition | default "") ($p.Params.division | default "") }}{{- end }}
+          {{- $urlLabel = "On its conference page" }}
+          {{- $key = $label }}
+        {{- else if and (eq $p.Kind "section") $p.Params.conference }}
+          {{- $group = index $groups 2 }}{{- $c := index $idx.byID ($p.Params.competition | default "") }}
+          {{- $label = printf "%s · %s" ($c.shortName | default $c.name | default ($p.Params.competition | default "")) $p.Title }}
+          {{- $note = "The stories of this conference." }}
+          {{- $url = $p.RelPermalink }}{{- $urlLabel = "Conference page" }}
+          {{- $key = $label }}
+        {{- else if and (eq $p.Kind "section") $p.Params.competition }}
+          {{- $group = index $groups 1 }}{{- $c := index $idx.byID $p.Params.competition }}
+          {{- $name := $c.shortName | default $c.name }}
+          {{- if eq $p.Layout "stories" }}
+            {{- $label = printf "%s stories" $name }}{{- $note = "Every current story of this league." }}
+          {{- else }}
+            {{- $label = $name }}{{- $note = "This league's top and latest stories." }}
+          {{- end }}
+          {{- $url = $p.RelPermalink }}{{- $urlLabel = printf "%s page" $name }}
+          {{- $key = $label }}
+        {{- end }}
+        {{- if $group }}
+          {{- $rows.Set $group (($rows.Get $group) | append (dict "feed" $f "label" $label "note" $note "url" $url "urlLabel" $urlLabel "key" $key)) }}
+        {{- end }}
+      {{- end }}
+    {{- end }}
+  {{- end }}
+  {{- $rssLimit := 50 }}{{ with site.Params.rss }}{{ if isset . "limit" }}{{ $rssLimit = int .limit }}{{ end }}{{ end }}
+
+  <section class="content-list rss-directory" aria-labelledby="rss-heading">
+    <header class="page-header">
+      <p class="eyebrow">SUBSCRIBE</p>
+      <h1 class="content-title" id="rss-heading">{{ .Title }}</h1>
+      {{ with .Description }}<p class="content-intro">{{ . }}</p>{{ end }}
+    </header>
+
+    <div class="page-block">
+      <div class="section-heading"><h2>How to subscribe</h2><span class="section-line" aria-hidden="true"></span></div>
+      <p>Add any feed URL below to your feed reader — FreshRSS, NetNewsWire, Inoreader, Feedly and others all work. Every feed carries the {{ $rssLimit }} most recent entries. Each entry opens the HuddleScope story page, which links to and credits the original publishers; read the full article on their site.</p>
+      <p>These are HuddleScope's own output feeds. The publishers' original feeds are listed on <a href="{{ "sources/" | relURL }}">Sources</a>, and the health of the ingestion is on <a href="{{ "status/feeds/" | relURL }}">Feed status</a>.</p>
+    </div>
+
+    {{- range $groups }}
+      {{- $groupRows := sort ($rows.Get .) "key" }}
+      {{- if $groupRows }}
+    <div class="page-block">
+      <div class="section-heading"><h2>{{ . }}</h2><span class="section-line" aria-hidden="true"></span></div>
+      <ul class="rss-feed-list">
+        {{- range $groupRows }}
+        <li class="rss-feed-row">
+          <span class="rss-feed-name">{{ .label }}<span class="rss-feed-note">{{ .note }}</span></span>
+          <span class="rss-feed-actions">
+            {{- $row := . }}
+            {{- with $row.url }}<a class="rss-feed-scope" href="{{ . }}">{{ $row.urlLabel }}</a>{{ end }}
+            <button type="button" class="rss-feed-copy" data-rss-copy="{{ .feed }}" hidden>Copy URL</button>
+            <a class="rss-feed-link" href="{{ .feed }}" type="application/rss+xml">RSS feed</a>
+          </span>
+        </li>
+        {{- end }}
+      </ul>
+    </div>
+      {{- end }}
+    {{- end }}
+  </section>
+{{ end }}

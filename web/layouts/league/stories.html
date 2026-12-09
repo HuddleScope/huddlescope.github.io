@@ -18,6 +18,7 @@
       <h1 class="content-title" id="league-stories-heading">{{ .Title }}</h1>
       <p class="content-intro">Every current {{ $label }} story, newest first. Stories that concern several leagues appear in each of them.</p>
       {{ partial "league/state.html" (dict "c" $c "generatedAt" hugo.Data.homepage.generatedAt) }}
+      <p class="rss-feed-line">{{ partial "rss-link.html" . }}</p>
     </header>
     {{ partial "league/subnav.html" (dict "c" $c "page" .) }}
 

@@ -603,6 +603,92 @@ for feed in people/patrick-mahomes/index.xml tags/free-agency/index.xml; do
 done
 log "PASS: RSS-OUT-03 team RSS alignment (multileague leakage) and person/topic feeds (scope, GUIDs, empty entities, no orphan feeds)"
 
+# Issue #444 (RSS-OUT-04): RSS autodiscovery, the /rss/ subscription
+# directory and the reusable coverage-page RSS links. Checked against the
+# rss-case build (RSS_OUT) already produced above: every displayed feed
+# link resolves to a real file, every page advertises at most one alternate
+# tag and that tag is an absolute canonical URL, and the directory covers
+# every supported rendered scope without entries for suppressed
+# competitions, plain directories or single stories.
+rss444_fail() { log "FAIL: RSS-OUT-04: $*"; exit 1; }
+log "TEST: RSS-OUT-04 discovery, subscription directory and coverage-page links"
+[[ -f "$RSS_OUT/rss/index.html" ]] || rss444_fail "the subscription directory must exist at /rss/"
+[[ ! -e "$RSS_OUT/rss/index.xml" ]] || rss444_fail "the directory page is not a coverage scope: it must not publish a feed"
+# Site-wide scan: feed links resolve, alternate tags are singular, absolute
+# and point at an existing feed.
+feed_link_count=0
+while IFS= read -r page; do
+  rel="${page#"$RSS_OUT"/}"
+  alternates=$(grep -c '<link rel="alternate" type="application/rss+xml"' "$page" || true)
+  (( alternates <= 1 )) || rss444_fail "$rel advertises $alternates alternate feed tags"
+  if (( alternates == 1 )); then
+    href=$(grep -o '<link rel="alternate" type="application/rss+xml"[^>]*>' "$page" | grep -o 'href="[^"]*"' | sed 's/href="//; s/"$//')
+    case "$href" in
+      https://huddlescope.github.io/*) ;;
+      *) rss444_fail "$rel advertises a non-canonical alternate tag ($href)" ;;
+    esac
+    [[ -f "$RSS_OUT/${href#https://huddlescope.github.io/}" ]] || rss444_fail "$rel advertises a missing feed ($href)"
+  fi
+  while IFS= read -r href; do
+    [[ -f "$RSS_OUT/${href#/}" ]] || rss444_fail "$rel offers a link to a missing feed ($href)"
+    feed_link_count=$((feed_link_count + 1))
+  done < <(grep -o 'class="rss-feed-link" href="[^"]*"' "$page" | sed 's/.*href="//; s/"$//' | sort -u)
+done < <(find "$RSS_OUT" -name index.html)
+(( feed_link_count > 0 )) || rss444_fail "no coverage page offers an RSS link"
+# Pages without a feed of their own advertise nothing and offer no link
+# (/stories/ is a coverage scope, checked by the site-wide scan above).
+for page in stories/league-case-chiefs-extension/index.html \
+  teams/index.html people/index.html tags/index.html sources/index.html rss/index.html; do
+  [[ -f "$RSS_OUT/$page" ]] || rss444_fail "the directory test fixture must build $page"
+  count=$(grep -c '<link rel="alternate" type="application/rss+xml"' "$RSS_OUT/$page" || true)
+  (( count == 0 )) || rss444_fail "$page must not advertise a feed"
+done
+count=$(grep -c 'class="rss-feed-link"' "$RSS_OUT/stories/league-case-chiefs-extension/index.html" || true)
+(( count == 0 )) || rss444_fail "a single story page must not offer an RSS link"
+# The directory covers every supported rendered scope of the rss case.
+DIR="$RSS_OUT/rss/index.html"
+for feed in index.xml stories/index.xml nfl/index.xml nfl/stories/index.xml \
+  cfl/index.xml cfl/stories/index.xml ncaa/index.xml ncaa/fbs/index.xml ncaa/fcs/index.xml \
+  cfl/conferences/east/index.xml ncaa/fbs/conferences/sec/index.xml \
+  nfl/conferences/afc/divisions/afc-east/index.xml nfl/conferences/afc/divisions/afc-west/index.xml \
+  nfl/teams/chiefs/index.xml cfl/teams/bc-lions/index.xml ncaa/fcs/teams/montana/index.xml \
+  people/kane-wommack/index.xml tags/contracts/index.xml; do
+  [[ -f "$RSS_OUT/$feed" ]] || rss444_fail "the directory test fixture must publish $feed"
+  grep -q "class=\"rss-feed-link\" href=\"/$feed\"" "$DIR" || rss444_fail "the directory must offer the $feed feed"
+done
+# Suppressed competitions and plain directories never enter the directory.
+if grep -q 'ufl\|ncaa-iii' "$DIR"; then rss444_fail "the directory must not list suppressed competitions"; fi
+for directory_feed in teams/index.xml people/index.xml tags/index.xml conferences/index.xml; do
+  if grep -q "href=\"/$directory_feed\"" "$DIR"; then rss444_fail "the directory must not advertise $directory_feed"; fi
+  [[ ! -e "$RSS_OUT/$directory_feed" ]] || rss444_fail "$directory_feed must not exist"
+done
+# The instructions: a reader, the default limit, the credit contract and the
+# difference from /sources/ and /status/feeds/; no external dependency.
+grep -q 'feed reader' "$DIR" || rss444_fail "the directory must explain how to add a feed to a reader"
+grep -q '50 most recent' "$DIR" || rss444_fail "the directory must state the default entry limit"
+grep -q 'href="/sources/"' "$DIR" || rss444_fail "the directory must point at the original publisher feeds (/sources/)"
+grep -q 'href="/status/feeds/"' "$DIR" || rss444_fail "the directory must point at the ingestion health page (/status/feeds/)"
+if grep -qE '<script[^>]+src="https?://' "$DIR"; then rss444_fail "the directory must not load an external dependency"; fi
+# The copy-URL action is progressive enhancement: the buttons exist on the
+# directory (hidden without the script) and the script loads nowhere else.
+grep -q 'data-rss-copy="/nfl/index.xml" hidden' "$DIR" || rss444_fail "directory rows must carry the copy-URL action"
+if grep -q 'rss-copy' "$WEB_DIR/public/index.html"; then rss444_fail "the copy script must load only on the directory"; fi
+# Coverage pages offer the shared link, including the division feeds next to
+# the {league}-{division} anchors they target (issue #442), and the footer
+# links the directory.
+grep -q 'class="rss-feed-link" href="/index.xml"' "$WEB_DIR/public/index.html" || rss444_fail "the homepage must offer its feed"
+grep -q 'class="rss-feed-link" href="/nfl/conferences/afc/divisions/afc-east/index.xml"' "$RSS_OUT/nfl/conferences/afc/index.html" || rss444_fail "the conference page must offer its division feeds"
+grep -q 'href="/rss/"' "$WEB_DIR/public/index.html" || rss444_fail "the footer must link the subscription directory"
+# Base path: the alternate tag stays absolute and the links carry the base.
+RSS_SUB="$WORK_DIR/case-rss-subpath"
+if ! hugo -s "$RSS_WS" --baseURL "https://example.org/hs/" --destination "$RSS_SUB" >> "$LOG_FILE" 2>&1; then
+  rss444_fail "the rss snapshot must build under a base path"
+fi
+grep -q '<link rel="alternate" type="application/rss+xml" title="HuddleScope" href="https://example.org/hs/index.xml">' "$RSS_SUB/index.html" || rss444_fail "the alternate tag must be an absolute canonical URL under a base path"
+grep -q 'class="rss-feed-link" href="/hs/index.xml"' "$RSS_SUB/rss/index.html" || rss444_fail "directory feed links must carry the base path"
+if grep -q 'class="rss-feed-link" href="/index.xml"' "$RSS_SUB/rss/index.html"; then rss444_fail "a directory feed link ignores the base path"; fi
+log "PASS: RSS-OUT-04 discovery (absolute alternates, no duplicates or directory tags), subscription directory (scope coverage, no dead links, instructions) and coverage-page links"
+
 # Verify at least one source page exists
 if [[ ! -f "$WEB_DIR/public/sources/index.html" ]]; then
   log "FAIL: sources/index.html not found"

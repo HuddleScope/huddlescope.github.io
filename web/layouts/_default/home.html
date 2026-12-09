@@ -18,6 +18,7 @@
           <span>This is not a live or real-time dashboard.</span>
         </p>
       {{ end }}
+      <p class="rss-feed-line">{{ partial "rss-link.html" . }}</p>
     </header>
 
     {{/* League overview (issue #313): one entry per top-level section (the

@@ -110,6 +110,13 @@
       {{- $div := .div }}
       <section class="teams-division" id="{{ $league }}-{{ $div.id }}" data-team-group aria-labelledby="{{ $league }}-{{ $div.id }}-name">
         <h{{ add $level 1 }} class="teams-division-name" id="{{ $league }}-{{ $div.id }}-name">{{ $div.name }}</h{{ add $level 1 }}>
+        {{- /* Issue #444 (RSS-OUT-04): the division feed page (RSS-only,
+           issue #442) is offered here on the conference pages, next to the
+           {league}-{division} heading the feed's canonical link targets. */}}
+        {{- $divPage := site.GetPage (printf "%sconferences/%s/divisions/%s" (index $idx.byID $league).path $conf.id $div.id) }}
+        {{- with $divPage }}{{ if .OutputFormats.Get "rss" }}
+        <p class="rss-feed-line">{{ partial "rss-link.html" $divPage }}</p>
+        {{- end }}{{ end }}
         {{ partial "league/team-list.html" .teams }}
       </section>
       {{- end }}

@@ -145,7 +145,7 @@ for before/after comparisons of a layout change.
   state note, section navigation, team groups).
 - Routes, states and the publication guard: [docs/site-sections.md](../docs/site-sections.md).
 
-### Scoped RSS feeds (issues #441/#442/#443)
+### Scoped RSS feeds (issues #441/#442/#443/#444)
 
 - A feed exists exactly where the site represents a **coverage scope**; the
   output chain in `hugo.toml` is HTML-only everywhere else, and each scope
@@ -190,6 +190,27 @@ for before/after comparisons of a layout change.
   `/tags/`, `/sources/`, `/status/`) and suppressed competitions create no
   feed and no output; empty enabled scopes publish valid empty feeds. All
   feeds stay capped by `[services.rss] limit` after selection.
+- **Discovery (issue #444 / RSS-OUT-04):** every page that publishes a feed
+  advertises it in its `<head>` with a single `<link rel="alternate"
+  type="application/rss+xml">` at the absolute canonical URL (`partials/
+  head.html`), correct on non-root baseURL builds and never duplicated on
+  paginated archive pages. Coverage pages offer the shared link from
+  `partials/rss-link.html` (home, story archives, league overviews and
+  story archives, conference pages — including the division feeds beside
+  the `{league}-{division}` anchors — team, person and topic pages); it
+  renders nothing where no feed exists, so no link is ever dead.
+- **Subscription directory:** `/rss/` (`content/rss/_index.md` +
+  `layouts/rss/list.html`, linked from the site footer) lists every feed
+  the built site publishes, grouped into all of HuddleScope, competitions,
+  conferences, divisions, teams, people and topics. It is generated from
+  the rendered pages' own RSS output formats — the same registry the
+  alternate tags and coverage links use — so there is no second catalog
+  and it cannot drift from the feeds. Plain links only (no JavaScript
+  required); the copy-URL buttons (`assets/js/rss-copy.js`, loaded on the
+  directory only) are progressive enhancement. The page explains the
+  50-entry default, the credit contract, and the difference from
+  `/sources/` (original publisher feeds) and `/status/feeds/` (ingestion
+  health).
 
 ### People, topics and the tag cloud (issues #264/#265)
 

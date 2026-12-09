@@ -14,6 +14,16 @@
 <title>{{ $title }}</title>
 <meta name="description" content="{{ $desc }}">
 <link rel="canonical" href="{{ $canonical }}">
+{{- /* Issue #444 (RSS-OUT-04): autodiscovery. A page that publishes a feed
+   of its own (its RSS output format) advertises it with the absolute
+   canonical URL, so the tag is correct on non-root baseURL builds too.
+   Pages without a feed — the directories, single stories, paginated
+   archive pages — advertise nothing: no duplicate or empty alternate
+   tags. The feed itself comes from the same output-format registry the
+   subscription directory (/rss/) is built from. */}}
+{{- with .OutputFormats.Get "rss" }}
+<link rel="alternate" type="application/rss+xml" title="{{ $title }}" href="{{ .Permalink }}">
+{{- end }}
 <meta name="theme-color" content="#08284d">
 {{- /* Build marker (BRAND-00): the production build sets HUGO_PARAMS_BUILD
    to the deployed commit, so the live HTML shows which revision it is. */}}
@@ -51,4 +61,13 @@
 {{- with resources.Get "js/media.js" }}
   {{- $media := . | resources.Minify | resources.Fingerprint }}
 <script src="{{ $media.RelPermalink }}" integrity="{{ $media.Data.Integrity }}" defer></script>
+{{- end }}
+{{- /* Issue #444 (RSS-OUT-04): the copy-URL buttons of the subscription
+   directory. Loaded only where the buttons exist; progressive enhancement,
+   every feed link works without it. */}}
+{{- if eq .Section "rss" }}
+{{- with resources.Get "js/rss-copy.js" }}
+  {{- $rssCopy := . | resources.Minify | resources.Fingerprint }}
+<script src="{{ $rssCopy.RelPermalink }}" integrity="{{ $rssCopy.Data.Integrity }}" defer></script>
+{{- end }}
 {{- end }}

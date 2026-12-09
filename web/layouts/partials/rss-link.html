@@ -1,0 +1,10 @@
+{{- /* Reusable accessible RSS link (issue #444 / RSS-OUT-04). Renders the
+   one "RSS feed" anchor used on every coverage page, but only when the page
+   in context actually publishes a feed of its own: its RSS output format,
+   set by the content adapters (the web/content _content.gotmpl files), the taxonomy
+   adapters and stories/_index.md. Pages without a feed — the directories,
+   single stories — render nothing, so no coverage page ever shows a dead
+   link. The href is the page's own feed, at the page's URL. */ -}}
+{{- with .OutputFormats.Get "rss" -}}
+<a class="rss-feed-link" href="{{ .RelPermalink }}" type="application/rss+xml">RSS feed</a>
+{{- end -}}

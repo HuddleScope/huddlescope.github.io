@@ -1588,6 +1588,73 @@ main > .breadcrumbs + * {
   break-inside: avoid;
 }
 
+/* Issue #444 (RSS-OUT-04): the reusable RSS link on coverage pages and the
+   subscription directory (/rss/). One column of feed rows: the name and its
+   note on the left, the scope page, the copy-URL button (revealed only with
+   JavaScript) and the feed link on the right. */
+.rss-feed-line {
+  margin: var(--hs-space-2) 0 0;
+}
+
+.rss-feed-link {
+  font-size: var(--hs-text-sm);
+  white-space: nowrap;
+}
+
+.rss-feed-list {
+  margin: var(--hs-space-4) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rss-feed-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--hs-space-2) var(--hs-space-4);
+  padding: var(--hs-space-2) 0;
+  border-bottom: 1px solid var(--hs-border);
+}
+
+.rss-feed-name {
+  font-weight: 600;
+  color: var(--hs-heading);
+}
+
+.rss-feed-note {
+  display: block;
+  font-weight: 400;
+  font-size: var(--hs-text-sm);
+  color: var(--hs-muted);
+}
+
+.rss-feed-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--hs-space-3);
+}
+
+.rss-feed-scope {
+  font-size: var(--hs-text-sm);
+}
+
+.rss-feed-copy {
+  font: inherit;
+  font-size: var(--hs-text-sm);
+  padding: var(--hs-space-1) var(--hs-space-3);
+  border: 1px solid var(--hs-border-strong);
+  border-radius: var(--hs-radius-sm);
+  background: var(--hs-surface);
+  color: var(--hs-text);
+  cursor: pointer;
+}
+
+.rss-feed-copy:hover {
+  background: var(--hs-surface-alt);
+}
+
 .tag-cloud {
   display: flex;
   flex-wrap: wrap;
