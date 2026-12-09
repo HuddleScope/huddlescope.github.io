@@ -15,7 +15,6 @@ GOSEC ?= ~/go/bin/gosec
 GOVULNCHECK ?= ~/go/bin/govulncheck
 
 PREFIX ?= dist
-PACKAGE := $(shell $(GO) list ./... 2>/dev/null | grep -v '/vendor/' || true)
 
 # Default target: help
 help: ## Show this help message
@@ -43,10 +42,14 @@ coverage: ## Run tests with coverage report
 # Note: gosec and govulncheck binaries live in ~/go/bin (installed via
 # `go install` locally; CI installs the same in `.github/workflows/ci.yml`).
 # Override with GOSEC / GOVULNCHECK env vars if installed elsewhere.
+# The shared Go build cache is left alone (issue #434): clearing it before
+# each scanner (an HS-002 workaround for scanners built with an older Go
+# toolchain) did not change their findings or their own run time, but forced
+# every later step (coverage, build, E2E) to recompile from scratch. If a
+# scanner reports a toolchain mismatch, rebuild it with the active Go
+# (`go install <tool>@<version>`) instead.
 security: ## Run gosec security scanner and govulncheck (fails CI on findings)
-	@$(GO) clean -cache
 	$(GOSEC) -exclude-rules="internal/adapters/storage/sqlite/backup.go:G304,G703;internal/adapters/storage/sqlite/retentionpkg.go:G304;internal/cli/retention.go:G104" ./...
-	@$(GO) clean -cache
 	$(GOVULNCHECK) ./...
 
 # Coverage check

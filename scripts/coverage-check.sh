@@ -5,6 +5,11 @@
 
 set -e
 
+# The Go test cache is not cleared (issue #434): a cached `go test
+# -coverprofile` result replays the same profile, and the cache key covers
+# the test binary, its flags, environment variables and files the tests
+# open, so a reused result yields the same percentage as a fresh run.
+
 # Core packages that require >=80% coverage (per HS-020 AC5)
 CORE_PKGS=(
 	"github.com/HuddleScope/huddlescope.github.io/internal/application"
@@ -19,8 +24,6 @@ echo "Checking coverage of internal packages..."
 
 # First check core packages with 80% threshold
 for pkg in "${CORE_PKGS[@]}"; do
-  # Force clean test cache for accurate coverage
-  go clean -testcache >/dev/null 2>&1
   go test -coverprofile=/tmp/cover.out "$pkg" >/dev/null 2>&1 || { echo "FAIL: $pkg - test failed"; exit 1; }
   # Extract percentage: "ok pkg ... coverage: XX.X%" -> XX.X
   pct=$(go tool cover -func=/tmp/cover.out 2>/dev/null | grep "total:" | awk '{print $3}' | tr -d '%')
@@ -62,7 +65,6 @@ for pkg in $ALL_PKGS; do
     continue
   fi
 
-  go clean -testcache >/dev/null 2>&1
   go test -coverprofile=/tmp/cover.out "$pkg" >/dev/null 2>&1 || { echo "FAIL: $pkg - test failed"; exit 1; }
   pct=$(go tool cover -func=/tmp/cover.out 2>/dev/null | grep "total:" | awk '{print $3}' | tr -d '%')
   if awk "BEGIN {exit !($pct < 70)}"; then

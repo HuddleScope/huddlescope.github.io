@@ -18,8 +18,11 @@ concurrency:
   group: ci-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
+# actions: read lets the timing summary (scripts/ci-timing.sh, issue #434)
+# read this run's step durations from the jobs API. Read-only.
 permissions:
   contents: read
+  actions: read
 
 jobs:
   # The job name is the required status check of the main-branch ruleset
@@ -61,6 +64,7 @@ jobs:
           fi
 
       - name: Set up Go
+        id: setup-go
         uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
@@ -180,6 +184,20 @@ jobs:
       - name: Verify deploy.sh syntax (bash -n)
         run: bash -n scripts/deploy.sh
 
+      # Issue #434 / CI-PERF-01: step durations, Go cache state and runner
+      # image in the job summary, on success and failure alike, so CI
+      # timing is measured from every run. Informational only: it reads the
+      # jobs API and a fixed allow-list of values (never the environment),
+      # always exits 0, and sets no wall-time limit.
+      - name: CI timing summary
+        if: always()
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GO_CACHE_HIT: ${{ steps.setup-go.outputs.cache-hit }}
+          HAS_GO: ${{ steps.go-changes.outputs.has_go }}
+        run: bash scripts/ci-timing.sh summary "Build"
+
   # Issue #150 / BRAND-07: what the public site looks like, not only whether
   # Hugo compiles. Builds the deterministic visual fixture
   # (web/fixtures/visual) through the production path (export package ->
@@ -205,6 +223,7 @@ jobs:
           persist-credentials: false
 
       - name: Set up Go
+        id: setup-go
         uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
@@ -272,6 +291,19 @@ jobs:
             tests/visual/playwright-report/
           retention-days: 7
           if-no-files-found: ignore
+
+      # Issue #434 / CI-PERF-01: step durations, Go cache state and runner
+      # image in the job summary, on success and failure alike, so CI
+      # timing is measured from every run. Informational only: it reads the
+      # jobs API and a fixed allow-list of values (never the environment),
+      # always exits 0, and sets no wall-time limit.
+      - name: CI timing summary
+        if: always()
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GO_CACHE_HIT: ${{ steps.setup-go.outputs.cache-hit }}
+        run: bash scripts/ci-timing.sh summary "Site visual and accessibility"
 
   # Cross-architecture static build matrix (issue #161 AC-7): proves the
   # single binary cross-compiles with CGO_ENABLED=0 and stays static on every
