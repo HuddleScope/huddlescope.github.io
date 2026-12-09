@@ -287,6 +287,74 @@ if ! grep -q 'href="/people/patrick-mahomes/"' "$DETAIL" || ! grep -q 'href="/ta
 fi
 log "PASS: NEWS-04 people/topic pages, tag cloud and chips"
 
+# Issue #441 (RSS-OUT-01): the shared canonical story RSS 2.0 contract.
+# Feeds list only eligible canonical story pages with stable GUIDs, first
+# publication dates, publisher attribution and the snapshot lastBuildDate;
+# directory and taxonomy pages are valid zero-item feeds.
+rss441_fail() { log "FAIL: RSS-OUT-01: $*"; exit 1; }
+log "TEST: RSS-OUT-01 canonical story RSS feeds"
+for feed in index.xml stories/index.xml nfl/index.xml nfl/stories/index.xml \
+            nfl/teams/chiefs/index.xml people/index.xml teams/index.xml \
+            tags/index.xml sources/index.xml nfl/teams/index.xml nfl/conferences/index.xml; do
+  [[ -f "$WEB_DIR/public/$feed" ]] || rss441_fail "missing feed $feed"
+  grep -q '<rss version="2.0"' "$WEB_DIR/public/$feed" || rss441_fail "$feed is not RSS 2.0"
+  grep -q '</rss>' "$WEB_DIR/public/$feed" || rss441_fail "$feed is truncated"
+  grep -q 'rel="self" type="application/rss+xml"' "$WEB_DIR/public/$feed" || rss441_fail "$feed lacks the atom:link self URL"
+  if grep -q '<generator>Hugo</generator>' "$WEB_DIR/public/$feed"; then rss441_fail "$feed must not fall back to the internal Hugo template"; fi
+done
+
+# Items are canonical story pages only: every item link of the global and
+# story archive feeds is a /stories/ page, never an About/source/status page.
+rss441_item_links() { awk '/<item>/{i=1} /<\/item>/{i=0} i' "$1" | grep -o '<link>[^<]*</link>'; }
+for feed in index.xml stories/index.xml; do
+  bad=$(rss441_item_links "$WEB_DIR/public/$feed" | grep -v '<link>https://huddlescope\.github\.io/stories/[a-z0-9-]*/</link>' || true)
+  [[ -z "$bad" ]] || rss441_fail "$feed has non-story items: $bad"
+done
+for story in top-free-agents-2024 pro-bowl-2025-format preseason-week-1-overview 2023-draft-mock; do
+  grep -q "<link>https://huddlescope.github.io/stories/$story/</link>" "$WEB_DIR/public/index.xml" || rss441_fail "index.xml is missing the $story story"
+  grep -q "<link>https://huddlescope.github.io/stories/$story/</link>" "$WEB_DIR/public/stories/index.xml" || rss441_fail "stories/index.xml is missing the $story story"
+done
+
+# The configured RSS limit bounds every feed (web/hugo.toml: services.rss.limit = 50).
+for feed in index.xml stories/index.xml nfl/index.xml; do
+  count=$(grep -c '<item>' "$WEB_DIR/public/$feed" || true)
+  (( count <= 50 )) || rss441_fail "$feed exceeds the configured RSS limit ($count items)"
+done
+
+# Stable GUIDs from the durable story identity, identical across scopes,
+# never a URL, rank, timestamp or publisher URL.
+for feed in index.xml stories/index.xml nfl/index.xml nfl/teams/chiefs/index.xml; do
+  grep -q '<guid isPermaLink="false">top-free-agents-2024</guid>' "$WEB_DIR/public/$feed" || rss441_fail "$feed must carry the stable story GUID for top-free-agents-2024"
+done
+if grep -q '<guid>http' "$WEB_DIR/public/index.xml"; then rss441_fail "GUIDs must not be URLs"; fi
+
+# RFC 822-compatible UTC dates: the item pubDate is the first valid
+# publication (top-free-agents-2024: first 2024-03-10, not its 03-15 update)
+# and the channel lastBuildDate is the snapshot time, not the wall clock.
+grep -q '<pubDate>[A-Z][a-z][a-z], [0-9][0-9] [A-Z][a-z][a-z] [0-9]\{4\} [0-9][0-9]:[0-9][0-9]:[0-9][0-9] +0000</pubDate>' "$WEB_DIR/public/index.xml" || rss441_fail "pubDate is not RFC 822 UTC"
+rss441_top=$(awk '/<item>/{i=1} /<\/item>/{i=0} i' "$WEB_DIR/public/index.xml" | awk '/top-free-agents-2024/{f=1} f && /<pubDate>/{print; exit}')
+[[ "$rss441_top" == *"Sun, 10 Mar 2024 10:00:00 +0000"* ]] || rss441_fail "pubDate must be the first publication, not the last update ($rss441_top)"
+grep -q '<lastBuildDate>Fri, 13 Nov 2026 10:00:00 +0000</lastBuildDate>' "$WEB_DIR/public/index.xml" || rss441_fail "lastBuildDate must be the snapshot generatedAt"
+
+# Newest first by last publication, deterministic order.
+pre=$(grep -n 'preseason-week-1-overview/</link>' "$WEB_DIR/public/index.xml" | head -1 | cut -d: -f1)
+pb=$(grep -n 'pro-bowl-2025-format/</link>' "$WEB_DIR/public/index.xml" | head -1 | cut -d: -f1)
+(( pre < pb )) || rss441_fail "items must sort newest first"
+
+# Short descriptions with original publisher attribution and links; never
+# article bodies (the internal template embedded full page content).
+for feed in index.xml stories/index.xml; do
+  grep -q 'Coverage by &lt;a href=&#34;https://www\.espn\.com' "$WEB_DIR/public/$feed" || rss441_fail "$feed descriptions must link the original publishers"
+  if grep -q 'Story Timeline\|This page aggregates' "$WEB_DIR/public/$feed"; then rss441_fail "$feed must not reproduce article bodies"; fi
+done
+
+# Directory, taxonomy and empty-scope pages are valid zero-item feeds.
+for feed in people/index.xml teams/index.xml tags/index.xml sources/index.xml nfl/teams/index.xml nfl/conferences/index.xml; do
+  count=$(grep -c '<item>' "$WEB_DIR/public/$feed" || true)
+  [[ $count -eq 0 ]] || rss441_fail "$feed must be a zero-item feed ($count items)"
+done
+log "PASS: RSS-OUT-01 canonical story RSS feeds (scope, GUIDs, dates, attribution, limits, zero-item feeds)"
+
 # Verify at least one source page exists
 if [[ ! -f "$WEB_DIR/public/sources/index.html" ]]; then
   log "FAIL: sources/index.html not found"

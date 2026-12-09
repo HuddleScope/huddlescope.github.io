@@ -1,0 +1,56 @@
+{{- /*
+  Shared RSS 2.0 channel renderer (issue #441 / RSS-OUT-01). Called with
+  (dict "page" <page> "items" <slice from rss/select.html> "title" <string>
+  "description" <string>); renders the full feed document. The page
+  provides the channel link and the atom:link self URL from the configured
+  baseURL (Permalink), never a hard-coded host. lastBuildDate is the
+  snapshot time (homepage.json generatedAt), never the wall clock.
+
+  Items link to the canonical HuddleScope story page (Permalink), carry a
+  stable GUID derived from the story identity, a short description with
+  the original publisher attribution and links, and never reproduce
+  article bodies or images.
+
+  Escaping follows the Hugo internal RSS template: values are XML-escaped
+  explicitly and marked safe so the HTML-template parser cannot mangle
+  the document; titles, links and GUIDs still round-trip special
+  characters, Unicode and XML metacharacters correctly.
+*/ -}}
+{{- $page := .page }}
+{{- $snapTime := "" }}
+{{- with hugo.Data.homepage }}{{ with .generatedAt }}{{ $snapTime = . }}{{ end }}{{ end }}
+{{- printf "<?xml version=\"1.0\" encoding=\"utf-8\"?>" | safeHTML }}
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>{{ .title | transform.XMLEscape | safeHTML }}</title>
+    <link>{{ $page.Permalink }}</link>
+    <description>{{ .description | transform.XMLEscape | safeHTML }}</description>
+    {{- if $snapTime }}{{ $t := (time.AsTime $snapTime).UTC }}
+    <lastBuildDate>{{ $t.Format "Mon, 02 Jan 2006 15:04:05 -0700" | safeHTML }}</lastBuildDate>
+    {{- end }}
+    <language>{{ site.Language.Locale | default "en" }}</language>
+    {{ printf "<atom:link href=%q rel=\"self\" type=%q />" $page.Permalink "application/rss+xml" | safeHTML }}
+    {{- range .items }}
+    {{- $p := .page }}
+    {{- $arts := $p.Params.articles | default slice }}
+    {{- if not $arts }}{{ with $p.Params.sourceURL }}{{ $arts = slice (dict "source" ($p.Params.publication | default $p.Params.source | default "the publisher") "sourceURL" .) }}{{ end }}{{ end }}
+    <item>
+      <title>{{ $p.Title | transform.XMLEscape | safeHTML }}</title>
+      <link>{{ $p.Permalink }}</link>
+      <guid isPermaLink="false">{{ .id | transform.XMLEscape | safeHTML }}</guid>
+      {{- with .firstT }}{{ $t := (time.AsTime .).UTC }}
+      <pubDate>{{ $t.Format "Mon, 02 Jan 2006 15:04:05 -0700" | safeHTML }}</pubDate>
+      {{- end }}
+      {{- $desc := "" }}
+      {{- if $arts }}
+        {{- $parts := slice }}
+        {{- range first 3 $arts }}{{ $parts = $parts | append (printf "<a href=\"%s\">%s</a>" .sourceURL (.source | default "the publisher")) }}{{ end }}
+        {{- $desc = printf "Coverage by %s" (delimit $parts ", ") }}
+        {{- if gt (len $arts) 3 }}{{ $desc = printf "%s and %d more publishers" $desc (sub (len $arts) 3) }}{{ end }}
+        {{- $desc = printf "%s — read the original reporting on HuddleScope." $desc }}
+      {{- else }}{{ $desc = $p.Description }}{{ end }}
+      <description>{{ $desc | transform.XMLEscape | safeHTML }}</description>
+    </item>
+    {{- end }}
+  </channel>
+</rss>

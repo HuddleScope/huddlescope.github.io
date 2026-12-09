@@ -1,0 +1,14 @@
+{{- /*
+  Every list-kind RSS feed (/stories/, league sections and story pages,
+  conference directories, team/person/tag terms and term directories;
+  issue #441 / RSS-OUT-01): the canonical story pages in the page's scope,
+  newest first. Pages without eligible stories (static directories, empty
+  scopes) render a valid zero-item feed. Item selection, ordering and the
+  feed contract live in partials/rss; this template only supplies the
+  channel identity.
+*/ -}}
+{{- $items := partial "rss/select.html" (dict "page" .) }}
+{{- $title := printf "%s · %s" .Title site.Title }}
+{{- $desc := .Description }}
+{{- if not $desc }}{{ $desc = site.Params.description | default "Independent football news discovery and story aggregation" }}{{ end }}
+{{- partial "rss/feed.xml" (dict "page" . "items" $items "title" $title "description" $desc) }}
