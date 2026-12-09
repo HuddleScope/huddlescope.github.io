@@ -1221,6 +1221,7 @@ use `make site-seed` for representative sample content (see
 - `make coverage` — Run tests with coverage report
 - `make security` — Run gosec and govulncheck (may fail locally; rely on CI)
 - `make check` — Run fmt, lint, test, coverage, security
+- `scripts/ci-timing.sh runs|go-tests` — Measure CI and test timings (see `docs/ci-performance.md`)
 - `make site` — Build Hugo site (local development, in place)
 - `make site-build SNAPSHOT=...` — Production build from a validated snapshot
 - `make site-test` — Fixture verification (temporary directory)

@@ -1,0 +1,196 @@
+# CI performance: baseline, targets and bottlenecks
+
+Issue #434 / CI-PERF-01. This page records how long the `CI` workflow
+(`.github/workflows/ci.yml`) takes, where the time goes, and the provisional
+targets for the CI-PERF series (#435–#440). Every figure below comes from a
+completed run or a local measurement named here. Anything we could not
+measure is marked **unavailable**.
+
+## How to measure
+
+`scripts/ci-timing.sh` does all of the measuring:
+
+| Command | What it does |
+|---|---|
+| `scripts/ci-timing.sh runs [LIMIT] [WORKFLOW]` | Prints one row per completed run from the Actions API: queue time, wall time, Build job time, total runner-minutes and input class. Then prints median and p90 per class for successful runs. Needs `gh`. |
+| `scripts/ci-timing.sh go-tests [args]` | Runs `go test -json` (default `./... -race`) and lists the slowest packages and tests from the JSON events. |
+| `scripts/ci-timing.sh summary JOB` | Used by the `CI timing summary` step in the `Build` and `Site visual and accessibility` jobs. On success or failure it adds step durations, the setup-go `cache-hit` value, the Go version, the build-cache size and the runner image to the job summary. It reads only the jobs API and a fixed list of values, never the environment, always exits 0 and enforces no time limit. |
+
+Input class follows `ci.yml`'s own split. A run is **go** when the Build job
+ran `Test (race, vet)`, because the change touched `*.go`, `go.mod` or
+`go.sum`. Otherwise it is **non-go**. Cache state comes from setup-go's log
+line in each run ("Cache restored successfully" vs "Cache is not found").
+From now on the timing summary reports it directly.
+
+## Baseline (before #434)
+
+- **Runs:** the 59 `CI` runs completed between 2026-12-06 10:19 UTC (run
+  47637796149, commit `59748c8`) and 2026-12-09 08:58 UTC (run 48266045995,
+  commit `7e96cd5`). The change itself is measured against `main` at
+  `2e39e6a`.
+- **Runner:** GitHub-hosted `ubuntu-latest`, which resolved to image
+  `ubuntu-26.04` version 20261129.15.1 with runner 2.338.2, using Go 1.27.4
+  linux/amd64 from `go.mod`.
+- **Outcomes:** 54 succeeded, 3 failed and 2 were cancelled (a newer push
+  superseded them via `cancel-in-progress`). The tables below use only the
+  successful runs.
+- **Queue time:** 2–8 s per job (median 3 s). Queueing does not matter here.
+- **Critical path:** the `Build` job. Every other job finishes long before
+  it, so the run's wall time is Build plus about 5 s.
+
+### Run totals (minutes)
+
+| Class | Cache | Runs | Wall median | Wall p90 | Wall max | Runner-min median | Runner-min p90 |
+|---|---|---:|---:|---:|---:|---:|---:|
+| go | warm | 32 | 14.0 | 16.0 | 16.9 | 18.1 | 20.6 |
+| go | cold | 4 | 16.2 | 18.3 | 18.3 | 23.1 | 24.5 |
+| non-go | warm | 17 | 5.1 | 5.2 | 5.3 | 9.1 | 9.8 |
+| non-go | cold | 1 | 6.7 | 6.7 | 6.7 | 12.9 | 12.9 |
+
+Runner-minutes add up every job: Build, Site visual and accessibility (median
+1.7, max 3.9), four Cross-build jobs (0.3–0.7 each, max 1.0) and Scheduler
+worker (0.2). The four cold Go runs follow `go.sum` changes (Dependabot
+bumps and #433), because setup-go keys its cache on `go.sum`.
+
+**Unavailable:** a separate frontend, config-only or docs-only breakdown.
+`ci.yml` sends all of these down the same non-go path (checkout, Hugo, build,
+smoke, E2E, site checks), so they cost the same. The window had no non-go run
+with a cold cache other than the Hugo bump.
+
+### Build job steps (seconds, successful runs)
+
+| Step | go median | go max | non-go median |
+|---|---:|---:|---:|
+| Test (race, vet) | 296 | 356 | skipped |
+| E2E matrix (offline) | 228 | 255 | 255 |
+| Install linters (golangci-lint, gosec, govulncheck) | 93 | 120 | skipped |
+| Security (gosec, govulncheck) | 86 | 120 | skipped |
+| Coverage gate | 68 | 88 | skipped |
+| Build binaries | 27 | 36 | 3 |
+| Lint | 17 | 24 | skipped |
+| Site verification (fixtures, Hugo) | 8 | 14 | 10 |
+| Set up Go (cache restore, ~448 MB) | 7 | 12 | 8 |
+| Set up Hugo | 6 warm | 85 cold | 6 warm |
+
+The issue cited run 48157304102 (commit `9399190`, the gofeed bump) at about
+20 minutes. It measured **18.3 min wall / 24.5 runner-minutes with a cold
+cache**. Tool setup took 196 s (Hugo build 85 s, linters 111 s), race tests
+and vet 352 s, E2E 254 s and security 120 s.
+
+### Phases inside the steps
+
+From the Build log of run 48266045995 (warm, go):
+
+- **Security:** each `go clean -cache` took about 2 s, gosec 94 s and
+  govulncheck 6 s.
+- **Slowest `-race` test packages:** `internal/adapters/storage/sqlite`
+  197 s, `internal/e2e` 191 s, `internal/adapters/media` 50 s,
+  `internal/application` 43 s, `internal/cli` 41 s. Packages run in
+  parallel, so these overlap.
+- **E2E matrix:** builds the CLI in about 1 s, then about 55 s to compile
+  the `-race -tags e2e` test binary. The suites take about 3 min, mostly in
+  fixed 5–13 s scenarios (`TestIngestIdempotency`, `TestRetryAndCatchup`,
+  `TestBinary*`).
+
+**Unavailable:** per-test JSON timings from CI. `make test` prints the normal
+`go test` output, so the numbers above are package totals from the log. Use
+`scripts/ci-timing.sh go-tests` locally for per-test timings.
+
+## What #434 changed
+
+1. **`make security` no longer runs `go clean -cache` before each scanner.**
+   HS-002 (#39) added it when the locally installed gosec and govulncheck had
+   been built with an older Go than the active toolchain. Rebuilding the
+   scanner fixes that, and CI already does so with `go install`. Clearing
+   the cache did not speed the scanners up, and it hurt everything after
+   them: within a run, coverage, build and E2E recompiled every dependency
+   (including the pure-Go SQLite driver, with and without `-race`) instead
+   of reusing the cache setup-go restored. setup-go saves the cache only on
+   the first run after a `go.sum` change, so that saved cache also held
+   only what was rebuilt after the clean.
+2. **`scripts/coverage-check.sh` no longer runs `go clean -testcache` before
+   each package.** A cached `go test -coverprofile` result replays the same
+   profile. The cache key covers the test binary, flags, environment
+   variables read and files opened, so the gate still checks the same
+   numbers.
+3. **The unused `PACKAGE := $(shell go list ./...)` line is gone from the
+   Makefile.** It ran `go list` on every `make` call, including `make help`.
+   No target or script referenced it. All `make` targets keep their names
+   and behaviour.
+4. **Timing instrumentation** as described above. The workflow gains
+   `actions: read` (read-only) so the summary can read step durations.
+
+`internal/e2e/ci_cache_contract_test.go` guards changes 1–3. It also checks
+that both scanners keep their exclusions and still fail on findings, and
+that the timing summary cannot fail a job.
+
+### Scanner equivalence (fixtures)
+
+All measured locally on darwin/arm64 (8 cores) with Go 1.27.4 and the
+scanners built with it, using an isolated `GOCACHE`:
+
+| Check | Cache cleared | Cache kept |
+|---|---|---|
+| gosec on the repo (current exclusions) | 0 issues, exit 0, 47.9 s | identical JSON issues and stats, exit 0, 47.8 s |
+| govulncheck on the repo | no findings, exit 0, 3.7 s | identical findings, exit 0, 2.8 s |
+| gosec fixture (md5, unchecked error, variable path) | exit 1: G104, G401, G501, G703 | exit 1: same rules |
+| govulncheck fixture (`golang.org/x/text` v0.3.5, `language.Parse`) | exit 3: GO-2021-0113 | exit 3: same |
+
+### Effect on the steps after the scanners
+
+Local run, cache pre-warmed by one full pass to stand in for the restored
+CI cache, then the security scanners, then the later steps:
+
+| Step | Before (cache cleared) | After |
+|---|---:|---:|
+| Coverage gate | 51.4 s | 31.9 s (5.6 s once the test cache is warm) |
+| `make build` equivalent (`go build -trimpath ./cmd/huddlescope`) | 11.9 s | 0.5 s |
+| E2E test binary compile (`-race -tags e2e`) | 22.6 s | 2.8 s |
+
+CI already shows the same effect. `Build binaries` takes 1–4 s (median
+3 s) on non-go runs, which skip the security step and keep the restored
+cache. On go runs, where it follows `go clean -cache`, it takes 20–36 s
+(median 27 s).
+
+The coverage gate printed the same output both ways. One exception, which
+predates this change: `internal/adapters/storage/sqlite` reports 79.4% or
+79.5% from one fresh `-count=1` run to the next. Its tests are
+timing-dependent, so the 0.1-point jitter shows up with or without the
+cache, far above the 70% gate.
+
+**Unavailable until CI has run it:** the hosted-runner effect of this
+change. Hosted runners have fewer cores than the local machine, so the
+recompilation cost removed there is probably larger. The `CI timing
+summary` of this PR's run and later runs record it. Re-run
+`scripts/ci-timing.sh runs` to update the baseline above.
+
+## Provisional targets
+
+| Metric (go class, warm cache, successful runs) | Baseline | Target |
+|---|---:|---:|
+| Median full-CI wall time | 14.0 min | ≤ 8 min |
+| p90 full-CI wall time | 16.0 min | ≤ 12 min |
+| Median total runner-minutes | 18.1 | no material increase |
+
+These are goals for the CI-PERF series, not checks. No CI step fails on wall
+time, because hosted-runner timings are noisy. The job `timeout-minutes`
+values stay as hang guards only. Revise the targets from measurements, never
+by dropping or weakening a check.
+
+## Top remaining bottlenecks
+
+1. **Race tests, about 5 min.** The `sqlite` and `e2e` packages take over
+   3 min each. Coverage then runs every package a second time without
+   `-race`. Covered by #436 (run race and coverage together).
+2. **E2E matrix, about 4 min, also on non-go changes.** It recompiles the
+   CLI and a `-race` test binary, and its scenarios run one after another
+   with fixed waits. Covered by #437 (separate E2E, reuse one CLI build) and
+   #439 (skip work a change cannot affect).
+3. **Tool setup, 1.5–3.3 min.** `go install` builds golangci-lint, gosec and
+   govulncheck on every go run, and Hugo builds from source when the cache
+   is cold. Covered by #435 (cache the pinned binaries).
+4. **gosec, about 1.5 min.** It type-checks from source, so the build cache
+   does not help it. Covered by #438 (run it in parallel instead of in the
+   single serial Build job).
+5. **Everything runs in one serial job,** so the critical path is the sum
+   of the steps above. Covered by #438. #440 benchmarks the result.
