@@ -1,77 +1,76 @@
 #!/bin/bash
-# coverage-check.sh: Enforce >=80% coverage on core internal packages, >=70% on others
-# Usage: ./scripts/coverage-check.sh
-# Exit codes: 0=pass, 1=fail
+# coverage-check.sh: enforce per-package coverage of the internal packages
+# (issue #436 / CI-PERF-03): >= 80% for the core packages, >= 70% for every
+# other internal package with production code.
+#
+#   scripts/coverage-check.sh --profile FILE --events FILE
+#       Report only (CI, make check): read the reports `make test` wrote
+#       (scripts/test-suite.sh). Runs zero tests and fails when either
+#       report is missing.
+#   scripts/coverage-check.sh
+#       Standalone: run the suite once into a temporary directory, then
+#       read those reports.
+#
+# The gate (cmd/testreport coverage) computes each package's
+# statement-weighted percentage from the profile, checks it equals the
+# percentage the package's own test binary printed, and fails closed on a
+# missing, malformed or truncated report, any failed test or build, and any
+# package `go list ./...` lists that has no result. The inventory comes from
+# `go list`, never from a fixed list of packages.
+#
+# Exit codes: 0 = pass, 1 = gate failed, 2 = usage error.
 
-set -e
+set -euo pipefail
 
-# The Go test cache is not cleared (issue #434): a cached `go test
-# -coverprofile` result replays the same profile, and the cache key covers
-# the test binary, its flags, environment variables and files the tests
-# open, so a reused result yields the same percentage as a fresh run.
+MODULE="github.com/HuddleScope/huddlescope.github.io"
 
-# Core packages that require >=80% coverage (per HS-020 AC5)
-CORE_PKGS=(
-	"github.com/HuddleScope/huddlescope.github.io/internal/application"
-	"github.com/HuddleScope/huddlescope.github.io/internal/config"
-	"github.com/HuddleScope/huddlescope.github.io/internal/domain"
-)
+# Policy (HS-020 AC5). Do not lower thresholds or add exemptions here
+# without an issue that decides it.
+SCOPE="$MODULE/internal"
+CORE_PKGS="$MODULE/internal/application,$MODULE/internal/config,$MODULE/internal/domain"
+CORE_MIN=80
+OTHER_MIN=70
+# The runner package is an orchestration layer that calls into
+# well-tested components; its tests cover the orchestration logic rather
+# than the full pipeline, so it is reported but not gated. Its tests still
+# have to pass. Test-only packages (no production .go files) have no
+# statements to measure and are skipped automatically.
+EXEMPT_PKGS="$MODULE/internal/runner"
 
-# All internal packages
-ALL_PKGS=$(go list ./internal/...)
-
-echo "Checking coverage of internal packages..."
-
-# First check core packages with 80% threshold
-for pkg in "${CORE_PKGS[@]}"; do
-  go test -coverprofile=/tmp/cover.out "$pkg" >/dev/null 2>&1 || { echo "FAIL: $pkg - test failed"; exit 1; }
-  # Extract percentage: "ok pkg ... coverage: XX.X%" -> XX.X
-  pct=$(go tool cover -func=/tmp/cover.out 2>/dev/null | grep "total:" | awk '{print $3}' | tr -d '%')
-  if [ -z "$pct" ]; then
-    echo "FAIL: $pkg - no coverage data"
-    exit 1
-  fi
-  if awk "BEGIN {exit !($pct < 80)}"; then
-    echo "FAIL: $pkg has $pct% coverage (< 80%)"
-    exit 1
-  fi
-  echo "OK: $pkg has $pct% coverage (>= 80%)"
+GO="${GO:-go}"
+profile=""
+events=""
+while [ "$#" -gt 0 ]; do
+	case "$1" in
+	--profile) profile="${2:?--profile needs a file}"; shift 2 ;;
+	--events) events="${2:?--events needs a file}"; shift 2 ;;
+	*) echo "usage: coverage-check.sh [--profile FILE --events FILE]" >&2; exit 2 ;;
+	esac
 done
 
-# Then check remaining packages with 70% threshold
-# Note: The runner package has low coverage because it's an orchestration
-# layer that calls into well-tested components. Its tests focus on the
-# orchestration logic rather than the full pipeline execution.
-RUNNER_PKG="github.com/HuddleScope/huddlescope.github.io/internal/runner"
+tmp="$(mktemp -d)"
+trap 'rm -rf "$tmp"' EXIT
 
-for pkg in $ALL_PKGS; do
-  # Skip core packages (already checked above)
-  for core in "${CORE_PKGS[@]}"; do
-    if [ "$pkg" = "$core" ]; then
-      continue 2
-    fi
-  done
+if [ -z "$profile" ] && [ -z "$events" ]; then
+	echo "No report supplied: running the test suite once (race + coverage)..."
+	profile="$tmp/coverage.out"
+	events="$tmp/test-events.jsonl"
+	bash "$(dirname "$0")/test-suite.sh" "$profile" "$events"
+elif [ -z "$profile" ] || [ -z "$events" ]; then
+	echo "coverage-check.sh: --profile and --events go together" >&2
+	exit 2
+fi
 
-  # Skip runner package (orchestration layer with low expected coverage)
-  if [ "$pkg" = "$RUNNER_PKG" ]; then
-    echo "SKIP: $pkg (orchestration layer, coverage checks handled differently)"
-    continue
-  fi
-
-  # Test-only packages (no non-test .go files) have no production
-  # statements to measure, so no percentage gate applies to them.
-  if [ -z "$(go list -f '{{if .GoFiles}}has-production-go{{end}}' "$pkg")" ]; then
-    echo "SKIP: $pkg (test-only package, no production statements)"
-    continue
-  fi
-
-  go test -coverprofile=/tmp/cover.out "$pkg" >/dev/null 2>&1 || { echo "FAIL: $pkg - test failed"; exit 1; }
-  pct=$(go tool cover -func=/tmp/cover.out 2>/dev/null | grep "total:" | awk '{print $3}' | tr -d '%')
-  if awk "BEGIN {exit !($pct < 70)}"; then
-    echo "FAIL: $pkg has $pct% coverage (< 70%)"
-    exit 1
-  fi
-  echo "OK: $pkg has $pct% coverage (>= 70%)"
+for f in "$profile" "$events"; do
+	if [ ! -s "$f" ]; then
+		echo "FAIL: report $f is missing or empty (run make test first)"
+		exit 1
+	fi
 done
 
-echo "Coverage gate passed (core >= 80%, other internal >= 70%)"
+echo "Checking coverage of internal packages from $profile and $events..."
+"$GO" build -o "$tmp/testreport" ./cmd/testreport
+"$tmp/testreport" coverage \
+	-profile "$profile" -events "$events" -mode atomic \
+	-scope "$SCOPE" -core "$CORE_PKGS" -core-min "$CORE_MIN" -min "$OTHER_MIN" \
+	-exempt "$EXEMPT_PKGS" ./...

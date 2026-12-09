@@ -101,7 +101,12 @@ jobs:
         with:
           group: lint
 
-      - name: Test (race, vet)
+      # Issue #436 / CI-PERF-03: the full `go vet ./...` (blocking), then
+      # the ordinary suite exactly once with the race detector and atomic
+      # coverage together (scripts/test-suite.sh). It writes coverage.out
+      # and test-events.jsonl, which the coverage gate below reads without
+      # running any test.
+      - name: Test (vet, race + coverage)
         if: steps.go-changes.outputs.has_go == 'true'
         run: make test
 
@@ -123,9 +128,26 @@ jobs:
         if: steps.go-changes.outputs.has_go == 'true'
         run: make security
 
-      - name: Coverage gate (>= 80% on internal packages)
+      # Report only (issue #436): per-package, statement-weighted coverage
+      # from the reports of the Test step. Runs zero tests and fails closed
+      # on a missing, malformed or truncated report, any failed test or
+      # package, or a package below its threshold (>= 80% for
+      # internal/application, config and domain, >= 70% for the other
+      # internal packages; runner exempt).
+      - name: Coverage gate (report only, per package)
         if: steps.go-changes.outputs.has_go == 'true'
-        run: make check-coverage
+        run: make check-coverage-report
+
+      - name: Upload test reports (on failure)
+        if: failure() && steps.go-changes.outputs.has_go == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: go-test-reports-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            coverage.out
+            test-events.jsonl
+          retention-days: 7
+          if-no-files-found: ignore
 
       - name: Build binaries
         run: make build

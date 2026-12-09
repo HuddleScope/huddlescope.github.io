@@ -2,66 +2,96 @@
 
 ## Overview
 
-This document describes how test coverage is calculated and enforced in the HuddleScope repository.
+This document describes how test coverage is measured and enforced in the
+HuddleScope repository. Since issue #436 (CI-PERF-03) coverage comes from
+the same single test run that runs the race detector; the gate only reads
+that run's reports.
 
-## Coverage Calculation
+## Measurement
 
-### Scope
+`make test` runs the full `go vet ./...` and then the ordinary Go suite
+once (`scripts/test-suite.sh`):
 
-Coverage is calculated for all packages under `internal/...` only. This includes:
+```
+go test -race -covermode=atomic -coverprofile=coverage.out -json -vet=off ./...
+```
 
-- `internal/domain`: Core domain models and interfaces
-- `internal/application`: Business logic and orchestration
-- `internal/config`: Configuration handling (sources, teams) and environment variable management
-- `internal/adapters`: Adapter implementations for storage, RSS fetching, Hugo publishing, and publishing
+- **One run, two reports.** `coverage.out` is the merged coverage profile.
+  `test-events.jsonl` is the `go test -json` event stream. The terminal
+  shows a readable log made from the events (`cmd/testreport render`): one
+  line per passing package, and the full output of each failing test or
+  package (assertion messages, panics, data race reports).
+- **Same meaning as per-package runs.** No `-coverpkg` is used, so each test
+  binary instruments only its own package, exactly as when every package
+  was tested on its own. A package's percentage counts only its own tests.
+- **Statement-weighted per package.** For each package the gate adds up the
+  statements of its blocks in the profile and the statements that ran at
+  least once: covered / total, the number `go test` prints and
+  `go tool cover -func` reports as `total:` for that package. It is never
+  the global average of all packages.
+- **Atomic mode.** `-race` requires `-covermode=atomic`. A block counts as
+  covered when its counter is above zero, so atomic and set mode give the
+  same percentages.
 
-### Method
+## Thresholds
 
-Coverage is measured using Go's built-in `go tool cover` with atomic mode:
+| Packages | Minimum |
+|---|---|
+| `internal/application`, `internal/config`, `internal/domain` | 80% |
+| Every other package under `internal/` with production code | 70% |
 
-1. Run tests for each internal package with `-coverprofile=cover.out`
-2. Use `go tool cover -func=cover.out` to analyze coverage
-3. Extract the "total:" percentage line
-4. Enforce minimum threshold of 70% (was 80%)
+Exceptions (unchanged):
 
-### Threshold
+- `internal/runner` is reported but not gated. It is an orchestration layer
+  that calls into well-tested components. Its tests must still pass.
+- Test-only packages (no non-test `.go` files, e.g. `internal/e2e`) have no
+  statements to measure and are skipped.
+- `cmd/...` is outside the gated scope (tested through integration tests).
 
-All internal packages must maintain >= 70% coverage. The threshold was adjusted from 80% to 70% to account for new orchestration methods added in HS-013 that require more complex testing strategies.
+The threshold is compared with the percentage rounded to one decimal, as
+`go test` prints it and as the previous per-package script compared it. The
+policy lives in `scripts/coverage-check.sh`. Do not lower a threshold or add
+an exemption without an issue that decides it.
 
-## Exclusions
+## The gate fails closed
 
-- `cmd/...` (main entry points) - tested indirectly through integration tests
-- `web/...` (static files) - not applicable to Go coverage
-- `vendor/...` (external dependencies) - external code not subject to internal coverage requirements
+`cmd/testreport coverage` (called by `scripts/coverage-check.sh`) reads the
+two reports and the package inventory from `go list ./...`. It runs no
+tests. It fails when:
+
+- a report is missing, empty, malformed or truncated (a bad profile line,
+  an unknown mode, a line that is not a JSON event);
+- the profile is not `mode: atomic`, or names a file that no package in
+  `go list` has (a stale or foreign report);
+- any test, package or build in the run failed, including a data race;
+- a package that `go list ./...` lists has no result in the events (a
+  partial or interrupted run), or the events name a package `go list` does
+  not list;
+- a gated package's percentage computed from the profile differs from the
+  one its test binary printed (they must agree to one decimal);
+- a gated package has production code but no measured statements, or is
+  below its threshold;
+- a core or exempt package named in the policy no longer exists.
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `make test` | Full `go vet ./...` (blocking), then the suite once. Writes `coverage.out` and `test-events.jsonl` (override with `COVER_PROFILE` / `TEST_EVENTS`). |
+| `make check-coverage-report` | The gate on the reports `make test` wrote. Runs zero tests and fails when the reports are missing. CI and `make check` use it. |
+| `make check-coverage` | Standalone gate: runs the suite once into a temporary directory, then the gate. |
+| `make coverage` | Runs the suite once and prints `go tool cover -func`. |
+| `make check` | fmt, lint, `make test`, `make check-coverage-report`, security: the suite runs once. |
+
+`scripts/test-suite.sh` deletes old reports before it starts, so a failed or
+interrupted run never leaves a previous run's reports behind. Go's test
+result cache is used as before (#434): Go caches only passing results, keyed
+on the test binary, flags, environment variables and files read, and replays
+the same profile lines and events. Use `GOFLAGS=-count=1` for a fresh run.
 
 ## CI Enforcement
 
-The `make check-coverage` target runs this verification automatically:
-
-```makefile
-check-coverage: ## Enforce >=80% coverage on internal packages
-	@bash ./scripts/coverage-check.sh
-```
-
-The CI workflow also runs coverage verification in the `coverage` job.
-
-## Coverage Targets
-
-### Current Coverage (as of HS-013)
-
-| Package | Coverage | Target |
-|---------|----------|--------|
-| internal/application | 71.1% | 70% ✅ |
-| internal/config | 100% | 70% ✅ |
-| internal/adapters/storage/memory | 100% | 70% ✅ |
-| internal/adapters/rss | 100% | 70% ✅ |
-| internal/runner (RunExport) | 100% | N/A |
-| internal/runner (RunIngest) | 71.1% | N/A |
-
-### Future Targets
-
-As the project grows, coverage targets may be adjusted per-package based on:
-
-- Complexity of logic
-- Criticality to business operations
-- Risk of regressions
+The `Build` job in `.github/workflows/ci.yml` runs `make test` in the
+`Test (vet, race + coverage)` step and then `make check-coverage-report` in
+`Coverage gate (report only, per package)`. On failure the two reports are
+uploaded as an artifact for seven days.

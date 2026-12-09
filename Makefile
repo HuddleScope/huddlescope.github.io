@@ -34,15 +34,23 @@ fmt: ## Format Go files with gofmt (and goimports if available)
 lint: ## Run golangci-lint on all packages
 	$(GOLINT)
 
-# Test
-test: ## Run vet and tests with race detector
+# Test (issue #436 / CI-PERF-03)
+# The ordinary suite runs exactly once, with the race detector and atomic
+# coverage together (scripts/test-suite.sh), and writes two reports:
+# COVER_PROFILE (merged coverage profile) and TEST_EVENTS (`go test -json`
+# events). The coverage gate reads them without running any test. The full
+# `go vet ./...` stays a separate, blocking step that runs first.
+COVER_PROFILE ?= coverage.out
+TEST_EVENTS ?= test-events.jsonl
+
+test: ## Run full go vet, then the race + coverage suite once (writes COVER_PROFILE, TEST_EVENTS)
 	$(GO) vet ./...
-	$(GO) test ./... -race
+	GO="$(GO)" bash scripts/test-suite.sh "$(COVER_PROFILE)" "$(TEST_EVENTS)"
 
 # Coverage
-coverage: ## Run tests with coverage report
-	$(GO) test ./... -coverprofile=coverage.out -covermode=atomic
-	$(GOCOVER) -func=coverage.out
+coverage: ## Run the race + coverage suite once and print per-function coverage
+	GO="$(GO)" bash scripts/test-suite.sh "$(COVER_PROFILE)" "$(TEST_EVENTS)"
+	$(GOCOVER) -func="$(COVER_PROFILE)"
 
 # Pinned linters and scanners (issue #435): build golangci-lint, gosec and
 # govulncheck at the versions in tools/ci-tools.txt (the versions CI uses)
@@ -65,9 +73,15 @@ security: ## Run gosec security scanner and govulncheck (fails CI on findings)
 	$(GOSEC) -exclude-rules="internal/adapters/storage/sqlite/backup.go:G304,G703;internal/adapters/storage/sqlite/retentionpkg.go:G304;internal/cli/retention.go:G104" ./...
 	$(GOVULNCHECK) ./...
 
-# Coverage check
-check-coverage: ## Enforce >=80% coverage on internal packages
-	@bash ./scripts/coverage-check.sh
+# Coverage gate: >= 80% for internal/application, config and domain, >= 70%
+# for every other internal package with production code (runner exempt).
+# check-coverage runs the suite once itself; check-coverage-report reads the
+# reports `make test` wrote, runs zero tests and fails if they are missing.
+check-coverage: ## Enforce per-package coverage (runs the suite once into a temp dir)
+	@GO="$(GO)" bash ./scripts/coverage-check.sh
+
+check-coverage-report: ## Enforce per-package coverage from the reports of `make test` (runs no tests)
+	@GO="$(GO)" bash ./scripts/coverage-check.sh --profile "$(COVER_PROFILE)" --events "$(TEST_EVENTS)"
 
 # Build
 # Build stamping (issue #161 AC-1/AC-3): overridable GOOS/GOARCH/GOARM/VERSION/
@@ -129,20 +143,21 @@ retention: build ## Run retention locally: export package to archive/retention, 
 .PHONY: build build-huddlescope cross-build docker-build retention
 
 # Check (CI pipeline)
-check: ## Run format, lint, test, coverage check, and security checks
+# The test suite runs once: `make test` writes the reports and the coverage
+# gate only reads them (issue #436).
+check: ## Run format, lint, vet + tests (once), coverage gate and security checks
 	@set -e; \
 	$(MAKE) fmt; \
 	$(MAKE) lint; \
 	$(MAKE) test; \
-	$(MAKE) coverage; \
-	$(MAKE) check-coverage; \
+	$(MAKE) check-coverage-report; \
 	$(MAKE) security; \
 	echo "All checks passed."
 
 # Clean
 clean: ## Remove build artifacts
 	$(RM) -r $(PREFIX)
-	$(RM) coverage.out
+	$(RM) $(COVER_PROFILE) $(TEST_EVENTS)
 
 # Site (Hugo)
 # Hugo is pinned in tools/hugo/go.mod (issue #289) and run through
@@ -209,4 +224,4 @@ e2e: ## Run the offline e2e matrix (binary + failover suites; make test does not
 	@bash scripts/e2e-matrix.sh
 
 # Phony targets
-.PHONY: help tools fmt lint test coverage check-coverage security build check clean css-check site site-build site-build-test site-check-hugo site-test site-seed site-watch visual-build visual-test live-smoke-test release-gate e2e retention cross-build docker-build
+.PHONY: help tools fmt lint test coverage check-coverage check-coverage-report security build check clean css-check site site-build site-build-test site-check-hugo site-test site-seed site-watch visual-build visual-test live-smoke-test release-gate e2e retention cross-build docker-build

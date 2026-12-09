@@ -8,6 +8,7 @@ dist/
 web/public/
 web/data/
 coverage.out
+test-events.jsonl
 *.test
 .github/
 docs/
