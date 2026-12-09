@@ -75,7 +75,7 @@ runs)
 			def mins(a; b): ((b | t) - (a | t)) / 60;
 			($j.jobs | map(select(.completed_at != null))) as $jobs
 			| ($jobs | map(select(.name == "Build")) | first) as $b
-			| ($b.steps // [] | map(select(.name == "Test (race, vet)")) | first | .conclusion // "") as $go
+			| ($b.steps // [] | map(select(.name == "Test (race, vet)" or .name == "Test (vet, race + coverage)")) | first | .conclusion // "") as $go
 			| [ $r.id, $r.head_sha[0:7], $r.event, $r.conclusion,
 				(if $go == "success" then "go" elif $go == "skipped" then "non-go" else "unknown" end),
 				([$jobs[] | (.started_at | t) - (.created_at | t)] | max // 0),

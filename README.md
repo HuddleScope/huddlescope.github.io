@@ -103,15 +103,17 @@ npm test
 - `make fmt` — Format Go files with gofmt
 - `make tools` — Install the pinned golangci-lint, gosec and govulncheck (`tools/ci-tools.txt`, the CI versions) into `~/go/bin`
 - `make lint` — Run golangci-lint
-- `make test` — Run vet and tests with race detector
-- `make coverage` — Run tests with coverage report
+- `make test` — Run the full `go vet ./...`, then the Go suite once with the race detector and coverage together; writes `coverage.out` and `test-events.jsonl`
+- `make coverage` — Run the suite once (race + coverage) and print per-function coverage
+- `make check-coverage` — Coverage gate (>= 80% application/config/domain, >= 70% other internal packages); runs the suite once itself
+- `make check-coverage-report` — Same gate from the reports `make test` wrote; runs no tests (CI)
 - `make security` — Run gosec and govulncheck
 - `make build` — Build binaries to dist/ (stamped, static, -trimpath)
 - `make cross-build` — Build the release matrix (linux amd64/arm64/armv7l + darwin/arm64)
 - `make docker-build` — Build the huddlescope runtime image locally
 - `make e2e` — Run the offline end-to-end matrix (binary + failover suites; `make test` does NOT run this)
 - `make clean` — Remove build artifacts
-- `make check` — Run fmt, lint, test, coverage, security
+- `make check` — Run fmt, lint, test (suite runs once), coverage gate from its reports, security
 
 **Site targets**
 - `make site` — Local development build of web/ in place (not for publication)

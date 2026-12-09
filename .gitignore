@@ -1,6 +1,7 @@
 # Build artifacts
 dist/
 coverage.out
+test-events.jsonl
 /huddlescope
 
 # Editor/backup leftovers (issue #269)

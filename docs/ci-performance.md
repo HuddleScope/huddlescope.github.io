@@ -284,6 +284,105 @@ waits). The exact-key cache avoids that: on a cold miss both jobs build
 Hugo in parallel, costing runner-minutes but not wall time, and the second
 save is a harmless "already exists".
 
+## What #436 changed: one race + coverage run
+
+Before #436 the Go suite ran twice on every go change: `make test` ran
+`go test ./... -race`, then `scripts/coverage-check.sh` ran each internal
+package again, one at a time, with `-coverprofile` and without `-race`.
+Locally `make check` also ran `make coverage`, a third full suite.
+
+Now:
+
+- **One run.** `make test` runs the full `go vet ./...` (blocking, first),
+  then `scripts/test-suite.sh`, which runs
+  `go test -race -covermode=atomic -coverprofile=coverage.out -json -vet=off ./...`
+  once and saves the event stream to `test-events.jsonl`. The terminal shows
+  a readable log built from the events by `cmd/testreport render`: one line
+  per passing package, full output of failing tests and packages.
+- **Report-only gate.** The `Coverage gate (report only, per package)` step
+  runs `make check-coverage-report`, which runs zero tests and does not touch
+  any cache. `cmd/testreport coverage` computes each package's
+  statement-weighted percentage from the profile, checks it equals the
+  percentage the package's own test binary printed, and fails closed on
+  missing, malformed or truncated reports, any failed test or build, and any
+  package from `go list ./...` without a result. Thresholds and exemptions
+  are unchanged; see [coverage-methodology.md](coverage-methodology.md).
+- **No `-coverpkg`.** Each test binary instruments only its own package, so
+  the per-package numbers mean what they meant when each package was tested
+  alone.
+- **`-vet=off` in the suite.** `go vet ./...` runs every analyzer on every
+  package, test files included, just before the suite and stops `make test`
+  if it fails. The vet subset `go test` would repeat is covered by it (no
+  file in the repo has a `race` build tag, so both see the same files).
+- **Test result cache kept** (as in #434). Go caches only passing results,
+  keyed on the test binary, flags, environment variables and files read, and
+  replays the same profile lines and coverage summary. A replayed run passes
+  the same gate cross-check. `GOFLAGS=-count=1` forces a fresh run.
+- **Parallelism unchanged.** `go test` keeps its default `-p` (GOMAXPROCS
+  packages at a time). The combined run used less memory than the old
+  race-only run (below), so the hosted runner (4 vCPU, 16 GB) is not
+  overcommitted.
+- On failure the Build job uploads both reports as an artifact for 7 days.
+- `scripts/ci-timing.sh runs` classifies a run as **go** by either name of
+  the test step (`Test (race, vet)` before, `Test (vet, race + coverage)` now).
+
+`internal/e2e/ci_test_suite_contract_test.go` guards the wiring: the suite
+flags (`-race`, `-covermode=atomic`, `-json`, no `-coverpkg`), pipefail, vet
+before the suite, one suite in `make check` and in the Build job, a
+report-only gate step, and the unchanged policy values.
+`internal/testreport` tests the gate on fixtures and on a real
+`go test -race` run of a synthetic module with deliberately low coverage, a
+data race and a failing test.
+
+### Same coverage, same revision
+
+Old gate (`main` at `0461ad2`) and new gate on this branch, both fresh
+(`GOFLAGS=-count=1`):
+
+| Package | Old | New |
+|---|---:|---:|
+| internal/application | 92.9% | 92.9% |
+| internal/config | 91.8% | 91.8% |
+| internal/domain | 93.7% | 93.7% |
+| internal/adapters/heartbeat | 79.3% | 79.3% |
+| internal/adapters/hugo | 85.3% | 85.3% |
+| internal/adapters/media | 86.5% | 86.5% |
+| internal/adapters/publish | 100.0% | 100.0% |
+| internal/adapters/rss | 84.8% | 84.8% |
+| internal/adapters/storage | 73.0% | 73.0% |
+| internal/adapters/storage/sqlite | 79.5% | 79.5% |
+| internal/adapters/storage/turso | 72.5% | 72.5% |
+| internal/catalog | 89.9% | 89.9% |
+| internal/cli | 82.8% | 82.8% |
+| internal/clustereval | 96.0% | 96.0% |
+| internal/rankeval | 97.3% | 97.3% |
+| internal/snapshot | 80.7% | 80.7% |
+| internal/types | 82.6% | 82.6% |
+| internal/e2e, internal/runner | skipped | skipped |
+| internal/testreport (new in #436) | n/a | 96.7% |
+
+The `sqlite` package's 0.1-point jitter noted under #434 still applies.
+
+### Duration and memory
+
+Local measurement (darwin/arm64, 8 cores, Go 1.27.4, warm build cache).
+Peak memory is the summed RSS of the whole process tree, sampled every
+0.5 s.
+
+| | Before | After |
+|---|---:|---:|
+| `make test`, fresh (`-count=1`) | 208.7 s, 1.26 GB peak | 205.5 s, 1.01 GB peak |
+| Coverage gate after `make test` | 40.4 s (second run of every internal package) | 1.8 s (reads the reports, runs no test) |
+| `make test` + gate, fresh | 249.1 s | 207.2 s |
+| `make test` + gate, empty test cache, warm build cache | n/a | 205.0 s |
+| `make test`, fully warm (test results cached) | n/a | 1.7 s |
+| `make check` Go suites | 3 (test, coverage, check-coverage) | 1 |
+
+In CI the old gate took a median of 68 s (max 88 s) on top of the race
+tests, so the go path should lose about a minute.
+**Unavailable until CI has run it:** the hosted-runner time of the combined
+step; the `CI timing summary` records it on every run.
+
 ## Provisional targets
 
 | Metric (go class, warm cache, successful runs) | Baseline | Target |
@@ -300,8 +399,8 @@ by dropping or weakening a check.
 ## Top remaining bottlenecks
 
 1. **Race tests, about 5 min.** The `sqlite` and `e2e` packages take over
-   3 min each. Coverage then runs every package a second time without
-   `-race`. Covered by #436 (run race and coverage together).
+   3 min each. Since #436 coverage comes from the same run instead of a
+   second pass.
 2. **E2E matrix, about 4 min, also on non-go changes.** It recompiles the
    CLI and a `-race` test binary, and its scenarios run one after another
    with fixed waits. Covered by #437 (separate E2E, reuse one CLI build) and

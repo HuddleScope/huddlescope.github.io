@@ -1218,10 +1218,12 @@ use `make site-seed` for representative sample content (see
 - `make fmt` — Format Go files
 - `make tools` — Build the pinned linters/scanners from `tools/ci-tools.txt` with the active Go into `~/go/bin` (fixes toolchain mismatches)
 - `make lint` — Run golangci-lint (`GOLANGCI_LINT=~/go/bin/golangci-lint` to use the pinned build)
-- `make test` — Run vet and tests with race detector
-- `make coverage` — Run tests with coverage report
+- `make test` — Run the full `go vet ./...`, then the Go suite once with the race detector and coverage together; writes `coverage.out` and `test-events.jsonl`
+- `make coverage` — Run the suite once (race + coverage) and print per-function coverage
+- `make check-coverage` — Coverage gate (>= 80% application/config/domain, >= 70% other internal packages); runs the suite once itself
+- `make check-coverage-report` — Same gate from the reports `make test` wrote; runs no tests (CI)
 - `make security` — Run gosec and govulncheck (run `make tools` first if they were built with another Go)
-- `make check` — Run fmt, lint, test, coverage, security
+- `make check` — Run fmt, lint, test (suite runs once), coverage gate from its reports, security
 - `scripts/ci-timing.sh runs|go-tests` — Measure CI and test timings (see `docs/ci-performance.md`)
 - `make site` — Build Hugo site (local development, in place)
 - `make site-build SNAPSHOT=...` — Production build from a validated snapshot
