@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Articles (articles.json)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["articles"],
+  "properties": {
+    "articles": {
+      "type":"array",
+      "items":{
+        "type":"object","additionalProperties":false,
+        "required":["id","sourceId","url","title","publishedAt"],
+        "properties":{
+          "id":{"type":"string","pattern":"^[0-9a-z][0-9a-z-]*$"},
+          "sourceId":{"type":"string","minLength":1},
+          "url":{"type":"string","pattern":"^https?://"},
+          "title":{"type":"string","minLength":1,"maxLength":512},
+          "summary":{"type":"string","maxLength":1024},
+          "publishedAt":{"type":"string","pattern":"^(19|20)\\d\\d-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])T([01]\\d|2[0-3]):[0-5]\\d:([0-5]\\d|60)(\\.\\d+)?Z$"},
+          "updatedAt":{"type":"string","pattern":"^(19|20)\\d\\d-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])T([01]\\d|2[0-3]):[0-5]\\d:([0-5]\\d|60)(\\.\\d+)?Z$"}
+        }
+      }
+    }
+  }
+}

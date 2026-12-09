@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Competitions (competitions.json)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["competitions"],
+  "properties": {
+    "competitions": {
+      "type":"array",
+      "items":{
+        "type":"object","additionalProperties":false,"required":["id","name"],
+        "properties":{
+          "id":{"type":"string","pattern":"^[0-9a-z][0-9a-z/-]*$"},
+          "name":{"type":"string","minLength":1},
+          "lastPublishedAt":{"type":"string","pattern":"^(19|20)\\d\\d-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])T([01]\\d|2[0-3]):[0-5]\\d:([0-5]\\d|60)(\\.\\d+)?Z$"}
+        }
+      }
+    }
+  }
+}

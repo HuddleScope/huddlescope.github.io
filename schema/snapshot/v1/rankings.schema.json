@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Rankings (rankings.json)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["dataAsOf","rankings"],
+  "properties": {
+    "dataAsOf": {"type":"string","pattern":"^(19|20)\\d\\d-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])T([01]\\d|2[0-3]):[0-5]\\d:([0-5]\\d|60)(\\.\\d+)?Z$"},
+    "rankings": {
+      "type":"array",
+      "items":{
+        "type":"object","additionalProperties":false,
+        "required":["storyId","rank","score","components"],
+        "properties":{
+          "storyId":{"type":"string","minLength":1},
+          "rank":{"type":"integer","minimum":1},
+          "score":{"type":"number","minimum":0,"maximum":100},
+          "components":{
+            "type":"object","additionalProperties":false,"required":["freshness","momentum","diversity"],
+            "properties":{
+              "freshness":{"type":"number","minimum":0,"maximum":100},
+              "momentum":{"type":"number","minimum":0,"maximum":100},
+              "diversity":{"type":"number","minimum":0,"maximum":100}
+            }
+          },
+          "trend":{"enum":["up","down","flat"]}
+        }
+      }
+    }
+  }
+}

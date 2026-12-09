@@ -1,0 +1,5 @@
+{"competitions":[
+  {"id":"nfl","name":"National Football League","lastPublishedAt":"2026-12-08T16:05:00Z"},
+  {"id":"cfl","name":"Canadian Football League","lastPublishedAt":"2026-12-08T14:20:00Z"},
+  {"id":"ncaa-fbs","name":"NCAA FBS","lastPublishedAt":"2026-12-07T23:10:00Z"}
+]}

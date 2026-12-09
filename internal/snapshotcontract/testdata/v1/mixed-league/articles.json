@@ -1,0 +1,7 @@
+{"articles":[
+  {"id":"art-0001","sourceId":"example-press","url":"https://example.com/press/chiefs-bills-clincher","title":"Chiefs edge Bills to lock in AFC West crown","summary":"Kansas City secured the division title with a 27-24 win.","publishedAt":"2026-12-08T16:05:00Z"},
+  {"id":"art-0002","sourceId":"mock-times","url":"https://example.com/times/afc-west-race","title":"How the AFC West race ended in one weekend","summary":"A breakdown of the standings after week 14.","publishedAt":"2026-12-08T15:40:00Z","updatedAt":"2026-12-08T16:30:00Z"},
+  {"id":"art-0003","sourceId":"fixture-wire","url":"https://example.com/wire/argos-home-game","title":"Argonauts clinch home playoff game","summary":"Toronto earned the host rights with its 20th win.","publishedAt":"2026-12-08T14:20:00Z"},
+  {"id":"art-0004","sourceId":"example-press","url":"https://example.com/press/playoff-picture-fbs","title":"Playoff picture tightens in the FBS","summary":"Committee notes from the selection committee.","publishedAt":"2026-12-07T23:10:00Z"},
+  {"id":"art-0005","sourceId":"mock-times","url":"https://example.com/times/sec-title-decider","title":"SEC title decider sets up a rematch","summary":"The top two seeds meet in the championship game.","publishedAt":"2026-12-07T22:00:00Z"}
+]}

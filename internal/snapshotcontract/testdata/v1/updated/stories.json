@@ -1,0 +1,4 @@
+{"stories":[
+  {"id":"st-1001","headline":"Press confirms starting quarterback change","summary":"The starter was replaced at halftime; the correction reflects the confirmed starter.","firstPublishedAt":"2026-12-08T12:00:00Z","lastPublishedAt":"2026-12-08T17:00:00Z","articleIds":["art-1001"],"competitionId":"nfl","teamIds":["kansas-city-chiefs"],"evidence":"confirmed","correctedAt":"2026-12-08T17:00:00Z"},
+  {"id":"st-1002","headline":"Coach ejected in the second quarter","firstPublishedAt":"2026-12-08T16:45:00Z","lastPublishedAt":"2026-12-08T16:45:00Z","articleIds":["art-1002"],"competitionId":"nfl","teamIds":["buffalo-bills"],"evidence":"reported"}
+]}

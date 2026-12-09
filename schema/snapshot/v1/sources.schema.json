@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Sources (sources.json)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["sources"],
+  "properties": {
+    "sources": {
+      "type":"array",
+      "items":{
+        "type":"object","additionalProperties":false,"required":["id","name","url"],
+        "properties":{
+          "id":{"type":"string","pattern":"^[0-9a-z][0-9a-z-]*$"},
+          "name":{"type":"string","minLength":1},
+          "publication":{"type":"string"},
+          "url":{"type":"string","pattern":"^https?://"}
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,5 @@
+{"stories":[
+  {"id":"st-0001","headline":"Chiefs edge Bills to lock in AFC West crown","summary":"Kansas City secured the division title with a 27-24 win over Buffalo.","firstPublishedAt":"2026-12-08T15:40:00Z","lastPublishedAt":"2026-12-08T16:05:00Z","articleIds":["art-0001","art-0002"],"competitionId":"nfl","teamIds":["buffalo-bills","kansas-city-chiefs"],"entityIds":["patrick-mahomes"],"evidence":"confirmed"},
+  {"id":"st-0002","headline":"Argonauts clinch home playoff game","firstPublishedAt":"2026-12-08T14:20:00Z","lastPublishedAt":"2026-12-08T14:20:00Z","articleIds":["art-0003"],"competitionId":"cfl","teamIds":["toronto-argonauts"],"evidence":"reported"},
+  {"id":"st-0003","headline":"SEC title decider sets up a rematch","summary":"The top two seeds meet in the championship game.","firstPublishedAt":"2026-12-07T22:00:00Z","lastPublishedAt":"2026-12-07T23:10:00Z","articleIds":["art-0004","art-0005"],"competitionId":"ncaa-fbs","teamIds":["alabama-crimson-tide","georgia-bulldogs"],"entityIds":["fictional-coach"],"evidence":"rumor"}
+]}

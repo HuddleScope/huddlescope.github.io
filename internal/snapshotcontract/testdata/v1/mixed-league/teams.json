@@ -1,0 +1,7 @@
+{"teams":[
+  {"slug":"alabama-crimson-tide","name":"Alabama Crimson Tide","shortName":"Alabama","abbreviation":"ALA","competitionId":"ncaa-fbs"},
+  {"slug":"buffalo-bills","name":"Buffalo Bills","shortName":"Bills","abbreviation":"BUF","competitionId":"nfl","conference":"AFC","division":"AFC East"},
+  {"slug":"georgia-bulldogs","name":"Georgia Bulldogs","shortName":"Georgia","abbreviation":"UGA","competitionId":"ncaa-fbs"},
+  {"slug":"kansas-city-chiefs","name":"Kansas City Chiefs","shortName":"Chiefs","abbreviation":"KC","competitionId":"nfl","conference":"AFC","division":"AFC West"},
+  {"slug":"toronto-argonauts","name":"Toronto Argonauts","shortName":"Argos","abbreviation":"TOR","competitionId":"cfl"}
+]}

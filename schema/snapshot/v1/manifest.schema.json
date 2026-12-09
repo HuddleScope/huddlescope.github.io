@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Snapshot manifest (manifest.json)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion","generationId","generatedAt","dataAsOf","lastSuccessfulIngestAt","expiresAt","stateRevision","counts","files"],
+  "properties": {
+    "schemaVersion": {"const": "1"},
+    "generationId": {"type":"string","pattern":"^[0-9a-f]{32}$"},
+    "generatedAt": {"type":"string","pattern":"^(19|20)\\d\\d-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])T([01]\\d|2[0-3]):[0-5]\\d:([0-5]\\d|60)(\\.\\d+)?Z$"},
+    "dataAsOf": {"type":"string","pattern":"^(19|20)\\d\\d-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])T([01]\\d|2[0-3]):[0-5]\\d:([0-5]\\d|60)(\\.\\d+)?Z$"},
+    "lastSuccessfulIngestAt": {"type":"string","pattern":"^(19|20)\\d\\d-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])T([01]\\d|2[0-3]):[0-5]\\d:([0-5]\\d|60)(\\.\\d+)?Z$"},
+    "expiresAt": {"type":"string","pattern":"^(19|20)\\d\\d-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])T([01]\\d|2[0-3]):[0-5]\\d:([0-5]\\d|60)(\\.\\d+)?Z$"},
+    "stateRevision": {"type":"string","minLength":1},
+    "rules": {"type":"object","additionalProperties":{"type":"string"}},
+    "counts": {
+      "type":"object","additionalProperties":false,
+      "required":["articles","stories","rankings","competitions","teams","people","tags","sources","feedHealth"],
+      "properties":{
+        "articles":{"type":"integer","minimum":0},"stories":{"type":"integer","minimum":0},
+        "rankings":{"type":"integer","minimum":0},"competitions":{"type":"integer","minimum":0},
+        "teams":{"type":"integer","minimum":0},"people":{"type":"integer","minimum":0},
+        "tags":{"type":"integer","minimum":0},"sources":{"type":"integer","minimum":0},
+        "feedHealth":{"type":"integer","minimum":0}
+      }
+    },
+    "emptyReason": {"type":"string","minLength":1},
+    "files": {
+      "type":"array",
+      "items":{
+        "type":"object","additionalProperties":false,"required":["path","size","sha256"],
+        "properties":{
+          "path":{"type":"string","pattern":"^[a-z0-9-]+\\.json$"},
+          "size":{"type":"integer","minimum":0},
+          "sha256":{"type":"string","pattern":"^[0-9a-f]{64}$"}
+        }
+      }
+    }
+  }
+}

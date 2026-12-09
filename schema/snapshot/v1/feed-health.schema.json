@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Feed health (feed-health.json)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["generatedAt","sources"],
+  "properties": {
+    "generatedAt": {"type":"string","pattern":"^(19|20)\\d\\d-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])T([01]\\d|2[0-3]):[0-5]\\d:([0-5]\\d|60)(\\.\\d+)?Z$"},
+    "sources": {
+      "type":"array",
+      "items":{
+        "type":"object","additionalProperties":false,"required":["sourceId","status","items"],
+        "properties":{
+          "sourceId":{"type":"string","minLength":1},
+          "lastFetchAt":{"type":"string","pattern":"^(19|20)\\d\\d-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])T([01]\\d|2[0-3]):[0-5]\\d:([0-5]\\d|60)(\\.\\d+)?Z$"},
+          "status":{"enum":["ok","stale","error","disabled"]},
+          "items":{"type":"integer","minimum":0},
+          "lastError":{"type":"string","maxLength":512}
+        }
+      }
+    }
+  }
+}
