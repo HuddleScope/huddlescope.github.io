@@ -523,6 +523,11 @@ per-league reference catalogs (teams, conferences, seasonal affiliations)
 with checksums, schema version and licenses. They are published as GitHub
 Release assets under `catalog-*` tags, never in Git or Turso. See
 [docs/reference-catalogs.md](docs/reference-catalogs.md).
+People are published from a controlled entity registry (roster players and
+coaching staff with aliases and temporal team associations) plus dynamic
+title/summary extraction; entity pages exist only for confidently
+identified entities, and shared aliases disambiguate by team context and
+time. See [docs/entity-registry.md](docs/entity-registry.md).
 The static site is one all-football homepage plus one section per
 competition (`/nfl/`, `/cfl/`, `/ncaa/fbs/`, ...) with its stories, teams
 and conferences, built from the snapshot; the publish gate keeps an

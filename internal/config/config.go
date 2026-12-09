@@ -519,6 +519,9 @@ type Config struct {
 	// similarity_threshold of ClusteringFile.
 	similarityThresholdSet bool
 	People                 domain.PeopleConfig
+	// EntityEntries is the controlled roster/coaching entity registry
+	// (issue #32 / HS-032), from the registry section of conf/entities.yaml.
+	EntityEntries []domain.RegistryEntity
 	// New for issue #265: dynamic topic tags and tag cloud tuning.
 	Topics domain.TopicConfig
 	// Issue #148: export-time headline cleaning (acronyms, small words).
@@ -1034,6 +1037,17 @@ func (c *Config) parseEntities() error {
 			BlockedNames []string          `yaml:"blocked_names"`
 			Aliases      map[string]string `yaml:"aliases"`
 		} `yaml:"people"`
+		Registry []struct {
+			Slug    string   `yaml:"slug"`
+			Name    string   `yaml:"name"`
+			Kind    string   `yaml:"kind"`
+			Aliases []string `yaml:"aliases"`
+			Teams   []struct {
+				Team string `yaml:"team"`
+				From int    `yaml:"from"`
+				To   int    `yaml:"to"`
+			} `yaml:"teams"`
+		} `yaml:"registry"`
 		Tags struct {
 			MinStories  int               `yaml:"min_stories"`
 			MinSources  int               `yaml:"min_sources"`
@@ -1057,6 +1071,22 @@ func (c *Config) parseEntities() error {
 	}
 	if raw.People.MinSources < 0 {
 		return fmt.Errorf("entities file %q: people.min_sources must be >= 0", c.EntitiesFile)
+	}
+	for _, e := range raw.Registry {
+		kind := domain.EntityKind(e.Kind)
+		if kind != domain.EntityPlayer && kind != domain.EntityCoach {
+			return fmt.Errorf("entities file %q: entity %q has kind %q; want %q or %q", c.EntitiesFile, e.Name, e.Kind, domain.EntityPlayer, domain.EntityCoach)
+		}
+		for _, span := range e.Teams {
+			if span.From != 0 && span.To != 0 && span.From > span.To {
+				return fmt.Errorf("entities file %q: entity %q has a team span %s from %d to %d", c.EntitiesFile, e.Name, span.Team, span.From, span.To)
+			}
+		}
+		entry := domain.RegistryEntity{Slug: e.Slug, Name: e.Name, Kind: kind, Aliases: e.Aliases}
+		for _, span := range e.Teams {
+			entry.Teams = append(entry.Teams, domain.EntityTeamSpan{Team: span.Team, From: span.From, To: span.To})
+		}
+		c.EntityEntries = append(c.EntityEntries, entry)
 	}
 	var window time.Duration
 	if raw.Tags.CloudWindow != "" {
@@ -1098,6 +1128,9 @@ func (c *Config) parseEntities() error {
 
 // PersonExtractor builds the people extractor from the entities tuning, the
 // team registry (conf/teams.yaml) and the configured source names (issue #264).
+// When the controlled entity registry (issue #32) is configured, it is
+// attached: registry matches resolve to their canonical identity and shared
+// aliases disambiguate by team context and time.
 func (c Config) PersonExtractor(teams *domain.TeamRegistry) *domain.PersonExtractor {
 	var names []string
 	for _, s := range c.Sources {
@@ -1106,7 +1139,21 @@ func (c Config) PersonExtractor(teams *domain.TeamRegistry) *domain.PersonExtrac
 			names = append(names, s.Publication)
 		}
 	}
-	return domain.NewPersonExtractor(c.People, teams, names)
+	e := domain.NewPersonExtractor(c.People, teams, names)
+	if r, err := domain.NewEntityRegistryWithTeams(c.EntityEntries, teams); err == nil && len(c.EntityEntries) > 0 {
+		e.SetEntityRegistry(r)
+	}
+	return e
+}
+
+// EntityRegistry builds the controlled entity registry (issue #32) from the
+// entities configuration and the team registry. It returns nil when no
+// registry is configured.
+func (c Config) EntityRegistry(teams *domain.TeamRegistry) (*domain.EntityRegistry, error) {
+	if len(c.EntityEntries) == 0 {
+		return nil, nil
+	}
+	return domain.NewEntityRegistryWithTeams(c.EntityEntries, teams)
 }
 
 // HeadlineCaser builds the export-time headline cleaner from the headlines

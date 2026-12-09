@@ -67,6 +67,11 @@ heuristics in conf/entities.yaml (HSC_ENTITIES_FILE).`,
 		}
 
 		_, decisions := cfg.PersonExtractor(teams).AssignPeople(stories)
+		// Issue #32: a malformed controlled entity registry fails the command
+		// instead of silently losing disambiguation.
+		if _, err := cfg.EntityRegistry(teams); err != nil {
+			return err
+		}
 		var rows []domain.PersonDecision
 		for _, dec := range decisions {
 			if onlyRejected && dec.Published {
@@ -96,7 +101,9 @@ heuristics in conf/entities.yaml (HSC_ENTITIES_FILE).`,
 				state = "published"
 			}
 			signal := ""
-			if r.Strong {
+			if r.Registry {
+				signal = " registry"
+			} else if r.Strong {
 				signal = " strong"
 			}
 			_, _ = fmt.Fprintf(out, "%-9s stories=%-4d sources=%-3d%s  %s\n", state, r.Stories, r.Sources, signal, r.Ref.Name)

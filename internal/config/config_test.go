@@ -1693,3 +1693,92 @@ func TestRedactedKeepsFakeNow(t *testing.T) {
 		t.Errorf("MarshalJSON() = %s, want to contain the injected clock value", string(b))
 	}
 }
+
+// Issue #32 / HS-032: the controlled entity registry is configured in the
+// registry section of the entities file; a malformed registry fails load.
+func TestConfig_EntityRegistry(t *testing.T) {
+	write := func(t *testing.T, body string) string {
+		t.Helper()
+		path := filepath.Join(t.TempDir(), "entities.yaml")
+		if err := os.WriteFile(path, []byte(body), 0o600); err != nil {
+			t.Fatalf("write: %v", err)
+		}
+		t.Setenv("HSC_ENTITIES_FILE", path)
+		return path
+	}
+
+	t.Run("registry entries load and resolve", func(t *testing.T) {
+		write(t, `
+registry:
+  - name: Patrick Mahomes
+    kind: player
+    aliases:
+      - Mahomes
+    teams:
+      - team: kansas-city-chiefs
+        from: 2017
+  - name: Andy Reid
+    kind: coach
+`)
+		cfg, err := Load("")
+		if err != nil {
+			t.Fatalf("Load() error = %v", err)
+		}
+		if len(cfg.EntityEntries) != 2 {
+			t.Fatalf("EntityEntries = %+v", cfg.EntityEntries)
+		}
+		r, err := cfg.EntityRegistry(nil)
+		if err != nil || r == nil {
+			t.Fatalf("EntityRegistry() = %v, %v", r, err)
+		}
+		e, ok := r.Resolve("mahomes", "", time.Now())
+		if !ok || e.Name != "Patrick Mahomes" || e.Kind != domain.EntityPlayer {
+			t.Fatalf("Resolve = %+v, %v", e, ok)
+		}
+		if _, ok := r.Resolve("Andy Reid", "", time.Now()); !ok {
+			t.Error("Andy Reid must resolve")
+		}
+	})
+
+	t.Run("unknown kind is rejected", func(t *testing.T) {
+		write(t, "registry:\n  - name: A B\n    kind: referee\n")
+		if _, err := Load(""); err == nil {
+			t.Error("unknown kind must fail load")
+		}
+	})
+
+	t.Run("reversed span is rejected", func(t *testing.T) {
+		write(t, "registry:\n  - name: A B\n    kind: player\n    teams:\n      - team: x\n        from: 2020\n        to: 2017\n")
+		if _, err := Load(""); err == nil {
+			t.Error("reversed span must fail load")
+		}
+	})
+
+	t.Run("no registry leaves the dynamic behaviour", func(t *testing.T) {
+		write(t, "people:\n  min_sources: 2\n")
+		cfg, err := Load("")
+		if err != nil {
+			t.Fatalf("Load() error = %v", err)
+		}
+		r, err := cfg.EntityRegistry(nil)
+		if err != nil || r != nil {
+			t.Fatalf("EntityRegistry() = %+v, %v", r, err)
+		}
+		if cfg.PersonExtractor(nil) == nil {
+			t.Error("PersonExtractor must still build")
+		}
+	})
+}
+
+// The shipped conf/entities.yaml (registry section included) must always
+// parse: a broken tuning file fails every run.
+func TestShippedEntitiesFileParses(t *testing.T) {
+	t.Setenv("HSC_ENTITIES_FILE", "../../conf/entities.yaml")
+	cfg, err := Load("")
+	if err != nil {
+		t.Fatalf("Load() error = %v", err)
+	}
+	if _, err := cfg.EntityRegistry(nil); err != nil {
+		t.Fatalf("EntityRegistry() error = %v", err)
+	}
+}
