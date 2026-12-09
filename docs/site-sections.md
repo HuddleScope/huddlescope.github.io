@@ -49,7 +49,8 @@ signing with an NFL team) is one story with one page, listed in both sections an
 
 ## States
 
-Every section says why it is short or empty. It is never padded with other leagues' stories.
+Every section says why it is short or empty. It is never padded with other leagues' stories. The state note is shown
+on the section overview, stories, teams, conferences, conference and team pages (issue #410).
 
 | State | Meaning | Shown as |
 |---|---|---|

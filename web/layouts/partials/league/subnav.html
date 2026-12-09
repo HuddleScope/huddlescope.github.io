@@ -20,7 +20,7 @@
   {{- with site.GetPage (printf "%s/%s" $base .) }}{{ $links = $links | append (dict "page" . "name" .LinkTitle) }}{{ end }}
 {{- end }}
 {{- if gt (len $links) 1 }}
-<nav class="league-nav" aria-label="{{ $c.shortName }} sections">
+<nav class="league-nav" aria-label="{{ $c.shortName | default $c.name }} sections">
   <ul class="league-nav-list">
     {{- range $links }}
     <li><a href="{{ .page.RelPermalink }}"{{ if eq .page.RelPermalink $here }} aria-current="page"{{ end }}>{{ .name }}</a></li>

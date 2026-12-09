@@ -116,6 +116,17 @@ for before/after comparisons of a layout change.
   Sizes come from `[params.teampage]` in `hugo.toml` (`ranked`, `pagesize`;
   `ranked = 0` hides the ranked block). Each team page and `/teams/` carry
   their own meta description, built from the team's name and division.
+- Issue #410 (UX-09): the breadcrumb trail (`partials/breadcrumbs.html`)
+  follows the page URL, so every parent it links is a real page, and only
+  its last item is the current page (`aria-current="page"`); league,
+  conference and team names wrap there instead of being truncated. The team
+  header adds what the URL does not say, from registry data only: the
+  competition's full name, the team's conference and registry division
+  (linked to the conference page and its division anchor when they exist,
+  else text), the story count, the league state (`partials/league/state.html`,
+  also on the teams, conferences and conference pages) and a link back to
+  the league's teams. The `params.league.conferenceAccents` colour is a
+  rule under the header, decoration only.
 - `/teams/` (`layouts/teams/taxonomy.html`) groups teams by league, then by
   the conferences and divisions of `conf/leagues.yaml`
   (`partials/league/team-groups.html`); without league data, by the

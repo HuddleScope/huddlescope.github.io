@@ -516,6 +516,15 @@ button:hover {
   white-space: nowrap;
 }
 
+/* Issue #410: a league, conference or team name is never cut off (its
+   page's H1 may be longer still); it wraps inside the trail instead. Only
+   a story headline, repeated in full by the H1 below, is truncated. */
+.breadcrumbs .breadcrumbs-name {
+  max-width: none;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
 /* The page below the trail starts closer to it than to the header
    (specificity beats the section padding in section 6). */
 main > .breadcrumbs + * {
@@ -1515,6 +1524,30 @@ main > .breadcrumbs + * {
   margin: 0;
 }
 
+/* Issue #410: the team header carries its conference accent (the UX-02
+   colours, decoration only) as a thicker rule under the header, so the
+   HuddleScope navy and teal stay the page's identity. Its text column can
+   shrink, so a long university name wraps instead of widening the page. */
+.team-header {
+  border-bottom: 3px solid var(--hs-accent);
+}
+
+.team-hero-text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hs-space-2);
+  min-width: 0;
+}
+
+.team-hero-text .eyebrow,
+.team-hero-text .team-facts {
+  margin: 0;
+}
+
+.team-hero .league-state {
+  margin: 0;
+}
+
 .team-mark {
   flex: none;
   color: var(--hs-teal-ink);
@@ -2263,7 +2296,8 @@ a.league-label:hover {
 }
 
 .conference-card,
-.conference-page {
+.conference-page,
+.team-header {
   --hs-accent: var(--hs-border-strong);
   --hs-accent-ink: var(--hs-neutral-ink);
   --hs-accent-tint: var(--hs-neutral-tint);

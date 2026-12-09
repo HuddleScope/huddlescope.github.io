@@ -28,7 +28,9 @@
     <li><a href="{{ .RelPermalink }}">{{ if eq .RelPermalink $home }}Home{{ else }}{{ .LinkTitle }}{{ end }}</a></li>
       {{- end }}
     {{- end }}
-    <li aria-current="page">{{ .LinkTitle }}</li>
+    {{- /* Issue #410: the name of a league section page or a team (never
+       a story headline) wraps instead of being truncated. */}}
+    <li{{ if or (eq .Type "league") (and (eq .Kind "term") (eq .Section "teams")) }} class="breadcrumbs-name"{{ end }} aria-current="page">{{ .LinkTitle }}</li>
   </ol>
 </nav>
 {{- end }}

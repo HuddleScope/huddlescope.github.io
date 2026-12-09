@@ -43,6 +43,7 @@
         {{- with $divisions }}<span>{{ len . }} {{ if eq (len .) 1 }}division{{ else }}divisions{{ end }}</span>{{ end -}}
         <span>{{ len $stories }} current {{ if eq (len $stories) 1 }}story{{ else }}stories{{ end }}</span>
       </p>
+      {{ partial "league/state.html" (dict "c" $c "generatedAt" hugo.Data.homepage.generatedAt) }}
       {{ with $directory }}<p class="page-back"><a href="{{ .RelPermalink }}">All {{ $c.shortName | default $c.name }} conferences</a></p>{{ end }}
     </header>
     {{ partial "league/subnav.html" (dict "c" $c "page" .) }}

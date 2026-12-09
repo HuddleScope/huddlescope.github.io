@@ -15,7 +15,7 @@
 <ul class="league-labels" aria-label="Leagues">
   {{- range . }}
     {{- $page := partial "league/page.html" . }}
-  <li>{{ if and $link $page }}<a class="league-label" href="{{ $page.RelPermalink }}" title="{{ .name }}">{{ .shortName }}</a>{{ else }}<span class="league-label" title="{{ .name }}">{{ .shortName }}</span>{{ end }}</li>
+  <li>{{ if and $link $page }}<a class="league-label" href="{{ $page.RelPermalink }}" title="{{ .name }}">{{ .shortName | default .name }}</a>{{ else }}<span class="league-label" title="{{ .name }}">{{ .shortName | default .name }}</span>{{ end }}</li>
   {{- end }}
 </ul>
 {{- end }}

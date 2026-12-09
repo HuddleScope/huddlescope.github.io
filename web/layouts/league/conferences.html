@@ -7,6 +7,7 @@
     <header class="page-header">
       <p class="eyebrow">{{ $c.name }}</p>
       <h1 class="content-title" id="league-conferences-heading">{{ .Title }}</h1>
+      {{ partial "league/state.html" (dict "c" $c "generatedAt" hugo.Data.homepage.generatedAt) }}
     </header>
     {{ partial "league/subnav.html" (dict "c" $c "page" .) }}
     {{/* Issue #403: one card per conference (league/conference-cards.html).
