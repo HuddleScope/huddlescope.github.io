@@ -1,11 +1,23 @@
 {{/*
   people term pages (issues #264/#265). One page per entry of the snapshot
   `people` index, which the export builds from the dynamically extracted
-  entities; nothing is listed in templates. HTML only (no per-entity RSS) to
-  keep the site small.
+  entities; nothing is listed in templates.
+
+  Issue #443 (RSS-OUT-03): a person is a coverage scope, so the term page
+  opts in to the RSS output (the site default chain is HTML only). Terms
+  that are only recognised inside a story but absent from the snapshot
+  index never get a page here — and therefore no feed — because Hugo's
+  auto-created term pages for them keep the HTML-only default output.
 */}}
 {{ with hugo.Data.homepage }}
   {{ range .people }}
-    {{ $.AddPage (dict "kind" "term" "path" .slug "title" .name "outputs" (slice "html")) }}
+    {{ $page := dict
+      "kind" "term"
+      "path" .slug
+      "title" .name
+      "outputs" (slice "html" "rss")
+      "params" (dict "description" (printf "%s on HuddleScope: the latest coverage of this person, gathered from across the leagues and credited to the original publishers." .name))
+    }}
+    {{ $.AddPage $page }}
   {{ end }}
 {{ end }}

@@ -377,12 +377,25 @@
       "league": "ncaa-fcs",
       "conference": "east",
       "divisionId": null
+    },
+    {
+      "slug": "sample-iii-team",
+      "name": "Sample III Team",
+      "short_name": "Sample III",
+      "abbreviation": "SIII",
+      "division": "central",
+      "league": "ncaa-iii",
+      "conference": "central"
     }
   ],
   "people": [
     {
       "slug": "kane-wommack",
       "name": "Kane Wommack"
+    },
+    {
+      "slug": "retired-coach-no-stories",
+      "name": "Retired Coach (no stories)"
     }
   ],
   "tags": [
@@ -393,6 +406,10 @@
     {
       "slug": "contracts",
       "name": "Contracts"
+    },
+    {
+      "slug": "no-current-stories",
+      "name": "No current stories"
     }
   ],
   "leagues": [

@@ -37,7 +37,9 @@ hasCJKLanguage = false
 # the site represents a coverage scope. The home page and the story archive
 # keep their feeds; every other list page opts in per page (the league
 # overview, story archive and conference pages set `outputs` in their
-# content adapter, team term pages in content/teams/_content.gotmpl).
+# content adapter, team term pages in content/teams/_content.gotmpl, and
+# person and topic term pages in content/people/_content.gotmpl and
+# content/tags/_content.gotmpl, issue #443).
 # Directory pages (team/conference directories, taxonomy and section
 # indexes) are not coverage scopes and get no feed at all.
 [outputs]
