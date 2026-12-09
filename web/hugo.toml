@@ -39,7 +39,10 @@ hasCJKLanguage = false
 # overview, story archive and conference pages set `outputs` in their
 # content adapter, team term pages in content/teams/_content.gotmpl, and
 # person and topic term pages in content/people/_content.gotmpl and
-# content/tags/_content.gotmpl, issue #443).
+# content/tags/_content.gotmpl, issue #443). The same output-format
+# registry drives the <link rel="alternate"> autodiscovery tags
+# (partials/head.html), the coverage-page links (partials/rss-link.html)
+# and the /rss/ subscription directory (layouts/rss/list.html, issue #444).
 # Directory pages (team/conference directories, taxonomy and section
 # indexes) are not coverage scopes and get no feed at all.
 [outputs]

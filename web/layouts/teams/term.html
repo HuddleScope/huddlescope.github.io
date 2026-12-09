@@ -106,7 +106,7 @@
           {{- with $conf }}{{ if $confPage }}<a href="{{ $confPage.RelPermalink }}">{{ .name }}</a>{{ else }}<span>{{ .name }}</span>{{ end }}{{ end -}}
           {{- with $division }}{{ if $divisionHref }}<a href="{{ $divisionHref }}">{{ . }}</a>{{ else }}<span>{{ . }}</span>{{ end }}{{ end -}}
           <span>{{ $total }} {{ if eq $total 1 }}story{{ else }}stories{{ end }}</span>
-          {{- with .OutputFormats.Get "rss" }}<a href="{{ .RelPermalink }}" type="application/rss+xml">RSS feed</a>{{ end -}}
+          {{- partial "rss-link.html" . -}}
         </p>
         {{ with $comp }}{{ partial "league/state.html" (dict "c" . "generatedAt" hugo.Data.homepage.generatedAt) }}{{ end }}
         {{ with $teamsIndex }}<p class="page-back"><a href="{{ .RelPermalink }}">All {{ $label }} teams</a></p>{{ end }}

@@ -42,6 +42,7 @@
         </p>
       {{ end }}
       {{ partial "league/state.html" (dict "c" $c "generatedAt" $data.generatedAt) }}
+      <p class="rss-feed-line">{{ partial "rss-link.html" . }}</p>
     </header>
     {{ partial "league/subnav.html" (dict "c" $c "page" .) }}
 
