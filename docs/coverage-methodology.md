@@ -91,7 +91,8 @@ the same profile lines and events. Use `GOFLAGS=-count=1` for a fresh run.
 
 ## CI Enforcement
 
-The `Build` job in `.github/workflows/ci.yml` runs `make test` in the
+The `Test (race + coverage)` job in `.github/workflows/ci.yml` (part of the
+required `Build` check since #438) runs `make test` in the
 `Test (vet, race + coverage)` step and then `make check-coverage-report` in
 `Coverage gate (report only, per package)`. On failure the two reports are
 uploaded as an artifact for seven days.

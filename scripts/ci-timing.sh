@@ -16,7 +16,9 @@
 #       seconds, wall minutes, build job minutes, total runner-minutes. Then
 #       median / p90 per input class for successful runs. The build job is
 #       the job with the Go test step: "Build" before issue #437, "Test and
-#       verify" since (the required "Build" check is now an aggregate).
+#       verify" until #438, "Test (race + coverage)" since (the required
+#       "Build" check is now an aggregate). Since #438 that job is skipped
+#       as a whole on a non-Go change, which classifies the run as non-go.
 #
 #   ci-timing.sh go-tests [go test args...]
 #       Locally: run `go test -json` (default: ./... -race) and list the
@@ -80,7 +82,9 @@ runs)
 			  ($jobs | map(select(.steps // [] | any(gostep))) | first) as $b
 			| ($b.steps // [] | map(select(gostep)) | first | .conclusion // "") as $go
 			| [ $r.id, $r.head_sha[0:7], $r.event, $r.conclusion,
-				(if $go == "success" then "go" elif $go == "skipped" then "non-go" else "unknown" end),
+				(if $go == "success" then "go"
+				 elif $go == "skipped" or ($j.jobs | any(.name == "Test (race + coverage)" and .conclusion == "skipped")) then "non-go"
+				 else "unknown" end),
 				([$jobs[] | (.started_at | t) - (.created_at | t)] | max // 0),
 				(mins($r.run_started_at; $r.updated_at) * 10 | round / 10),
 				(if $b then (mins($b.started_at; $b.completed_at) * 10 | round / 10) else "n/a" end),

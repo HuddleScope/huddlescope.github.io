@@ -110,7 +110,7 @@ func TestCIContract_CIRunsSuiteOnceAndGatesFromReport(t *testing.T) {
 	t.Parallel()
 	wf := loadWorkflow(t, workflowsDir+"/ci.yml")
 	jobs := strMap(t, wf["jobs"])
-	build, _ := jobs["build"].(map[string]any)
+	build, _ := jobs["test"].(map[string]any)
 	steps, _ := build["steps"].([]any)
 	idx := func(name string) int {
 		for i, s := range steps {
@@ -120,10 +120,10 @@ func TestCIContract_CIRunsSuiteOnceAndGatesFromReport(t *testing.T) {
 		}
 		return -1
 	}
-	test := findStepByNameIn(t, wf, "build", "Test (vet, race + coverage)")
-	gate := findStepByNameIn(t, wf, "build", "Coverage gate (report only, per package)")
+	test := findStepByNameIn(t, wf, "test", "Test (vet, race + coverage)")
+	gate := findStepByNameIn(t, wf, "test", "Coverage gate (report only, per package)")
 	if test == nil || gate == nil {
-		t.Fatal("ci.yml build: missing the Test or Coverage gate step")
+		t.Fatal("ci.yml test: missing the Test or Coverage gate step")
 	}
 	if stepRunScript(test) != "make test" {
 		t.Errorf("Test step must run make test, got %q", stepRunScript(test))
@@ -148,7 +148,7 @@ func TestCIContract_CIRunsSuiteOnceAndGatesFromReport(t *testing.T) {
 		}
 	}
 	if suites != 1 {
-		t.Errorf("ci.yml build must run the Go suite exactly once, found %d steps", suites)
+		t.Errorf("ci.yml test must run the Go suite exactly once, found %d steps", suites)
 	}
 	timing := readRepoFile(t, "scripts/ci-timing.sh")
 	if !strings.Contains(timing, `"Test (vet, race + coverage)"`) {

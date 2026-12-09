@@ -95,7 +95,7 @@ func TestSiteBuildContract_CIRunsBothBuilds(t *testing.T) {
 	wf := loadWorkflow(t, filepath.Join(workflowsDir, "ci.yml"))
 	for _, script := range []string{"scripts/site-test.sh", "scripts/site-build-test.sh"} {
 		found := false
-		for _, s := range jobSteps(t, wf, "build") {
+		for _, s := range jobSteps(t, wf, "cli") {
 			step, _ := s.(map[string]any)
 			run, _ := step["run"].(string)
 			if !strings.Contains(run, script) {
@@ -111,7 +111,7 @@ func TestSiteBuildContract_CIRunsBothBuilds(t *testing.T) {
 			}
 		}
 		if !found {
-			t.Errorf("ci.yml build job must run %s", script)
+			t.Errorf("ci.yml cli job must run %s", script)
 		}
 	}
 }
