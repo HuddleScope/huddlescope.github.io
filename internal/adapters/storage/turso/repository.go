@@ -47,6 +47,9 @@ func NewRepository(databaseURL, authToken string) (domain.Repository, error) {
 // Repository implements domain.Repository using Turso via the libsql driver.
 type Repository struct {
 	db *sql.DB
+	// workingSetLimits configures the bounded working-set loads this
+	// repository serves (issue #451); zero uses the domain defaults.
+	workingSetLimits domain.WorkingSetLimits
 }
 
 // Upsert implements domain.Repository.Upsert.
@@ -73,6 +76,21 @@ func (r *Repository) ListScoped(ctx context.Context, scope domain.StoryScope) ([
 func (r *Repository) ReportStoryWindow(ctx context.Context, scope domain.StoryScope) (domain.StoryWindowReport, error) {
 	return sqlite.ReportStoryWindowDB(ctx, r.db, scope)
 }
+
+// LoadWorkingSet implements domain.WorkingSetLoader (issue #451): the same
+// bounded, single-transaction load as the SQLite adapter over libsql.
+func (r *Repository) LoadWorkingSet(ctx context.Context, scope domain.StoryScope, asOf time.Time) (*domain.WorkingSet, error) {
+	return sqlite.LoadWorkingSetDB(ctx, r.db, scope, asOf, r.workingSetLimits)
+}
+
+// SetWorkingSetLimits configures the capacity guardrails of the bounded
+// working-set loads this repository serves (issue #451). Zero values use
+// the documented defaults; negative values fail every load.
+func (r *Repository) SetWorkingSetLimits(limits domain.WorkingSetLimits) {
+	r.workingSetLimits = limits
+}
+
+var _ domain.WorkingSetLoader = (*Repository)(nil)
 
 var _ domain.StoryWindowReporter = (*Repository)(nil)
 

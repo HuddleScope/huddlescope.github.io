@@ -53,6 +53,9 @@ func NewRepositoryFromDB(db *sql.DB) (*Repository, error) {
 // Repository implements domain.Repository using modernc.org/sqlite.
 type Repository struct {
 	db *sql.DB
+	// workingSetLimits configures the bounded working-set loads this
+	// repository serves (issue #451); zero uses the domain defaults.
+	workingSetLimits domain.WorkingSetLimits
 }
 
 // Upsert implements domain.Repository.Upsert.

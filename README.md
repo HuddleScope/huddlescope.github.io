@@ -372,6 +372,7 @@ detailed guide.
 | `HSC_SCORING_FILE` | `conf/scoring.yaml` | No | Homepage ranking knobs: time decay, source independence, outlet flooding, topic diversity, rumor confidence ([docs/scoring.md](docs/scoring.md)); a missing file keeps the built-in defaults |
 | `HSC_LOOKBACK` | `24h` | No | Lookback window for incremental ingestion (e.g., `6h`) |
 | `HSC_PUBLICATION_SKEW` | `5m` | No | Clock skew tolerance of the publication timestamp policy: an entry further ahead of the run clock is withheld, never stored or ranked ([docs/publication-timestamps.md](docs/publication-timestamps.md)) |
+| `HSC_WORKING_SET_MAX_*` | domain defaults | No | Capacity guardrails of the bounded working-set load (`MAX_STORIES` 20000, `MAX_ARTICLES` 50000, `MAX_RULES` 2000, `MAX_TOMBSTONES` 5000, `MAX_BYTES` 32MiB); an exceeded bound fails the load instead of silently dropping rows ([docs/working-set.md](docs/working-set.md)) |
 | `HSC_ENV` | `dev` | Yes | Environment: dev, production |
 | `TURSO_DATABASE_URL` | (none) | Yes | Turso database URL |
 | `TURSO_AUTH_TOKEN` | (none) | Yes | Turso authentication token |
@@ -533,7 +534,10 @@ JSON-only snapshot contract (SNAP series, starting at #450): normalized
 datasets with stable identities, checksums and compatibility rules that any
 website revision consumes without ingestion or Turso. See
 [docs/adr/0001-json-snapshot-contract.md](docs/adr/0001-json-snapshot-contract.md)
-and `schema/snapshot/v1`.
+and `schema/snapshot/v1`. Every generation reads its catalogue through one
+bounded, fail-closed working-set load (SNAP-02, #451): index-backed queries,
+batched relationships, configurable guardrails and engine-side instrumentation
+(never Turso billed reads). See [docs/working-set.md](docs/working-set.md).
 The static site is one all-football homepage plus one section per
 competition (`/nfl/`, `/cfl/`, `/ncaa/fbs/`, ...) with its stories, teams
 and conferences, built from the snapshot; the publish gate keeps an

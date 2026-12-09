@@ -21,10 +21,13 @@ const sourceHealthColumns = `source_id, last_run_id, last_attempt_at, last_succe
 
 // LoadSourceHealth implements domain.SourceHealthStore.
 func (r *IngestRunRepository) LoadSourceHealth(ctx context.Context) (map[string]domain.SourceHealthState, error) {
-	ctx, cancel := opCtx(ctx)
-	defer cancel()
+	return LoadSourceHealthDB(ctx, r.db)
+}
 
-	rows, err := r.db.QueryContext(ctx, `SELECT `+sourceHealthColumns+` FROM source_health`)
+// LoadSourceHealthDB reads the persisted source-health rows over any query
+// surface (*sql.DB or the working-set loader's read transaction, issue #451).
+func LoadSourceHealthDB(ctx context.Context, q storyQuerier) (map[string]domain.SourceHealthState, error) {
+	rows, err := q.QueryContext(ctx, `SELECT `+sourceHealthColumns+` FROM source_health`)
 	if err != nil {
 		return nil, fmt.Errorf("load source health: %w", err)
 	}
