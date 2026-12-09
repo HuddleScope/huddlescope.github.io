@@ -150,6 +150,11 @@ type Application struct {
 	// ingestMemory is the generation's in-memory ingest state (issue #452
 	// SNAP-03): identity decisions run against it, never per-entry SQL.
 	ingestMemory *domain.IngestMemory
+	// ingestHolderID and ingestFencingToken are the lease identity the
+	// generation commits under (issue #453 / SNAP-04): zero means no lease
+	// enforcement (single-host dev).
+	ingestHolderID     string
+	ingestFencingToken int64
 }
 
 // recordWorkingSet stores the instrumentation of one bounded load.
@@ -377,6 +382,17 @@ func WithPublicationSkew(skew time.Duration) Option {
 	}
 }
 
+// WithIngestIdentity records the distributed-lease identity the generation
+// commits under (issue #453 / SNAP-04). The commit transaction verifies it
+// against the lease row: a deposed or expired holder can never advance the
+// committed generation. A zero token disables enforcement (no lease).
+func WithIngestIdentity(holderID string, fencingToken int64) Option {
+	return func(a *Application) {
+		a.ingestHolderID = holderID
+		a.ingestFencingToken = fencingToken
+	}
+}
+
 // WithContentRetention sets the routine content window in days (issue #427).
 // Clustering, ranking and publication only read the stories published in the
 // window ending at each run's as-of; a non-positive value keeps
@@ -508,6 +524,10 @@ func (a *Application) RunIngest(ctx context.Context) domain.IngestionResult {
 		result.Errors = append(result.Errors, err)
 	}
 
+	// Issue #453: with a batch committer and the in-memory state, the
+	// generation's changed stories persist in ONE atomic commit.
+	batch, useBatch := a.ingestBatch()
+
 	for _, fetcher := range a.fetchers {
 		entries, err := fetcher.Fetch(ctx, "default")
 		if err != nil {
@@ -541,6 +561,15 @@ func (a *Application) RunIngest(ctx context.Context) domain.IngestionResult {
 				continue
 			}
 
+			// Issue #453: with a batch committer the generation's changed
+			// stories persist in ONE atomic commit (fenced, revision-checked,
+			// generation record + outbox marker in the same transaction);
+			// without one, the per-entry durable path runs.
+			if batch != nil {
+				*batch = append(*batch, story)
+				continue
+			}
+
 			status, err := a.repo.Upsert(story)
 			if err != nil {
 				result.Errors = append(result.Errors, err)
@@ -558,6 +587,10 @@ func (a *Application) RunIngest(ctx context.Context) domain.IngestionResult {
 		}
 	}
 
+	if useBatch {
+		a.commitIngestBatch(ctx, *batch, &result)
+	}
+
 	return result
 }
 
@@ -570,6 +603,10 @@ func (a *Application) runIngestWithRegistry(ctx context.Context, result domain.I
 	if _, err := a.beginIngestMemory(ctx, now); err != nil {
 		result.Errors = append(result.Errors, err)
 	}
+
+	// Issue #453: with a batch committer and the in-memory state, the
+	// generation's changed stories persist in ONE atomic commit.
+	batch, useBatch := a.ingestBatch()
 
 	if len(enabledSources) == 0 {
 		return domain.IngestionResult{
@@ -627,6 +664,15 @@ func (a *Application) runIngestWithRegistry(ctx context.Context, result domain.I
 				continue
 			}
 
+			// Issue #453: with a batch committer the generation's changed
+			// stories persist in ONE atomic commit (fenced, revision-checked,
+			// generation record + outbox marker in the same transaction);
+			// without one, the per-entry durable path runs.
+			if batch != nil {
+				*batch = append(*batch, story)
+				continue
+			}
+
 			status, err := a.repo.Upsert(story)
 			if err != nil {
 				result.Errors = append(result.Errors, err)
@@ -642,6 +688,10 @@ func (a *Application) runIngestWithRegistry(ctx context.Context, result domain.I
 				result.StoriesSkipped += 1
 			}
 		}
+	}
+
+	if useBatch {
+		a.commitIngestBatch(ctx, *batch, &result)
 	}
 
 	return result

@@ -542,7 +542,10 @@ Ingestion itself runs against one in-memory working-set-derived state per
 generation (SNAP-03, #452): identity, dedupe and quarantine decisions use map
 lookups instead of per-entry SQL, unchanged replays write nothing, and the
 durable merge stays authoritative. See
-[docs/in-memory-ingest.md](docs/in-memory-ingest.md).
+[docs/in-memory-ingest.md](docs/in-memory-ingest.md). The change set then
+persists as one atomic, fenced generation commit with an ingest-generation
+record and a snapshot outbox marker (SNAP-04, #453). See
+[docs/transactional-generation-commit.md](docs/transactional-generation-commit.md).
 The static site is one all-football homepage plus one section per
 competition (`/nfl/`, `/cfl/`, `/ncaa/fbs/`, ...) with its stories, teams
 and conferences, built from the snapshot; the publish gate keeps an

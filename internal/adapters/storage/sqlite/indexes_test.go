@@ -59,8 +59,8 @@ func TestMigration023_FreshDatabase(t *testing.T) {
 	if err != nil {
 		t.Fatalf("MigrateDB: %v", err)
 	}
-	if len(versions) != 23 || versions[len(versions)-1] != 23 {
-		t.Fatalf("applied %v; want 23 migrations ending in 23", versions)
+	if len(versions) != 24 || versions[len(versions)-1] != 24 {
+		t.Fatalf("applied %v; want 24 migrations ending in 24", versions)
 	}
 	if err := verifyStoryPerformanceIndexes(db); err != nil {
 		t.Fatalf("verify on fresh database: %v", err)
@@ -93,8 +93,8 @@ func TestMigration023_UpgradedPopulatedDatabasePreservesRowsAndConstraints(t *te
 	if err != nil {
 		t.Fatalf("MigrateDB: %v", err)
 	}
-	if len(versions) != 1 || versions[0] != 23 {
-		t.Fatalf("applied %v; want [23]", versions)
+	if len(versions) != 2 || versions[0] != 23 || versions[1] != 24 {
+		t.Fatalf("applied %v; want [23 24]", versions)
 	}
 
 	var n int
@@ -149,8 +149,8 @@ func TestMigration023_PreIndexedProductionDatabaseIsNotRebuilt(t *testing.T) {
 	if err != nil {
 		t.Fatalf("MigrateDB on pre-indexed database: %v", err)
 	}
-	if len(versions) != 1 || versions[0] != 23 {
-		t.Fatalf("applied %v; want [23]", versions)
+	if len(versions) != 2 || versions[0] != 23 || versions[1] != 24 {
+		t.Fatalf("applied %v; want [23 24]", versions)
 	}
 	for name, want := range before {
 		if got := indexSQL(t, db, name); got != want {
@@ -278,8 +278,8 @@ func TestMigration023_PartiallyPreIndexedDatabase(t *testing.T) {
 	if err != nil {
 		t.Fatalf("MigrateDB: %v", err)
 	}
-	if len(versions) != 1 || versions[0] != 23 {
-		t.Fatalf("applied %v; want [23]", versions)
+	if len(versions) != 2 || versions[0] != 23 || versions[1] != 24 {
+		t.Fatalf("applied %v; want [23 24]", versions)
 	}
 	if after := indexSQL(t, db, "idx_stories_dedupe_key"); after != before {
 		t.Errorf("pre-existing dedupe index was rebuilt: %q -> %q", before, after)

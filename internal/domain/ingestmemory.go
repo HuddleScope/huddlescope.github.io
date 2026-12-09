@@ -20,10 +20,13 @@ import (
 // derived from initial and final states. Identical input state, rules and
 // clock produce equivalent decisions; iteration order cannot alter output.
 type IngestMemory struct {
-	AsOf    time.Time
-	Scope   StoryScope
-	stories []*Story // insertion order; index positions are stable
-	byID    map[string]int
+	AsOf  time.Time
+	Scope StoryScope
+	// Revision is the working-set revision the graph was built from: the
+	// exact state the generation's change set derives from (issue #453).
+	Revision string
+	stories  []*Story // insertion order; index positions are stable
+	byID     map[string]int
 	// byDedupe maps a non-blank dedupe key to the story indices carrying
 	// it, first-seen first (then story ID): the identity order the storage
 	// contract resolves duplicates in. Non-unique keys keep every row; no
@@ -83,6 +86,7 @@ func NewIngestMemory(ws *WorkingSet, clock func() time.Time) (*IngestMemory, err
 	m := &IngestMemory{
 		AsOf:     ws.AsOf,
 		Scope:    ws.Scope,
+		Revision: ws.Revision,
 		byID:     map[string]int{},
 		byDedupe: map[string][]int{},
 		byURL:    map[string][]int{},

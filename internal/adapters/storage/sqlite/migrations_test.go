@@ -20,8 +20,8 @@ func TestMigrate005DropsOrphanedTablesPreservesRanking(t *testing.T) {
 	}
 
 	// Check that we have 23 migrations (001-023)
-	if len(versions) != 23 {
-		t.Errorf("expected 23 migrations, got %d: %v", len(versions), versions)
+	if len(versions) != 24 {
+		t.Errorf("expected 24 migrations, got %d: %v", len(versions), versions)
 	}
 
 	// Verify that teams and article_teams tables no longer exist

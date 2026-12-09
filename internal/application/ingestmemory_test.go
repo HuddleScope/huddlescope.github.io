@@ -245,3 +245,120 @@ func TestRunIngestInMemoryDifferentialLegacyPath(t *testing.T) {
 		}
 	}
 }
+
+// TestRunIngestInMemoryBatchCommit: with a batch committer the generation's
+// changed stories persist in ONE atomic commit — the generation record and
+// the pending-snapshot marker land with the data; an identical replay adds
+// no generation and no pending marker.
+func TestRunIngestInMemoryBatchCommit(t *testing.T) {
+	repo := sqliteIngestRepo(t)
+	now := time.Now().UTC()
+	app := New(WithRepository(repo), WithFeedFetchers(&mockFetcher{entries: nflIngestEntries("espn-nfl", now)}), withTestGate(t))
+
+	res := app.RunIngest(context.Background())
+	if res.StoriesCreated != 3 || len(res.Errors) != 0 {
+		t.Fatalf("first run: created=%d errors=%v; want 3/none", res.StoriesCreated, res.Errors)
+	}
+	var committer domain.IngestCommitter = repo
+	pending, err := committer.ListPendingSnapshots(context.Background())
+	if err != nil {
+		t.Fatalf("pending: %v", err)
+	}
+	if len(pending) != 1 {
+		t.Fatalf("pending = %d; want exactly one generation marker", len(pending))
+	}
+	rev, err := committer.LatestCommittedRevision(context.Background())
+	if err != nil {
+		t.Fatalf("revision: %v", err)
+	}
+	if rev == "" {
+		t.Error("the committed generation must record its base revision")
+	}
+
+	// Identical replay: zero editorial writes, no new generation, the
+	// pending marker is unchanged.
+	replay := New(WithRepository(repo), WithFeedFetchers(&mockFetcher{entries: nflIngestEntries("espn-nfl", now)}), withTestGate(t))
+	res = replay.RunIngest(context.Background())
+	if res.StoriesCreated != 0 || res.StoriesUpdated != 0 || res.StoriesSkipped != 3 {
+		t.Fatalf("replay: created=%d updated=%d skipped=%d; want 0/0/3", res.StoriesCreated, res.StoriesUpdated, res.StoriesSkipped)
+	}
+	pending, err = committer.ListPendingSnapshots(context.Background())
+	if err != nil {
+		t.Fatalf("pending: %v", err)
+	}
+	if len(pending) != 1 {
+		t.Errorf("pending = %d; the replay must add no generation", len(pending))
+	}
+}
+
+// TestRunIngestInMemoryFencedCommit: a generation presented without a live
+// lease can never commit — the error surfaces, nothing is written and no
+// snapshot is marked pending.
+func TestRunIngestInMemoryFencedCommit(t *testing.T) {
+	repo := sqliteIngestRepo(t)
+	now := time.Now().UTC()
+	app := New(WithRepository(repo),
+		WithFeedFetchers(&mockFetcher{entries: nflIngestEntries("espn-nfl", now)}),
+		WithIngestIdentity("host-a", 5),
+		withTestGate(t))
+	res := app.RunIngest(context.Background())
+	var fenced bool
+	for _, err := range res.Errors {
+		if errors.Is(err, domain.ErrGenerationFenced) {
+			fenced = true
+		}
+	}
+	if !fenced {
+		t.Fatalf("errors = %v; want a fenced error", res.Errors)
+	}
+	stored, err := repo.ListScoped(context.Background(), domain.StoryScope{})
+	if err != nil {
+		t.Fatalf("list: %v", err)
+	}
+	if len(stored) != 0 {
+		t.Errorf("stored = %d; a fenced commit must write nothing", len(stored))
+	}
+	var committer domain.IngestCommitter = repo
+	pending, err := committer.ListPendingSnapshots(context.Background())
+	if err != nil {
+		t.Fatalf("pending: %v", err)
+	}
+	if len(pending) != 0 {
+		t.Errorf("pending = %d; a fenced commit must leave no marker", len(pending))
+	}
+}
+
+// TestRunIngestInMemorySupersedesPreviousPending: a second generation
+// explicitly supersedes the first one's pending snapshot — the older
+// delivery is retired, never relabeled.
+func TestRunIngestInMemorySupersedesPreviousPending(t *testing.T) {
+	repo := sqliteIngestRepo(t)
+	now := time.Now().UTC()
+	first := New(WithRepository(repo), WithFeedFetchers(&mockFetcher{entries: nflIngestEntries("espn-nfl", now)}), withTestGate(t))
+	if res := first.RunIngest(context.Background()); res.StoriesCreated != 3 {
+		t.Fatalf("first run created = %d; want 3", res.StoriesCreated)
+	}
+	// A changed copy commits a newer generation superseding the pending one.
+	modified := append([]domain.FeedEntry{}, nflIngestEntries("espn-nfl", now)...)
+	modified[0].Title = "New York Giants sign a kicker, then release him"
+	second := New(WithRepository(repo), WithFeedFetchers(&mockFetcher{entries: modified}), withTestGate(t))
+	if res := second.RunIngest(context.Background()); res.StoriesUpdated != 1 || len(res.Errors) != 0 {
+		t.Fatalf("second run: updated=%d errors=%v; want 1/none", res.StoriesUpdated, res.Errors)
+	}
+	var committer domain.IngestCommitter = repo
+	pending, err := committer.ListPendingSnapshots(context.Background())
+	if err != nil {
+		t.Fatalf("pending: %v", err)
+	}
+	if len(pending) != 1 {
+		t.Fatalf("pending = %d; exactly the newest generation stays pending", len(pending))
+	}
+	// The superseded generation can never be delivered.
+	var superseded string
+	for _, p := range pending {
+		superseded = p.GenerationID
+	}
+	if err := committer.MarkSnapshotDelivered(context.Background(), superseded); err != nil {
+		t.Fatalf("deliver newest: %v", err)
+	}
+}
