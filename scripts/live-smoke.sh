@@ -28,9 +28,13 @@
 #      photographs at all passes: coverage may be zero;
 #   5. the published homepage feed (issue #445 / RSS-OUT-05): /index.xml is
 #      served, parses as RSS 2.0 with exactly one channel, an absolute
-#      channel link and unique item GUIDs. A bounded, parsed-XML check only:
-#      the full scope/coverage validation runs in CI against the fixture
-#      build (scripts/site-test.sh), never against production data.
+#      channel link and unique item GUIDs. Issue #481: so do representative
+#      scope feeds — the first league, conference, team, person and topic
+#      feed listed by the deployed /rss/ subscription directory (a kind the
+#      site does not publish is skipped; at least one scope feed must be
+#      listed). A bounded, parsed-XML check only: the full scope/coverage
+#      validation runs in CI against the fixture build
+#      (scripts/site-test.sh), never against production data.
 # Exit 0 when every check passes on some attempt; 1 when the attempts run out
 # (the last failure is printed); 2 on usage errors.
 
@@ -107,43 +111,86 @@ check_media() {
   echo "$figs story photograph(s) ($local served, $remote embedded)"
 }
 
-# check_feed: the published homepage feed (issue #445 / RSS-OUT-05).
-# Prints a one-line summary, or the first problem and returns 1.
+# check_feed PATH: one published feed (issue #445 / RSS-OUT-05), PATH
+# relative to the site URL. Prints the item count, or the first problem and
+# returns 1.
 check_feed() {
-  local feed="$WORK/feed.xml" count
-  if ! curl -fsSL --max-time 30 -o "$feed" "${URL}index.xml?smoke=$(date +%s)"; then
-    echo "the homepage feed /index.xml is not served"
+  local feed_path="$1" feed="$WORK/feed.xml" count
+  if ! curl -fsSL --max-time 30 -o "$feed" "${URL}${feed_path}?smoke=$(date +%s)"; then
+    echo "the feed /$feed_path is not served"
     return 1
   fi
-  if ! count=$(python3 - "$feed" <<'PYEOF'
+  if ! count=$(python3 - "$feed" "/$feed_path" <<'PYEOF'
 import sys, xml.etree.ElementTree as ET
+name = sys.argv[2]
 try:
     root = ET.parse(sys.argv[1]).getroot()
 except ET.ParseError as exc:
-    print(f"the feed does not parse as XML: {exc}")
+    print(f"the feed {name} does not parse as XML: {exc}")
     sys.exit(1)
 if root.tag != "rss" or root.get("version") != "2.0":
-    print("the feed root is not <rss version=\"2.0\">")
+    print(f"the feed {name} root is not <rss version=\"2.0\">")
     sys.exit(1)
 channels = root.findall("channel")
 if len(channels) != 1:
-    print(f"the feed holds {len(channels)} channels")
+    print(f"the feed {name} holds {len(channels)} channels")
     sys.exit(1)
 link = channels[0].find("link")
 if link is None or not (link.text or "").startswith(("https://", "http://")):
-    print("the channel link is missing or not absolute")
+    print(f"the feed {name} channel link is missing or not absolute")
     sys.exit(1)
 guids = [i.findtext("guid") for i in channels[0].findall("item")]
 if any(not g for g in guids) or len(set(guids)) != len(guids):
-    print("feed item GUIDs are missing or duplicated")
+    print(f"the feed {name} item GUIDs are missing or duplicated")
     sys.exit(1)
 print(len(guids))
 PYEOF
   ); then
-    echo "${count:-the feed check failed}"
+    echo "${count:-the feed check of /$feed_path failed}"
     return 1
   fi
-  echo "$count feed item(s)"
+  echo "$count"
+}
+
+# check_feeds: the homepage feed plus representative scope feeds (issue
+# #481), discovered from the deployed /rss/ subscription directory: the
+# first listed feed of each scope kind. Prints a one-line summary, or the
+# first problem and returns 1.
+check_feeds() {
+  local dir="$WORK/rss.html" items total feed_path kind n=0
+  local -a picked=()
+  items=$(check_feed "index.xml") || { echo "$items"; return 1; }
+  total=$items
+  if ! curl -fsSL --max-time 30 -o "$dir" "${URL}rss/?smoke=$(date +%s)"; then
+    echo "the RSS subscription directory /rss/ is not served"
+    return 1
+  fi
+  # Directory links are root-relative (relURL): strip the site's own path
+  # prefix so a subpath deployment resolves them against URL too.
+  local prefix
+  prefix=$(sed -E 's#^https?://[^/]+##' <<<"$URL")
+  for kind in league conference team person topic; do
+    feed_path=$(grep -oE 'class="rss-feed-link" href="[^"]*index\.xml"' "$dir" \
+      | sed 's/.*href="//; s/"$//' \
+      | sed "s#^${prefix}##; s#^/##" \
+      | awk -v k="$kind" '
+          $0 == "index.xml" || $0 ~ /(^|\/)stories\/index\.xml$/ { next }
+          k == "team" && $0 ~ /\/teams\/[^\/]+\/index\.xml$/ { print; exit }
+          k == "conference" && $0 ~ /\/conferences\/[^\/]+\/index\.xml$/ { print; exit }
+          k == "person" && $0 ~ /^people\/[^\/]+\/index\.xml$/ { print; exit }
+          k == "topic" && $0 ~ /^tags\/[^\/]+\/index\.xml$/ { print; exit }
+          k == "league" && $0 !~ /\/(teams|conferences|divisions)\// && $0 !~ /^(people|tags)\// { print; exit }')
+    [[ -n "$feed_path" ]] || continue
+    items=$(check_feed "$feed_path") || { echo "$items"; return 1; }
+    total=$((total + items))
+    picked+=("$kind")
+    n=$((n + 1))
+  done
+  if [[ "$n" -eq 0 ]]; then
+    echo "the RSS subscription directory /rss/ lists no scope feed"
+    return 1
+  fi
+  echo "$((n + 1)) feed(s) with $total item(s) (home + ${picked[*]})"
 }
 
 # check_once: one full check; prints the first problem and returns 1.
@@ -213,7 +260,7 @@ check_once() {
 
   local media feed_items
   media=$(check_media "$page") || { echo "$media"; return 1; }
-  feed_items=$(check_feed) || { echo "$feed_items"; return 1; }
+  feed_items=$(check_feeds) || { echo "$feed_items"; return 1; }
 
   echo "OK: $URL serves build $marker with the approved header/hero, $n verified asset(s), $media and $feed_items"
 }

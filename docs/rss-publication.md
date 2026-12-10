@@ -86,9 +86,11 @@ that must fail (`check`), and builds a variant snapshot whose 50-item cap,
 future-dated story, ancient story, duplicate titles and malicious
 characters must all behave. `scripts/site-build-test.sh` asserts
 consecutive builds leave no stale feed content. `scripts/live-smoke.sh`
-adds a bounded post-deploy check: `/index.xml` is served and parses as RSS
-2.0 with one channel, an absolute link and unique GUIDs (its offline tests
-in `scripts/live-smoke-test.sh`).
+adds a bounded post-deploy check: `/index.xml` and the first league,
+conference, team, person and topic feed listed by the deployed `/rss/`
+directory (issue #481) are served and parse as RSS 2.0 with one channel,
+an absolute link and unique GUIDs (its offline tests in
+`scripts/live-smoke-test.sh`).
 
 ## Performance baseline and budgets
 
@@ -112,6 +114,54 @@ numbers in this section as the baseline. The structural driver is the item
 cap: feed size grows with the number of scopes × 50 items, not with the
 number of stories, so the total stays linear in the scope count even as
 coverage grows.
+
+### Build cost (issue #481)
+
+The site publishes one feed per team, person and topic term — about 1,800
+feeds for a ~7k-story snapshot — so `rss/select.html` runs once per feed
+and must never redo whole-universe work there. RSS-OUT-01 did: every feed
+rebuilt the story universe, a permalink map (one `merge`, i.e. a full dict
+copy, per story) and every story's date parsing, which took the production
+Hugo build from 1m42s to 32m and then into the job timeout.
+
+The rules that keep RSS a thin view:
+
+- **Once per build** (`rss/index.html`, a single `partialCached` key): the
+  eligible universe, every story's item record (`rss/item.html`: GUID,
+  dates, sort key) in a Path-keyed map, and the capped global list that
+  the home and `/stories/` feeds reuse as-is.
+- **Per feed**: term and other own-page feeds only look at their own
+  pages; league, conference and division feeds narrow the shared universe
+  with one native `where`. Each feed then sorts its own candidates only.
+- **No per-story `partialCached`.** Hugo's partial cache is one site-wide
+  LRU of 1,000 entries (`tpl/partials`, Hugo 0.171): thousands of
+  per-story keys evict the RSS and league indexes and rebuild them over
+  and over, which is just as slow as not caching.
+- **No `merge` in loops**: fill maps through a Scratch (`SetInMap`).
+
+`scripts/site-test.sh` (#481 block) builds a scaled snapshot
+(`RSS481_STORIES`=1500 stories, `RSS481_PEOPLE`=300 person feeds, 334 feeds
+in total) and fails when `rss/item.html` runs more than once per story (the
+index is being rebuilt or evicted) or the build exceeds
+`RSS481_MAX_SECONDS` (default 30s; about 3s now, over 30s with the
+RSS-OUT-01 templates).
+
+Representative production measurement (site snapshot of 2026-12-09: 7,246
+stories, 1,816 feeds; pinned Hugo 0.171.1, same machine, `--templateMetrics`):
+
+| | RSS-OUT-01 templates | #481 templates |
+| --- | --- | --- |
+| Hugo wall time, production CI | 32m32s (run #464); later runs hit the job timeout | — |
+| Hugo wall time, local | not finished after 1h39m | 71 s (another build sharing the CPU) |
+| Peak RSS | — | 0.92 GB |
+| RSS template time (cumulative, `list.rss.xml`) | dominated the build | 5.3 s over 1,815 feeds |
+| Feeds / total bytes / largest | — | 1,816 / 11.5 MB / 46.7 KB |
+| Scaled fixture (1,509 stories, 334 feeds) | 45 s | 3 s, byte-identical output |
+
+The 71 s run is a ceiling: it was measured while the unfinished baseline
+build kept a core busy. The scaled-fixture row compares both template sets
+on identical input; the whole rendered site, feeds included, is
+byte-identical.
 
 ## Retention
 

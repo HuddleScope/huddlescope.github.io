@@ -1,0 +1,35 @@
+{{- /*
+  One story's RSS item record (issue #441). Called only by rss/index.html,
+  once per story per build (issue #481), with (dict "page" <story page>
+  "skewEnd" <Unix second>), where skewEnd is the last valid publication
+  second: the snapshot clock (homepage.json generatedAt) plus the shared
+  24h ingestion futureSkew window (mirrors futureSkew in
+  internal/adapters/rss). Every feed reuses the record from the index.
+  Returns dict "page" "id" "firstT" "last" "key":
+
+  - id: the stable identity — storyID (the representative-derived page
+    key, preserved across merges) or, for legacy single-source pages
+    without one, the slug that owns the canonical route.
+  - firstT: the first valid publication (RFC 3339, UTC), the item's
+    pubDate: firstPublished when it parses and is within the skew window, else the page date (firstSeen for generated pages,
+    `date` for legacy single-source pages). An update never becomes a new
+    story. Empty when there is no valid first publication: no pubDate is
+    fabricated.
+  - last: the last valid publication (Unix seconds; 0 when none), which
+    orders the feeds.
+  - key: the composite sort key — newest valid last-publication first,
+    ties broken by the stable ID ascending, so the order is deterministic
+    without relying on sort stability and a ranking or metadata update
+    never reorders or renames an item; items without a valid stamp sort
+    last.
+*/ -}}
+{{- $skewEnd := .skewEnd }}
+{{- $p := .page }}
+{{- $firstOut := "" }}
+{{- with $p.Params.firstPublished }}{{ $t := (time.AsTime .).UTC }}{{ if le (int $t.Unix) $skewEnd }}{{ $firstOut = $t.Format "2006-01-02T15:04:05Z07:00" }}{{ end }}{{ end }}
+{{- if not $firstOut }}{{ with $p.Date }}{{ if not .IsZero }}{{ $t := .UTC }}{{ if le (int $t.Unix) $skewEnd }}{{ $firstOut = $t.Format "2006-01-02T15:04:05Z07:00" }}{{ end }}{{ end }}{{ end }}{{ end }}
+{{- $last := 0 }}
+{{- with $p.Params.lastPublished }}{{ $t := (time.AsTime .).UTC }}{{ if le (int $t.Unix) $skewEnd }}{{ $last = int $t.Unix }}{{ end }}{{ end }}
+{{- if eq $last 0 }}{{ with $firstOut }}{{ $last = int ((time.AsTime .).Unix) }}{{ end }}{{ end }}
+{{- $id := $p.Params.storyID | default $p.Params.slug | default "" }}
+{{- return dict "page" $p "id" $id "firstT" $firstOut "last" $last "key" (printf "%012d|%s" (sub 999999999999 $last) $id) }}
