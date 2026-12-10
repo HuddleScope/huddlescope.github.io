@@ -43,127 +43,89 @@
   ascending, so a ranking or metadata update never reorders or renames
   an item. The composite sort key makes the tie-break deterministic
   without relying on sort stability.
+
+  Cost (issue #481): this runs once per feed, and the site has a feed
+  per team, person and topic term, so it must never scan the whole story
+  universe in template code per feed. The universe, the global newest-
+  first list and each story's item record (dates, identity, sort key) are
+  built once per build (rss/index.html, one partialCached key).
+  Term and other own-page feeds only look at their own pages; league,
+  conference and division feeds narrow the shared universe with one
+  native `where` filter. Each feed then sorts only its own candidates.
 */ -}}
 {{- $page := .page }}
-{{- $limit := site.Config.Services.RSS.Limit }}
-{{- if lt $limit 1 }}{{ $limit = 50 }}{{ end }}
+{{- $idx := partialCached "rss/index.html" "rss-index" }}
+{{- $universe := $idx.universe }}
 
-{{- /* The eligible story universe. */ -}}
-{{- $universe := slice }}
-{{- range where site.RegularPages "Section" "stories" }}
-  {{- if .Params.slug }}{{ $universe = $universe | append . }}{{ end }}
-{{- end }}
-
-{{- /* Scope narrowing per page kind. */ -}}
-{{- $candidates := $universe }}
-{{- if not $page.IsHome }}
-  {{- if eq $page.Section "stories" }}
-    {{- $candidates = $universe }}
-  {{- else if $page.Params.competition }}
-    {{- $idx := partialCached "league/index.html" "league-index" }}
-    {{- $c := index $idx.byID ($page.Params.competition | default "") }}
-    {{- if $c }}
-      {{- if or (eq ($page.Layout | default "") "teams") (eq ($page.Layout | default "") "conferences") }}
-        {{- /* A teams or conferences directory is not a story scope;
-               its per-team/per-conference feeds carry the stories. */ -}}
-        {{- $candidates = slice }}
-      {{- else if $page.Params.division }}
-        {{- /* A division feed (issue #442): the league's stories with a
-               team of this conference's division, by the exported
-               divisionId — never a similarly named division of another
-               league or conference. */ -}}
-        {{- $slugs := slice }}
-        {{- with hugo.Data.homepage }}
-          {{- range .teams }}
-            {{- if and (eq .league $c.id) (eq .conference ($page.Params.conference | default "")) (eq .divisionId ($page.Params.division | default "")) }}{{ $slugs = $slugs | append .slug }}{{ end }}
-          {{- end }}
+{{- /* Scope narrowing per page kind: the candidate story pages. The home
+       page and /stories/ carry the whole universe, already ordered. */ -}}
+{{- $global := or $page.IsHome (eq $page.Section "stories") }}
+{{- $candidates := slice }}
+{{- if $global }}
+{{- else if $page.Params.competition }}
+  {{- $lidx := partialCached "league/index.html" "league-index" }}
+  {{- $c := index $lidx.byID ($page.Params.competition | default "") }}
+  {{- /* An unknown competition keeps the RSS-OUT-01 behaviour: the whole
+         universe. */ -}}
+  {{- if not $c }}{{ $global = true }}{{ end }}
+  {{- if $c }}
+    {{- if or (eq ($page.Layout | default "") "teams") (eq ($page.Layout | default "") "conferences") }}
+      {{- /* A teams or conferences directory is not a story scope;
+             its per-team/per-conference feeds carry the stories. */ -}}
+    {{- else if or $page.Params.conference $page.Params.division }}
+      {{- /* A conference feed: stories with a team of that conference,
+             the same selector as league/conference.html. A division feed
+             (issue #442) further requires the team's exported divisionId —
+             never a similarly named division of another league or
+             conference. */ -}}
+      {{- $division := $page.Params.division | default "" }}
+      {{- $slugs := slice }}
+      {{- with hugo.Data.homepage }}
+        {{- range .teams }}
+          {{- if and (eq .league $c.id) (eq .conference ($page.Params.conference | default "")) (or (not $division) (eq .divisionId $division)) }}{{ $slugs = $slugs | append .slug }}{{ end }}
         {{- end }}
-        {{- $candidates = slice }}
-        {{- range $universe }}
-          {{- if and $slugs (intersect (.Params.teams | default slice) $slugs) }}{{ $candidates = $candidates | append . }}{{ end }}
-        {{- end }}
-      {{- else if $page.Params.conference }}
-        {{- $slugs := slice }}
-        {{- with hugo.Data.homepage }}
-          {{- range .teams }}
-            {{- if and (eq .league $c.id) (eq .conference ($page.Params.conference | default "")) }}{{ $slugs = $slugs | append .slug }}{{ end }}
-          {{- end }}
-        {{- end }}
-        {{- $candidates = slice }}
-        {{- range $universe }}
-          {{- if and $slugs (intersect (.Params.teams | default slice) $slugs) }}{{ $candidates = $candidates | append . }}{{ end }}
-        {{- end }}
-      {{- else }}
-        {{- $leagues := $c.leagues | default (slice $c.id) }}
-        {{- if eq ($c.kind | default "league") "grouping" }}
-          {{- /* A grouping's feed is the union of its rendered children
-                 (issue #442): only competitions with a page contribute,
-                 so a disabled child (no section) is never included. */ -}}
-          {{- $leagues = slice }}
-          {{- range $idx.sections }}
-            {{- if eq (.parent | default "") $c.id }}{{ $leagues = union $leagues (.leagues | default (slice .id)) }}{{ end }}
-          {{- end }}
-        {{- end }}
-        {{- $candidates = where $universe "Params.leagues" "intersect" $leagues }}
       {{- end }}
-    {{- end }}
-  {{- else if eq $page.Kind "taxonomy" }}
-    {{- /* A taxonomy directory (/teams/, /people/, /tags/) is not a story
-           scope: its per-term feeds carry the stories, so the directory
-           feed is a valid zero-item feed. */ -}}
-    {{- $candidates = slice }}
-  {{- else if eq $page.Kind "term" }}
-    {{- /* The term's own pages, kept only when they are eligible stories. */ -}}
-    {{- $allowed := dict }}
-    {{- range $universe }}{{ $allowed = merge $allowed (dict .RelPermalink true) }}{{ end }}
-    {{- $own := slice }}
-    {{- range $page.Pages }}
-      {{- if index $allowed .RelPermalink }}{{ $own = $own | append . }}{{ end }}
-    {{- end }}
-    {{- if and $page.Params.league }}
-      {{- /* League scope, exactly like teams/term.html: the league's
-             stories plus stories without league data. */ -}}
-      {{- $candidates = union (where $own "Params.leagues" "intersect" (slice $page.Params.league)) (where $own "Params.leagues" "==" nil) }}
+      {{- with $slugs }}{{ $candidates = where $universe "Params.teams" "intersect" . }}{{ end }}
     {{- else }}
-      {{- $candidates = $own }}
+      {{- $leagues := $c.leagues | default (slice $c.id) }}
+      {{- if eq ($c.kind | default "league") "grouping" }}
+        {{- /* A grouping's feed is the union of its rendered children
+               (issue #442): only competitions with a page contribute,
+               so a disabled child (no section) is never included. */ -}}
+        {{- $leagues = slice }}
+        {{- range $lidx.sections }}
+          {{- if eq (.parent | default "") $c.id }}{{ $leagues = union $leagues (.leagues | default (slice .id)) }}{{ end }}
+        {{- end }}
+      {{- end }}
+      {{- $candidates = where $universe "Params.leagues" "intersect" $leagues }}
     {{- end }}
+  {{- end }}
+{{- else if eq $page.Kind "taxonomy" }}
+  {{- /* A taxonomy directory (/teams/, /people/, /tags/) is not a story
+         scope: its per-term feeds carry the stories, so the directory
+         feed is a valid zero-item feed. */ -}}
+{{- else }}
+  {{- /* Term pages and any other section (sources, ...): the page's own
+         pages, kept only when they are eligible stories — the same test
+         as the universe in rss/index.html, applied to the page's own
+         pages instead of a per-feed copy of the universe. */ -}}
+  {{- $own := slice }}
+  {{- range $page.Pages }}
+    {{- if and .IsPage (eq .Section "stories") .Params.slug }}{{ $own = $own | append . }}{{ end }}
+  {{- end }}
+  {{- if and (eq $page.Kind "term") $page.Params.league }}
+    {{- /* League scope, exactly like teams/term.html: the league's
+           stories plus stories without league data. */ -}}
+    {{- $candidates = union (where $own "Params.leagues" "intersect" (slice $page.Params.league)) (where $own "Params.leagues" "==" nil) }}
   {{- else }}
-    {{- /* Any other section (sources, team/conference directories):
-           only eligible story pages of this page, if any. */ -}}
-    {{- $allowed := dict }}
-    {{- range $universe }}{{ $allowed = merge $allowed (dict .RelPermalink true) }}{{ end }}
-    {{- $own := slice }}
-    {{- range $page.Pages }}
-      {{- if index $allowed .RelPermalink }}{{ $own = $own | append . }}{{ end }}
-    {{- end }}
     {{- $candidates = $own }}
   {{- end }}
 {{- end }}
 
-{{- /* Timestamps: the snapshot clock and the shared 24h future-skew
-       window (mirrors futureSkew in internal/adapters/rss). */ -}}
-{{- $snapTime := "" }}
-{{- with hugo.Data.homepage }}{{ with .generatedAt }}{{ $snapTime = . }}{{ end }}{{ end }}
-{{- $skewEnd := 9223372036854775807 }}
-{{- if $snapTime }}{{ $skewEnd = (add (int ((time.AsTime $snapTime).UTC.Unix)) 86400) }}{{ end }}
-
-{{- /* Stable identity: storyID (the representative-derived page key,
-       preserved across merges) or, for legacy single-source pages
-       without one, the slug that owns the canonical route. */ -}}
-{{- $items := slice }}
-{{- range $candidates }}
-  {{- /* First valid publication: firstPublished when it parses and is
-         within the skew window, else the page date (firstSeen for
-         generated pages, `date` for legacy single-source pages). An
-         update never becomes a new story: only the first publication
-         feeds pubDate. */ -}}
-  {{- $firstOut := "" }}
-  {{- with .Params.firstPublished }}{{ $t := (time.AsTime .).UTC }}{{ if le (int $t.Unix) $skewEnd }}{{ $firstOut = $t.Format "2006-01-02T15:04:05Z07:00" }}{{ end }}{{ end }}
-  {{- if not $firstOut }}{{ with .Date }}{{ if not .IsZero }}{{ $t := .UTC }}{{ if le (int $t.Unix) $skewEnd }}{{ $firstOut = $t.Format "2006-01-02T15:04:05Z07:00" }}{{ end }}{{ end }}{{ end }}{{ end }}
-  {{- $last := 0 }}
-  {{- with .Params.lastPublished }}{{ $t := (time.AsTime .).UTC }}{{ if le (int $t.Unix) $skewEnd }}{{ $last = int $t.Unix }}{{ end }}{{ end }}
-  {{- if eq $last 0 }}{{ with $firstOut }}{{ $last = int ((time.AsTime .).Unix) }}{{ end }}{{ end }}
-  {{- $id := .Params.storyID | default .Params.slug | default "" }}
-  {{- $items = $items | append (dict "page" . "id" $id "firstT" $firstOut "last" $last "key" (printf "%012d|%s" (sub 999999999999 $last) $id)) }}
+{{- $result := $idx.latest }}
+{{- if not $global }}
+  {{- $items := slice }}
+  {{- range $candidates }}{{ with index $idx.items .Path }}{{ $items = $items | append . }}{{ end }}{{ end }}
+  {{- $result = first $idx.limit (sort $items "key") }}
 {{- end }}
-{{- return first $limit (sort $items "key") }}
+{{- return $result }}

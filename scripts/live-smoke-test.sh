@@ -123,8 +123,16 @@ pass "story photographs: served, framed and credited"
 # release smoke check — served, parseable, one channel, absolute link and
 # unique item GUIDs.
 out=$(smoke --build "$BUILD") || fail "feed: matching release must pass: $out"
-grep -q "feed item(s)" <<<"$out" || fail "feed: the summary must report the items: $out"
+grep -qE "[0-9]+ feed\(s\) with [0-9]+ item\(s\)" <<<"$out" || fail "feed: the summary must report the feeds and items: $out"
 pass "published feed: served and parsed"
+
+# Issue #481: representative scope feeds from the /rss/ directory are
+# checked too — the fixture publishes league, conference, team, person and
+# topic feeds, and each one is fetched and parsed.
+for kind in league conference team person topic; do
+  grep -q "home .*$kind" <<<"$out" || fail "scope feeds: the $kind feed must be checked: $out"
+done
+pass "scope feeds: one feed of each published scope kind checked"
 
 # A truncated (half-deployed or corrupted) feed must fail the release.
 head -c 300 "$WORK/site/index.xml" > "$WORK/site/index.xml.tmp"
@@ -142,5 +150,20 @@ perl -0pi -e 's/(<item>.*?<\/item>)/$1$1/s' "$WORK/site/index.xml"
 expect_fail "duplicated feed GUIDs" "GUIDs are missing or duplicated"
 restore
 pass "published feed: corruption, absence and duplicate GUIDs fail"
+
+# A broken scope feed fails the release even when the homepage feed is fine:
+# corrupt the first team feed the /rss/ directory lists.
+team_feed=$(grep -oE 'class="rss-feed-link" href="[^"]*/teams/[^"]*index\.xml"' "$WORK/site/rss/index.html" | head -1 | sed 's/.*href="\///; s/"$//')
+[[ -n "$team_feed" && -f "$WORK/site/$team_feed" ]] || fail "scope feeds: the fixture /rss/ directory must list a team feed"
+head -c 200 "$WORK/site/$team_feed" > "$WORK/site/$team_feed.tmp" && mv "$WORK/site/$team_feed.tmp" "$WORK/site/$team_feed"
+expect_fail "corrupt scope feed" "/$team_feed does not parse as XML"
+restore
+rm "$WORK/site/$team_feed"
+expect_fail "missing scope feed" "/$team_feed is not served"
+restore
+rm -rf "$WORK/site/rss"
+expect_fail "missing RSS subscription directory" "/rss/ is not served"
+restore
+pass "scope feeds: corrupt or missing scope feeds and directory fail"
 
 echo "All live-smoke tests passed"

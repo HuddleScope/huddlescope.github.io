@@ -861,6 +861,80 @@ RSS_REPORT=$("${RSS_VALIDATE[@]}" report "$RSS_OUT")
   || rss445_fail "the fixture feeds exceed the total publication budget (RSS445_TOTAL_BYTES)"
 log "PASS: RSS-OUT-05 parsed-XML validation (structure, self URL, dates, cap, GUIDs, links, UTF-8), feed/HTML coverage agreement, negative fixtures, deterministic publication and the performance report"
 
+# Issue #481: RSS generation must not repeat whole-universe work per feed.
+# The tiny fixtures above hide O(feeds × stories) template work (RSS-OUT-01
+# took the production build from under 2 to over 30 minutes), so this
+# builds a scaled snapshot — RSS481_STORIES stories spread over
+# RSS481_PEOPLE person feeds plus topic, team and league feeds — and checks
+# the work done, not just the output:
+#   - rss/item.html (each story's identity, dates and sort key) runs exactly
+#     once per eligible story per build: it is only called while building
+#     the shared, partialCached rss/index.html, so any per-feed rebuild or
+#     cache eviction of that index multiplies the count;
+#   - the build stays within RSS481_MAX_SECONDS (default 30s: about 3s
+#     locally, while the RSS-OUT-01 templates take over 30s at this size);
+#   - the scaled feeds still parse and match their HTML coverage.
+rss481_fail() { log "FAIL: #481 RSS build scale: $*"; exit 1; }
+log "TEST: #481 RSS generation scales with stories and feeds (no per-feed universe scans)"
+RSS_SCALE="$WORK_DIR/case-rss-scale"
+rm -rf "$RSS_SCALE"; cp -R "$RSS_WS" "$RSS_SCALE"; rm -rf "$RSS_SCALE/public" "$RSS_SCALE/resources"
+RSS481_STORIES="${RSS481_STORIES:-1500}"
+RSS481_PEOPLE="${RSS481_PEOPLE:-300}"
+python3 - "$RSS_SCALE" "$RSS481_STORIES" "$RSS481_PEOPLE" <<'PYEOF' || rss481_fail "cannot generate the scaled snapshot"
+import json, sys
+ws, n, people = sys.argv[1], int(sys.argv[2]), int(sys.argv[3])
+hp_path = ws + "/data/homepage.json"
+hp = json.load(open(hp_path))
+hp["people"] = hp.get("people", []) + [
+    {"slug": f"scale-person-{p:04d}", "name": f"Scale Person {p:04d}"} for p in range(people)]
+json.dump(hp, open(hp_path, "w"))
+teams = ["chiefs", "buffalo-bills", "bc-lions"]
+for i in range(n):
+    slug = f"rss-scale-{i:05d}"
+    league = '"cfl"' if teams[i % 3] == "bc-lions" else '"nfl"'
+    stamp = f"2024-02-{1 + i % 28:02d}T{i % 24:02d}:{i % 60:02d}:00Z"
+    with open(f"{ws}/content/stories/{slug}.md", "w") as f:
+        f.write(f'''+++
+title = "Scale story {i:05d}"
+description = "Scale story {i:05d}"
+source = "multi"
+storyID = "{slug}"
+slug = "{slug}"
+leagues = [{league}]
+firstPublished = "{stamp}"
+lastPublished = "{stamp}"
+firstSeen = "{stamp}"
+evidence = "confirmed"
+teams = ["{teams[i % 3]}"]
+people = ["scale-person-{i % people:04d}", "scale-person-{(i * 7 + 3) % people:04d}"]
+tags = ["contracts"]
+
+[[articles]]
+  source = "Example"
+  sourceURL = "https://example.com/{slug}"
+  title = "Scale story {i:05d}"
+  published = "{stamp}"
++++
+''')
+PYEOF
+rss481_start=$(date +%s)
+hugo -s "$RSS_SCALE" --templateMetrics > "$WORK_DIR/rss-scale-metrics.txt" 2>&1 \
+  || { cat "$WORK_DIR/rss-scale-metrics.txt" >> "$LOG_FILE"; rss481_fail "the scaled snapshot must build"; }
+rss481_secs=$(( $(date +%s) - rss481_start ))
+cat "$WORK_DIR/rss-scale-metrics.txt" >> "$LOG_FILE"
+rss481_eligible=$(grep -l '^slug = ' "$RSS_SCALE/content/stories/"*.md | wc -l | tr -d ' ')
+rss481_items=$(awk '$NF == "_partials/rss/item.html" { print $(NF-1) }' "$WORK_DIR/rss-scale-metrics.txt")
+rss481_feeds=$(find "$RSS_SCALE/public" -name index.xml | wc -l | tr -d ' ')
+log "#481 scale build: ${rss481_eligible} stories, ${rss481_feeds} feeds, ${rss481_secs}s, rss/item.html executions: ${rss481_items:-none}"
+[[ "$rss481_feeds" -ge "$RSS481_PEOPLE" ]] || rss481_fail "expected at least $RSS481_PEOPLE feeds, got $rss481_feeds"
+[[ "$rss481_items" == "$rss481_eligible" ]] \
+  || rss481_fail "rss/item.html ran ${rss481_items:-0} times for $rss481_eligible stories: the shared RSS index is rebuilt per feed or evicted"
+[[ "$rss481_secs" -le "${RSS481_MAX_SECONDS:-30}" ]] \
+  || rss481_fail "the scaled build took ${rss481_secs}s (budget RSS481_MAX_SECONDS=${RSS481_MAX_SECONDS:-30})"
+"${RSS_VALIDATE[@]}" check "$RSS_SCALE/public" >> "$LOG_FILE" 2>&1 || rss481_fail "the scaled feeds must parse and satisfy the RSS contract"
+"${RSS_VALIDATE[@]}" membership "$RSS_SCALE/public" >> "$LOG_FILE" 2>&1 || rss481_fail "the scaled feeds must match the HTML coverage"
+log "PASS: #481 RSS generation scales (one item record per story, ${rss481_feeds} feeds in ${rss481_secs}s, scaled feeds valid and in HTML parity)"
+
 
 # Verify at least one source page exists
 if [[ ! -f "$WEB_DIR/public/sources/index.html" ]]; then
