@@ -1,0 +1,130 @@
+# GitHub Actions workflow: JSON snapshot publication to GHCR (issue #455 /
+# SNAP-06).
+#
+# This is the scheduled backup publisher for the immutable JSON-only v1
+# snapshot artifact. The primary host (Raspberry Pi / macOS / Linux) runs the
+# same `snapshot publish` command; this workflow guarantees the registry
+# stays fed even when the primary host is offline, and vice versa:
+#
+#   - The artifact is produced by the EXISTING export pipeline
+#     (`export run --json-artifact`), so every editorial decision (ingest,
+#     dedup, clustering, ranking, relevance, correction) runs unchanged; the
+#     registry layer only stores what the pipeline committed (SNAP-01..05).
+#   - `snapshot publish` validates the artifact (SNAP-05 whitelist), pushes
+#     it under immutable generation/revision tags, and only confirms delivery
+#     after reading the manifest and blob back with matching checksums.
+#   - A delayed or duplicated run can never displace newer content: Publish
+#     refuses a candidate older than the committed generation (SNAP-04's
+#     as-of monotonicity and the lease fence protect the storage side; the
+#     registry-side stale guard protects the distribution side).
+#   - Retries are idempotent: the same committed state always yields the
+#     same manifest bytes and digest.
+#
+# Credentials (least privilege):
+#   - Preferred: HSC_GHCR_USER + HSC_GHCR_TOKEN — a classic PAT scoped to
+#     this package's namespace with `write:packages` ONLY (no `repo` scope).
+#   - Fallback: the workflow's GITHUB_TOKEN, which can publish to ghcr.io
+#     for packages linked to this repository (Actions only).
+#   The token is never echoed; failures exit non-zero (alertable).
+
+name: Snapshot publish
+
+on:
+  # Daily backup publication, off-peak (06:23 UTC), after the primary
+  # publication windows so the registry reflects the newest committed state.
+  schedule:
+    - cron: "23 6 * * *"
+  # Manual dispatch runs the exact same path (export + publish).
+  workflow_dispatch:
+
+# Dedicated group: publication runs serialize against each other so two
+# hosts never race the same tag mid-flight. cancel-in-progress: false so an
+# in-flight verified upload is never cut off.
+concurrency:
+  group: huddlescope-snapshot-publish
+  cancel-in-progress: false
+
+# Least privilege: contents read to build the CLI; packages write for the
+# GHCR push. No pages/id-token grants.
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  publish:
+    name: Publish JSON snapshot to GHCR
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      HSC_ENV: production
+      HSC_STORAGE_BACKEND: turso
+      TURSO_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
+      TURSO_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
+      HSC_USER_AGENT: huddlescope-ci/0.1 (+https://huddlescope.github.io/)
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Build unified CLI
+        run: make build-huddlescope
+
+      # The artifact comes from the real export pipeline. When no storage
+      # credentials are configured (forks, mirrors), the backup publisher
+      # has nothing to export and exits cleanly — the primary host keeps the
+      # registry fed.
+      - name: Export JSON snapshot artifact
+        id: export
+        run: |
+          set -euo pipefail
+          if [ -z "${TURSO_DATABASE_URL:-}" ]; then
+            echo "::notice::No storage credentials configured; backup publisher idle (the primary host publishes)."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          ./dist/huddlescope export run --json-artifact dist/snapshot.tar.gz
+          echo "skip=false" >> "$GITHUB_OUTPUT"
+
+      # Publish with verified readback. Credentials: scoped PAT when present,
+      # otherwise the Actions GITHUB_TOKEN (repo-linked package).
+      - name: Publish snapshot to GHCR
+        if: steps.export.outputs.skip != 'true'
+        env:
+          HSC_GHCR_USER: ${{ secrets.HSC_GHCR_USER }}
+          HSC_GHCR_TOKEN: ${{ secrets.HSC_GHCR_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY_OWNER: ${{ github.repository_owner }}
+        run: |
+          set -euo pipefail
+          ./dist/huddlescope snapshot publish dist/snapshot.tar.gz
+
+      # Resolve back what the registry now holds: the highest eligible
+      # committed generation is read from producer metadata + digests, never
+      # from a mutable tag. This closes the loop (upload -> confirmed ->
+      # resolvable) inside the same run.
+      - name: Verify published generation resolves
+        if: steps.export.outputs.skip != 'true'
+        env:
+          HSC_GHCR_USER: ${{ secrets.HSC_GHCR_USER }}
+          HSC_GHCR_TOKEN: ${{ secrets.HSC_GHCR_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY_OWNER: ${{ github.repository_owner }}
+        run: |
+          set -euo pipefail
+          ./dist/huddlescope snapshot resolve
+
+      - name: Run summary
+        if: always() && steps.export.outputs.skip != 'true'
+        run: |
+          {
+            echo "### Snapshot publication"
+            echo ""
+            echo "- Workflow: \`${{ github.workflow }}\` (run ${{ github.run_id }}, attempt ${{ github.run_attempt }})"
+            echo "- Commit: \`${{ github.sha }}\`"
+            echo "- Package: \`${HSC_SNAPSHOT_REPO:-ghcr.io/huddlescope/site-snapshot}\`"
+          } >> "$GITHUB_STEP_SUMMARY"

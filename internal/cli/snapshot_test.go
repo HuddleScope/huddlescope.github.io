@@ -93,3 +93,74 @@ func TestSnapshotCLIRejectsMissingAndInvalid(t *testing.T) {
 		t.Fatal("restore without --to must fail")
 	}
 }
+
+// Issue #455 / SNAP-06: the registry commands (publish/resolve/cleanup)
+// fail closed on missing credentials or a malformed package reference and
+// never invent a target package.
+
+func TestSnapshotCLIRegistryCommandsRequireCredentials(t *testing.T) {
+	t.Setenv("HSC_GHCR_USER", "")
+	t.Setenv("HSC_GHCR_TOKEN", "")
+	t.Setenv("GITHUB_TOKEN", "")
+	t.Setenv("GITHUB_REPOSITORY_OWNER", "")
+	t.Setenv("HSC_SNAPSHOT_REPO", "")
+
+	path := cliFixtureArtifact(t)
+	if _, err := runSnapshotCLI(t, "publish", path); err == nil {
+		t.Fatal("publish without credentials must fail")
+	}
+	if _, err := runSnapshotCLI(t, "resolve"); err == nil {
+		t.Fatal("resolve without credentials must fail")
+	}
+	if _, err := runSnapshotCLI(t, "cleanup"); err == nil {
+		t.Fatal("cleanup without credentials must fail")
+	}
+}
+
+func TestSnapshotCLIRejectsBadPackageReference(t *testing.T) {
+	t.Setenv("HSC_GHCR_USER", "huddlescope-bot")
+	t.Setenv("HSC_GHCR_TOKEN", "token")
+	t.Setenv("GITHUB_TOKEN", "")
+	t.Setenv("HSC_SNAPSHOT_REPO", "not-a-valid-ref")
+
+	if _, err := runSnapshotCLI(t, "publish", cliFixtureArtifact(t)); err == nil {
+		t.Fatal("publish with a malformed package reference must fail")
+	}
+	if _, err := runSnapshotCLI(t, "cleanup"); err == nil {
+		t.Fatal("cleanup with a malformed package reference must fail")
+	}
+}
+
+func TestSnapshotCLICleanupDefaultsToDryRun(t *testing.T) {
+	// Flag surface: cleanup defaults to dry-run and exposes --apply and
+	// --older-than (14d default).
+	cmd := NewSnapshotCommand()
+	cleanup, _, err := cmd.Find([]string{"cleanup"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	apply := cleanup.Flags().Lookup("apply")
+	if apply == nil || apply.DefValue != "false" {
+		t.Fatalf("apply flag = %+v, want default false", apply)
+	}
+	older := cleanup.Flags().Lookup("older-than")
+	if older == nil || older.DefValue != "336h0m0s" {
+		t.Fatalf("older-than flag = %+v, want default 336h0m0s", older)
+	}
+	// resolve exposes --out for digest-pinned restore.
+	resolve, _, err := cmd.Find([]string{"resolve"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if resolve.Flags().Lookup("out") == nil {
+		t.Fatal("resolve must expose --out")
+	}
+	// publish exposes --force (the only stale-writer override).
+	publish, _, err := cmd.Find([]string{"publish"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if publish.Flags().Lookup("force") == nil {
+		t.Fatal("publish must expose --force")
+	}
+}

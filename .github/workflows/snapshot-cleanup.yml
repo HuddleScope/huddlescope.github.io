@@ -1,0 +1,122 @@
+# GitHub Actions workflow: GHCR snapshot retention (issue #455 / SNAP-06).
+#
+# Scheduled daily cleanup of ONLY the dedicated snapshot package's versions
+# older than 14 days from generation. Retention is an application policy,
+# not a native GHCR TTL: `snapshot cleanup` lists the package versions via
+# the GitHub REST packages API, measures age from the generation (the
+# manifest's data-as-of annotation, falling back to the version's
+# created-at), protects any version whose hard expiry has not passed yet
+# (in-flight consumers), deletes tagged AND untagged manifests, and then
+# verifies every deletion against a fresh listing. Shared blobs are
+# reclaimed by GHCR's asynchronous GC; this workflow never deletes anything
+# outside this package — CLI images and unrelated packages are untouched by
+# construction (the client is built for exactly one package).
+#
+# Dry-run by default: the scheduled run applies automatically (the 14-day
+# window is a standing policy), while a manual dispatch is a dry-run unless
+# the operator explicitly sets apply=true — mirroring the retention.yml
+# convention in this repo.
+#
+# Alerts: any unconfirmed deletion makes the command exit non-zero, failing
+# the run (repo notification settings turn that into an alert). The run
+# summary always carries the full plan/report.
+#
+# Credentials (least privilege):
+#   - Preferred: HSC_GHCR_USER + HSC_GHCR_TOKEN — a classic PAT scoped to
+#     this package's namespace with `read:packages` + `delete:packages`
+#     ONLY (no `repo` scope).
+#   - Fallback: the workflow's GITHUB_TOKEN with `packages: write`, which
+#     carries admin permission to packages published by this repository's
+#     workflows (GitHub's documented Actions path for package deletion).
+
+name: Snapshot cleanup
+
+on:
+  # Daily retention sweep, off-peak (05:41 UTC), before the publication
+  # window so cleanup never races an upload for the same package.
+  schedule:
+    - cron: "41 5 * * *"
+  # Manual dispatch. apply defaults to FALSE: a plain dispatch is a dry-run
+  # (plan only, nothing deleted). The operator must explicitly set apply=true.
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: 'Authorize deletion (default false = dry-run: plan only)'
+        required: true
+        default: 'false'
+        type: boolean
+
+# Dedicated group: cleanup runs serialize against each other and against
+# publication (same package). cancel-in-progress: false.
+concurrency:
+  group: huddlescope-snapshot-cleanup
+  cancel-in-progress: false
+
+# Least privilege: contents read to build the CLI; packages write for the
+# REST version deletes. No pages/id-token grants.
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  cleanup:
+    name: Snapshot retention sweep
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Build unified CLI
+        run: make build-huddlescope
+
+      # The scheduled run applies the standing 14-day policy; a dispatch is
+      # a dry-run unless apply=true. Either way the full plan/report is
+      # printed and summarized; unconfirmed deletions fail the run.
+      - name: Run retention cleanup
+        id: cleanup
+        env:
+          HSC_GHCR_USER: ${{ secrets.HSC_GHCR_USER }}
+          HSC_GHCR_TOKEN: ${{ secrets.HSC_GHCR_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY_OWNER: ${{ github.repository_owner }}
+        run: |
+          set -euo pipefail
+          APPLY_ARGS=()
+          if [ "${{ github.event_name }}" = "schedule" ]; then
+            APPLY_ARGS+=(--apply)
+          fi
+          if [ "${{ inputs.apply }}" = "true" ]; then
+            APPLY_ARGS+=(--apply)
+          fi
+          if [ ${#APPLY_ARGS[@]} -eq 0 ]; then
+            echo "Dry-run: planning the 14-day retention sweep (nothing will be deleted)."
+          else
+            echo "Apply: deleting package versions older than the retention window."
+          fi
+          ./dist/huddlescope snapshot cleanup "${APPLY_ARGS[@]}" > dist/snapshot-cleanup.json
+          cat dist/snapshot-cleanup.json
+
+      - name: Run summary
+        if: always()
+        run: |
+          {
+            echo "### Snapshot retention"
+            echo ""
+            echo "- Workflow: \`${{ github.workflow }}\` (run ${{ github.run_id }}, attempt ${{ github.run_attempt }})"
+            echo "- Event: \`${{ github.event_name }}\`"
+            echo "- Package: \`${HSC_SNAPSHOT_REPO:-ghcr.io/huddlescope/site-snapshot}\`"
+            echo "- Outcome: \`${{ steps.cleanup.outcome }}\`"
+            if [ -f dist/snapshot-cleanup.json ]; then
+              echo ""
+              echo '```json'
+              cat dist/snapshot-cleanup.json
+              echo '```'
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
