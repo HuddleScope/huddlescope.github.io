@@ -522,7 +522,7 @@ type Config struct {
 	// (Overrides.Offline), so the production storage requirements do not
 	// apply to it.
 	offline bool
-	People                 domain.PeopleConfig
+	People  domain.PeopleConfig
 	// EntityEntries is the controlled roster/coaching entity registry
 	// (issue #32 / HS-032), from the registry section of conf/entities.yaml.
 	EntityEntries []domain.RegistryEntity
