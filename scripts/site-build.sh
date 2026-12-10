@@ -91,7 +91,7 @@ trap cleanup EXIT
 
 if [[ -z "$SNAPSHOT" ]]; then
   usage
-  die "--snapshot is required: the production build only renders a validated site-snapshot archive (no fixture or workspace fallback)"
+  die "--snapshot is required: the production build only renders a validated JSON snapshot artifact (no fixture or workspace fallback)"
 fi
 [[ -f "$SNAPSHOT" ]] || die "snapshot archive not found: $SNAPSHOT"
 [[ -x "$HUDDLESCOPE" ]] || die "huddlescope CLI not found at $HUDDLESCOPE (run make build or set HUDDLESCOPE)"

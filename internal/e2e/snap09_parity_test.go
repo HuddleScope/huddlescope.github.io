@@ -263,9 +263,9 @@ func TestE2ESnap09ExportProjectParity(t *testing.T) {
 	if exp.exitCode != 0 {
 		t.Fatalf("export run exit = %d, want 0 (stderr=%q)", exp.exitCode, exp.stderr)
 	}
-	val := runBinary(t, env, "snapshot", "validate", artifact)
+	val := runBinary(t, env, "snapshot", "validate", artifact, "--admission")
 	if val.exitCode != 0 {
-		t.Fatalf("snapshot validate exit = %d, want 0 (stderr=%q)", val.exitCode, val.stderr)
+		t.Fatalf("snapshot validate --admission exit = %d, want 0 (stderr=%q)", val.exitCode, val.stderr)
 	}
 	proj := runBinary(t, env, "snapshot", "project", artifact, "--data-dir", projectedDir)
 	if proj.exitCode != 0 {

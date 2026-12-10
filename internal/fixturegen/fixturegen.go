@@ -21,6 +21,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"image"
 	_ "image/jpeg"
@@ -70,10 +71,12 @@ type projection struct {
 		Image *snapshotcontract.StoryImage `json:"image"`
 	} `json:"stories"`
 	StoryPages []struct {
-		StoryID  string   `json:"storyId"`
-		People   []string `json:"people"`
-		Tags     []string `json:"tags"`
-		Articles []struct {
+		StoryID   string   `json:"storyId"`
+		Source    string   `json:"source"`
+		SourceURL string   `json:"sourceURL"`
+		People    []string `json:"people"`
+		Tags      []string `json:"tags"`
+		Articles  []struct {
 			SourceID    string `json:"sourceId"`
 			SourceName  string `json:"sourceName"`
 			URL         string `json:"url"`
@@ -149,21 +152,26 @@ func FromProjection(dataDir string, mediaDir string, opts Options) (snapshotv1.S
 	if err := json.Unmarshal(raw, &proj); err != nil {
 		return snapshotv1.State{}, fmt.Errorf("fixturegen: homepage.json: %w", err)
 	}
-	feedsRaw, err := readSubstituted(filepath.Join(dataDir, "feeds.json"), opts)
-	if err != nil {
-		return snapshotv1.State{}, err
-	}
+	// feeds.json and sources.json are optional: a workspace that carries only
+	// homepage.json (admission-gate fixtures) synthesizes with empty health
+	// and source directories.
+	feedsRaw, feedsErr := readSubstituted(filepath.Join(dataDir, "feeds.json"), opts)
 	var feeds feedsFile
-	if err := json.Unmarshal(feedsRaw, &feeds); err != nil {
-		return snapshotv1.State{}, fmt.Errorf("fixturegen: feeds.json: %w", err)
+	if feedsErr == nil {
+		if err := json.Unmarshal(feedsRaw, &feeds); err != nil {
+			return snapshotv1.State{}, fmt.Errorf("fixturegen: feeds.json: %w", err)
+		}
+	} else if !errors.Is(feedsErr, os.ErrNotExist) {
+		return snapshotv1.State{}, feedsErr
 	}
-	sourcesRaw, err := readSubstituted(filepath.Join(dataDir, "sources.json"), opts)
-	if err != nil {
-		return snapshotv1.State{}, err
-	}
+	sourcesRaw, sourcesErr := readSubstituted(filepath.Join(dataDir, "sources.json"), opts)
 	var sources sourcesFile
-	if err := json.Unmarshal(sourcesRaw, &sources); err != nil {
-		return snapshotv1.State{}, fmt.Errorf("fixturegen: sources.json: %w", err)
+	if sourcesErr == nil {
+		if err := json.Unmarshal(sourcesRaw, &sources); err != nil {
+			return snapshotv1.State{}, fmt.Errorf("fixturegen: sources.json: %w", err)
+		}
+	} else if !errors.Is(sourcesErr, os.ErrNotExist) {
+		return snapshotv1.State{}, sourcesErr
 	}
 
 	drop := make(map[string]bool, len(opts.DropStoryIDs))
@@ -197,6 +205,28 @@ func FromProjection(dataDir string, mediaDir string, opts Options) (snapshotv1.S
 					Title:       article.Title,
 					Summary:     story.Summary,
 					PublishedAt: article.PublishedAt,
+				})
+				articleIDs = append(articleIDs, id)
+			}
+			page := proj.StoryPages[pageIndex]
+			if len(page.Articles) == 0 && page.SourceURL != "" {
+				// A single-source story page carries no article listing (the
+				// archive card links straight to the publisher), but the v1
+				// contract still needs the story to resolve articles;
+				// synthesize the page's own source as its single article.
+				articleSeq++
+				id := fmt.Sprintf("fixture-article-%03d", articleSeq)
+				sourceID := strings.ToLower(strings.ReplaceAll(page.Source, " ", "-"))
+				if sourceID == "" {
+					sourceID = "fixture-source"
+				}
+				articles.Articles = append(articles.Articles, snapshotcontract.Article{
+					ID:          id,
+					SourceID:    sourceID,
+					URL:         page.SourceURL,
+					Title:       story.Title,
+					Summary:     story.Summary,
+					PublishedAt: story.FirstPublishedAt,
 				})
 				articleIDs = append(articleIDs, id)
 			}
@@ -428,6 +458,7 @@ type fixtureImage struct {
 // and its content-addressed media member.
 func newFixtureImage(path string) (fixtureImage, error) {
 	var out fixtureImage
+	// #nosec G304 -- caller-supplied fixture path (test infrastructure).
 	data, err := os.ReadFile(path)
 	if err != nil {
 		return out, fmt.Errorf("fixturegen: image %s: %w", path, err)
@@ -501,6 +532,7 @@ func addMediaDir(state *snapshotv1.State, dir string) error {
 		if entry.IsDir() {
 			continue
 		}
+		// #nosec G304 -- the entry name comes from the fixture media directory listing.
 		data, err := os.ReadFile(filepath.Join(dir, entry.Name()))
 		if err != nil {
 			return fmt.Errorf("fixturegen: media %s: %w", entry.Name(), err)
@@ -514,6 +546,7 @@ func addMediaDir(state *snapshotv1.State, dir string) error {
 }
 
 func readSubstituted(path string, opts Options) ([]byte, error) {
+	// #nosec G304 -- caller-supplied fixture path (test infrastructure).
 	data, err := os.ReadFile(path)
 	if err != nil {
 		return nil, fmt.Errorf("fixturegen: %s: %w", path, err)

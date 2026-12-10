@@ -217,10 +217,11 @@ func StoryPageRefOf(group StoryGroup) (StoryPageRef, bool) {
 
 // StoryPageRefs maps each group ID to the page the story pages publish for
 // it (issue #345), following the page publishing contract: pages are
-// written in group order to "stories/<slug>.md", so when two groups resolve
-// to the same slug the later one owns the page and the earlier one gets no
-// reference (its homepage card then links to an original article). Groups
-// that publish no page are absent.
+// published in group order at "/stories/<slug>/" (the content adapter
+// renders the storyPages projection, issue #456/#459), so when two groups
+// resolve to the same slug the later one owns the page and the earlier one
+// gets no reference (its homepage card then links to an original article).
+// Groups that publish no page are absent.
 func StoryPageRefs(groups []StoryGroup) map[string]StoryPageRef {
 	owner := map[StorySlug]string{}
 	refs := make(map[string]StoryPageRef, len(groups))

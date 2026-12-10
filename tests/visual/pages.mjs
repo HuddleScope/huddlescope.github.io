@@ -1,6 +1,19 @@
 // Pages and viewports exercised by the visual and accessibility suites
 // (issue #150 / BRAND-07). Paths are pages of the fixture build in
 // web/fixtures/visual (scripts/visual-build.sh).
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const here = dirname(fileURLToPath(import.meta.url));
+
+// Story pages are slugified from their headline by the v1 projection (issue
+// #456 / SNAP-07), so the suite resolves the fixture's story paths from the
+// committed homepage document instead of pinning slugs (issue #459).
+const homepage = JSON.parse(
+  readFileSync(join(here, '..', '..', 'web', 'fixtures', 'visual', 'data', 'homepage.json'), 'utf8'),
+);
+const storyPath = (id) => homepage.stories.find((s) => s.id === id)?.storyPath ?? `/stories/${id}/`;
 
 export const VIEWPORTS = [320, 375, 768, 1024, 1440];
 
@@ -10,8 +23,8 @@ export const VIEWPORTS = [320, 375, 768, 1024, 1440];
 // baselines (every width for the two busiest templates).
 export const PAGES = [
   { name: 'home', path: '/', screenshots: VIEWPORTS },
-  { name: 'story-long-headline', path: '/stories/visual-long-headline/', screenshots: VIEWPORTS },
-  { name: 'story-multi-source', path: '/stories/visual-multi-source-trade/', screenshots: [375, 1440] },
+  { name: 'story-long-headline', path: storyPath('visual-long-headline'), screenshots: VIEWPORTS },
+  { name: 'story-multi-source', path: storyPath('visual-multi-source-trade'), screenshots: [375, 1440] },
   { name: 'sources', path: '/sources/', screenshots: [375, 1440] },
   { name: 'about', path: '/about/', screenshots: [375, 1440] },
   { name: 'feed-status', path: '/status/feeds/', screenshots: [375, 1440] },

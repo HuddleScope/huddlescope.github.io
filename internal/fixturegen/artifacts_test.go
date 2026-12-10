@@ -119,7 +119,7 @@ func demoMarkersInArchive(path string) []string {
 	if err != nil {
 		return []string{err.Error()}
 	}
-	defer file.Close()
+	defer func() { _ = file.Close() }()
 	gz, err := gzip.NewReader(file)
 	if err != nil {
 		return []string{err.Error()}

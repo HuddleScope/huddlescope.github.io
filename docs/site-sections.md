@@ -99,7 +99,8 @@ build, verify the rendered HTML, deploy. Generated `web/data` and HTML stay out 
 > [Publication safety contract](ops-runbook.md#publication-safety-contract).
 
 - The deployed manifest (Turso, migration 020) records the story count of every section (`leagues`), and so does the
-  site-snapshot manifest. `export validate` rejects an archive whose counts disagree with its data file.
+  v1 snapshot manifest. `snapshot validate` rejects an artifact whose manifest counts disagree with its committed
+  documents.
 - `publish gate` denies a candidate that **empties a section the deployed manifest recorded with at least 3 stories**
   (`LeagueLossMinStories`) while the league is still enabled and in season: an export failure or an unexpected coverage
   loss cannot wipe that section of the last-known-good site. The verdict JSON lists `candidate_leagues` and

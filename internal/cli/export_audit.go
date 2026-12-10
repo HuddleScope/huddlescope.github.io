@@ -11,7 +11,6 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/HuddleScope/huddlescope.github.io/internal/domain"
-	"github.com/HuddleScope/huddlescope.github.io/internal/snapshot"
 )
 
 // NewExportAuditCommand creates `export audit` (issue #343 / EVID-04).
@@ -140,12 +139,11 @@ func runExportAudit(cmd *cobra.Command, d *Deps) error {
 	return nil
 }
 
-// loadAuditSnapshot reads a homepage.json, or the homepage of a validated
-// site-snapshot archive.
+// loadAuditSnapshot reads a homepage.json document. Snapshots audit as the
+// homepage projection they publish: re-project the artifact (snapshot
+// project) and audit the resulting document (issue #459 retired the
+// Markdown-era archive readers).
 func loadAuditSnapshot(path string) (domain.Snapshot, error) {
-	if strings.HasSuffix(path, ".tar.gz") || strings.HasSuffix(path, ".tgz") {
-		return snapshot.ReadSnapshot(path)
-	}
 	data, err := os.ReadFile(path) // #nosec G304 -- operator-supplied snapshot path
 	if err != nil {
 		return domain.Snapshot{}, err

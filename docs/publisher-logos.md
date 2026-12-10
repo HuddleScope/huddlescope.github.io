@@ -130,6 +130,13 @@ The migration is additive, and existing rows read as "no logo". SQLite and
 Turso share the schema. Values are revalidated on save, so an unsafe URL or
 an unknown provenance is stored as no logo.
 
+The selected logo travels with the snapshot: the v1 `sources` member carries
+an optional `logo` (`url` plus its declared `width`/`height`), re-checked at
+`snapshot validate` with the same candidate rules, so publication never
+re-reads storage or re-fetches a feed to draw a brand kit (issue #407,
+delivered with the SNAP-10 cutover, #459). The published site decides display
+at projection time.
+
 ### Lifecycle
 
 | Event | Stored logo |

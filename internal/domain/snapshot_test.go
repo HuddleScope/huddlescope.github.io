@@ -873,10 +873,12 @@ func TestSnapshotStoryValidate_EntityRefs(t *testing.T) {
 	}
 }
 
-// TestSnapshotContentHash_V1ArtifactsUnchanged (#263): the archive snapshotId
-// is the hash of the re-marshalled snapshot. A v1 homepage.json (no
+// TestSnapshotContentHash_V1ArtifactsUnchanged (#263): the snapshotId is the
+// hash of the re-marshalled homepage document. A v1 homepage.json (no
 // teams/people/tags) must re-marshal byte-for-byte as before, otherwise every
-// artifact produced before the upgrade fails `export validate` / `restore`.
+// projection published before the upgrade fails re-validation (#459 moved
+// packaging and validation to the v1 artifact; the document hash is what
+// `export audit` and the projection parity tests compare).
 func TestSnapshotContentHash_V1ArtifactsUnchanged(t *testing.T) {
 	v1 := `{"version":"1","generatedAt":"","stories":[{"id":"s1","title":"t","summary":"s",` +
 		`"firstPublishedAt":"2026-11-30T09:00:00Z","lastPublishedAt":"2026-11-30T09:00:00Z","score":1,` +

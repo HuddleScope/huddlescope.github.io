@@ -137,7 +137,7 @@ docker-build: ## Build the huddlescope runtime image locally
 
 build-huddlescope: build ## Build unified huddlescope binary to dist/ (alias)
 
-retention: build ## Run retention locally: export package to archive/retention, then apply
+retention: build ## Run retention locally: export expiring rows to archive/retention, then apply
 	./$(PREFIX)/huddlescope retention run
 
 .PHONY: build build-huddlescope cross-build docker-build retention

@@ -282,6 +282,13 @@ func writeSourceDirectory(cmd *cobra.Command, cfg config.Config, dataDir string,
 				st.LastAttemptAt = &at
 				if row.Status == "ok" {
 					st.LastSuccessAt = &at
+					// A committed ok row carrying items means the last fetch
+					// delivered items: the directory's healthy status needs the
+					// last new item to coincide with the last attempt (the v1
+					// contract carries no finer health history, issue #459).
+					if row.Items > 0 {
+						st.LastNewItemsAt = &at
+					}
 				}
 			}
 		}

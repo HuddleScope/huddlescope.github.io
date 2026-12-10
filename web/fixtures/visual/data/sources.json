@@ -7,8 +7,8 @@
     "feeds": 9,
     "enabled": 7,
     "disabled": 2,
-    "healthy": 0,
-    "no_updates": 4,
+    "healthy": 3,
+    "no_updates": 1,
     "failed": 1,
     "not_checked": 2,
     "leagues": {
@@ -50,8 +50,8 @@
             "height": 40
           },
           "health": {
-            "status": "no_updates",
-            "diagnosis": "quiet",
+            "status": "healthy",
+            "diagnosis": "healthy",
             "last_checked": "2026-11-20T11:30:00Z",
             "last_succeeded": "2026-11-20T11:30:00Z",
             "stale": false
@@ -80,8 +80,8 @@
           ],
           "scope": "dedicated",
           "health": {
-            "status": "no_updates",
-            "diagnosis": "quiet",
+            "status": "healthy",
+            "diagnosis": "healthy",
             "last_checked": "2026-11-20T11:40:00Z",
             "last_succeeded": "2026-11-20T11:40:00Z",
             "stale": false
@@ -176,8 +176,8 @@
           ],
           "scope": "dedicated",
           "health": {
-            "status": "no_updates",
-            "diagnosis": "quiet",
+            "status": "healthy",
+            "diagnosis": "healthy",
             "last_checked": "2026-11-20T11:50:00Z",
             "last_succeeded": "2026-11-20T11:50:00Z",
             "stale": false

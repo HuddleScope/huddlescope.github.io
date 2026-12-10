@@ -420,10 +420,13 @@ not packaged, and their cache entries are deleted. The deployed site then
 contains none of them.
 
 > **Manual recovery caveat.** A recovery by `snapshot_digest` republishes the
-> images inside that older artifact. The v1 path (`snapshot validate`) does
-> not re-check them against the current policy (the legacy
-> `export validate --admission` did). Before recovering to an artifact older
-> than a revocation, check it does not carry the revoked source's images.
+> images inside that older artifact. Structural validation (`snapshot
+> validate`) does not re-check them against the current policy; run
+> `snapshot validate --admission`, which fails closed on variants a
+> publisher's current policy no longer permits (the v1 port of the retired
+> `export validate --admission`, issue #459). Before recovering to an
+> artifact older than a revocation, check it does not carry the revoked
+> source's images.
 
 ## Presentation
 
@@ -444,7 +447,7 @@ zero.
 | Layer | Check |
 |---|---|
 | Go (`make test`) | Mixed, all-text and failed-preparation exports publish the same stories in the same order. A revoked or unknown policy gives zero images, not a failure. The per-source coverage report is tested (`internal/application/imagecoverage_test.go`). |
-| Snapshot | Variants are packaged, checksummed and validated (`internal/snapshotv1`, `internal/snapshot/media_test.go`). A snapshot without images or delivery still restores and builds. |
+| Snapshot | Variants are packaged, checksummed and validated (`internal/snapshotv1`, `internal/snapshotv1/archive_test.go`). A snapshot without images or delivery still restores and builds. |
 | Hugo (`scripts/site-test.sh`) | Pages with no images, mixed images and all images. Invalid images (plain `http`, `javascript:`, local without variants, unknown delivery), revoked images (`delivery: none`) and legacy images (no delivery) render as text-only cards, and the order never changes. |
 | Browser (`tests/visual`) | Screenshots at 320 to 1440 px, axe WCAG 2.2 AA, keyboard and 200% zoom. Also measured page weight and CLS against `tests/visual/budgets.json`, the eager lead photograph, no reserved blank space, alt, credit and links, and a simulated media-host outage. See [visual-testing.md](visual-testing.md#story-photographs-performance-and-accessibility-budgets). |
 | Release smoke (`scripts/live-smoke.sh`) | No broken frames, photographs served by the site resolve, credits link to the original article over `https`, and a text-only release passes. |
@@ -498,7 +501,7 @@ After the first publication with an enabled source:
    (`media.omitted.download_failed` / `timeout`) and still publishes. The
    last-known-good Pages protection is unchanged, because media problems
    never fail an export. Only an inconsistent snapshot (for example a
-   referenced variant missing from the archive) fails `export validate`,
+   referenced variant missing from the artifact) fails `snapshot validate`,
    and that keeps the current deployment.
 
 ### Disabling photographs

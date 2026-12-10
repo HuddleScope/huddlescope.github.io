@@ -12,7 +12,7 @@ import { test, expect } from '@playwright/test';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { routeLogos } from './pages.mjs';
+import { PAGES, routeLogos } from './pages.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const budgets = JSON.parse(readFileSync(process.env.VISUAL_BUDGETS ?? join(here, 'budgets.json'), 'utf8'));
@@ -155,7 +155,7 @@ test('no reserved blank space: figures wrap their photograph exactly', async ({ 
 });
 
 test('photographs are decorative, credited and link to their original article', async ({ page }) => {
-  for (const path of ['/', '/stories/visual-multi-source-trade/']) {
+  for (const path of ['/', PAGES.find((p) => p.name === 'story-multi-source').path]) {
     await page.goto(path);
     const figures = await page.evaluate(() => [...document.querySelectorAll('[data-story-media]')].map((fig) => ({
       alt: fig.querySelector('img').getAttribute('alt'),
@@ -202,7 +202,7 @@ test('credit links are keyboard reachable with a visible focus indicator', async
 
 test('a media-host outage leaves every story readable on every page', async ({ page }) => {
   await page.route((url) => isStoryImage(url.href), (route) => route.abort());
-  for (const path of ['/', '/stories/visual-multi-source-trade/', '/stories/']) {
+  for (const path of ['/', PAGES.find((p) => p.name === 'story-multi-source').path, '/stories/']) {
     await page.setViewportSize({ width: 375, height: 812 });
     await page.goto(path);
     await expect(page.locator('[data-story-media]')).toHaveCount(0);
