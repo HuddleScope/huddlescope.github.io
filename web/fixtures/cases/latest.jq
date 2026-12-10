@@ -2,7 +2,8 @@
 # `jq --argjson n N -f latest.jq web/fixtures/homepage.json`: N demo stories
 # whose score order differs from their recency order (so ranked != latest),
 # teams cycle through the sample team list, and every link is an
-# example.com demo URL, so the output can never pass `export validate`.
+# example.com demo URL, so the output can never pass the demo-marker gate
+# in `snapshot validate`.
 . as $base
 | [$base.teams[].slug] as $slugs
 | $base + {

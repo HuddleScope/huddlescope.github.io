@@ -13,7 +13,7 @@ import (
 
 // NewRetentionCommand creates the `hs retention` command tree (issue #120):
 //
-//	hs retention run      export package then apply (--dry-run exports only)
+//	hs retention run      export expiring rows then apply (--dry-run exports only)
 //	hs retention export   export expiring rows to a package (no deletion)
 //	hs retention apply    archive expiring rows (persist the package first)
 //	hs retention import   restore a package into the hot tables

@@ -10,7 +10,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/HuddleScope/huddlescope.github.io/internal/snapshot"
+	"github.com/HuddleScope/huddlescope.github.io/internal/domain"
 )
 
 // TestPublishSiteWorkflow_Issue247 (issue #247 / PUB-01, AC-3, AC-8; the
@@ -150,7 +150,7 @@ func TestWorkflows_NoNewsDataCommit(t *testing.T) {
 // export/validate/publish/upload step chain with the run-derived artifact
 // name, 7-day retention and if-no-files-found: error, the pages-binding
 // manifest/run-identity artifact, the digest-pinned manual-recovery dispatch
-// path, and the demo-marker list pinned to snapshot.DemoMarkers.
+// path, and the demo-marker list pinned to domain.DemoMarkers.
 func TestPublishSiteWorkflow_Issue249(t *testing.T) {
 	root := repoRoot(t)
 	data, err := os.ReadFile(filepath.Join(root, ".github", "workflows", "publish-site.yml"))
@@ -200,12 +200,12 @@ func TestPublishSiteWorkflow_Issue249(t *testing.T) {
 	// The demo-marker grep in the workflow must stay in sync with the Go
 	// constant used by the snapshot validator (no drift between the two).
 	markerList := workflowDemoMarkers(t, c)
-	assert.ElementsMatch(t, snapshot.DemoMarkers, markerList, "workflow demo markers must match snapshot.DemoMarkers")
+	assert.ElementsMatch(t, domain.DemoMarkers, markerList, "workflow demo markers must match domain.DemoMarkers")
 }
 
 // workflowDemoMarkers extracts the MARKERS='a|b|c' list from the
 // "Verify no demo markers" step of publish-site.yml (unescaping the regexp
-// dot escapes) so the guard test can pin it against snapshot.DemoMarkers.
+// dot escapes) so the guard test can pin it against domain.DemoMarkers.
 func workflowDemoMarkers(t *testing.T, yml string) []string {
 	t.Helper()
 	re := regexp.MustCompile(`MARKERS='([^']+)'`)

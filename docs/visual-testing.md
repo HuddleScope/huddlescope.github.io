@@ -33,9 +33,10 @@ without the approved hero.
 `web/fixtures/visual/` holds fixed data with a short headline, a long
 real-world RSS headline (with a long publisher name and a URL in the
 summary) and a six-publisher story. It contains no demo markers, so it goes
-through the **production** build path: `scripts/visual-build.sh` packages
-it with `huddlescope export package` and renders it with
-`scripts/site-build.sh` (validate → restore → clean Hugo build →
+through the **production** build path: the committed v1 artifact
+`web/fixtures/visual/snapshot.tar.gz` (synthesized by `internal/fixturegen`,
+refreshed under review with `TestCommittedArtifacts -update`) rendered by
+`scripts/site-build.sh` (validate → project → clean Hugo build →
 `publish verify-html`), using the pinned Hugo from `tools/hugo/go.mod`. The
 freshness date and build marker are fixed (`visual-fixture` locally, the
 commit SHA in CI; the marker is a `<meta>` tag and never appears in the

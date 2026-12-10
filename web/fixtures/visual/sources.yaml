@@ -1,0 +1,135 @@
+# HuddleScope visual fixture source directory (issue #459 / SNAP-10).
+#
+# The committed visual fixture (web/fixtures/visual) is self-contained: the
+# production publication path re-projects the source directory from
+# configuration, so the fixture ships its own directory and scripts/
+# visual-build.sh points HSC_SOURCES_FILE at it. Every entry is synthetic
+# (synthetic-news.test hosts, fabricated feed ids); the five publishers and
+# nine feeds mirror the curated fixture documents the visual suite asserts
+# on (tests/visual/sources.spec.mjs).
+#
+# Health statuses are NOT declared here: they travel in the committed
+# snapshot state (feed-health rows). Feeds without a committed row render as
+# never checked.
+sources:
+  - id: espn-nfl
+    name: ESPN NFL
+    publication: ESPN
+    url: https://www.espn.com/nfl/rss
+    category: aggregator
+    enabled: true
+    verification: confirmed_xml
+    admission: nfl_dedicated
+    admission_reason: "Synthetic fixture: NFL-scoped aggregator endpoint"
+    scope: dedicated
+    leagues: [nfl]
+    language: en
+    acceptable_use: allowed
+    logo:
+      status: allowed
+      evidence: "Synthetic fixture brand kit (docs/publisher-logos.md)"
+      allowed_hosts: ["logos.synthetic-news.test"]
+      delivery: remote
+
+  - id: nfl-com
+    name: NFL.com
+    publication: NFL.com
+    url: "https://www.nfl.com/rss/rssapps?topic=NL"
+    category: team-official
+    enabled: true
+    verification: confirmed_xml
+    admission: nfl_dedicated
+    admission_reason: "Synthetic fixture: NFL.com topic feed"
+    scope: dedicated
+    leagues: [nfl]
+    language: en
+    acceptable_use: allowed
+
+  - id: test-not-checked
+    name: Test Not Checked Feed
+    publication: Test Other Publisher
+    # A credential-bearing URL is withheld from the published directory
+    # (domain.PublicFeedURL), which is the fixture's "address not published"
+    # case.
+    url: "https://reader:token@synthetic-news.test/not-checked-feed.xml?api_key=fixture"
+    category: draft
+    enabled: true
+    verification: directory_listed
+    admission: strict
+    scope: dedicated
+    leagues: [cfl]
+    language: en
+
+  - id: test-disabled
+    name: Test Disabled Feed
+    publication: Test Publisher
+    url: https://synthetic-news.test/disabled-feed.xml
+    category: draft
+    enabled: false
+    verification: retired
+    admission: strict
+    scope: dedicated
+    leagues: [nfl]
+    language: en
+
+  - id: test-error
+    name: Test Error Feed
+    publication: Test Publisher
+    url: https://synthetic-news.test/error-feed.xml
+    category: draft
+    enabled: true
+    verification: confirmed_xml
+    admission: strict
+    scope: mixed
+    leagues: [cfl, nfl]
+    language: en
+
+  - id: test-fcs-feed
+    name: Test FCS Feed
+    publication: Test Publisher
+    url: https://synthetic-news.test/fcs-feed.xml
+    category: draft
+    enabled: true
+    verification: confirmed_xml
+    admission: strict
+    scope: dedicated
+    leagues: [ncaa-fcs]
+    language: en
+
+  - id: test-paused-cfl
+    name: Test Paused CFL Feed
+    publication: Test Publisher
+    url: https://synthetic-news.test/paused-cfl-feed.xml
+    category: draft
+    enabled: false
+    verification: confirmed_xml
+    admission: strict
+    scope: dedicated
+    leagues: [cfl]
+    language: en
+
+  - id: yahoo-college-football
+    name: Yahoo Sports College Football
+    publication: Yahoo Sports
+    url: https://sports.yahoo.com/college-football/rss/
+    category: national
+    enabled: true
+    verification: confirmed_xml
+    admission: strict
+    scope: mixed
+    leagues: [ncaa-fbs, ncaa-fcs]
+    language: en
+
+  - id: yahoo-nfl
+    name: Yahoo Sports NFL
+    publication: Yahoo Sports
+    url: https://sports.yahoo.com/nfl/rss/
+    category: aggregator
+    enabled: true
+    verification: confirmed_xml
+    admission: nfl_dedicated
+    admission_reason: "Synthetic fixture: NFL-scoped aggregator endpoint"
+    scope: dedicated
+    leagues: [nfl]
+    language: en
+    acceptable_use: allowed

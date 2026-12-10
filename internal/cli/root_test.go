@@ -299,14 +299,15 @@ func TestExportSubcommand(t *testing.T) {
 	assert.NotNil(t, exportCmd, "export command should exist")
 	assert.Contains(t, exportCmd.Short, "Export", "export short description should contain Export")
 
-	// Check subcommands (issue #249 / PUB-03 adds package/restore/validate;
-	// `run` semantics are unchanged; issue #343 adds the read-only audit).
+	// Check subcommands (issue #249 adds `run`; issue #343 adds the read-only
+	// audit; issue #459 retires package/restore/validate — packaging, validation
+	// and recovery now live on the v1 artifact under `snapshot`).
 	subcommands := exportCmd.Commands()
 	var uses []string
 	for _, sub := range subcommands {
 		uses = append(uses, sub.Use)
 	}
-	assert.ElementsMatch(t, []string{"run", "package", "restore", "validate", "audit"}, uses, "export subcommands")
+	assert.ElementsMatch(t, []string{"run", "audit"}, uses, "export subcommands")
 }
 
 func TestHeartbeatSubcommand(t *testing.T) {

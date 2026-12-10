@@ -22,7 +22,7 @@ Two kinds of evidence are kept apart:
 | A missing competition ruleset falls back to the NFL gate, publishes no withheld entry and keeps every published story. A stale catalog (FCS disabled) records its own digest and keeps FCS stories. | same, `missing competition catalog`, `stale catalog` | same |
 | A synthetic competition needs only registry, rules, teams and a source: no code, pipeline or schema change | `TestBinaryMultiLeague_SyntheticCompetition` | same |
 | Classifier precision and recall per league stay within budget | `TestCompetitionGolden_Quality` (`internal/domain/competition_quality_test.go`) | `make test` |
-| An empty or invalid snapshot is never built and never deployed; the last good site stays | `scripts/site-build-test.sh`, `export validate`, `publish gate` (`LeagueLossMinStories`, [site-sections.md](site-sections.md#publication-guard)) | Production build entry point step, `make test` |
+| An empty or invalid snapshot is never built and never deployed; the last good site stays | `scripts/site-build-test.sh`, `snapshot validate`, `publish gate` (`LeagueLossMinStories`, [site-sections.md](site-sections.md#publication-guard)) | Production build entry point step, `make test` |
 | One Pages publisher, freshness before deploy, retention isolated from publication | `TestWorkflowContract_SinglePublicationPath`, `TestWorkflowContract_PublishSite_FreshnessBeforeDeploy`, `TestWorkflowContract_PublishSite_RetentionAbsence`, `TestWorkflowContract_Retention_Structure` | `make test` |
 | Primary ingest and GitHub backup share one lease; a lagged holder stops; a backup skips while the data is fresh | `internal/e2e/failover_test.go` (8 scenarios) | `make e2e` |
 
@@ -172,7 +172,7 @@ Checks for each phase:
 3. A provider outage is isolated: disable one source of the league on the ingest host's `sources.yaml` for one run,
    or point it at an unreachable URL. The other leagues stay `fresh` and the section keeps its stories.
 4. An empty or invalid snapshot never deploys. CI proves it on every pull request (`scripts/site-build-test.sh`,
-   `export validate`, `publish gate`). In production, record any run whose export or gate failed: its `Deploy to Pages`
+   `snapshot validate`, `publish gate`). In production, record any run whose export or gate failed: its `Deploy to Pages`
    job must be `skipped` and the live site must keep the previous build.
 5. Stale or missing catalog: run one ingest with the previous `conf/competition_rules.yaml` version on the ingest
    host. `ingest status` shows the digest difference, and no published story disappears.

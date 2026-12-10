@@ -203,6 +203,19 @@ func feedHealthFromState(state snapshotv1.State) (domain.FeedHealth, error) {
 	return feedHealth, nil
 }
 
+// lastFetch returns the committed fetch time of a source, zero when the
+// source carries no health row.
+func lastFetch(state snapshotv1.State, sourceID string) time.Time {
+	for _, row := range state.FeedHealth.Sources {
+		if row.SourceID == sourceID && row.LastFetchAt != "" {
+			if at, err := time.Parse(time.RFC3339, row.LastFetchAt); err == nil {
+				return at
+			}
+		}
+	}
+	return time.Time{}
+}
+
 func feedStatusFromCommitted(status string) (domain.FeedStatus, error) {
 	switch status {
 	case "ok":
@@ -247,14 +260,35 @@ func writeHeartbeat(cmd *cobra.Command, dataDir string, state snapshotv1.State) 
 // writeSourceDirectory re-projects the committed source directory with the
 // committed health state, exactly like the export path does from storage.
 func writeSourceDirectory(cmd *cobra.Command, cfg config.Config, dataDir string, state snapshotv1.State, now time.Time) error {
+	// The committed logo metadata (issue #407) re-enters the directory here:
+	// whether the published site may show it is decided by the source's
+	// policy, exactly like the export path does from storage.
+	logos := make(map[string]*domain.PublisherLogo, len(state.Sources.Sources))
+	for _, s := range state.Sources.Sources {
+		if s.Logo == nil {
+			continue
+		}
+		logo := domain.PublisherLogo{URL: s.Logo.URL, Provenance: domain.LogoFromRSSImage, Width: s.Logo.Width, Height: s.Logo.Height}
+		if row := lastFetch(state, s.ID); !row.IsZero() {
+			logo.ObservedAt = row
+		}
+		logos[s.ID] = &logo
+	}
 	states := make(map[string]domain.SourceHealthState, len(state.FeedHealth.Sources))
 	for _, row := range state.FeedHealth.Sources {
-		st := domain.SourceHealthState{SourceID: row.SourceID, Recent: "o"}
+		st := domain.SourceHealthState{SourceID: row.SourceID, Recent: "o", Logo: logos[row.SourceID]}
 		if row.LastFetchAt != "" {
 			if at, err := time.Parse(time.RFC3339, row.LastFetchAt); err == nil {
 				st.LastAttemptAt = &at
 				if row.Status == "ok" {
 					st.LastSuccessAt = &at
+					// A committed ok row carrying items means the last fetch
+					// delivered items: the directory's healthy status needs the
+					// last new item to coincide with the last attempt (the v1
+					// contract carries no finer health history, issue #459).
+					if row.Items > 0 {
+						st.LastNewItemsAt = &at
+					}
 				}
 			}
 		}

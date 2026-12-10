@@ -145,7 +145,7 @@ test.describe('prefers-reduced-motion', () => {
 
   test('skip link jumps without smooth scrolling', async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 400 });
-    await page.goto('/stories/visual-long-headline/');
+    await page.goto(PAGES.find((p) => p.name === 'story-long-headline').path);
     await page.keyboard.press('Tab');
     await page.keyboard.press('Enter');
     // With smooth scrolling the position is still changing on the next frame.

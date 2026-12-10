@@ -11,6 +11,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -365,6 +366,22 @@ func TestValidateRejectsTamperedChecksum(t *testing.T) {
 	_, err := Validate(path)
 	if !errors.Is(err, ErrInvalid) {
 		t.Fatalf("expected ErrInvalid for a tampered checksum, got %v", err)
+	}
+}
+
+func TestValidateRejectsDemoMarkers(t *testing.T) {
+	path := mustBuild(t, validState())
+	members := memberMap(t, path)
+	// Inject a demo marker into a document without remanifesting the content
+	// semantics: the marker gate fires before the content guards, exactly
+	// like the legacy workspace archive gate it replaced (issue #459).
+	members["articles.json"] = append([]byte(`{"note":"see example.com"}`), members["articles.json"]...)
+	remanifest(t, members)
+	writeRaw(t, path, toRaw(members))
+
+	_, err := Validate(path)
+	if !errors.Is(err, ErrInvalid) || !strings.Contains(err.Error(), "demo marker") {
+		t.Fatalf("expected the demo-marker gate, got %v", err)
 	}
 }
 

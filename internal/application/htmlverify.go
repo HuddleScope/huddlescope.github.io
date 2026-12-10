@@ -13,7 +13,7 @@
 //   - freshness:   the home "Data as of" note carries
 //     <time datetime="{{ .generatedAt }}">, so the rendered freshness label
 //     must equal the candidate generatedAt
-//   - demo leakage: snapshot.DemoMarkers must not appear in any rendered HTML
+//   - demo leakage: domain.DemoMarkers must not appear in any rendered HTML
 package application
 
 import (
@@ -25,7 +25,6 @@ import (
 	"strings"
 
 	"github.com/HuddleScope/huddlescope.github.io/internal/domain"
-	"github.com/HuddleScope/huddlescope.github.io/internal/snapshot"
 )
 
 // HomepageStoryCards is the default number of story cards the homepage
@@ -263,7 +262,7 @@ func firstDatetime(html, markerText string) string {
 
 // scanDemoMarkers returns the first demo marker present in html, or "".
 func scanDemoMarkers(html string) string {
-	for _, name := range snapshot.DemoMarkers {
+	for _, name := range domain.DemoMarkers {
 		if strings.Contains(html, name) {
 			return name
 		}

@@ -54,7 +54,7 @@ without touching the core logic.
 | `internal/domain` | Domain models and interfaces |
 | `internal/application` | Orchestration and business logic |
 | `internal/adapters` | RSS, storage (memory, SQLite file, Turso), Hugo, media, heartbeat adapters |
-| `internal/snapshot*` | Snapshot contract, v1 artifact, GHCR registry |
+| `internal/snapshotcontract`, `internal/snapshotv1`, `internal/snapshotregistry` | Snapshot contract, v1 artifact, GHCR registry |
 | `internal/config` | Configuration loading and validation |
 | `internal/cli`, `internal/runner` | CLI commands and the pipeline runner |
 | `internal/adapters/storage/sqlite/migrations` | SQLite/Turso schema migrations |

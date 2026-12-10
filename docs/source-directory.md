@@ -65,7 +65,7 @@ publications differ only in case or punctuation.
 - HTTP profile headers, admission rationale, license notes and image or logo
   policy evidence are never exported.
 - `SourceDirectory.Validate` re-checks every URL, so a hand-edited or
-  tampered file fails the export and `export package` / `export validate`.
+  tampered file fails the export and `snapshot validate`.
 
 ## Schema (version `1`)
 
