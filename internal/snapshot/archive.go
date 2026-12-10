@@ -40,16 +40,10 @@ import (
 	"github.com/HuddleScope/huddlescope.github.io/internal/domain"
 )
 
-// DemoMarkers mirrors the demo-marker grep in
-// .github/workflows/publish-site.yml; a guard test in internal/cli pins the
-// workflow list against this constant so the two cannot drift.
-var DemoMarkers = []string{
-	"example.com",
-	"seed-run-",
-	"top-free-agents-2024",
-	"pro-bowl-2025-format",
-	"preseason-week-1-overview",
-}
+// DemoMarkers is the content policy list; the single source is domain
+// (the v1 artifact validator and the rendered-site gate share it). The
+// legacy alias disappears with this package in issue #459 / SNAP-10.
+var DemoMarkers = domain.DemoMarkers
 
 // MaxArchiveBytes caps the total uncompressed size of a site-snapshot
 // archive (64 MiB). It is a var so tests can lower it.
