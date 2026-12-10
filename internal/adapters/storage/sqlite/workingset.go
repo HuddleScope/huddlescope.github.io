@@ -28,15 +28,16 @@ const workingSetArticleChunk = 200
 
 // LoadWorkingSetDB loads the bounded working set for a scope in one read
 // transaction. db must be a migrated handle (sqlite file or Turso via
-// libsql); the transaction is read-only and commits as soon as the load
-// finishes. limits guards the expanded size; zero values use the defaults.
-func LoadWorkingSetDB(ctx context.Context, db *sql.DB, scope domain.StoryScope, asOf time.Time, limits domain.WorkingSetLimits) (*domain.WorkingSet, error) {
+// libsql); mode selects how the backend starts that transaction (issue
+// #480). The load runs SELECTs only and commits as soon as it finishes.
+// limits guards the expanded size; zero values use the defaults.
+func LoadWorkingSetDB(ctx context.Context, db *sql.DB, mode ReadTxMode, scope domain.StoryScope, asOf time.Time, limits domain.WorkingSetLimits) (*domain.WorkingSet, error) {
 	limits, err := limits.WithDefaults()
 	if err != nil {
 		return nil, err
 	}
 	start := time.Now()
-	tx, err := db.BeginTx(ctx, &sql.TxOptions{ReadOnly: true})
+	tx, err := BeginReadTx(ctx, db, mode)
 	if err != nil {
 		return nil, fmt.Errorf("begin working set: %w", err)
 	}
@@ -337,7 +338,7 @@ func (r *Repository) SetWorkingSetLimits(limits domain.WorkingSetLimits) {
 // LoadWorkingSet implements domain.WorkingSetLoader over the repository's
 // handle (issue #451).
 func (r *Repository) LoadWorkingSet(ctx context.Context, scope domain.StoryScope, asOf time.Time) (*domain.WorkingSet, error) {
-	return LoadWorkingSetDB(ctx, r.db, scope, asOf, r.workingSetLimits)
+	return LoadWorkingSetDB(ctx, r.db, ReadTxReadOnly, scope, asOf, r.workingSetLimits)
 }
 
 var _ domain.WorkingSetLoader = (*Repository)(nil)
