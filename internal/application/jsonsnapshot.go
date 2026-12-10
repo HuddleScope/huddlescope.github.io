@@ -111,8 +111,11 @@ func (a *Application) buildJSONState(ctx context.Context, snap domain.Snapshot, 
 
 	// Competitions: the sections index.
 	for _, comp := range snap.Competitions {
+		// The section's newest publication time is semantic content (the rendered
+		// site shows it): the artifact must carry it so the re-projection of a
+		// generation matches the direct projection (issue #458 parity matrix).
 		st.Competitions.Competitions = append(st.Competitions.Competitions, snapshotcontract.Competition{
-			ID: comp.ID, Name: comp.Name,
+			ID: comp.ID, Name: comp.Name, LastPublishedAt: comp.LastPublishedAt,
 		})
 	}
 

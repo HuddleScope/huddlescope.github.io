@@ -46,8 +46,22 @@ func newSnapshotProjectCmd() *cobra.Command {
 			if err != nil {
 				return fmt.Errorf("project: config: %w", err)
 			}
-			now := time.Now().UTC()
-			teamRegistry := domain.NewTeamRegistryFromSlice(application.TeamsFromDocuments(state.Teams.Teams))
+			// Issue #458: a generation is immutable history. The projection
+			// evaluates every clock-dependent derivation (season state, section
+			// dates, lookback windows) at the generation's own time, so projecting
+			// a generation later — or twice — reproduces the same publication view
+			// (parity and the delayed-artifact boundary).
+			now, err := time.Parse(time.RFC3339, state.Generation.GeneratedAt)
+			if err != nil {
+				return fmt.Errorf("project: generation timestamp: %w", err)
+			}
+			// The team registry is configuration: the projection resolves team
+			// metadata from the configured registry exactly like the direct
+			// projection (issue #458 parity matrix).
+			teamRegistry, err := cfg.TeamRegistry()
+			if err != nil {
+				return fmt.Errorf("project: team registry: %w", err)
+			}
 			scorer, err := runner.ExportScorer(cfg, domain.NewScorer(), func(format string, a ...any) {
 				_, _ = fmt.Fprintf(cmd.ErrOrStderr(), format, a...)
 			})

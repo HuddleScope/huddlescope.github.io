@@ -2,6 +2,7 @@ package application
 
 import (
 	"fmt"
+	"sort"
 	"time"
 
 	"github.com/HuddleScope/huddlescope.github.io/internal/domain"
@@ -67,8 +68,11 @@ func (a *Application) RestoreSiteSnapshot(st snapshotv1.State, generatedAt time.
 			return domain.Snapshot{}, fmt.Errorf("restore: story %s lastPublishedAt: %w", sd.ID, err)
 		}
 		group := domain.StoryGroup{
-			ID:               sd.ID,
-			Headline:         sd.Headline,
+			ID: sd.ID,
+			// The group headline is the normalized form (the page description
+			// and the slug derive from it); the display headline keeps the feed
+			// casing (issue #458 parity with the direct projection).
+			Headline:         domain.NormalizeTitle(sd.Headline),
 			DisplayHeadline:  sd.Headline,
 			Articles:         groupArticles,
 			CreatedAt:        first,
@@ -80,6 +84,11 @@ func (a *Application) RestoreSiteSnapshot(st snapshotv1.State, generatedAt time.
 			group.Aliases = append(group.Aliases, domain.StoryAlias{Slug: domain.StorySlug(alias), Headline: sd.Headline})
 		}
 		groups = append(groups, group)
+		// The league sections rank and list by the story's competition
+		// membership: the committed state carries the primary league, so the
+		// re-projection reproduces the section view from it (issue #458 parity
+		// matrix).
+		membership := domain.CompetitionMembership{Primary: sd.CompetitionID}
 		stories = append(stories, domain.Story{
 			ID:          sd.ID,
 			Title:       sd.Headline,
@@ -87,10 +96,24 @@ func (a *Application) RestoreSiteSnapshot(st snapshotv1.State, generatedAt time.
 			Source:      lead.SourceID,
 			URL:         lead.URL,
 			PublishedAt: last,
+			// The league sections project each league's latest articles from the
+			// story's article listing: the re-projection must carry the same
+			// listing the direct projection had (issue #458 parity matrix).
+			ArticleData:  groupArticles,
+			ArticleIDs:   sd.ArticleIDs,
+			Competitions: &membership,
 		})
 	}
 
-	registry := domain.NewTeamRegistryFromSlice(TeamsFromDocuments(st.Teams.Teams))
+	// The team registry is configuration (conf/teams.yaml), like the
+	// competition and source registries: the re-projection resolves team
+	// metadata from it, falling back to the committed teams document when the
+	// consumer has no registry configured (#458 parity with the direct
+	// projection, which resolves from the configured registry).
+	registry := a.teamRegistry
+	if registry == nil {
+		registry = domain.NewTeamRegistryFromSlice(TeamsFromDocuments(st.Teams.Teams))
+	}
 	snapshot, err := domain.BuildSnapshot(stories, groups, a.scorer, generatedAt,
 		newDocumentSourceResolver(st.Sources.Sources), registry, latestLimit)
 	if err != nil {
@@ -104,10 +127,6 @@ func (a *Application) RestoreSiteSnapshot(st snapshotv1.State, generatedAt time.
 	}
 	people := personIndex(st.Entities.People)
 	tags := tagIndex(st.Entities.Tags)
-	sourcesByID := make(map[string]snapshotcontract.Source, len(st.Sources.Sources))
-	for _, sd := range st.Sources.Sources {
-		sourcesByID[sd.ID] = sd
-	}
 	byID := make(map[string]*domain.SnapshotStory, len(snapshot.Stories))
 	for i := range snapshot.Stories {
 		byID[snapshot.Stories[i].ID] = &snapshot.Stories[i]
@@ -138,18 +157,31 @@ func (a *Application) RestoreSiteSnapshot(st snapshotv1.State, generatedAt time.
 		// state: the articles and the source directory carry them.
 		publishers := make([]domain.PublisherRef, 0, len(sd.ArticleIDs))
 		pageArticles := make([]domain.SnapshotPublisherArticle, 0, len(sd.ArticleIDs))
+		// The publisher list is per SOURCE, deduplicated and sorted exactly like
+		// the direct projection's buildPublishers: the re-projection of a
+		// generation must carry the same attribution contract (issue #458).
+		publisherSeen := make(map[string]bool, len(sd.ArticleIDs))
 		for _, aid := range sd.ArticleIDs {
 			ad := articles[aid]
-			name := sourcesByID[ad.SourceID].Name
-			publishers = append(publishers, domain.PublisherRef{ID: ad.ID, Name: name, URL: ad.URL})
+			if pid := domain.NormalizeSourceID(ad.SourceID); !publisherSeen[pid] {
+				publisherSeen[pid] = true
+				publishers = append(publishers, domain.PublisherRef{
+					ID:   pid,
+					Name: domain.PublisherDisplayName(a.sourceNameResolver(), ad.SourceID, ad.URL),
+					URL:  ad.URL,
+				})
+			}
 			pageArticles = append(pageArticles, domain.SnapshotPublisherArticle{
-				SourceID:    ad.SourceID,
-				SourceName:  name,
+				SourceID: ad.SourceID,
+				// The page listing carries the same display name the story
+				// cards and the direct projection carry (issue #458 parity).
+				SourceName:  domain.PublisherDisplayName(a.sourceNameResolver(), ad.SourceID, ad.URL),
 				URL:         ad.URL,
 				Title:       ad.Title,
 				PublishedAt: ad.PublishedAt,
 			})
 		}
+		sort.Slice(publishers, func(i, j int) bool { return publishers[i].ID < publishers[j].ID })
 		card.Publishers = publishers
 		card.Teams = sd.TeamIDs
 		card.People = filterEntityRefs(sd.EntityIDs, people)
@@ -201,6 +233,10 @@ func (a *Application) RestoreSiteSnapshot(st snapshotv1.State, generatedAt time.
 	snapshot.Leagues = a.scorer.WithTime(generatedAt).GroupingSections(a.competitionRegistry, snapshot.Stories, snapshot.Leagues, latestLimit)
 	if a.competitionRegistry != nil {
 		snapshot.Competitions = domain.BuildCompetitions(a.competitionRegistry, snapshot, generatedAt)
+		// The team index carries the league-section placement (conference and
+		// division) the direct projection hydrates from the competition
+		// registry (issue #458 parity matrix).
+		domain.PlaceTeams(a.competitionRegistry, snapshot.Teams, registry)
 	}
 	if err := snapshot.Validate(); err != nil {
 		return domain.Snapshot{}, fmt.Errorf("restore: projected snapshot is invalid: %w", err)

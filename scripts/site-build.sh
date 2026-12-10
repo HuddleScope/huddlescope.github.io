@@ -118,6 +118,11 @@ fi
 # 2. Fresh workspace with only this snapshot's data and story pages.
 WS="$WORK/web"
 site_workspace_prepare "$WEB_DIR" "$WS"
+# Issue #458 / SNAP-09: the snapshot pipeline generates no Markdown. Story
+# pages come from the JSON content adapters, so the projection must not add
+# (or remove) any Markdown file in the workspace content tree: the .md set is
+# exactly the static set the site revision carries.
+MD_BEFORE=$(cd "$WS" && find content -name '*.md' -type f 2>/dev/null | sort)
 if [[ "$V1" == true ]]; then
   # Read-only consumer path (issue #457 / SNAP-08): re-project the committed
   # state into the site data files and place the content-addressed media.
@@ -126,6 +131,11 @@ else
   "$HUDDLESCOPE" export restore --artifact "$SNAPSHOT" --data-dir "$WS/data" --media-dir "$WS/static/media" --force
 fi
 [[ -f "$WS/data/homepage.json" ]] || die "restored snapshot has no data/homepage.json"
+
+MD_AFTER=$(cd "$WS" && find content -name '*.md' -type f 2>/dev/null | sort)
+if [[ "$MD_BEFORE" != "$MD_AFTER" ]]; then
+  die "the snapshot projection changed the Markdown content set (the pipeline must generate no Markdown, issue #458)"
+fi
 
 # 3. Clean build into the output directory.
 rm -rf "$OUT_ABS"

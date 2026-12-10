@@ -560,6 +560,10 @@ consumers resolve the highest eligible committed generation from trusted
 producer metadata — never from a mutable tag — and a 14-day application-level
 retention sweep prunes the package (dry-run by default). See
 [docs/snapshot-registry.md](docs/snapshot-registry.md).
+The SNAP-09 validation suite (issue #458) proves the direct and the
+re-projected site data are functionally equivalent and records the measured
+resource consumption of the pipeline against the DB-PERF budgets: see
+[docs/snap-09-resource-report.md](docs/snap-09-resource-report.md).
 The static site is one all-football homepage plus one section per
 competition (`/nfl/`, `/cfl/`, `/ncaa/fbs/`, ...) with its stories, teams
 and conferences, built from the snapshot; the publish gate keeps an
