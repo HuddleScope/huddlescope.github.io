@@ -156,7 +156,7 @@ func TestExportPublishSiteDataTrue(t *testing.T) {
 	}
 
 	r := exportTestRunner(t, cfg, runsRepo)
-	result := r.RunExport(context.Background(), false, cfg.DataDir, "homepage.json", cfg.HugoContentDir)
+	result := r.RunExport(context.Background(), false, cfg.DataDir, "homepage.json")
 	assert.NoError(t, result.Error)
 
 	// Heartbeat file should be updated with the re-projected run.
@@ -252,7 +252,7 @@ func TestExportPublishSiteDataAutoInProduction(t *testing.T) {
 		}),
 	)
 
-	result := r.RunExport(context.Background(), false, cfg.DataDir, "homepage.json", cfg.HugoContentDir)
+	result := r.RunExport(context.Background(), false, cfg.DataDir, "homepage.json")
 	assert.NoError(t, result.Error)
 
 	// In production (auto), site-data files should NOT be written.
@@ -275,7 +275,7 @@ func TestExportPublishSiteDataNoRuns(t *testing.T) {
 	runsRepo := &exportFakeIngestRunRepo{}
 
 	r := exportTestRunner(t, cfg, runsRepo)
-	result := r.RunExport(context.Background(), false, cfg.DataDir, "homepage.json", cfg.HugoContentDir)
+	result := r.RunExport(context.Background(), false, cfg.DataDir, "homepage.json")
 	assert.NoError(t, result.Error)
 
 	// No runs → no site-data files written.
@@ -315,7 +315,7 @@ func TestExportPublishSiteDataFailedRun(t *testing.T) {
 	}
 
 	r := exportTestRunner(t, cfg, runsRepo)
-	result := r.RunExport(context.Background(), false, cfg.DataDir, "homepage.json", cfg.HugoContentDir)
+	result := r.RunExport(context.Background(), false, cfg.DataDir, "homepage.json")
 	assert.NoError(t, result.Error)
 
 	// Heartbeat should reflect the failed run.
@@ -385,7 +385,7 @@ func TestExportSiteDataDBError(t *testing.T) {
 		}),
 	)
 
-	result := r.RunExport(context.Background(), false, cfg.DataDir, "homepage.json", cfg.HugoContentDir)
+	result := r.RunExport(context.Background(), false, cfg.DataDir, "homepage.json")
 	// Export should NOT fail on a site-data re-projection error.
 	assert.NoError(t, result.Error)
 
@@ -431,7 +431,7 @@ func TestExportPublishSiteDataPartialRun(t *testing.T) {
 	}
 
 	r := exportTestRunner(t, cfg, runsRepo)
-	result := r.RunExport(context.Background(), false, cfg.DataDir, "homepage.json", cfg.HugoContentDir)
+	result := r.RunExport(context.Background(), false, cfg.DataDir, "homepage.json")
 	assert.NoError(t, result.Error)
 
 	// Feeds should show partial status.
@@ -472,7 +472,7 @@ func TestExportFailsWhenSnapshotFails(t *testing.T) {
 		return listErrorRepo{storage.NewMemoryRepository()}, nil
 	}
 
-	result := r.RunExport(context.Background(), false, cfg.DataDir, "homepage.json", cfg.HugoContentDir)
+	result := r.RunExport(context.Background(), false, cfg.DataDir, "homepage.json")
 
 	require.Error(t, result.Error, "snapshot failure must surface as an export error")
 	assert.NotEqual(t, 0, result.ExitCode)
@@ -480,9 +480,10 @@ func TestExportFailsWhenSnapshotFails(t *testing.T) {
 	assert.Contains(t, errOut.String(), "list exploded")
 }
 
-// storyPageFailureRunner wires an export whose repository holds two stories
-// and whose "bad-story" page cannot be written (its target path is a
-// directory), so exactly one of two story pages fails (#262).
+// storyPageFailureRunner wires an export whose repository holds two stories,
+// one of which carries body content in its summary and is therefore
+// quarantined at snapshot build (#262; since issue #456 the story pages
+// travel with the snapshot, so the quarantine gate is the snapshot's own).
 func storyPageFailureRunner(t *testing.T, ratio float64) (*Runner, *bytes.Buffer, config.Config) {
 	t.Helper()
 	cfg := exportTestConfig(t, "true", "dev")
@@ -494,12 +495,11 @@ func storyPageFailureRunner(t *testing.T, ratio float64) (*Runner, *bytes.Buffer
 	now := time.Date(2024, 1, 15, 11, 0, 0, 0, time.UTC)
 	for _, s := range []domain.Story{
 		{ID: "good", Title: "Good story", Source: "src-1", Summary: "Fine.", URL: "https://example.invalid/good", PublishedAt: now.Add(-2 * time.Hour), Admission: recordedStrict()},
-		{ID: "bad", Title: "Bad story", Source: "src-2", Summary: "Broken page.", URL: "https://example.invalid/bad", PublishedAt: now.Add(-time.Hour), Admission: recordedStrict()},
+		{ID: "bad", Title: "Bad story", Source: "src-2", Summary: strings.Repeat("body content ", 200), URL: "https://example.invalid/bad", PublishedAt: now.Add(-time.Hour), Admission: recordedStrict()},
 	} {
 		_, err := repo.Upsert(s)
 		require.NoError(t, err)
 	}
-	require.NoError(t, os.MkdirAll(filepath.Join(cfg.HugoContentDir, "stories", "bad-story.md"), 0o750))
 
 	errOut := &bytes.Buffer{}
 	r := exportTestRunner(t, cfg, &exportFakeIngestRunRepo{})
@@ -508,36 +508,36 @@ func storyPageFailureRunner(t *testing.T, ratio float64) (*Runner, *bytes.Buffer
 	return r, errOut, cfg
 }
 
-// TestExportStoryPageFailureWithinRatio (#262): one failing story page within
+// TestExportStoryPageFailureWithinRatio (#262): one quarantined story within
 // the tolerated ratio does not fail the export; it is reported explicitly and
-// the other pages are still published.
+// the other stories are still published.
 func TestExportStoryPageFailureWithinRatio(t *testing.T) {
 	r, errOut, cfg := storyPageFailureRunner(t, 0.5)
 
-	result := r.RunExport(context.Background(), false, cfg.DataDir, "homepage.json", cfg.HugoContentDir)
+	result := r.RunExport(context.Background(), false, cfg.DataDir, "homepage.json")
 
 	require.NoError(t, result.Error)
 	assert.Equal(t, 0, result.ExitCode)
-	assert.Equal(t, 1, result.StoryPagesResult.FailedStories)
-	require.Len(t, result.StoryPagesResult.Failures, 1)
+	require.NotNil(t, result.StoryPagesResult)
+	assert.Equal(t, 1, result.StoryPagesResult.PagesPublished)
 	assert.Contains(t, errOut.String(), "quarantined")
-	_, err := os.Stat(filepath.Join(cfg.HugoContentDir, "stories", "good-story.md"))
-	assert.NoError(t, err, "healthy story page must still be published")
-	_, err = os.Stat(filepath.Join(cfg.DataDir, "homepage.json"))
+	_, err := os.Stat(filepath.Join(cfg.DataDir, "homepage.json"))
 	assert.NoError(t, err, "homepage.json must be written")
 }
 
-// TestExportStoryPageFailureAboveRatio (#262): story page failures above the
+// TestExportStoryPageFailureAboveRatio (#262): story quarantines above the
 // tolerated ratio fail the export with a clear error.
 func TestExportStoryPageFailureAboveRatio(t *testing.T) {
 	r, errOut, cfg := storyPageFailureRunner(t, 0.05)
 
-	result := r.RunExport(context.Background(), false, cfg.DataDir, "homepage.json", cfg.HugoContentDir)
+	result := r.RunExport(context.Background(), false, cfg.DataDir, "homepage.json")
 
 	require.Error(t, result.Error)
-	assert.Equal(t, 2, result.ExitCode)
-	assert.Contains(t, result.Error.Error(), "1 of 2 story pages failed")
-	assert.Contains(t, errOut.String(), "bad-story.md")
+	// A snapshot build error fails the export with exit 1 (issue #270);
+	// the quarantine ratio gate is part of the snapshot build since #456.
+	assert.Equal(t, 1, result.ExitCode)
+	assert.Contains(t, result.Error.Error(), "1 of 2 stories quarantined")
+	assert.Contains(t, errOut.String(), "quarantined")
 }
 
 // TestExportUsesPublicationNames (#281): export loads the source registry so
@@ -553,7 +553,7 @@ func TestExportUsesPublicationNames(t *testing.T) {
 
 	r := exportTestRunner(t, cfg, &exportFakeIngestRunRepo{})
 	r.newRepository = func(config.StorageConfig) (domain.Repository, error) { return repo, nil }
-	result := r.RunExport(context.Background(), false, cfg.DataDir, "homepage.json", cfg.HugoContentDir)
+	result := r.RunExport(context.Background(), false, cfg.DataDir, "homepage.json")
 	require.NoError(t, result.Error)
 
 	data, err := os.ReadFile(filepath.Join(cfg.DataDir, "homepage.json")) //nolint:gosec

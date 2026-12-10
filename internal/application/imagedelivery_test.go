@@ -125,12 +125,9 @@ func TestExport_FailedPreparationOmitsOnlyTheImage(t *testing.T) {
 		t.Errorf("failed image published: %+v", guard.Image)
 	}
 
-	// Story pages reuse the preparer's outcome: the same (absent) image.
-	pub := &capturingPagePublisher{}
-	if res := app.RunStoryPages(context.Background(), imageNow, pub); res.FailedStories != 0 {
-		t.Fatalf("story pages failed: %+v", res.Errors)
-	}
-	for _, p := range pub.pages {
+	// The story page projection reuses the preparer's outcome: the same
+	// (absent) image (issue #456 / SNAP-07).
+	for _, p := range snap.StoryPages {
 		if p.Image != nil {
 			t.Errorf("page %s has image %+v", p.StoryID, p.Image)
 		}
@@ -147,10 +144,8 @@ func TestExport_StoryPagesGetTheSameCopies(t *testing.T) {
 	prep := &fakePreparer{}
 	WithImagePreparer(prep)(app)
 	snap := buildImageSnapshot(t, app)
-	pub := &capturingPagePublisher{}
-	app.RunStoryPages(context.Background(), imageNow, pub)
 	guard := storyWithArticle(t, snap, "pub-a")
-	for _, p := range pub.pages {
+	for _, p := range snap.StoryPages {
 		if p.StoryID != guard.ID {
 			continue
 		}

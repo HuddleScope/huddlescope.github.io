@@ -69,18 +69,16 @@ func TestBuildSnapshot_SiteSections(t *testing.T) {
 		}
 	}
 
-	// Story pages carry the same leagues as their snapshot stories.
-	app.publishedGroups, app.publishedAsOf = app.builtGroups, now
-	pub := &sectionPagesRecorder{}
-	app.RunStoryPages(context.Background(), now, pub)
+	// The story page projection carries the same leagues as their snapshot
+	// stories (issue #456 / SNAP-07).
 	leagues := map[string][]string{}
 	for _, st := range snap.Stories {
 		leagues[st.ID] = st.Leagues
 	}
-	if len(pub.pages) != 2 {
-		t.Fatalf("published %d story pages, want 2", len(pub.pages))
+	if len(snap.StoryPages) != 2 {
+		t.Fatalf("projected %d story pages, want 2", len(snap.StoryPages))
 	}
-	for _, p := range pub.pages {
+	for _, p := range snap.StoryPages {
 		if !slices.Equal(p.Leagues, leagues[p.StoryID]) || len(p.Leagues) == 0 {
 			t.Errorf("story page %s leagues = %v, want %v", p.StoryID, p.Leagues, leagues[p.StoryID])
 		}
@@ -107,12 +105,4 @@ func TestBuildSnapshot_EmptyKeepsCompetitions(t *testing.T) {
 	if err := snap.Validate(); err != nil {
 		t.Fatalf("empty snapshot invalid: %v", err)
 	}
-}
-
-// sectionPagesRecorder records the published story pages.
-type sectionPagesRecorder struct{ pages []domain.StoryDetailPage }
-
-func (p *sectionPagesRecorder) Publish(_ context.Context, page domain.StoryDetailPage) error {
-	p.pages = append(p.pages, page)
-	return nil
 }

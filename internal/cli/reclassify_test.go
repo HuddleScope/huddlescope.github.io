@@ -210,13 +210,11 @@ func TestReclassifyCLI_ApplyRefusedWhileIngestHoldsLease(t *testing.T) {
 
 // writeAdmissionWorkspace is an exported workspace whose only story is the
 // given publisher link (issue #337).
-func writeAdmissionWorkspace(t *testing.T, sourceID, title, url string) (dataDir, storiesDir string) {
+func writeAdmissionWorkspace(t *testing.T, sourceID, title, url string) string {
 	t.Helper()
 	root := t.TempDir()
-	dataDir = filepath.Join(root, "data")
-	storiesDir = filepath.Join(root, "stories")
+	dataDir := filepath.Join(root, "data")
 	require.NoError(t, os.MkdirAll(dataDir, 0o750))
-	require.NoError(t, os.MkdirAll(storiesDir, 0o750))
 	snap := domain.Snapshot{
 		Version: "1", GeneratedAt: "2026-12-02T12:00:00Z",
 		Stories: []domain.SnapshotStory{{ID: "s1", Title: title, Summary: title,
@@ -228,8 +226,7 @@ func writeAdmissionWorkspace(t *testing.T, sourceID, title, url string) (dataDir
 	data, err := json.Marshal(snap)
 	require.NoError(t, err)
 	require.NoError(t, os.WriteFile(filepath.Join(dataDir, "homepage.json"), data, 0o644))
-	require.NoError(t, os.WriteFile(filepath.Join(storiesDir, "s1.md"), []byte("# s1\n"), 0o644))
-	return dataDir, storiesDir
+	return dataDir
 }
 
 func TestExportValidate_AdmissionRejectsContaminatedArtifact(t *testing.T) {
@@ -242,9 +239,9 @@ func TestExportValidate_AdmissionRejectsContaminatedArtifact(t *testing.T) {
 		{"clean", "Falcons fire head coach Raheem Morris after NFL season", cliValidURL, false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			dataDir, storiesDir := writeAdmissionWorkspace(t, "pfn", tc.title, tc.url)
+			dataDir := writeAdmissionWorkspace(t, "pfn", tc.title, tc.url)
 			out := filepath.Join(t.TempDir(), "snap")
-			require.NoError(t, runPackageForTest(t, dataDir, storiesDir, out))
+			require.NoError(t, runPackageForTest(t, dataDir, out))
 
 			// Without --admission the archive is structurally valid.
 			plain := NewExportValidateCommand(d)

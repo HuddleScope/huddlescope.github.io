@@ -1,21 +1,27 @@
 {{ define "main" }}
   {{/* Story archive (issue #267 / NEWS-06): /stories/ and /stories/page/N/.
        Newest first by day; within the same day, higher-scored stories first
-       (scores come from the homepage snapshot, keyed by storyID). Page size is
-       [params.archive] pageSize in hugo.toml. */}}
+       (scores come from the homepage snapshot, keyed by storyID). Since
+       issue #456 the pages are content-adapter pages without a page date,
+       so the order key is the projection's last publication time: one
+       deterministic composite sort (day, score) replaces the old by-date
+       grouping. Page size is [params.archive] pageSize in hugo.toml. */}}
   {{ $s := newScratch }}
   {{ with hugo.Data.homepage }}
     {{ range .stories }}{{ $s.SetInMap "scores" .id .score }}{{ end }}
   {{ end }}
   {{ $scores := $s.Get "scores" | default dict }}
-  {{ $ordered := slice }}
-  {{ range .Pages.GroupByDate "2006-01-02" }}
-    {{ $day := slice }}
-    {{ range .Pages.ByDate.Reverse }}
-      {{ $day = $day | append (dict "page" . "score" (index $scores (.Params.storyID | default "") | default 0)) }}
-    {{ end }}
-    {{ range sort $day "score" "desc" }}{{ $ordered = $ordered | append .page }}{{ end }}
+  {{ $items := slice }}
+  {{ range .Pages }}
+    {{ $day := "" }}
+    {{/* time.AsTime accepts the projection's RFC3339 strings and the
+         time.Time Hugo parses from legacy Markdown front matter alike. */}}
+    {{ with .Params.lastPublished }}{{ $t := time.AsTime . }}{{ if not $t.IsZero }}{{ $day = $t.Format "2006-01-02" }}{{ end }}{{ end }}
+    {{ $score := index $scores (.Params.storyID | default "") | default 0 }}
+    {{ $items = $items | append (dict "key" (printf "%s\x1f%09.2f" $day $score) "page" .) }}
   {{ end }}
+  {{ $ordered := slice }}
+  {{ range sort $items "key" "desc" }}{{ $ordered = $ordered | append .page }}{{ end }}
   {{ $pageSize := 24 }}{{ with site.Params.archive }}{{ if isset . "pagesize" }}{{ $pageSize = int .pagesize }}{{ end }}{{ end }}
 
   <section class="content-list" aria-labelledby="stories-heading">

@@ -6,20 +6,20 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/HuddleScope/huddlescope.github.io/internal/adapters/hugo"
 	"github.com/HuddleScope/huddlescope.github.io/internal/domain"
 )
 
 const auditShoughURL = "https://www.cbssports.com/nfl/news/breaking-saints-qb-tyler-shough-out-indefinitely-due-to-ac-joint-injury/"
 
-// writeAuditFixture writes a pre-EVID deployed homepage.json, a recomputed
-// candidate and the candidate's story page.
-func writeAuditFixture(t *testing.T, pageTeams []string) (baseline, candidate, content string) {
+// writeAuditFixture writes a pre-EVID deployed homepage.json and a
+// recomputed candidate carrying the story page projection (issue #456):
+// the pages travel with the snapshot itself, so the audit reads them from
+// the candidate homepage.json instead of a content directory.
+func writeAuditFixture(t *testing.T, pageTeams []string) (baseline, candidate string) {
 	t.Helper()
 	dir := t.TempDir()
 	baseline = filepath.Join(dir, "deployed.json")
@@ -35,23 +35,26 @@ func writeAuditFixture(t *testing.T, pageTeams []string) (baseline, candidate, c
 			EvidenceLevel: domain.EvidenceReported, EvidenceLevelCSS: "reported",
 			Publishers: []domain.PublisherRef{{ID: "cbs-nfl", Name: "CBS Sports", URL: auditShoughURL}},
 			Teams:      []string{"new-orleans-saints"}}},
+		StoryPages: []domain.SnapshotStoryPage{{
+			StoryID:   "g2",
+			Slug:      "shough",
+			PageKey:   "k",
+			Title:     "Saints QB Tyler Shough out indefinitely",
+			Canonical: "/stories/shough/",
+			Teams:     pageTeams,
+			Evidence:  "reported",
+			Articles: []domain.SnapshotPublisherArticle{{
+				SourceID: "cbs-nfl", SourceName: "CBS Sports", URL: auditShoughURL,
+				Title: "Shough", PublishedAt: "2026-12-02T10:00:00Z",
+			}},
+		}},
 		Latest: []domain.SnapshotArticle{}, Teams: []domain.SnapshotTeam{}}
 	data, err := json.Marshal(cand)
 	require.NoError(t, err)
 	candidate = filepath.Join(dir, "homepage.json")
 	require.NoError(t, os.WriteFile(candidate, data, 0o600))
 
-	content = filepath.Join(dir, "stories")
-	require.NoError(t, os.MkdirAll(content, 0o750))
-	at := time.Date(2026, 12, 2, 10, 0, 0, 0, time.UTC)
-	md, err := hugo.RenderMarkdown(domain.StoryDetailPage{Slug: "shough", Path: "/stories/shough/", PageKey: "k",
-		Headline: "Saints QB Tyler Shough out indefinitely", Teams: pageTeams,
-		FirstPublishedAt: at, LastPublishedAt: at, FirstSeenAt: at,
-		Articles: []domain.PublisherArticle{{SourceName: "CBS Sports", URL: auditShoughURL, Title: "Shough", PublishedAt: at}},
-		Evidence: &domain.GroupEvidence{State: domain.EvidenceReported}}, "")
-	require.NoError(t, err)
-	require.NoError(t, os.WriteFile(filepath.Join(content, "shough.md"), md, 0o600))
-	return baseline, candidate, content
+	return baseline, candidate
 }
 
 func runAudit(t *testing.T, args ...string) (string, error) {
@@ -66,8 +69,8 @@ func runAudit(t *testing.T, args ...string) (string, error) {
 }
 
 func TestExportAudit_ShoughPasses(t *testing.T) {
-	base, cand, content := writeAuditFixture(t, []string{"new-orleans-saints"})
-	out, err := runAudit(t, "--baseline", base, "--candidate", cand, "--candidate-content", content,
+	base, cand := writeAuditFixture(t, []string{"new-orleans-saints"})
+	out, err := runAudit(t, "--baseline", base, "--candidate", cand,
 		"--check-url", auditShoughURL, "--expect-evidence", "reported,corroborated,confirmed",
 		"--expect-teams", "new-orleans-saints", "-o", "json")
 	require.NoError(t, err, out)
@@ -98,8 +101,8 @@ func TestExportAudit_ShoughPasses(t *testing.T) {
 }
 
 func TestExportAudit_Failures(t *testing.T) {
-	base, cand, content := writeAuditFixture(t, []string{"cincinnati-bengals", "new-orleans-saints"})
-	out, err := runAudit(t, "--baseline", base, "--candidate", cand, "--candidate-content", content)
+	base, cand := writeAuditFixture(t, []string{"cincinnati-bengals", "new-orleans-saints"})
+	out, err := runAudit(t, "--baseline", base, "--candidate", cand)
 	require.Error(t, err, "a story page listing the Bengals disagrees with the homepage")
 	assert.Contains(t, out, "teams")
 

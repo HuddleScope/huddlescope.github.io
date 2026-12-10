@@ -310,11 +310,10 @@ func exportGolden(t *testing.T, env goldenEnv, c goldenCase, now time.Time) gold
 	for _, st := range neutral.Snapshot.Stories {
 		neutralScore[st.ID] = st.Score
 	}
-	pub := &pagesRecorder{}
-	res := env.app.RunStoryPages(ctx, now, pub)
-	require.Empty(t, res.Errors, "%s: story pages", c.Name)
-	pages := map[string]domain.StoryDetailPage{}
-	for _, p := range pub.pages {
+	// Issue #456 / SNAP-07: the story page projection travels with the
+	// snapshot itself; the golden checks read it from there.
+	pages := map[string]domain.SnapshotStoryPage{}
+	for _, p := range snap.Snapshot.StoryPages {
 		pages[p.StoryID] = p
 	}
 	require.Len(t, pages, len(snap.Snapshot.Stories), "%s: one story page per homepage story", c.Name)
@@ -347,9 +346,7 @@ func exportGolden(t *testing.T, env goldenEnv, c goldenCase, now time.Time) gold
 			score: st.Score, neutral: neutralScore[st.ID],
 		}
 		obs.pageTeams = page.Teams
-		if page.Evidence != nil {
-			obs.pageEvidence = page.Evidence.State.String()
-		}
+		obs.pageEvidence = page.Evidence
 		out.stories[key] = obs
 	}
 	stored, err := env.repo.List()

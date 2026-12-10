@@ -89,7 +89,9 @@ func TestGeneratedNewsDataUntracked(t *testing.T) {
 }
 
 // TestTrackedFixturesPresent (AC-1): the deterministic demo fixtures and the
-// hand-authored stories index remain tracked.
+// hand-authored stories index remain tracked. Since issue #456 the fixture
+// story pages are the `storyPages` projection inside homepage.json, so no
+// fixture Markdown page is tracked any more.
 func TestTrackedFixturesPresent(t *testing.T) {
 	if !inGitRepo(t) {
 		return
@@ -104,9 +106,13 @@ func TestTrackedFixturesPresent(t *testing.T) {
 			t.Errorf("%s should be tracked, but git ls-files returned empty", f)
 		}
 	}
-	// Fixture story pages are tracked.
-	if tracked := gitLSFiles(t, "web/fixtures/content/stories/*.md"); len(tracked) == 0 {
-		t.Error("web/fixtures/content/stories/*.md should be tracked")
+	// The fixture story pages are a projection in homepage.json, not files:
+	// a tracked fixture Markdown page would collide with the adapter pages.
+	if tracked := gitLSFiles(t, "web/fixtures/content/stories/*.md"); len(tracked) != 0 {
+		t.Errorf("fixture Markdown story pages must not be tracked, got %v", tracked)
+	}
+	if tracked := gitLSFiles(t, "web/fixtures/visual/stories/*.md"); len(tracked) != 0 {
+		t.Errorf("fixture Markdown visual pages must not be tracked, got %v", tracked)
 	}
 }
 

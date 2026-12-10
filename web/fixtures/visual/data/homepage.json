@@ -441,5 +441,208 @@
       "stories": 0,
       "teams": 0
     }
+  ],
+  "storyPages": [
+    {
+      "storyId": "visual-multi-source-trade",
+      "slug": "visual-multi-source-trade",
+      "firstSeenAt": "2026-11-19T15:00:00Z",
+      "title": "Cowboys acquire Pro Bowl edge rusher in deadline trade with Jaguars",
+      "description": "Dallas sends a 2027 second-round pick and a reserve linebacker to Jacksonville for the two-time Pro Bowl pass rusher, reshaping the NFC East race.",
+      "canonical": "/stories/visual-multi-source-trade/",
+      "teams": [
+        "cowboys"
+      ],
+      "leagues": [
+        "nfl"
+      ],
+      "tags": [
+        "trades"
+      ],
+      "firstPublishedAt": "2026-11-19T15:00:00Z",
+      "lastPublishedAt": "2026-11-20T09:30:00Z",
+      "image": {
+        "url": "https://a.espncdn.com/photo/2026/1120/visual-cowboys-trade.jpg",
+        "width": 1280,
+        "height": 720,
+        "credit": "Staff photographer",
+        "attribution": "Photo: ESPN",
+        "transformations": [
+          "resize"
+        ],
+        "sourceId": "espn-nfl",
+        "sourceName": "ESPN",
+        "articleUrl": "https://www.espn.com/nfl/story/_/id/visual-1",
+        "provenance": "media_content",
+        "delivery": "local",
+        "variants": [
+          {
+            "path": "media/67ef76a85480dcef6c3b1424a245bcaa.jpg",
+            "width": 320,
+            "height": 180,
+            "bytes": 7450,
+            "mimeType": "image/jpeg"
+          },
+          {
+            "path": "media/76e7f931e76444c1db700377f2ab53dd.jpg",
+            "width": 640,
+            "height": 360,
+            "bytes": 17922,
+            "mimeType": "image/jpeg"
+          },
+          {
+            "path": "media/d21c78efa0479000ed74d1147e59de22.jpg",
+            "width": 960,
+            "height": 540,
+            "bytes": 30030,
+            "mimeType": "image/jpeg"
+          }
+        ]
+      },
+      "articles": [
+        {
+          "sourceId": "espn-nfl",
+          "sourceName": "ESPN",
+          "url": "https://www.espn.com/nfl/story/_/id/visual-1",
+          "title": "Cowboys acquire Pro Bowl edge rusher in deadline trade with Jaguars",
+          "publishedAt": "2026-11-19T15:00:00Z"
+        },
+        {
+          "sourceId": "nfl-com",
+          "sourceName": "NFL.com",
+          "url": "https://www.nfl.com/news/visual-cowboys-trade",
+          "title": "Cowboys acquire Pro Bowl edge rusher in deadline trade with Jaguars",
+          "publishedAt": "2026-11-19T15:00:00Z"
+        },
+        {
+          "sourceId": "cbs-nfl",
+          "sourceName": "CBS Sports",
+          "url": "https://www.cbssports.com/nfl/news/visual-cowboys-trade/",
+          "title": "Cowboys acquire Pro Bowl edge rusher in deadline trade with Jaguars",
+          "publishedAt": "2026-11-19T15:00:00Z"
+        },
+        {
+          "sourceId": "yahoo-nfl",
+          "sourceName": "Yahoo Sports",
+          "url": "https://sports.yahoo.com/nfl/visual-cowboys-trade",
+          "title": "Cowboys acquire Pro Bowl edge rusher in deadline trade with Jaguars",
+          "publishedAt": "2026-11-19T15:00:00Z"
+        },
+        {
+          "sourceId": "pft",
+          "sourceName": "ProFootballTalk",
+          "url": "https://www.nbcsports.com/nfl/profootballtalk/visual-cowboys-trade",
+          "title": "Cowboys acquire Pro Bowl edge rusher in deadline trade with Jaguars",
+          "publishedAt": "2026-11-19T15:00:00Z"
+        },
+        {
+          "sourceId": "official-dal",
+          "sourceName": "Dallas Cowboys",
+          "url": "https://www.dallascowboys.com/news/visual-trade",
+          "title": "Cowboys acquire Pro Bowl edge rusher in deadline trade with Jaguars",
+          "publishedAt": "2026-11-19T15:00:00Z"
+        }
+      ],
+      "source": "multi",
+      "pageKey": "visual-multi-source-trade"
+    },
+    {
+      "storyId": "visual-long-headline",
+      "slug": "visual-long-headline",
+      "firstSeenAt": "2026-11-19T22:00:00Z",
+      "title": "Report: Chiefs and All-Pro quarterback agree to record-breaking five-year, $310 million contract extension that includes a no-trade clause, $250 million guaranteed and an option year — the richest deal in NFL history",
+      "description": "The extension, first reported by multiple outlets on Wednesday night, runs through the 2033 season and resets the quarterback market. Full terms: https://www.nfl.com/news/visual-chiefs-extension-full-contract-terms-guarantees-and-incentives-explained",
+      "canonical": "/stories/visual-long-headline/",
+      "teams": [
+        "chiefs"
+      ],
+      "leagues": [
+        "nfl"
+      ],
+      "people": [
+        "visual-quarterback"
+      ],
+      "tags": [
+        "contracts"
+      ],
+      "firstPublishedAt": "2026-11-19T22:00:00Z",
+      "lastPublishedAt": "2026-11-20T08:00:00Z",
+      "articles": [
+        {
+          "sourceId": "the-kansas-city-regional-football-newsletter-and-podcast-network",
+          "sourceName": "The Kansas City Regional Football Newsletter and Podcast Network",
+          "url": "https://kcfootballnetwork.test/2026/11/19/chiefs-quarterback-extension-record-breaking-contract-full-terms-and-analysis",
+          "title": "Report: Chiefs and All-Pro quarterback agree to record-breaking five-year, $310 million contract extension that includes a no-trade clause, $250 million guaranteed and an option year — the richest deal in NFL history",
+          "publishedAt": "2026-11-19T22:00:00Z"
+        },
+        {
+          "sourceId": "nfl-com",
+          "sourceName": "NFL.com",
+          "url": "https://www.nfl.com/news/visual-chiefs-extension",
+          "title": "Report: Chiefs and All-Pro quarterback agree to record-breaking five-year, $310 million contract extension that includes a no-trade clause, $250 million guaranteed and an option year — the richest deal in NFL history",
+          "publishedAt": "2026-11-19T22:00:00Z"
+        }
+      ],
+      "source": "multi",
+      "pageKey": "visual-long-headline"
+    },
+    {
+      "storyId": "visual-short-story",
+      "slug": "visual-short-story",
+      "firstSeenAt": "2026-11-20T07:15:00Z",
+      "title": "49ers sign kicker",
+      "description": "San Francisco adds depth on special teams.",
+      "canonical": "/stories/visual-short-story/",
+      "teams": [
+        "49ers"
+      ],
+      "leagues": [
+        "nfl"
+      ],
+      "firstPublishedAt": "2026-11-20T07:15:00Z",
+      "lastPublishedAt": "2026-11-20T07:15:00Z",
+      "image": {
+        "url": "https://static.clubs.nfl.com/image/upload/49ers/visual-kicker.jpg",
+        "width": 960,
+        "height": 640,
+        "attribution": "Photo: San Francisco 49ers",
+        "transformations": [
+          "resize",
+          "crop"
+        ],
+        "sourceId": "official-sf",
+        "sourceName": "San Francisco 49ers",
+        "articleUrl": "https://www.49ers.com/news/visual-kicker",
+        "provenance": "rss_enclosure",
+        "delivery": "local",
+        "variants": [
+          {
+            "path": "media/4b5806cc283086b3c0bf3346e2ec8314.jpg",
+            "width": 320,
+            "height": 213,
+            "bytes": 7576,
+            "mimeType": "image/jpeg"
+          },
+          {
+            "path": "media/0423ad54852e47ed0dfff26bdaf75ac0.jpg",
+            "width": 640,
+            "height": 427,
+            "bytes": 20555,
+            "mimeType": "image/jpeg"
+          }
+        ]
+      },
+      "articles": [
+        {
+          "sourceId": "official-sf",
+          "sourceName": "San Francisco 49ers",
+          "url": "https://www.49ers.com/news/visual-kicker",
+          "title": "49ers sign kicker",
+          "publishedAt": "2026-11-20T07:15:00Z"
+        }
+      ],
+      "source": "San Francisco 49ers",
+      "pageKey": "visual-short-story"
+    }
   ]
 }

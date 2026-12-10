@@ -260,17 +260,15 @@ func TestStoryPages_CarryTheHomepageImage(t *testing.T) {
 		imageSource("pub-c", 1, imagePolicyAllowed("pub-c.example.com")),
 	)
 	snap := buildImageSnapshot(t, app)
-	pub := &capturingPagePublisher{}
-	res := app.RunStoryPages(context.Background(), imageNow, pub)
-	if res.FailedStories != 0 || len(pub.pages) != len(snap.Stories) {
-		t.Fatalf("pages: failed=%d published=%d stories=%d", res.FailedStories, len(pub.pages), len(snap.Stories))
+	if len(snap.StoryPages) != len(snap.Stories) {
+		t.Fatalf("pages: published=%d stories=%d", len(snap.StoryPages), len(snap.Stories))
 	}
 	byID := map[string]*domain.StoryImage{}
 	for _, st := range snap.Stories {
 		byID[st.ID] = st.Image
 	}
 	withImage := 0
-	for _, p := range pub.pages {
+	for _, p := range snap.StoryPages {
 		want := byID[p.StoryID]
 		if (want == nil) != (p.Image == nil) || (want != nil && want.URL != p.Image.URL) {
 			t.Errorf("page %s image %+v, homepage %+v", p.StoryID, p.Image, want)

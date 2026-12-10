@@ -23,7 +23,7 @@
     {{ partial "league/subnav.html" (dict "c" $c "page" .) }}
 
     {{ if $pages }}
-      {{ $pager := .Paginate ($pages.ByDate.Reverse) $pageSize }}
+      {{ $pager := .Paginate (sort $pages "Params.lastPublished" "desc") $pageSize }}
       <div class="page-block list-grid">
         {{ range $pager.Pages }}
           {{ partial "story.html" . }}

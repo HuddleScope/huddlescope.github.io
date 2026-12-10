@@ -1093,3 +1093,199 @@ func TestSnapshotStory_ValidateGroupEvidence(t *testing.T) {
 		}
 	}
 }
+
+// TestBuildSnapshot_StoryPagesProjection (issue #456 / SNAP-07): the
+// snapshot projects every eligible story's detail page — identity,
+// lifecycle, aliases and the metadata-only article listing — from the same
+// committed state the story page builder publishes from. A group that loses
+// a slug collision gets no page, exactly like the Markdown publishing
+// contract (issue #345).
+func TestBuildSnapshot_StoryPagesProjection(t *testing.T) {
+	registry := NewTeamRegistry()
+	scorer := NewScorer()
+	resolver := NewStaticSourceResolver(map[string]string{"test": "Test"})
+	now := time.Date(2024, 1, 15, 12, 0, 0, 0, time.UTC)
+	at := func(s string) time.Time {
+		v, err := time.Parse(time.RFC3339, s)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return v
+	}
+
+	// g1 and g3 resolve to the same slug ("story-a"): the later group owns
+	// the page and the earlier one gets no reference. One g1 article carries
+	// no URL and is skipped from the page listing.
+	arts := []Article{
+		{ID: "a2", SourceID: "test", Title: "Story A update", URL: "http://example.com/a2", PublishedAt: "2024-01-01T10:30:00Z"},
+		{ID: "a1", SourceID: "test", Title: "Story A", URL: "http://example.com/a1", PublishedAt: "2024-01-01T10:00:00Z"},
+		{ID: "a3", SourceID: "test", Title: "Story A no URL", PublishedAt: "2024-01-01T10:40:00Z"},
+	}
+	archived := []Article{
+		{ID: "b1", SourceID: "test", Title: "Old story", URL: "http://example.com/b1", PublishedAt: "2023-12-01T10:00:00Z"},
+	}
+	collision := []Article{
+		{ID: "c1", SourceID: "test", Title: "Story A", URL: "http://example.com/c1", PublishedAt: "2024-01-02T10:00:00Z"},
+	}
+	groups := []StoryGroup{
+		{ID: "g1", Headline: "Story A", Articles: arts,
+			FirstPublishedAt: at("2024-01-01T10:00:00Z"), LastPublishedAt: at("2024-01-01T10:30:00Z")},
+		{ID: "g2", Headline: "Old story", Status: StatusArchived,
+			Aliases:  []StoryAlias{{Slug: "old-story-2023", Headline: "Old story", MergedAt: "2024-01-02T00:00:00Z"}},
+			Articles: archived, FirstPublishedAt: at("2023-12-01T10:00:00Z"), LastPublishedAt: at("2023-12-01T10:00:00Z")},
+		{ID: "g3", Headline: "Story A", Articles: collision,
+			FirstPublishedAt: at("2024-01-02T10:00:00Z"), LastPublishedAt: at("2024-01-02T10:00:00Z")},
+	}
+	stories := []Story{
+		{ID: "g1", Title: "Story A", Source: "test", URL: "http://example.com/a1", PublishedAt: at("2024-01-01T10:00:00Z")},
+		{ID: "g2", Title: "Old story", Source: "test", URL: "http://example.com/b1", PublishedAt: at("2023-12-01T10:00:00Z")},
+		{ID: "g3", Title: "Story A", Source: "test", URL: "http://example.com/c1", PublishedAt: at("2024-01-02T10:00:00Z")},
+	}
+
+	snap, err := BuildSnapshot(stories, groups, scorer, now, resolver, registry, 10)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := snap.Validate(); err != nil {
+		t.Fatalf("snapshot with story pages invalid: %v", err)
+	}
+
+	// Pages in story-ID order: g2 keeps its own slug, g3 owns the "story-a"
+	// slug its earlier group lost. g1 gets no page.
+	if len(snap.StoryPages) != 2 {
+		t.Fatalf("story pages = %d, want 2: %+v", len(snap.StoryPages), snap.StoryPages)
+	}
+	p1, p2 := snap.StoryPages[0], snap.StoryPages[1]
+	if p1.StoryID != "g2" || p1.Slug != "old-story" || p1.PageKey == "" {
+		t.Errorf("page 1 = %+v", p1)
+	}
+	if p1.Status != string(StatusArchived) {
+		t.Errorf("page 1 status = %q, want archived", p1.Status)
+	}
+	if len(p1.Aliases) != 1 || p1.Aliases[0] != "old-story-2023" {
+		t.Errorf("page 1 aliases = %+v", p1.Aliases)
+	}
+	if p2.StoryID != "g3" || p2.Slug != "story-a" {
+		t.Errorf("page 2 = %+v", p2)
+	}
+	if p2.FirstSeenAt != now.UTC().Format(time.RFC3339) {
+		t.Errorf("first seen = %q, want %q", p2.FirstSeenAt, now.UTC().Format(time.RFC3339))
+	}
+	// The projection carries the presentation contract the adapter renders
+	// from: the display headline, the canonical path, the capped publication
+	// times and the evidence state of the story.
+	if p1.Title != "Old story" || p1.Description != "Old story" {
+		t.Errorf("page 1 title/description = %q/%q", p1.Title, p1.Description)
+	}
+	if p1.Canonical != "/stories/old-story/" || p2.Canonical != "/stories/story-a/" {
+		t.Errorf("page canonical paths = %q/%q", p1.Canonical, p2.Canonical)
+	}
+	if p1.FirstPublishedAt != "2023-12-01T10:00:00Z" || p1.LastPublishedAt != "2023-12-01T10:00:00Z" {
+		t.Errorf("page 1 publication times = %q/%q", p1.FirstPublishedAt, p1.LastPublishedAt)
+	}
+	if p2.Evidence == "" {
+		t.Error("page 2 has no evidence state")
+	}
+	if len(p2.Articles) != 1 || p2.Articles[0].URL != "http://example.com/c1" {
+		t.Errorf("page 2 articles = %+v", p2.Articles)
+	}
+	// The resolver name "Test" normalizes to the source ID, so the display
+	// name falls back to the article host (PublisherDisplayName contract).
+	if p2.Articles[0].SourceName != "example.com" {
+		t.Errorf("article source name = %q, want %q", p2.Articles[0].SourceName, "example.com")
+	}
+	// The g1 group lost the slug collision: its card links to an original
+	// article (empty story path) and it has no projected page.
+	for _, story := range snap.Stories {
+		if story.ID == "g1" && story.StoryPath != "" {
+			t.Errorf("lost group has story path %q", story.StoryPath)
+		}
+	}
+	// The projection never carries article body text: titles, URLs and
+	// timestamps only.
+	for _, pg := range snap.StoryPages {
+		for _, art := range pg.Articles {
+			if art.Title == "" || art.URL == "" || art.PublishedAt == "" {
+				t.Errorf("page %s article incomplete: %+v", pg.StoryID, art)
+			}
+		}
+	}
+
+	// Re-exporting unchanged state at a later time keeps the projection
+	// content-equal (FirstSeenAt is a build timestamp, not content).
+	later := now.Add(6 * time.Hour)
+	snap2, err := BuildSnapshot(stories, groups, scorer, later, resolver, registry, 10)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !snap.ContentEqual(snap2) {
+		t.Error("re-export of unchanged state is not content-equal")
+	}
+	if snap2.StoryPages[0].FirstSeenAt == snap.StoryPages[0].FirstSeenAt {
+		t.Error("first seen should track the build time")
+	}
+
+	// An identity change must break content equality.
+	mutated := snap2
+	mutated.StoryPages[0].Slug = "old-story-renamed"
+	if snap.ContentEqual(mutated) {
+		t.Error("a page identity change must not be content-equal")
+	}
+}
+
+func TestSnapshotValidate_StoryPages(t *testing.T) {
+	base := Snapshot{
+		Version:    SnapshotVersion,
+		Stories:    []SnapshotStory{{ID: "s1", Title: "T", Summary: "S", EvidenceLevel: EvidenceReported, EvidenceLevelCSS: "reported"}},
+		Latest:     []SnapshotArticle{},
+		Teams:      []SnapshotTeam{},
+		StoryPages: []SnapshotStoryPage{{StoryID: "s1", Slug: "t", PageKey: "k", Title: "T", Canonical: "/stories/t/"}},
+	}
+	if err := base.Validate(); err != nil {
+		t.Fatalf("valid projection rejected: %v", err)
+	}
+	// A page whose story left the current window is legitimate when it is
+	// archived or closed: the projection keeps the history of those stories
+	// (issue #456 / SNAP-07).
+	legacy := base
+	legacy.StoryPages = []SnapshotStoryPage{{StoryID: "gone", Slug: "t", PageKey: "k", Title: "T", Canonical: "/stories/t/", Status: string(StatusArchived)}}
+	if err := legacy.Validate(); err != nil {
+		t.Errorf("archived page of a story outside the window rejected: %v", err)
+	}
+	bad := []func(s *Snapshot){
+		func(s *Snapshot) { s.StoryPages[0].StoryID = "missing" },
+		func(s *Snapshot) { s.StoryPages[0].Slug = "" },
+		func(s *Snapshot) { s.StoryPages[0].PageKey = "" },
+		func(s *Snapshot) { s.StoryPages[0].Status = "retired" },
+		func(s *Snapshot) { s.StoryPages[0].Title = "" },
+		func(s *Snapshot) { s.StoryPages[0].Canonical = "/teams/t/" },
+		func(s *Snapshot) { s.StoryPages[0].Evidence = "probable" },
+		func(s *Snapshot) { s.StoryPages[0].Teams = []string{""} },
+		func(s *Snapshot) {
+			s.StoryPages = append(s.StoryPages, SnapshotStoryPage{StoryID: "s1", Slug: "t", PageKey: "k2", Title: "T", Canonical: "/stories/t2/"})
+		},
+		func(s *Snapshot) {
+			s.StoryPages[0].Articles = []SnapshotPublisherArticle{{SourceID: "x", Title: "T"}}
+		},
+	}
+	for i, mutate := range bad {
+		s := base
+		mutate(&s)
+		if err := s.Validate(); err == nil {
+			t.Errorf("case %d: want error", i)
+		}
+	}
+}
+
+// TestSnapshot_StoryPagesOmitempty (issue #456): a snapshot without the
+// projection marshals byte-identically to the pre-upgrade format.
+func TestSnapshot_StoryPagesOmitempty(t *testing.T) {
+	s := Snapshot{Version: SnapshotVersion, Stories: []SnapshotStory{}, Latest: []SnapshotArticle{}, Teams: []SnapshotTeam{}}
+	b, err := json.Marshal(s)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(b), "storyPages") {
+		t.Errorf("empty projection marshals a storyPages key: %s", b)
+	}
+}

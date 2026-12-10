@@ -99,7 +99,7 @@ func TestExportRun_OneCoherentStoryLoad(t *testing.T) {
 	r := exportTestRunner(t, cfg, &exportFakeIngestRunRepo{})
 	r.newRepository = func(config.StorageConfig) (domain.Repository, error) { return repo, nil }
 
-	result := r.RunExport(context.Background(), false, cfg.DataDir, "homepage.json", cfg.HugoContentDir)
+	result := r.RunExport(context.Background(), false, cfg.DataDir, "homepage.json")
 
 	require.NoError(t, result.Error)
 	assert.Equal(t, 0, result.ExitCode)
@@ -120,7 +120,7 @@ func TestExportDryRun_OneCoherentStoryLoad(t *testing.T) {
 	r := exportTestRunner(t, cfg, &exportFakeIngestRunRepo{})
 	r.newRepository = func(config.StorageConfig) (domain.Repository, error) { return repo, nil }
 
-	result := r.RunExport(context.Background(), true, cfg.DataDir, "homepage.json", cfg.HugoContentDir)
+	result := r.RunExport(context.Background(), true, cfg.DataDir, "homepage.json")
 
 	assert.Equal(t, 1, repo.scoped)
 	assert.Zero(t, repo.lists)

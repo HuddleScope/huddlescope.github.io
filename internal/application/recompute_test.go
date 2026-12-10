@@ -136,7 +136,7 @@ func TestRecompute_ShoughEndToEnd(t *testing.T) {
 	assert.Len(t, backups, 1, "an idempotent re-run writes no new backup")
 	assert.Equal(t, after, storedURLs(t, repo))
 
-	// 4. Republish: homepage, story pages and team listings agree.
+	// 4. Republish: homepage and the story page projection agree.
 	snap := app.RunSnapshotPreview(ctx, now)
 	require.Empty(t, snap.Errors)
 	var shough *domain.SnapshotStory
@@ -153,27 +153,15 @@ func TestRecompute_ShoughEndToEnd(t *testing.T) {
 	assert.Equal(t, "reported", shough.EvidenceLevelCSS)
 	assert.Len(t, snap.Snapshot.Stories, 3, "unrelated NFL stories stay published")
 
-	pub := &pagesRecorder{}
-	res := app.RunStoryPages(ctx, now, pub)
-	require.Empty(t, res.Errors)
-	found := false
-	for _, p := range pub.pages {
-		for _, a := range p.Articles {
-			if a.URL != shoughURL {
-				continue
+	var shoughPage *domain.SnapshotStoryPage
+	for i := range snap.Snapshot.StoryPages {
+		for _, a := range snap.Snapshot.StoryPages[i].Articles {
+			if a.URL == shoughURL {
+				shoughPage = &snap.Snapshot.StoryPages[i]
 			}
-			found = true
-			assert.Equal(t, shough.Teams, p.Teams, "story page teams (team listings) agree with the homepage")
-			require.NotNil(t, p.Evidence)
-			assert.Equal(t, shough.EvidenceLevel, p.Evidence.State, "story page evidence agrees with the homepage")
 		}
 	}
-	assert.True(t, found, "the Shough story page must be published")
-}
-
-type pagesRecorder struct{ pages []domain.StoryDetailPage }
-
-func (p *pagesRecorder) Publish(_ context.Context, page domain.StoryDetailPage) error {
-	p.pages = append(p.pages, page)
-	return nil
+	require.NotNil(t, shoughPage, "the Shough story page must be projected")
+	assert.Equal(t, shough.Teams, shoughPage.Teams, "story page teams (team listings) agree with the homepage")
+	assert.Equal(t, shough.EvidenceLevelCSS, shoughPage.Evidence, "story page evidence agrees with the homepage")
 }

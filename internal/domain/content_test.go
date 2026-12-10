@@ -199,7 +199,7 @@ func TestSnapshotContentType(t *testing.T) {
 	plain.ID, plain.Headline, plain.DisplayHeadline = "g2", "Quarterback released", "Quarterback released"
 	plain.Articles = []Article{{ID: "a2", SourceID: "outlet-a", Title: "Quarterback news", Summary: "News.", URL: "https://a.example/2", PublishedAt: now.Format(time.RFC3339)}}
 	scorer := NewScorer().WithContent(mustContent(t, testContentRules()))
-	ss, err := buildStories([]Story{{ID: "a1"}}, []StoryGroup{g, plain}, scorer, now, nil, nil)
+	ss, _, err := buildStories([]Story{{ID: "a1"}}, []StoryGroup{g, plain}, scorer, now, nil, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

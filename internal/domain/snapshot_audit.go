@@ -39,6 +39,25 @@ type StoryPageView struct {
 	Evidence string   `json:"evidence"`
 }
 
+// StoryPageViews projects the story-page projection of a snapshot to the
+// page views the audit compares with the homepage (issue #456 / SNAP-07):
+// the pages travel with the snapshot itself, so the audit reads them from
+// the candidate homepage.json instead of a content directory.
+func StoryPageViews(pages []SnapshotStoryPage) []StoryPageView {
+	if len(pages) == 0 {
+		return nil
+	}
+	out := make([]StoryPageView, 0, len(pages))
+	for _, p := range pages {
+		urls := make([]string, 0, len(p.Articles))
+		for _, a := range p.Articles {
+			urls = append(urls, a.URL)
+		}
+		out = append(out, StoryPageView{Path: p.Canonical, URLs: urls, Teams: p.Teams, Evidence: p.Evidence})
+	}
+	return out
+}
+
 // SnapshotAuditOptions bounds and extends the audit.
 type SnapshotAuditOptions struct {
 	// Since bounds the audit to stories last published at or after it on

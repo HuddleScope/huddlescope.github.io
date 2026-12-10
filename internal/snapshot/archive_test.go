@@ -46,6 +46,13 @@ func validSnapshotJSON(t *testing.T, generatedAt string) []byte {
 		},
 		Latest: []domain.SnapshotArticle{{SourceID: "p1", SourceName: "P", Title: "t", URL: "https://news.example.org/a", PublishedAt: "2026-11-25T01:00:00Z"}},
 		Teams:  []domain.SnapshotTeam{{Slug: "team-a", Name: "A", ShortName: "A", Abbreviation: "A"}},
+		// Issue #456: the story pages travel with the snapshot itself.
+		StoryPages: []domain.SnapshotStoryPage{
+			{StoryID: "s1", Slug: "first", PageKey: "k1", Title: "First story", Canonical: "/stories/first/",
+				Articles: []domain.SnapshotPublisherArticle{{SourceID: "p1", SourceName: "P", URL: "https://news.example.org/a", Title: "t", PublishedAt: "2026-11-25T01:00:00Z"}}},
+			{StoryID: "s2", Slug: "second", PageKey: "k2", Title: "Second story", Canonical: "/stories/second/",
+				Articles: []domain.SnapshotPublisherArticle{{SourceID: "p2", SourceName: "Q", URL: "https://news.example.org/b", Title: "t2", PublishedAt: "2026-11-25T03:00:00Z"}}},
+		},
 	}
 	b, err := s.Render()
 	require.NoError(t, err)
@@ -67,6 +74,9 @@ func emptySnapshotJSON(t *testing.T) []byte {
 }
 
 // writeWorkspace builds a minimal Hugo workspace (dataDir + storiesDir).
+// Since issue #456 Package ignores the Markdown pages on disk: the story
+// pages travel with homepage.json itself. The returned storiesDir stays for
+// tests that check a restore leaves it untouched.
 func writeWorkspace(t *testing.T, root string, generatedAt string, extraPages map[string]string) (string, string) {
 	t.Helper()
 	dataDir := filepath.Join(root, "web", "data")
@@ -141,11 +151,11 @@ func readMembers(t *testing.T, path string) map[string][]byte {
 
 func TestPackage_DeterministicAndByteIdentical(t *testing.T) {
 	root := t.TempDir()
-	dataDir, storiesDir := writeWorkspace(t, root, "2026-11-26T12:00:00Z", nil)
+	dataDir, _ := writeWorkspace(t, root, "2026-11-26T12:00:00Z", nil)
 	out1 := filepath.Join(t.TempDir(), "site-snapshot")
 	out2 := filepath.Join(t.TempDir(), "site-snapshot")
 
-	m1, warnings, err := Package(dataDir, storiesDir, out1, PackageMeta{LastIngestAt: "2026-11-26T11:00:00Z", SourceCommit: "abc123"})
+	m1, warnings, err := Package(dataDir, out1, PackageMeta{LastIngestAt: "2026-11-26T11:00:00Z", SourceCommit: "abc123"})
 	require.NoError(t, err)
 	require.Empty(t, warnings)
 
@@ -154,7 +164,7 @@ func TestPackage_DeterministicAndByteIdentical(t *testing.T) {
 
 	// Second packaging of the identical workspace: byte-identical archive,
 	// same snapshotId.
-	m2, _, err := Package(dataDir, storiesDir, out2, PackageMeta{LastIngestAt: "2026-11-26T11:00:00Z", SourceCommit: "abc123"})
+	m2, _, err := Package(dataDir, out2, PackageMeta{LastIngestAt: "2026-11-26T11:00:00Z", SourceCommit: "abc123"})
 	require.NoError(t, err)
 	b2, err := os.ReadFile(out2 + ".tar.gz")
 	require.NoError(t, err)
@@ -170,9 +180,9 @@ func TestPackage_DeterministicAndByteIdentical(t *testing.T) {
 
 	// Same content, different generatedAt: same snapshotId (AC-1).
 	root2 := t.TempDir()
-	dataDir2, storiesDir2 := writeWorkspace(t, root2, "2026-11-26T13:30:00Z", nil)
+	dataDir2, _ := writeWorkspace(t, root2, "2026-11-26T13:30:00Z", nil)
 	out3 := filepath.Join(t.TempDir(), "site-snapshot")
-	m3, _, err := Package(dataDir2, storiesDir2, out3, PackageMeta{})
+	m3, _, err := Package(dataDir2, out3, PackageMeta{})
 	require.NoError(t, err)
 	assert.Equal(t, m1.SnapshotID, m3.SnapshotID, "snapshotId must be content-derived (generatedAt excluded)")
 
@@ -193,7 +203,7 @@ func TestPackage_EmptyWorkspace(t *testing.T) {
 	require.NoError(t, os.WriteFile(filepath.Join(dataDir, "homepage.json"), emptySnapshotJSON(t), 0o644))
 
 	out := filepath.Join(t.TempDir(), "site-snapshot")
-	m, _, err := Package(dataDir, "", out, PackageMeta{})
+	m, _, err := Package(dataDir, out, PackageMeta{})
 	require.NoError(t, err)
 	assert.Equal(t, 0, m.Stories)
 	assert.NotEmpty(t, m.EmptyReason, "zero stories must carry an emptyReason")
@@ -203,8 +213,7 @@ func TestPackage_EmptyWorkspace(t *testing.T) {
 
 func TestPackage_MissingHomepage(t *testing.T) {
 	dataDir := t.TempDir()
-	storiesDir := t.TempDir()
-	_, _, err := Package(dataDir, storiesDir, filepath.Join(t.TempDir(), "s"), PackageMeta{})
+	_, _, err := Package(dataDir, filepath.Join(t.TempDir(), "s"), PackageMeta{})
 	assert.Error(t, err)
 	assert.Contains(t, err.Error(), "homepage.json")
 }
@@ -214,7 +223,7 @@ func TestPackage_InvalidWorkspaceSnapshot(t *testing.T) {
 	dataDir := filepath.Join(root, "data")
 	require.NoError(t, os.MkdirAll(dataDir, 0o750))
 	require.NoError(t, os.WriteFile(filepath.Join(dataDir, "homepage.json"), []byte(`{not json`), 0o644))
-	_, _, err := Package(dataDir, "", filepath.Join(t.TempDir(), "s"), PackageMeta{})
+	_, _, err := Package(dataDir, filepath.Join(t.TempDir(), "s"), PackageMeta{})
 	assert.Error(t, err)
 }
 
@@ -223,9 +232,9 @@ func TestPackage_InvalidWorkspaceSnapshot(t *testing.T) {
 func validArchive(t *testing.T) string {
 	t.Helper()
 	root := t.TempDir()
-	dataDir, storiesDir := writeWorkspace(t, root, "2026-11-26T12:00:00Z", nil)
+	dataDir, _ := writeWorkspace(t, root, "2026-11-26T12:00:00Z", nil)
 	out := filepath.Join(t.TempDir(), "site-snapshot")
-	_, _, err := Package(dataDir, storiesDir, out, PackageMeta{})
+	_, _, err := Package(dataDir, out, PackageMeta{})
 	require.NoError(t, err)
 	return out + ".tar.gz"
 }
@@ -243,14 +252,11 @@ func TestValidate_Valid(t *testing.T) {
 func TestValidate_WarningsForOptionalMembers(t *testing.T) {
 	root := t.TempDir()
 	dataDir := filepath.Join(root, "data")
-	storiesDir := filepath.Join(root, "stories")
 	require.NoError(t, os.MkdirAll(dataDir, 0o750))
-	require.NoError(t, os.MkdirAll(storiesDir, 0o750))
 	require.NoError(t, os.WriteFile(filepath.Join(dataDir, "homepage.json"), validSnapshotJSON(t, "2026-11-26T12:00:00Z"), 0o644))
-	require.NoError(t, os.WriteFile(filepath.Join(storiesDir, "s1.md"), []byte("# First\n"), 0o644))
 
 	out := filepath.Join(t.TempDir(), "s")
-	_, warnings, err := Package(dataDir, storiesDir, out, PackageMeta{})
+	_, warnings, err := Package(dataDir, out, PackageMeta{})
 	require.NoError(t, err)
 	joined := strings.Join(warnings, " ")
 	assert.Contains(t, joined, "feeds.json")
@@ -532,24 +538,20 @@ func TestValidate_MissingFile(t *testing.T) {
 func TestRestore_ValidRoundTrip(t *testing.T) {
 	root := t.TempDir()
 	srcData, srcStories := writeWorkspace(t, root, "2026-11-26T12:00:00Z", nil)
+	_ = srcStories
 	out := filepath.Join(t.TempDir(), "site-snapshot")
-	_, _, err := Package(srcData, srcStories, out, PackageMeta{})
+	_, _, err := Package(srcData, out, PackageMeta{})
 	require.NoError(t, err)
 	archive := out + ".tar.gz"
 
-	// Target workspace: different content + a stale generated page + a
-	// hand-authored page that must be preserved.
+	// Target workspace: different content. Issue #456: no Markdown is
+	// promoted or cleaned; the story pages travel with homepage.json.
 	dstRoot := t.TempDir()
 	dstData := filepath.Join(dstRoot, "data")
-	dstStories := filepath.Join(dstRoot, "stories")
 	require.NoError(t, os.MkdirAll(dstData, 0o750))
-	require.NoError(t, os.MkdirAll(dstStories, 0o750))
 	require.NoError(t, os.WriteFile(filepath.Join(dstData, "homepage.json"), []byte(`{"version":"0","old":true}`), 0o644))
-	require.NoError(t, os.WriteFile(filepath.Join(dstStories, "stale-page.md"), []byte("---\ntitle: \"Stale\"\ngenerator: huddlescope\n---\n\n# Stale\n"), 0o644))
-	require.NoError(t, os.WriteFile(filepath.Join(dstStories, "manual.md"), []byte("# Hand authored, no marker\n"), 0o644))
-	require.NoError(t, os.WriteFile(filepath.Join(dstStories, "_index.md"), []byte("# Index\n"), 0o644))
 
-	m, _, err := Restore(archive, dstData, dstStories)
+	m, _, err := Restore(archive, dstData)
 	require.NoError(t, err)
 	assert.NotEmpty(t, m.SnapshotID)
 	assert.Equal(t, "2026-11-26T12:00:00Z", m.GeneratedAt, "original freshness must be reported")
@@ -561,21 +563,6 @@ func TestRestore_ValidRoundTrip(t *testing.T) {
 		dst, err := os.ReadFile(filepath.Join(dstData, name))
 		require.NoError(t, err)
 		assert.Equal(t, src, dst, name)
-	}
-	for _, name := range []string{"s1.md", "s2.md"} {
-		src, err := os.ReadFile(filepath.Join(srcStories, name))
-		require.NoError(t, err)
-		dst, err := os.ReadFile(filepath.Join(dstStories, name))
-		require.NoError(t, err)
-		assert.Equal(t, src, dst, name)
-	}
-
-	// Stale generated page removed; hand-authored + index preserved.
-	_, err = os.Stat(filepath.Join(dstStories, "stale-page.md"))
-	assert.True(t, os.IsNotExist(err), "stale generated page must be removed")
-	for _, keep := range []string{"manual.md", "_index.md"} {
-		_, err := os.Stat(filepath.Join(dstStories, keep))
-		assert.NoError(t, err, "%s must be preserved", keep)
 	}
 
 	// No staging dir or tmp files left behind.
@@ -598,10 +585,11 @@ func TestRestore_CorruptedArchiveTouchesNothing(t *testing.T) {
 	dstStories := filepath.Join(t.TempDir(), "stories")
 	require.NoError(t, os.MkdirAll(dstData, 0o750))
 	require.NoError(t, os.MkdirAll(dstStories, 0o750))
+	_ = dstStories
 	marker := filepath.Join(dstData, "existing.json")
 	require.NoError(t, os.WriteFile(marker, []byte(`{"before":true}`), 0o644))
 
-	_, _, err = Restore(bad, dstData, dstStories)
+	_, _, err = Restore(bad, dstData)
 	require.Error(t, err)
 
 	// Zero files touched: existing content intact, nothing new, no staging.
@@ -622,13 +610,10 @@ func TestRestore_CorruptedArchiveTouchesNothing(t *testing.T) {
 func TestRestore_CreatesMissingDirectories(t *testing.T) {
 	archive := validArchive(t)
 	dstData := filepath.Join(t.TempDir(), "web", "data") // does not exist yet
-	dstStories := filepath.Join(t.TempDir(), "web", "content", "stories")
-	m, _, err := Restore(archive, dstData, dstStories)
+	m, _, err := Restore(archive, dstData)
 	require.NoError(t, err)
 	assert.NotEmpty(t, m.SnapshotID)
 	_, err = os.Stat(filepath.Join(dstData, "homepage.json"))
-	assert.NoError(t, err)
-	_, err = os.Stat(filepath.Join(dstStories, "s1.md"))
 	assert.NoError(t, err)
 }
 
@@ -653,9 +638,9 @@ func TestPackage_RejectsInvalidSourceDirectory(t *testing.T) {
 		"count mismatch": `{"version":"1","generatedAt":"2026-11-26T12:00:00Z","summary":{"feeds":3},"publishers":[]}`,
 	} {
 		t.Run(name, func(t *testing.T) {
-			dataDir, storiesDir := writeWorkspace(t, t.TempDir(), "2026-11-26T12:00:00Z", nil)
+			dataDir, _ := writeWorkspace(t, t.TempDir(), "2026-11-26T12:00:00Z", nil)
 			require.NoError(t, os.WriteFile(filepath.Join(dataDir, "sources.json"), []byte(content), 0o644))
-			_, _, err := Package(dataDir, storiesDir, filepath.Join(t.TempDir(), "s"), PackageMeta{})
+			_, _, err := Package(dataDir, filepath.Join(t.TempDir(), "s"), PackageMeta{})
 			require.Error(t, err)
 			assert.Contains(t, err.Error(), "sources.json")
 		})

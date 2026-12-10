@@ -17,7 +17,9 @@
    publisher's article. The page is resolved from the exported `storyPath`
    (the page the export published for the story), never reconstructed from
    the story ID. Snapshots from before `storyPath` try the legacy page
-   lookup by ID. When no page exists, the headline falls back to the
+   lookup: the `storyPages` projection entry whose story identity is the
+   story ID (the page file used to be named after it), then the page at that
+   route. When no page exists, the headline falls back to the
    primary publisher's article and a warning is logged, so no internal link
    can be broken. RelPermalink carries the site's base path. */ -}}
 {{- $story := . }}
@@ -49,10 +51,24 @@
       {{- end }}
     {{- end }}
   {{- else if $story.id }}
-    {{- /* Legacy snapshot (no storyPath): only an existing page whose file
-           is named after the story ID; never a guessed route. */}}
-    {{- with site.GetPage (printf "/stories/%s" (string $story.id)) }}
-      {{- if and (eq .Section "stories") .IsPage }}{{ $page = . }}{{ end }}
+    {{- /* Legacy snapshot (no storyPath): the page used to be named after
+           the story ID, so resolve the projection entry whose story identity
+           is the ID first, then the page at that route; never a guessed
+           route of its own. */}}
+    {{- $legacy := string $story.id }}
+    {{- with hugo.Data.homepage }}
+      {{- range .storyPages }}
+        {{- if and (not $page) (eq (.storyId | default "") $legacy) }}
+          {{- with site.GetPage (printf "/stories/%s" .slug) }}
+            {{- if and (eq .Section "stories") .IsPage }}{{ $page = . }}{{ end }}
+          {{- end }}
+        {{- end }}
+      {{- end }}
+    {{- end }}
+    {{- if not $page }}
+      {{- with site.GetPage (printf "/stories/%s" $legacy) }}
+        {{- if and (eq .Section "stories") .IsPage }}{{ $page = . }}{{ end }}
+      {{- end }}
     {{- end }}
   {{- end }}
   {{- if not $page }}

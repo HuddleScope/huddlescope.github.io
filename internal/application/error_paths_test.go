@@ -56,18 +56,6 @@ func (p *errSnapshotPublisher) Publish(ctx context.Context, snapshot domain.Snap
 	return domain.PublicationResult{Committed: true}, nil
 }
 
-// errStoryPagePublisher is a StoryPagePublisher stub with a failure switch.
-type errStoryPagePublisher struct {
-	fail bool
-}
-
-func (p *errStoryPagePublisher) Publish(ctx context.Context, page domain.StoryDetailPage) error {
-	if p.fail {
-		return fmt.Errorf("story page publish boom")
-	}
-	return nil
-}
-
 func hasErrorContaining(errs []error, substr string) bool {
 	for _, err := range errs {
 		if err != nil && strings.Contains(err.Error(), substr) {
@@ -725,44 +713,6 @@ func TestRebuildRankingBranches(t *testing.T) {
 		}
 		if !result.Committed {
 			t.Error("Committed should be true")
-		}
-	})
-}
-
-func TestRunStoryPagesBranches(t *testing.T) {
-	t.Run("list stories fails", func(t *testing.T) {
-		app := New(
-			WithClusterer(domain.NewClusterer()),
-			withRecordedRepo(&errRepository{failList: true}),
-		)
-		result := app.RunStoryPages(context.Background(), time.Now(), nil)
-		if result.FailedStories != 1 {
-			t.Errorf("FailedStories = %d, want 1", result.FailedStories)
-		}
-		if !hasErrorContaining(result.Errors, "list boom") {
-			t.Errorf("Errors = %v, want list error", result.Errors)
-		}
-	})
-
-	t.Run("publish failure counts failed stories", func(t *testing.T) {
-		repo := storage.NewMemoryRepository()
-		if _, err := repo.Upsert(domain.Story{
-			ID:          "s1",
-			Title:       "Story",
-			Source:      "f1",
-			PublishedAt: time.Now().UTC().Add(-time.Hour),
-			Summary:     "Summary",
-			URL:         "https://example.com/s1",
-		}); err != nil {
-			t.Fatalf("Upsert() error = %v", err)
-		}
-		app := New(WithClusterer(domain.NewClusterer()), withRecordedRepo(repo))
-		result := app.RunStoryPages(context.Background(), time.Now(), &errStoryPagePublisher{fail: true})
-		if result.FailedStories != 1 {
-			t.Errorf("FailedStories = %d, want 1", result.FailedStories)
-		}
-		if !hasErrorContaining(result.Errors, "publish failed") {
-			t.Errorf("Errors = %v, want publish error", result.Errors)
 		}
 	})
 }

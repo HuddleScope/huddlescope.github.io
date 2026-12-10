@@ -8,8 +8,12 @@
 //	data/feeds.json                site data (optional)
 //	data/heartbeat.json            site data (optional)
 //	data/sources.json              source directory (optional, issue #408)
-//	content/stories/*.md           generated story pages
 //	media/<sha256 prefix>.jpg|png  prepared image variants (issue #322)
+//
+// Legacy archives (pre issue #456) may also carry content/stories/*.md;
+// those members are still accepted on read but never written: the story
+// pages travel with data/homepage.json itself (the storyPages projection)
+// and Hugo renders them through the content adapter.
 //
 // Determinism: members are sorted, tar headers carry a fixed ModTime (the
 // snapshot's original generatedAt), zero uid/gid, and empty user/group
@@ -93,14 +97,13 @@ type member struct {
 // Package bundles the already-written Hugo workspace files into a
 // deterministic .tar.gz at outPath+".tar.gz". dataDir must contain
 // homepage.json (required; feeds.json, heartbeat.json and sources.json are
-// optional);
-// storiesDir contains the generated story pages (*.md).
+// optional).
 //
 // The generatedAt used for the manifest and the fixed tar ModTime is taken
 // from the workspace homepage.json content itself, so identical workspace
 // files produce byte-identical archives (AC-1). The archive is validated
 // after writing so a writer bug is caught before upload (AC-2).
-func Package(dataDir, storiesDir, outPath string, meta PackageMeta) (domain.SnapshotManifest, []string, error) {
+func Package(dataDir, outPath string, meta PackageMeta) (domain.SnapshotManifest, []string, error) {
 	var files []domain.ManifestFile
 	var members []member
 	var warnings []string
@@ -133,38 +136,6 @@ func Package(dataDir, storiesDir, outPath string, meta PackageMeta) (domain.Snap
 		files = append(files, domain.ManifestFile{Path: mpath, SHA256: sha256Hex(data)})
 	}
 
-	// Story pages: every regular *.md file in storiesDir, sorted by name.
-	storyPages := 0
-	if storiesDir != "" {
-		entries, err := os.ReadDir(storiesDir)
-		if err != nil {
-			if os.IsNotExist(err) {
-				warnings = append(warnings, "stories directory missing: "+storiesDir)
-			} else {
-				return domain.SnapshotManifest{}, nil, fmt.Errorf("read stories dir: %w", err)
-			}
-		} else {
-			var names []string
-			for _, e := range entries {
-				if e.IsDir() || !strings.HasSuffix(e.Name(), ".md") {
-					continue
-				}
-				names = append(names, e.Name())
-			}
-			sort.Strings(names)
-			for _, n := range names {
-				data, err := os.ReadFile(filepath.Join(storiesDir, n)) // #nosec G304: n is an entry name from os.ReadDir of storiesDir
-				if err != nil {
-					return domain.SnapshotManifest{}, nil, fmt.Errorf("read story page %s: %w", n, err)
-				}
-				mpath := storiesPrefix + n
-				members = append(members, member{path: mpath, data: data})
-				files = append(files, domain.ManifestFile{Path: mpath, SHA256: sha256Hex(data)})
-				storyPages++
-			}
-		}
-	}
-
 	// Parse + validate the workspace snapshot (the generatedAt source).
 	hp, err := memberData(members, homepageMember)
 	if err != nil {
@@ -192,7 +163,7 @@ func Package(dataDir, storiesDir, outPath string, meta PackageMeta) (domain.Snap
 		files = append(files, domain.ManifestFile{Path: vp, SHA256: sha256Hex(data)})
 	}
 
-	manifest := domain.BuildSnapshotManifest(snap, files, storyPages, meta.LastIngestAt, meta.SourceCommit)
+	manifest := domain.BuildSnapshotManifest(snap, files, len(snap.StoryPages), meta.LastIngestAt, meta.SourceCommit)
 	manifestBytes, err := json.MarshalIndent(manifest, "", "  ")
 	if err != nil {
 		return domain.SnapshotManifest{}, nil, fmt.Errorf("marshal manifest: %w", err)
@@ -304,12 +275,20 @@ func Validate(archivePath string) (domain.SnapshotManifest, []string, error) {
 		return domain.SnapshotManifest{}, warnings, fmt.Errorf("league count mismatch: manifest %v vs data file %v",
 			manifest.Leagues, snap.LeagueStoryCounts())
 	}
-	if manifest.StoryPages != countStoryPages(members) {
-		return domain.SnapshotManifest{}, warnings, fmt.Errorf("story page count mismatch: manifest %d vs archive %d",
-			manifest.StoryPages, countStoryPages(members))
-	}
 	if manifest.Stories > 0 && len(snap.Stories) == 0 {
 		return domain.SnapshotManifest{}, warnings, fmt.Errorf("manifest declares %d stories but data file has none", manifest.Stories)
+	}
+	// Story page counts: legacy archives carry content/stories/*.md members;
+	// current archives carry the storyPages projection inside the snapshot
+	// (issue #456) and no Markdown at all.
+	if mdPages := countStoryPages(members); mdPages > 0 {
+		if manifest.StoryPages != mdPages {
+			return domain.SnapshotManifest{}, warnings, fmt.Errorf("story page count mismatch: manifest %d vs archive %d",
+				manifest.StoryPages, mdPages)
+		}
+	} else if manifest.StoryPages != len(snap.StoryPages) {
+		return domain.SnapshotManifest{}, warnings, fmt.Errorf("story page count mismatch: manifest %d vs projection %d",
+			manifest.StoryPages, len(snap.StoryPages))
 	}
 
 	// Source directory (issue #408): when present it must be a valid,
@@ -326,7 +305,9 @@ func Validate(archivePath string) (domain.SnapshotManifest, []string, error) {
 
 	// Story page references (issue #345). The homepage resolves each
 	// storyPath against the rendered pages and falls back to an original
-	// article, so a missing page never breaks a link; it is reported.
+	// article, so a missing page never breaks a link; it is reported. Pages
+	// come from the snapshot's own projection (issue #456); legacy archives
+	// may still carry Markdown members.
 	warnings = append(warnings, storyRouteWarnings(snap, members)...)
 
 	// Image variants (issue #322): exactly the referenced set, each a
@@ -378,19 +359,19 @@ func Validate(archivePath string) (domain.SnapshotManifest, []string, error) {
 
 // Restore validates the archive (hard error before any write, AC-4), then
 // extracts it to a staging directory and atomically promotes the data and
-// story files into dataDir / storiesDir. Generated story pages (*.md with
-// the huddlescope generator marker) that are not in the archive are removed
-// as stale; hand-authored pages, _index.md and fixtures are never touched.
-// No timestamps are rewritten: the restored content keeps its original
-// freshness (no clock writes, no ingest, no fabricated freshness).
-func Restore(archivePath, dataDir, storiesDir string) (domain.SnapshotManifest, []string, error) {
-	return RestoreWithMedia(archivePath, dataDir, storiesDir, "")
+// media files into dataDir / mediaDir. Legacy content/stories/*.md members
+// are not promoted (issue #456): story pages travel with the snapshot and
+// Hugo renders them from the projection. No timestamps are rewritten: the
+// restored content keeps its original freshness (no clock writes, no
+// ingest, no fabricated freshness).
+func Restore(archivePath, dataDir string) (domain.SnapshotManifest, []string, error) {
+	return RestoreWithMedia(archivePath, dataDir, "")
 }
 
 // RestoreWithMedia is Restore that also promotes the image variants into
 // mediaDir (issue #322) and removes variant files there that the archive
 // does not contain. With an empty mediaDir the variants are not extracted.
-func RestoreWithMedia(archivePath, dataDir, storiesDir, mediaDir string) (domain.SnapshotManifest, []string, error) {
+func RestoreWithMedia(archivePath, dataDir, mediaDir string) (domain.SnapshotManifest, []string, error) {
 	manifest, warnings, err := Validate(archivePath)
 	if err != nil {
 		return domain.SnapshotManifest{}, warnings, err
@@ -431,9 +412,11 @@ func RestoreWithMedia(archivePath, dataDir, storiesDir, mediaDir string) (domain
 		}
 	}
 
-	// Promote atomically (tmp + rename) into the workspace.
+	// Promote atomically (tmp + rename) into the workspace. Legacy Markdown
+	// story pages are skipped: the site renders story pages from the
+	// snapshot's own projection (issue #456).
 	for _, m := range members {
-		if m.path == ManifestMember {
+		if m.path == ManifestMember || strings.HasPrefix(m.path, storiesPrefix) {
 			continue
 		}
 		var dest string
@@ -445,8 +428,6 @@ func RestoreWithMedia(archivePath, dataDir, storiesDir, mediaDir string) (domain
 			dest = filepath.Join(mediaDir, filepath.Base(m.path))
 		case strings.HasPrefix(m.path, dataPrefix):
 			dest = filepath.Join(dataDir, filepath.Base(m.path))
-		case strings.HasPrefix(m.path, storiesPrefix):
-			dest = filepath.Join(storiesDir, filepath.Base(m.path))
 		default:
 			return domain.SnapshotManifest{}, nil, fmt.Errorf("member %s has no promotion target", m.path)
 		}
@@ -455,13 +436,6 @@ func RestoreWithMedia(archivePath, dataDir, storiesDir, mediaDir string) (domain
 		}
 	}
 
-	// Remove stale generated story pages not in the archive (preserve
-	// hand-authored pages: only files carrying the generator marker go).
-	if storiesDir != "" {
-		if err := removeStaleStoryPages(storiesDir, members); err != nil {
-			return domain.SnapshotManifest{}, nil, err
-		}
-	}
 	if mediaDir != "" {
 		if err := removeStaleMedia(mediaDir, members); err != nil {
 			return domain.SnapshotManifest{}, nil, err
@@ -469,63 +443,6 @@ func RestoreWithMedia(archivePath, dataDir, storiesDir, mediaDir string) (domain
 	}
 
 	return manifest, warnings, nil
-}
-
-// removeStaleStoryPages deletes *.md files in storiesDir that are not part
-// of the archive and carry the huddlescope generator marker. Everything else
-// (_index.md, hand-authored pages, non-.md files) is preserved.
-func removeStaleStoryPages(storiesDir string, members []member) error {
-	inArchive := make(map[string]bool, len(members))
-	for _, m := range members {
-		if strings.HasPrefix(m.path, storiesPrefix) {
-			inArchive[filepath.Base(m.path)] = true
-		}
-	}
-	entries, err := os.ReadDir(storiesDir)
-	if err != nil {
-		if os.IsNotExist(err) {
-			return nil
-		}
-		return fmt.Errorf("read stories dir: %w", err)
-	}
-	for _, e := range entries {
-		if e.IsDir() || !strings.HasSuffix(e.Name(), ".md") || inArchive[e.Name()] {
-			continue
-		}
-		path := filepath.Join(storiesDir, e.Name())
-		data, err := os.ReadFile(path) // #nosec G304: e.Name() comes from os.ReadDir of storiesDir
-		if err != nil {
-			return fmt.Errorf("read stale page %s: %w", e.Name(), err)
-		}
-		if !hasGeneratorMarker(data) {
-			continue // hand-authored or fixture page; keep
-		}
-		if err := os.Remove(path); err != nil {
-			return fmt.Errorf("remove stale page %s: %w", e.Name(), err)
-		}
-	}
-	return nil
-}
-
-// hasGeneratorMarker reports whether the YAML front-matter block of a
-// Markdown document contains the huddlescope generator marker line (same
-// semantics as the Hugo publisher's stale cleanup).
-func hasGeneratorMarker(data []byte) bool {
-	text := string(data)
-	if !strings.HasPrefix(text, "---\n") {
-		return false
-	}
-	rest := text[4:]
-	end := strings.Index(rest, "\n---")
-	if end < 0 {
-		return false
-	}
-	for _, line := range strings.Split(rest[:end], "\n") {
-		if strings.TrimSpace(line) == "generator: huddlescope" {
-			return true
-		}
-	}
-	return false
 }
 
 // promoteFile copies src to dest atomically (tmp + rename, 0644).
@@ -625,6 +542,8 @@ func readArchiveMembers(archivePath string) ([]member, []string, error) {
 }
 
 // isWhitelistedMember reports whether name is an allowed archive member.
+// content/stories/*.md members are legacy (pre issue #456): accepted on
+// read for old archives, never written.
 func isWhitelistedMember(name string) bool {
 	if name == ManifestMember {
 		return true
@@ -648,6 +567,9 @@ func storyRouteWarnings(snap domain.Snapshot, members []member) []string {
 		if name, ok := strings.CutPrefix(m.path, storiesPrefix); ok {
 			pages[strings.TrimSuffix(name, ".md")] = true
 		}
+	}
+	for _, p := range snap.StoryPages {
+		pages[p.Slug] = true
 	}
 	routed := false
 	for _, st := range snap.Stories {

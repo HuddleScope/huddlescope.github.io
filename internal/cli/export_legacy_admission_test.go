@@ -57,8 +57,8 @@ var incidentSlugs = []string{
 }
 
 type legacyExportEnv struct {
-	dbPath, dataDir, contentDir string
-	deps                        *Deps
+	dbPath, dataDir string
+	deps            *Deps
 }
 
 // legacyExportEnv seeds a sqlite store with legacy rows (no admission
@@ -68,10 +68,9 @@ func newLegacyExportEnv(t *testing.T) legacyExportEnv {
 	t.Helper()
 	_, d := reclassifyEnv(t) // production conf/*, empty-ish sqlite file
 	env := legacyExportEnv{
-		dbPath:     filepath.Join(t.TempDir(), "legacy.db"),
-		dataDir:    filepath.Join(t.TempDir(), "data"),
-		contentDir: filepath.Join(t.TempDir(), "stories"),
-		deps:       d,
+		dbPath:  filepath.Join(t.TempDir(), "legacy.db"),
+		dataDir: filepath.Join(t.TempDir(), "data"),
+		deps:    d,
 	}
 	t.Setenv("HSC_STORAGE_PATH", env.dbPath)
 	t.Setenv("HSC_PUBLISH_SITE_DATA", "false")
@@ -130,7 +129,7 @@ func (e legacyExportEnv) run(t *testing.T) (stderr string, err error) {
 	cmd := NewExportCommand(e.deps)
 	cmd.SetOut(&out)
 	cmd.SetErr(&errOut)
-	cmd.SetArgs([]string{"run", "--data-dir", e.dataDir, "--content-dir", e.contentDir})
+	cmd.SetArgs([]string{"run", "--data-dir", e.dataDir})
 	err = cmd.Execute()
 	return errOut.String(), err
 }

@@ -80,12 +80,6 @@ jq -s '
       | .teams = ([$home.teams[], $added[]] | map(select(.league as $l | $ls | index($l))) | length))
 ' "$CASE/homepage.json" "${catalogs[@]}" > "$WS/data/homepage.json"
 
-for id in $(jq -r '.stories[].id' "$CASE/homepage.json"); do
-  [[ -f "web/fixtures/content/stories/$id.md" ]] && cp "web/fixtures/content/stories/$id.md" "$WS/content/stories/"
-done
-if [[ -d "$CASE/stories" ]]; then
-  cp "$CASE/stories/"*.md "$WS/content/stories/"
-fi
 
 mkdir -p "$(dirname "$OUT")"
 OUT_ABS="$(cd "$(dirname "$OUT")" && pwd)/$(basename "$OUT")"

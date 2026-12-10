@@ -11,7 +11,7 @@
     <p class="team-facts"><span>{{ $total }} {{ if eq $total 1 }}story{{ else }}stories{{ end }}</span>{{ with $p.OutputFormats.Get "rss" }} {{ partial "rss-link.html" $p }}{{ end }}</p>
   </header>
   {{ if gt $total 0 }}
-    {{ $pager := $p.Paginate ($p.Pages.ByDate.Reverse) 20 }}
+    {{ $pager := $p.Paginate (sort $p.Pages "Params.lastPublished" "desc") 20 }}
     <div class="list-grid">
       {{ range $pager.Pages }}{{ partial "story.html" . }}{{ end }}
     </div>

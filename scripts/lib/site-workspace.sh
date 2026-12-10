@@ -11,7 +11,9 @@
 # site_workspace_prepare SRC DEST copies the hand-authored Hugo source (config,
 # layouts, assets, static, archetypes, tracked content) from SRC into DEST and
 # leaves DEST/data and DEST/content/stories empty except for the hand-authored
-# stories/_index.md. Build outputs, caches, fixtures and prepared image
+# stories/_index.md and the stories content adapter (stories/_content.gotmpl,
+# issue #456: story pages are rendered from the snapshot projection, not from
+# Markdown). Build outputs, caches, fixtures and prepared image
 # variants (static/media, restored from the snapshot only) are not copied.
 site_workspace_prepare() {
   local src="$1" dest="$2" f
@@ -31,8 +33,10 @@ site_workspace_prepare() {
     --exclude=./hugo_stats.json \
     --exclude='./*.log' \
     -cf - . | tar -C "$dest" -xf -
-  # Generated story pages (written by export/restore) are never part of the
-  # source tree; only the hand-authored section page is kept.
+  # Stray Markdown story pages are never part of the source tree; only the
+  # hand-authored section page and the content adapter survive. Since issue
+  # #456 story pages are rendered from the snapshot projection, any *.md left
+  # here by an older export would duplicate adapter pages.
   if [[ -d "$dest/content/stories" ]]; then
     for f in "$dest/content/stories/"*.md; do
       [[ -f "$f" ]] || continue

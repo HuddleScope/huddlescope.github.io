@@ -190,11 +190,10 @@ site-test: ## Fixture site verification in a temp workspace (never touches web/)
 css-check: ## Check web/assets/css/main.css follows the design system rules (tokens, no duplicate selectors)
 	@bash scripts/css-check.sh
 
-site-seed: ## Copy committed sample fixtures into web/data + web/content/stories for local development
-	@mkdir -p web/data web/content/stories
+site-seed: ## Copy committed sample fixtures into web/data for local development
+	@mkdir -p web/data
 	cp web/fixtures/homepage.json web/fixtures/feeds.json web/fixtures/sources.json web/data/
-	cp web/fixtures/content/stories/*.md web/content/stories/
-	@echo "Seeded web/data + web/content/stories with fixtures (untracked; rm to remove)"
+	@echo "Seeded web/data with fixtures (untracked; rm to remove)"
 
 site-watch: ## Run Hugo in watch mode for local development
 	$(MAKE) site-check-hugo

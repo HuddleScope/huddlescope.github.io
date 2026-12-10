@@ -28,31 +28,20 @@ mkdir -p "$TEST_FIXTURES_DIR"
 WEB_DIGEST_BEFORE="$(site_tree_digest "$SRC_WEB_DIR")"
 
 # fixture_workspace DEST [CASE] builds a fixture workspace in DEST: a clean
-# copy of the Hugo source plus the committed fixture data. Without CASE it is
-# the full sample (web/fixtures/homepage.json and every fixture story page);
-# with CASE it uses web/fixtures/cases/CASE/homepage.json and only the fixture
-# story pages whose IDs or storyPath slugs (issue #345) that homepage lists
-# (none for a malformed file).
+# copy of the Hugo source plus the committed fixture data. Story pages travel
+# with homepage.json as the `storyPages` projection (issue #456): the stories
+# content adapter renders them, so there is no Markdown to copy. Without CASE
+# it is the full sample (web/fixtures/homepage.json); with CASE it uses
+# web/fixtures/cases/CASE/homepage.json.
 fixture_workspace() {
-  local dest="$1" case_name="${2:-}" homepage id
+  local dest="$1" case_name="${2:-}"
   site_workspace_prepare "$SRC_WEB_DIR" "$dest"
   cp "$FIXTURES_DIR/feeds.json" "$dest/data/feeds.json"
   cp "$FIXTURES_DIR/sources.json" "$dest/data/sources.json"
   if [[ -z "$case_name" ]]; then
     cp "$FIXTURES_DIR/homepage.json" "$dest/data/homepage.json"
-    cp "$FIXTURES_DIR/content/stories/"*.md "$dest/content/stories/"
-    return 0
-  fi
-  homepage="$FIXTURES_DIR/cases/$case_name/homepage.json"
-  cp "$homepage" "$dest/data/homepage.json"
-  for id in $(jq -r '.stories[] | .id, (.storyPath // empty | ltrimstr("/stories/") | rtrimstr("/"))' "$homepage" 2>/dev/null | sort -u || true); do
-    if [[ -f "$FIXTURES_DIR/content/stories/$id.md" ]]; then
-      cp "$FIXTURES_DIR/content/stories/$id.md" "$dest/content/stories/"
-    fi
-  done
-  # A case may ship its own story pages (issue #31: cases/teams/stories).
-  if [[ -d "$FIXTURES_DIR/cases/$case_name/stories" ]]; then
-    cp "$FIXTURES_DIR/cases/$case_name/stories/"*.md "$dest/content/stories/"
+  else
+    cp "$FIXTURES_DIR/cases/$case_name/homepage.json" "$dest/data/homepage.json"
   fi
 }
 
@@ -97,7 +86,7 @@ log "TEST: success path"
 # HS-056: build against the committed sample data (deterministic, AC-4) in
 # the temporary workspace; Hugo writes to $WEB_DIR/public inside it.
 fixture_workspace "$WEB_DIR"
-log "Fixture workspace ready: $(find "$WEB_DIR/content/stories" -name '*.md' ! -name _index.md | wc -l | tr -d ' ') story pages + homepage/feeds JSON in $WEB_DIR"
+log "Fixture workspace ready: $(jq '.storyPages | length' "$WEB_DIR/data/homepage.json") story pages + homepage/feeds JSON in $WEB_DIR"
 
 if ! hugo -s "$WEB_DIR" > "$LOG_FILE" 2>&1; then
   log "FAIL: hugo build failed"
@@ -457,32 +446,16 @@ rm -rf "$RSS_RANK_WS"; cp -R "$RSS_WS" "$RSS_RANK_WS"; rm -rf "$RSS_RANK_WS/publ
 for i in $(seq 1 15); do
   id="rss-rank-$(printf '%02d' "$i")"
   pub="2024-03-14T$(printf '%02d' "$((23 - i))"):00:00Z"
-  cat > "$RSS_RANK_WS/content/stories/$id.md" <<EOF
-+++
-title = "Ranked eligibility story $i"
-description = "Ranked eligibility story $i"
-source = "multi"
-storyID = "$id"
-slug = "$id"
-leagues = ["nfl"]
-firstPublished = "$pub"
-lastPublished = "$pub"
-firstSeen = "$pub"
-evidence = "confirmed"
-teams = ["chiefs"]
-
-[[articles]]
-  source = "Example"
-  sourceURL = "https://example.com/$id"
-  title = "Ranked eligibility story $i"
-  published = "$pub"
-+++
-EOF
   jq --arg id "$id" --arg t "Ranked eligibility story $i" --arg pub "$pub" '
     .stories += [{id: $id, title: $t, summary: $t, firstPublishedAt: $pub, lastPublishedAt: $pub,
                  score: (60 - ($id | ltrimstr("rss-rank-") | tonumber)), evidenceLevel: 3, evidenceLevelCSS: "confirmed",
                  publishers: [{id: "example", name: "Example", url: ("https://example.com/" + $id)}],
                  teams: ["chiefs"], storyPath: ("/stories/" + $id + "/"), leagues: ["nfl"]}] |
+    .storyPages += [{storyId: $id, slug: $id, title: $t, description: $t,
+                    canonical: ("/stories/" + $id + "/"), evidence: "confirmed",
+                    teams: ["chiefs"], leagues: ["nfl"],
+                    firstPublishedAt: $pub, lastPublishedAt: $pub, firstSeenAt: $pub,
+                    articles: [{sourceId: "example", sourceName: "Example", url: ("https://example.com/" + $id), title: $t, publishedAt: $pub}]}] |
     (.leagues[] | select(.id == "nfl") | .stories) += [$id]' "$RSS_RANK_WS/data/homepage.json" > "$RSS_RANK_WS/data/tmp.json" && mv "$RSS_RANK_WS/data/tmp.json" "$RSS_RANK_WS/data/homepage.json"
 done
 hugo -s "$RSS_RANK_WS" >> "$LOG_FILE" 2>&1 || rss442_fail "the ranked-eligibility snapshot must build"
@@ -567,29 +540,16 @@ if find "$RSS_OUT" -path '*sample-iii-team*' | grep -q .; then
 fi
 RSS443_WS="$WORK_DIR/case-rss-unlisted"
 rm -rf "$RSS443_WS"; cp -R "$RSS_WS" "$RSS443_WS"; rm -rf "$RSS443_WS/public" "$RSS443_WS/resources"
-cat > "$RSS443_WS/content/stories/rss443-unlisted.md" <<'EOF'
-+++
-title = "An unlisted entity surfaces in a story"
-description = "The story names an entity the snapshot indexes do not list."
-source = "multi"
-storyID = "rss443-unlisted"
-slug = "rss443-unlisted"
-leagues = ["nfl"]
-firstPublished = "2024-03-13T08:00:00Z"
-lastPublished = "2024-03-13T08:00:00Z"
-firstSeen = "2024-03-13T08:00:00Z"
-evidence = "confirmed"
-teams = []
-people = ["unlisted-person"]
-tags = ["unlisted-topic"]
-
-[[articles]]
-  source = "Example"
-  sourceURL = "https://example.com/rss443-unlisted"
-  title = "An unlisted entity surfaces in a story"
-  published = "2024-03-13T08:00:00Z"
-+++
-EOF
+jq '
+  .storyPages += [{storyId: "rss443-unlisted", slug: "rss443-unlisted",
+                  title: "An unlisted entity surfaces in a story",
+                  description: "The story names an entity the snapshot indexes do not list.",
+                  canonical: "/stories/rss443-unlisted/", evidence: "confirmed",
+                  people: ["unlisted-person"], tags: ["unlisted-topic"],
+                  firstPublishedAt: "2024-03-13T08:00:00Z", lastPublishedAt: "2024-03-13T08:00:00Z",
+                  firstSeenAt: "2024-03-13T08:00:00Z",
+                  articles: [{sourceId: "example", sourceName: "Example", url: "https://example.com/rss443-unlisted", title: "An unlisted entity surfaces in a story", publishedAt: "2024-03-13T08:00:00Z"}]}]
+' "$RSS443_WS/data/homepage.json" > "$RSS443_WS/data/tmp.json" && mv "$RSS443_WS/data/tmp.json" "$RSS443_WS/data/homepage.json"
 hugo -s "$RSS443_WS" >> "$LOG_FILE" 2>&1 || rss443_fail "the unlisted-entity snapshot must build"
 [[ ! -e "$RSS443_WS/public/people/unlisted-person/index.xml" ]] || rss443_fail "an unrecognised person term must never get a feed"
 [[ ! -e "$RSS443_WS/public/tags/unlisted-topic/index.xml" ]] || rss443_fail "an unrecognised topic term must never get a feed"
@@ -781,29 +741,15 @@ grep -q "exceed the limit" <<< "$out" \
 RSS_VAR="$WORK_DIR/case-rss-variant"
 rm -rf "$RSS_VAR"; cp -R "$RSS_WS" "$RSS_VAR"; rm -rf "$RSS_VAR/public" "$RSS_VAR/resources"
 rss445_story() { # slug title leagues first last teams people tags
-  cat > "$RSS_VAR/content/stories/$1.md" <<EOF
-+++
-title = "$2"
-description = "$2"
-source = "multi"
-storyID = "$1"
-slug = "$1"
-leagues = $3
-firstPublished = "$4"
-lastPublished = "$5"
-firstSeen = "$4"
-evidence = "confirmed"
-teams = $6
-people = $7
-tags = $8
-
-[[articles]]
-  source = "Example"
-  sourceURL = "https://example.com/$1"
-  title = "$2"
-  published = "$4"
-+++
-EOF
+  jq --arg id "$1" --arg t "$2" --argjson leagues "$3" --arg first "$4" --arg last "$5" \
+     --argjson teams "$6" --argjson people "$7" --argjson tags "$8" '
+    .storyPages += [{storyId: $id, slug: $id, title: $t, description: $t,
+                    canonical: ("/stories/" + $id + "/"), evidence: "confirmed",
+                    leagues: $leagues, teams: $teams, people: $people, tags: $tags,
+                    firstPublishedAt: $first, lastPublishedAt: $last, firstSeenAt: $first,
+                    articles: [{sourceId: "example", sourceName: "Example",
+                                url: ("https://example.com/" + $id), title: $t, publishedAt: $first}]}]
+  ' "$RSS_VAR/data/homepage.json" > "$RSS_VAR/data/tmp.json" && mv "$RSS_VAR/data/tmp.json" "$RSS_VAR/data/homepage.json"
 }
 rss445_story rss-case-evil-chars 'Evil <b>tags</b> & \"quotes\" ]]> tail caf\u00e9' '["nfl"]' "2024-03-15T06:00:00Z" "2024-03-15T06:30:00Z" '["chiefs"]' '["kane-wommack"]' '["contracts"]'
 rss445_story rss-case-dupe-alpha 'Identical duplicate title' '["nfl"]' "2024-03-15T05:00:00Z" "2024-03-15T05:00:00Z" '["chiefs"]' '[]' '[]'
@@ -922,7 +868,12 @@ hugo -s "$RSS_SCALE" --templateMetrics > "$WORK_DIR/rss-scale-metrics.txt" 2>&1 
   || { cat "$WORK_DIR/rss-scale-metrics.txt" >> "$LOG_FILE"; rss481_fail "the scaled snapshot must build"; }
 rss481_secs=$(( $(date +%s) - rss481_start ))
 cat "$WORK_DIR/rss-scale-metrics.txt" >> "$LOG_FILE"
-rss481_eligible=$(grep -l '^slug = ' "$RSS_SCALE/content/stories/"*.md | wc -l | tr -d ' ')
+# Issue #456: the stories section also carries content-adapter pages (the
+# snapshot's storyPages projection), which have no Markdown file, so the
+# eligible universe is the Markdown stories plus the adapter pages.
+rss481_md=$(grep -l '^slug = ' "$RSS_SCALE/content/stories/"*.md | wc -l | tr -d ' ')
+rss481_adapter=$(jq '[.storyPages[].slug] | unique | length' "$RSS_SCALE/data/homepage.json")
+rss481_eligible=$((rss481_md + rss481_adapter))
 rss481_items=$(awk '$NF == "_partials/rss/item.html" { print $(NF-1) }' "$WORK_DIR/rss-scale-metrics.txt")
 rss481_feeds=$(find "$RSS_SCALE/public" -name index.xml | wc -l | tr -d ' ')
 log "#481 scale build: ${rss481_eligible} stories, ${rss481_feeds} feeds, ${rss481_secs}s, rss/item.html executions: ${rss481_items:-none}"
@@ -1443,15 +1394,15 @@ if [[ "$story_ids" != "$unique_ids" ]]; then
 fi
 log "PASS: homepage.json is valid with unique story IDs"
 
-# HS-023g: Homepage stories match content pages (WARN if missing, don't fail).
-# Since issue #345 the page is named by storyPath; the story ID is an
-# internal group hash and is used only for snapshots without storyPath.
-content_pages=$(find "$WEB_DIR/content/stories" -type f -name '*.md' -exec basename {} .md \;)
+# HS-023g: Homepage stories match the storyPages projection (WARN if missing,
+# don't fail). Since issue #456 the pages are rendered from homepage.json
+# itself; the check confirms every storyPath-resolved slug has a projection
+# entry (production may emit fresh IDs without a page).
 json_ids=$(jq -r '.stories[] | (.storyPath // "" | ltrimstr("/stories/") | rtrimstr("/")) as $slug | if $slug != "" then $slug else .id end' "$WEB_DIR/public/../data/homepage.json")
 missing=0
 for id in $json_ids; do
-  if ! echo "$content_pages" | grep -q "^${id}$"; then
-    log "WARN: homepage story '$id' has no matching content/stories/$id.md (production may emit fresh IDs)"
+  if ! jq -e --arg id "$id" '[.storyPages[]? | select(.slug == $id)] | length > 0' "$WEB_DIR/public/../data/homepage.json" > /dev/null; then
+    log "WARN: homepage story '$id' has no storyPages entry (production may emit fresh IDs)"
     missing=$((missing+1))
   fi
 done
@@ -1544,8 +1495,8 @@ if [[ "$(site_story_pages "$SINGLE_WS/public")" != "1" ]]; then
 fi
 log "PASS: single-story snapshot renders one card and one story page"
 
-# Multi-story (the full sample, built above): one page per fixture story page.
-if [[ "$(site_story_pages "$WEB_DIR/public")" != "$(find "$FIXTURES_DIR/content/stories" -name '*.md' | wc -l | tr -d ' ')" ]]; then
+# Multi-story (the full sample, built above): one page per storyPages entry.
+if [[ "$(site_story_pages "$WEB_DIR/public")" != "$(jq '.storyPages | length' "$WEB_DIR/data/homepage.json")" ]]; then
   log "FAIL: multi-story sample must render one page per fixture story page"
   exit 1
 fi
@@ -1630,15 +1581,11 @@ jq --argjson v1 "$IMG_V1" --argjson v2 "$IMG_V2" '
     if .id == "top-free-agents-2024" then .image = img({})
     elif .id == "preseason-week-1-overview" then .image = img({delivery: "local", credit: "Jane Doe", transformations: ["resize"], variants: [$v1, $v2]})
     elif .id == "pro-bowl-2025-format" then .image = img({delivery: "remote", width: 1200, height: 675})
-    else . end)' "$FIXTURES_DIR/homepage.json" > "$IMG_WS/data/homepage.json"
-# Story page front matter (TOML) for the local image.
-awk -v v1="$IMG_V1" 'BEGIN { n = 0 } /^\+\+\+$/ { n++; if (n == 2) {
-    print "[image]"; print "  url = \"https://images.espn.test/photo/preseason-week-1-overview.jpg\""
-    print "  attribution = \"Photo: ESPN\""; print "  credit = \"Jane Doe\""; print "  sourceId = \"espn-nfl\""; print "  source = \"ESPN\""
-    print "  articleURL = \"https://www.espn.com/nfl/story/_/id/40000002\""; print "  provenance = \"media_content\""; print "  delivery = \"local\""
-    print "  [[image.variants]]"; print "    path = \"media/0123456789abcdef0123456789abcdef.jpg\""; print "    width = 320"; print "    height = 180"
-    print "    bytes = 9000"; print "    mimeType = \"image/jpeg\"" } } { print }' \
-  "$FIXTURES_DIR/content/stories/preseason-week-1-overview.md" > "$IMG_WS/content/stories/preseason-week-1-overview.md"
+    else . end)
+  | . as $after
+  | .storyPages |= map(. as $p
+      | (($after.stories | map(select(.id == $p.slug)) | .[0].image)) as $img
+      | if $img then .image = $img else . end)' "$FIXTURES_DIR/homepage.json" > "$IMG_WS/data/homepage.json"
 if ! hugo -s "$IMG_WS" >> "$LOG_FILE" 2>&1; then
   log "FAIL: the images snapshot must build"
   exit 1
@@ -1667,10 +1614,17 @@ if sed -n '/class="home-sidebar"/,$p' "$IMG_HOME" | grep -q 'data-story-media'; 
 grep -q '<script src="/js/media\.[^"]*\.js" integrity="sha256-' "$IMG_HOME" || img_fail "the image fallback script must be fingerprinted with integrity"
 IMG_STORY="$IMG_WS/public/stories/preseason-week-1-overview/index.html"
 grep -q 'class="story-media story-media-detail"' "$IMG_STORY" || img_fail "the story page must show its image"
-tr '\n' ' ' < "$IMG_STORY" | grep -q 'width="320" height="180" *alt="" decoding="async" loading="eager"' || img_fail "the story page image is its lead image (eager)"
+# The story page lead is the delivered image's first variant at least 640 px
+# wide (partials/story-media.html): the page and the card now share the one
+# image object from homepage.json (issue #456), so the lead is the 640 px
+# variant of the same two-variant image the thumbnail starts from.
+tr '\n' ' ' < "$IMG_STORY" | grep -q 'width="640" height="360" *alt="" decoding="async" loading="eager"' || img_fail "the story page image is its lead image (eager)"
 grep -q 'src="/media/0123456789abcdef0123456789abcdef.jpg"' "$IMG_WS/public/stories/index.html" || img_fail "archive cards must show the thumbnail"
 # Featured story with an eligible image: hero, the only eager image.
-jq '.stories |= map(if .id == "top-free-agents-2024" then .image.delivery = "remote" else . end)' "$IMG_WS/data/homepage.json" > "$IMG_WS/data/homepage.tmp" && mv "$IMG_WS/data/homepage.tmp" "$IMG_WS/data/homepage.json"
+jq '
+  .stories |= map(if .id == "top-free-agents-2024" then .image.delivery = "remote" else . end)
+  | .storyPages |= map(if .slug == "top-free-agents-2024" then .image.delivery = "remote" else . end)
+' "$IMG_WS/data/homepage.json" > "$IMG_WS/data/homepage.tmp" && mv "$IMG_WS/data/homepage.tmp" "$IMG_WS/data/homepage.json"
 rm -rf "$IMG_WS/public"
 hugo -s "$IMG_WS" >> "$LOG_FILE" 2>&1 || img_fail "the featured-image snapshot must build"
 grep -q 'class="story-media story-media-hero"' "$IMG_HOME" || img_fail "a featured image must render as the hero"

@@ -1177,14 +1177,14 @@ type MediaOptions struct {
 }
 
 // RunExport runs the export pipeline without image preparation.
-func (r *Runner) RunExport(ctx context.Context, dryRun bool, dataDir, dataFile, contentDir string) *RunExportResult {
-	return r.RunExportWithMedia(ctx, dryRun, dataDir, dataFile, contentDir, MediaOptions{}, "")
+func (r *Runner) RunExport(ctx context.Context, dryRun bool, dataDir, dataFile string) *RunExportResult {
+	return r.RunExportWithMedia(ctx, dryRun, dataDir, dataFile, MediaOptions{}, "")
 }
 
 // RunExportWithMedia runs the export pipeline. With media.Dir set, images
 // whose source permits copying are prepared into it (never in a dry run).
 // Media problems never fail the export: they omit images.
-func (r *Runner) RunExportWithMedia(ctx context.Context, dryRun bool, dataDir, dataFile, contentDir string, mediaOpts MediaOptions, jsonArtifactPath string) *RunExportResult {
+func (r *Runner) RunExportWithMedia(ctx context.Context, dryRun bool, dataDir, dataFile string, mediaOpts MediaOptions, jsonArtifactPath string) *RunExportResult {
 	result := &RunExportResult{}
 
 	cfg, err := r.loadConfig("", config.Overrides{})
@@ -1221,11 +1221,6 @@ func (r *Runner) RunExportWithMedia(ctx context.Context, dryRun bool, dataDir, d
 		resolvedDataFile = cfg.DataFile
 	}
 
-	resolvedContentDir := contentDir
-	if resolvedContentDir == "" {
-		resolvedContentDir = cfg.HugoContentDir
-	}
-
 	// Build repository
 	repo, err := r.newRepository(cfg.Storage())
 	if err != nil {
@@ -1249,9 +1244,6 @@ func (r *Runner) RunExportWithMedia(ctx context.Context, dryRun bool, dataDir, d
 		result.Error = err
 		return result
 	}
-
-	// Build story page publisher (HS-061): writes into the Hugo content directory
-	storyPagePublisher := hugo.NewPublisher(resolvedContentDir, cfg.HugoBaseURL)
 
 	// Build snapshot publisher (writes to Hugo data directory)
 	snapshotPublisher := hugo.NewDataPublisher(resolvedDataDir, resolvedDataFile)
@@ -1324,7 +1316,6 @@ func (r *Runner) RunExportWithMedia(ctx context.Context, dryRun bool, dataDir, d
 		application.WithScorer(scorer),
 		application.WithSnapshotPublisher(snapshotPublisher),
 		application.WithMaxStoryFailureRatio(cfg.MaxStoryFailureRatio),
-		application.WithStoryPagePublisher(storyPagePublisher),
 		// Issue #427: the routine content window of the snapshot and the
 		// story pages, so both project the same recent stories.
 		application.WithContentRetention(cfg.ContentRetentionDays),
@@ -1451,35 +1442,12 @@ func (r *Runner) RunExportWithMedia(ctx context.Context, dryRun bool, dataDir, d
 			return result
 		}
 
-		// Issue #247 / PUB-01 (plan D2): re-project the story pages into the
-		// workspace (web/content/stories/*.md) so a fresh checkout's
-		// `export run` reproduces the full Hugo workspace (web/data + story
-		// pages), not just the snapshot. Guarded by HSC_PUBLISH_SITE_DATA.
-		// The story pages are gitignored/untracked since issue #247.
-		if cfg.ShouldPublishSiteData() {
-			// Issue #428: the snapshot run already published the pages from
-			// its own groups; reuse that result instead of writing them twice.
-			var storyPagesResult application.StoryPageResult
-			if snapshotResult.StoryPages != nil {
-				storyPagesResult = *snapshotResult.StoryPages
-			} else {
-				storyPagesResult = app.RunStoryPages(ctx, asOf, storyPagePublisher)
-			}
-			result.StoryPagesResult = storyPagesResult
-			// Issue #262: failing pages are quarantined (skipped, reported);
-			// the export only fails above the tolerated failure ratio.
-			failed, built := storyPagesResult.FailedStories, storyPagesResult.PagesBuilt
-			if len(storyPagesResult.Errors) > 0 && (failed == 0 || app.ExceedsStoryFailureRatio(failed, built)) {
-				_, _ = fmt.Fprintf(r.err, "Story pages errors: %v\n", storyPagesResult.Errors)
-				result.Error = fmt.Errorf("%d of %d story pages failed, above the allowed ratio %.2f",
-					failed, built, cfg.MaxStoryFailureRatio)
-				if result.ExitCode == 0 {
-					result.ExitCode = 2
-				}
-			} else if failed > 0 {
-				_, _ = fmt.Fprintf(r.err, "Warning: %d of %d story pages quarantined (within ratio %.2f): %v\n",
-					failed, built, cfg.MaxStoryFailureRatio, storyPagesResult.Errors)
-			}
+		// Issue #456 / SNAP-07: the story pages travel with the snapshot
+		// (homepage.json storyPages), rendered by the Hugo stories content
+		// adapter; no Markdown is written. Report the projection for the
+		// export summary.
+		if snapshotResult.StoryPages != nil {
+			result.StoryPagesResult = *snapshotResult.StoryPages
 		}
 
 		// Issue #229 / AC-5: zero-over-N guard. If the exported snapshot has 0

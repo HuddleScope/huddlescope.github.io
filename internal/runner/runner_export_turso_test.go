@@ -85,7 +85,7 @@ func TestExportReadsWorkingSetFromTursoHTTP(t *testing.T) {
 	cfg := exportTestConfig(t, "false", "")
 	r := tursoExportRunner(t, cfg, f)
 
-	result := r.RunExport(context.Background(), false, cfg.DataDir, cfg.DataFile, cfg.HugoContentDir)
+	result := r.RunExport(context.Background(), false, cfg.DataDir, cfg.DataFile)
 	if result.Error != nil {
 		t.Fatalf("export over libSQL HTTP: %v", result.Error)
 	}
@@ -136,7 +136,7 @@ func TestExportTursoHTTPReadFailureKeepsLastSnapshot(t *testing.T) {
 	})
 
 	r := tursoExportRunner(t, cfg, f)
-	result := r.RunExport(context.Background(), false, cfg.DataDir, cfg.DataFile, cfg.HugoContentDir)
+	result := r.RunExport(context.Background(), false, cfg.DataDir, cfg.DataFile)
 	if result.Error == nil {
 		t.Fatal("export succeeded although the working-set read failed")
 	}

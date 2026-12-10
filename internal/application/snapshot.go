@@ -145,10 +145,6 @@ func (a *Application) runSnapshot(ctx context.Context, now time.Time, dryRun boo
 		}
 	}
 	result.PubResult = pubResult
-	// Story pages are published from the groups of this snapshot (issue
-	// #345), so its storyPath references and the pages agree.
-	a.publishedGroups = a.builtGroups
-	a.publishedAsOf = now
 
 	// Record the published ranking (issue #29) only once the snapshot is
 	// committed, so a failed publish never becomes trend history.
@@ -170,12 +166,16 @@ func (a *Application) runSnapshot(ctx context.Context, now time.Time, dryRun boo
 		}
 	}
 
-	// Run story pages (HS-061)
-	if a.storyPagePublisher != nil {
-		pages := a.RunStoryPages(ctx, now, a.storyPagePublisher)
-		result.StoryPages = &pages
-		result.StoriesBuilt = pages.PagesPublished
+	// The story page projection (issue #456 / SNAP-07): the pages travel
+	// with the snapshot itself (Snapshot.StoryPages) and are rendered by the
+	// Hugo stories content adapter — no Markdown is written. A group owns a
+	// page when it has a page reference (issue #345); the projection carries
+	// every owned page from the same committed state, so the counts agree.
+	result.StoryPages = &StoryPageResult{
+		PagesBuilt:     len(domain.StoryPageRefs(a.builtGroups)),
+		PagesPublished: len(snapshot.StoryPages),
 	}
+	result.StoriesBuilt = len(snapshot.StoryPages)
 
 	return result
 }
@@ -339,6 +339,22 @@ func (a *Application) buildSnapshot(ctx context.Context, now time.Time) (domain.
 			continue
 		}
 		valid = append(valid, st)
+	}
+	// Story pages travel with the snapshot (issue #456): a quarantined
+	// story takes its page with it, so the projection never references a
+	// story that is not published.
+	if len(quarantined) > 0 && len(snapshot.StoryPages) > 0 {
+		validIDs := make(map[string]bool, len(valid))
+		for _, st := range valid {
+			validIDs[st.ID] = true
+		}
+		pages := make([]domain.SnapshotStoryPage, 0, len(snapshot.StoryPages))
+		for _, p := range snapshot.StoryPages {
+			if validIDs[p.StoryID] {
+				pages = append(pages, p)
+			}
+		}
+		snapshot.StoryPages = pages
 	}
 	// Diversify the homepage scores over the stories actually published
 	// (issue #28): a quarantined story never pushes another one down.
@@ -566,6 +582,18 @@ func (a *Application) withStoryImages(snapshot *domain.Snapshot, groups []domain
 	delivered := a.deliverImages(selected)
 	for i := range snapshot.Stories {
 		snapshot.Stories[i].Image = delivered[i]
+	}
+	// The story page projection (issue #456) shows the same representative
+	// image as its story card: map each page to its story's delivered image
+	// by story ID, so the page and the card never disagree.
+	if len(snapshot.StoryPages) > 0 {
+		byStory := make(map[string]*domain.StoryImage, len(snapshot.Stories))
+		for i := range snapshot.Stories {
+			byStory[snapshot.Stories[i].ID] = snapshot.Stories[i].Image
+		}
+		for j := range snapshot.StoryPages {
+			snapshot.StoryPages[j].Image = byStory[snapshot.StoryPages[j].StoryID]
+		}
 	}
 	return sources
 }

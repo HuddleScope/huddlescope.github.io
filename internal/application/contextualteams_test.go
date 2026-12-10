@@ -11,14 +11,6 @@ import (
 	"github.com/HuddleScope/huddlescope.github.io/internal/domain"
 )
 
-// recordingPublisher keeps the story pages RunStoryPages publishes.
-type recordingPublisher struct{ pages []domain.StoryDetailPage }
-
-func (p *recordingPublisher) Publish(_ context.Context, page domain.StoryDetailPage) error {
-	p.pages = append(p.pages, page)
-	return nil
-}
-
 // TestPipeline_ContextualOpponents is the EVID-03 end-to-end check (issue
 // #342): the CBS Sports Tyler Shough injury story names the Bengals as the
 // opponent it happened against and the Packers as the next one. It is
@@ -116,31 +108,25 @@ func TestPipeline_ContextualOpponents(t *testing.T) {
 		t.Errorf("Saints page = %v, want the Shough injury", saints)
 	}
 
-	// Story pages resolve the same teams as the homepage snapshot.
-	byTitle := map[string][]string{}
+	// The story page projection resolves the same teams as the homepage
+	// snapshot (issue #456 / SNAP-07).
+	byID := map[string][]string{}
 	for _, st := range snap.Snapshot.Stories {
-		byTitle[st.Title] = st.Teams
-	}
-	pub := &recordingPublisher{}
-	if res := app.RunStoryPages(context.Background(), now, pub); len(res.Errors) > 0 {
-		t.Fatalf("RunStoryPages: %v", res.Errors)
-	}
-	if len(pub.pages) != len(snap.Snapshot.Stories) {
-		t.Fatalf("story pages = %d, snapshot stories = %d", len(pub.pages), len(snap.Snapshot.Stories))
+		byID[st.ID] = st.Teams
 	}
 	compared := 0
-	for _, p := range pub.pages {
-		snapTeams, ok := byTitle[p.Headline]
+	for _, p := range snap.Snapshot.StoryPages {
+		snapTeams, ok := byID[p.StoryID]
 		if !ok {
 			continue
 		}
 		compared++
 		if !reflect.DeepEqual(p.Teams, snapTeams) {
-			t.Errorf("story page %q teams = %v, snapshot = %v", p.Headline, p.Teams, snapTeams)
+			t.Errorf("story page %q teams = %v, snapshot = %v", p.Title, p.Teams, snapTeams)
 		}
 	}
-	if compared != len(pub.pages) {
-		t.Errorf("compared %d of %d story pages with the snapshot", compared, len(pub.pages))
+	if compared != len(snap.Snapshot.StoryPages) || len(snap.Snapshot.StoryPages) == 0 {
+		t.Errorf("compared %d of %d story pages with the snapshot", compared, len(snap.Snapshot.StoryPages))
 	}
 
 	// Deterministic: a second snapshot resolves the same roles.

@@ -41,6 +41,7 @@ web/data/homepage.json
 web/data/feeds.json
 web/data/heartbeat.json
 web/data/deployed.json
+web/data/sources.json
 web/data/*.tmp
 web/content/stories/*.md
 !web/content/stories/_index.md

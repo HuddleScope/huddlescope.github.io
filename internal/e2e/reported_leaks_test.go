@@ -219,12 +219,17 @@ func buildHugoSite(t *testing.T, dataDir, contentDir string) string {
 			return false
 		}
 		dir := filepath.Join("content", "stories")
-		// Generated story pages are never part of the source tree.
-		generated := strings.HasPrefix(rel, dir+string(filepath.Separator)) && !d.IsDir() && d.Name() != "_index.md"
+		// Generated story pages are never part of the source tree; Hugo
+		// private files (the section index, the content adapter) are.
+		generated := strings.HasPrefix(rel, dir+string(filepath.Separator)) && !d.IsDir() && !strings.HasPrefix(d.Name(), "_")
 		return !generated
 	})
 	copyTree(t, dataDir, filepath.Join(site, "data"), nil)
-	copyTree(t, contentDir, filepath.Join(site, "content", "stories"), nil)
+	if contentDir != "" {
+		if _, err := os.Stat(contentDir); err == nil {
+			copyTree(t, contentDir, filepath.Join(site, "content", "stories"), nil)
+		}
+	}
 
 	out := filepath.Join(t.TempDir(), "public")
 	cmd := exec.Command(hugo, "-s", site, "-d", out, "--quiet") //nolint:gosec // test-controlled binary
