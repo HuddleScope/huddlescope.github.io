@@ -9,6 +9,15 @@ the Bengals page (the opponent Shough was hurt against) and the Packers page
 fixes with offline golden regressions and records a review of production
 before and after them.
 
+## Contents
+
+- [Corpus](#corpus)
+- [What runs, and what it asserts](#what-runs-and-what-it-asserts)
+- [Fixes found by the golden cases (evidence ruleset 3)](#fixes-found-by-the-golden-cases-evidence-ruleset-3)
+- [Diagnostic report (read-only, bounded)](#diagnostic-report-read-only-bounded)
+- [Production review, 2026-12-03](#production-review-2026-12-03)
+- [Remaining limitations](#remaining-limitations)
+
 ## Corpus
 
 `internal/domain/testdata/evidence_golden/` ([README](../internal/domain/testdata/evidence_golden/README.md)):

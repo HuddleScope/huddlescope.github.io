@@ -1,16 +1,75 @@
 # Article images and publisher image policies
 
-Issue #320 (BRAND-08). This page covers how HuddleScope finds images that
-publishers attached to their articles, and how each source's image policy
-decides whether one may be used. Persisting images and choosing one per
-story (BRAND-09, #321) are described in
-[Storage and story selection](#storage-and-story-selection). How a chosen
-image reaches the site, either embedded or as prepared thumbnails
-(BRAND-10, #322), is described in [Delivery](#delivery) and
-[Prepared thumbnails](#prepared-thumbnails). Rendering them in the
-templates is later work. Publisher logos (feed-level channel images, Atom
-logos and icons) are a separate policy: see
-[publisher-logos.md](publisher-logos.md).
+How HuddleScope finds the images publishers attach to their articles, decides
+whether each one may be used, picks one per story and puts it on the site.
+Publisher logos are a separate policy: see [publisher-logos.md](publisher-logos.md).
+
+Origin: issues #320 (BRAND-08, discovery and policy), #321 (BRAND-09,
+storage and selection), #322 (BRAND-10, delivery and thumbnails), #323
+(BRAND-11, presentation), #324 (BRAND-12, rollout).
+
+## At a glance
+
+```
+feed item ──► candidates ──► per-source policy ──► stored metadata
+              (rejections      (unknown | denied |    (URL, credit, size;
+               counted)         allowed + hosts)       never bytes)
+                                                          │
+   every export: re-admit under the CURRENT policy ◄──────┘
+                         │
+                         ▼
+              one image per story (deterministic choice)
+                         │
+          delivery: none ─┼─ remote ─────────────┬─ copy
+          (text only)     (embed publisher URL)  (download, resize, serve /media/...)
+```
+
+- Every source starts as `unknown`: **no image is used until a reviewed
+  change records the publisher's permission.**
+- Images are optional. They never affect admission, clustering or ranking,
+  and no image problem can fail an export or a publication.
+- Revoking a permission takes effect at the next publication, everywhere.
+
+### Common tasks
+
+| I want to… | Go to |
+|---|---|
+| Allow images for a source | [Per-source policy](#per-source-policy-images-in-confsources), then [Enabling sources](#enabling-sources) |
+| Check what a feed offers | `huddlescope ingest sources check --source <id>` ([Changing a policy](#changing-a-policy)) |
+| Stop showing one source's photos | [Disabling photographs](#disabling-photographs) |
+| Handle a publisher's removal request | [Publisher opt-out or removal request](#publisher-opt-out-or-removal-request) |
+| Understand why a story has no photo | [What is rejected](#what-is-rejected), [Limits and failures](#limits-and-failures), [Coverage per source](#coverage-per-source) |
+| Tune sizes and budgets | [Prepared thumbnails](#prepared-thumbnails) (`conf/media.yaml`) |
+
+## Contents
+
+- [Principles](#principles)
+- [Where images are read](#where-images-are-read)
+  - [What is rejected](#what-is-rejected)
+- [Per-source policy (`images:` in `conf/sources/`)](#per-source-policy-images-in-confsources)
+  - [Changing a policy](#changing-a-policy)
+- [Optional article-page lookups](#optional-article-page-lookups)
+- [Storage and story selection](#storage-and-story-selection)
+  - [What is stored](#what-is-stored)
+  - [Checks at every export](#checks-at-every-export)
+  - [Choosing one image per story](#choosing-one-image-per-story)
+- [Delivery](#delivery)
+- [Prepared thumbnails](#prepared-thumbnails)
+  - [Download](#download)
+  - [Processing](#processing)
+  - [Limits and failures](#limits-and-failures)
+  - [Where the files live](#where-the-files-live)
+  - [Cache](#cache)
+  - [Revoking a permission](#revoking-a-permission)
+- [Presentation](#presentation)
+- [Rollout, verification and disablement](#rollout-verification-and-disablement)
+  - [What CI checks on every change](#what-ci-checks-on-every-change)
+  - [Coverage per source](#coverage-per-source)
+  - [Enabling sources](#enabling-sources)
+  - [Verifying production](#verifying-production)
+  - [Disabling photographs](#disabling-photographs)
+  - [Publisher opt-out or removal request](#publisher-opt-out-or-removal-request)
+  - [Coverage evidence (2026-12-03)](#coverage-evidence-2026-12-03)
 
 ## Principles
 
@@ -215,8 +274,8 @@ from another story, or a team or player image used as a substitute.
 The image keeps its own provenance: credit, licence, required attribution,
 publisher, and the article it came from. This holds even when the story
 headline links to another publisher. The homepage data carries it as
-`stories[].image` (see [web/README-data.md](../web/README-data.md)). Story
-pages carry the same image in their `image:` front matter.
+`stories[].image` (see [web/README-data.md](../web/README-data.md)), and the
+story page projection carries the same image.
 
 ## Delivery
 
@@ -245,7 +304,8 @@ revoking `allowed` takes effect at the next publication.
 ## Prepared thumbnails
 
 Issue #322 (BRAND-10). For `delivery: copy` sources the publication run
-(`export run --media-dir dist/media` in `publish-site.yml`) prepares the
+(`export run --media-dir dist/media`, in the `supervisor` job of
+`publish-site.yml`) prepares the
 chosen story images. Each story image is prepared once; the homepage and the
 story page share the files.
 
@@ -303,8 +363,8 @@ addresses, unsupported or malformed files, pixel limits, size targets, the
 image limit and the budget. Nothing about media can fail an export or block
 a publication.
 
-Every export reports its media work in the export summary (`media`, which
-`publish report` includes) and as a workflow notice:
+Every export reports its media work in the export summary (`media`) and as
+a workflow notice:
 
 | Field | Meaning |
 |---|---|
@@ -321,13 +381,13 @@ An unknown key or an invalid value fails `export`.
 
 - `export run` writes the variants to `dist/media` in the publication
   workspace and removes files there that the export did not use.
-- `export package --media-dir dist/media` puts exactly the variants
-  `homepage.json` references into the site-snapshot archive under `media/`,
-  each checksummed in `manifest.json`. `export validate` fails on a missing,
-  unreferenced, renamed, oversized or malformed variant, or one whose pixel
-  size differs from the data.
-- `scripts/site-build.sh` restores them into the build's `static/media`, so
-  they are served at `/media/...` from the Pages artifact. Variants never
+- `export run --json-artifact` puts exactly the variants the stories
+  reference into the v1 snapshot under `media/`, each checksummed in
+  `manifest.json` (SNAP-08). `snapshot validate` fails on a missing,
+  unreferenced, renamed or malformed variant.
+- `scripts/site-build.sh` places them into the build's `static/media`
+  (`snapshot project --media-dir`), so they are served at `/media/...` from
+  the Pages artifact. Variants never
   come from the source tree: `web/static/media` is ignored by Git and never
   copied into a build.
 - No image file is ever committed, stored in Turso or uploaded to another
@@ -357,9 +417,13 @@ nothing behind.
 Set `delivery: none` (or `status: unknown` / `denied`). At the next
 publication the source's images are no longer candidates, their variants are
 not packaged, and their cache entries are deleted. The deployed site then
-contains none of them. Before a manual recovery restores an older artifact,
-`export validate --admission` refuses it if it holds an image the current
-policy does not permit.
+contains none of them.
+
+> **Manual recovery caveat.** A recovery by `snapshot_digest` republishes the
+> images inside that older artifact. The v1 path (`snapshot validate`) does
+> not re-check them against the current policy (the legacy
+> `export validate --admission` did). Before recovering to an artifact older
+> than a revocation, check it does not carry the revoked source's images.
 
 ## Presentation
 
@@ -380,15 +444,14 @@ zero.
 | Layer | Check |
 |---|---|
 | Go (`make test`) | Mixed, all-text and failed-preparation exports publish the same stories in the same order. A revoked or unknown policy gives zero images, not a failure. The per-source coverage report is tested (`internal/application/imagecoverage_test.go`). |
-| Snapshot | Variants are packaged, checksummed and validated (`internal/snapshot/media_test.go`). A legacy snapshot without images or delivery still restores and builds. |
+| Snapshot | Variants are packaged, checksummed and validated (`internal/snapshotv1`, `internal/snapshot/media_test.go`). A snapshot without images or delivery still restores and builds. |
 | Hugo (`scripts/site-test.sh`) | Pages with no images, mixed images and all images. Invalid images (plain `http`, `javascript:`, local without variants, unknown delivery), revoked images (`delivery: none`) and legacy images (no delivery) render as text-only cards, and the order never changes. |
 | Browser (`tests/visual`) | Screenshots at 320 to 1440 px, axe WCAG 2.2 AA, keyboard and 200% zoom. Also measured page weight and CLS against `tests/visual/budgets.json`, the eager lead photograph, no reserved blank space, alt, credit and links, and a simulated media-host outage. See [visual-testing.md](visual-testing.md#story-photographs-performance-and-accessibility-budgets). |
 | Release smoke (`scripts/live-smoke.sh`) | No broken frames, photographs served by the site resolve, credits link to the original article over `https`, and a text-only release passes. |
 
 ### Coverage per source
 
-Every export records `image_coverage` in the export summary (and in
-`publish report`). `publish-site.yml` also prints it as an *Image coverage*
+Every export records `image_coverage` in the export summary. `publish-site.yml` also prints it as an *Image coverage*
 notice. It holds counts per source ID only, with no URLs or secrets:
 
 | Field | Meaning |
@@ -460,12 +523,14 @@ After the first publication with an enabled source:
 3. Confirm that the *Image coverage* notice shows `selected: 0` for the
    source. Also confirm that `curl -s https://huddlescope.github.io/ | grep -c
    '<publisher image host>'` prints 0 for embedded images.
-4. Older artifacts that still hold the images are refused by `export
-   validate --admission`, so a manual recovery cannot bring them back.
+4. Older snapshot artifacts still hold the images, and a manual recovery
+   does not re-check them (see the caveat in
+   [Revoking a permission](#revoking-a-permission)). Do not recover to an
+   artifact from before the request.
 
-## Coverage evidence (2026-12-03)
+### Coverage evidence (2026-12-03)
 
-These are representative enabled sources, measured with `huddlescope ingest
+Dated record, kept for context. These are representative enabled sources, measured with `huddlescope ingest
 sources check --source <id>`, which sends one feed request and no page
 requests. "Items with images" counts items with at least one safe candidate
 before the policy is applied. Every source is currently `unknown`, so

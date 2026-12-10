@@ -11,6 +11,17 @@ here is configuration. No CFL-specific code exists.
 | `conf/competition_rules.yaml` | CFL vocabulary (English and French) and U Sports exclusions, ruleset version 2 |
 | `conf/sources/` | One enabled source (wave 1) and three registered, disabled sources |
 
+## Contents
+
+- [Team directory](#team-directory)
+- [A CFL club is never NFL evidence](#a-cfl-club-is-never-nfl-evidence)
+- [Source audit (2026-12-05)](#source-audit-2026-12-05)
+- [How 3DownNation entries are classified](#how-3downnation-entries-are-classified)
+- [Rollout](#rollout)
+- [Failure and off-season behaviour](#failure-and-off-season-behaviour)
+- [Live verification (2026-12-05)](#live-verification-2026-12-05)
+- [Re-probe (2026-12-08, issue #412, FEEDS-12)](#re-probe-2026-12-08-issue-412-feeds-12)
+
 ## Team directory
 
 All nine clubs were verified on 2026-12-05 against the cfl.ca standings (names, abbreviations, divisions) and lcf.ca
@@ -140,7 +151,8 @@ false`, and never delete it or change its ID.
   with another league's stories.
 - **Publication guard.** `publish gate` refuses a candidate that empties a CFL section the deployed manifest recorded
   with at least 3 stories while the league is enabled and in season. It allows an off-season or disabled CFL
-  ([site-sections.md](site-sections.md)).
+  ([site-sections.md](site-sections.md)). Since SNAP-08 the production workflow no longer runs this gate (see
+  [Publication safety contract](ops-runbook.md#publication-safety-contract)).
 
 ## Live verification (2026-12-05)
 

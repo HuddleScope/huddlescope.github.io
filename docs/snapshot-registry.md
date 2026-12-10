@@ -12,6 +12,17 @@ Implementation: `internal/snapshotregistry` (client, publisher, resolver,
 retention) + `snapshot publish / resolve / cleanup` CLI subcommands +
 `.github/workflows/snapshot-publish.yml` and `.github/workflows/snapshot-cleanup.yml`.
 
+## Contents
+
+- [Package naming, media types and limits](#package-naming-media-types-and-limits)
+- [What is stored per generation](#what-is-stored-per-generation)
+- [Publishing (`snapshot publish`)](#publishing-snapshot-publish)
+- [Resolving (`snapshot resolve`)](#resolving-snapshot-resolve)
+- [Credentials (least privilege)](#credentials-least-privilege)
+- [Retention: 14 days, application-level (issue #455)](#retention-14-days-application-level-issue-455)
+- [Fallback, recovery and honesty](#fallback-recovery-and-honesty)
+- [Measuring](#measuring)
+
 ## Package naming, media types and limits
 
 | Fact | Value | Source |

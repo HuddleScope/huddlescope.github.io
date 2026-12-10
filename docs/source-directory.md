@@ -7,6 +7,14 @@ publisher directory (`/sources/`, UX-08, issue #409; see
 [web/README-site.md](../web/README-site.md#publisher-directory-issue-409)) is
 built from it.
 
+## Contents
+
+- [What it is built from](#what-it-is-built-from)
+- [Publisher identity](#publisher-identity)
+- [Sanitizing](#sanitizing)
+- [Schema (version `1`)](#schema-version-1)
+- [Audit (2026-12-08)](#audit-2026-12-08)
+
 ## What it is built from
 
 - **The full validated source registry** (`conf/sources/*.yaml`, the same

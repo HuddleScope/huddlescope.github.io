@@ -1,22 +1,61 @@
-# HS-012 / HS-028 / UI-02 / HS-029: Explainable Homepage Scoring
+# Homepage scoring and ranking
 
-## Overview
-HuddleScope computes a configurable, deterministic, and explainable homepage score for story groups based on four components:
-- Freshness (time since first article)
-- Source diversity (independent origins, not feeds or copies)
-- Event importance (entity coverage)
-- Momentum (recent independent activity)
+HuddleScope ranks stories with a deterministic, configurable and explainable
+score. Every knob lives in `conf/scoring.yaml`, every adjustment is explained
+in the snapshot, and every change to the policy is checked against editorial
+fixtures.
 
-The story's evidence state then scales the score (rumor confidence), its
-editorial content type demotes routine formats and prefers breaking news
-(issue #131, [Editorial content types](#editorial-content-types)), and a
-final homepage pass diversifies the ranking across teams and outlets
-(issue #28, [Homepage diversity](#homepage-diversity)). Every knob lives in
-`conf/scoring.yaml` ([Configuration](#configuration-confscoringyaml)), and
-every change to it is checked against editorial fixtures
-(issue #30, [Ranking evaluation](#ranking-evaluation)).
+Origin: HS-012 (scoring), HS-028 / issue #28 (configuration and diversity),
+UI-02 / issue #131 (content types), HS-029 / issue #29 (trends), HS-030 /
+issue #30 (ranking evaluation), issue #311 (league diversity).
 
-## Formula
+## Contents
+
+- [How a story is ranked](#how-a-story-is-ranked)
+- [1. Base score](#1-base-score)
+- [2. Evidence multiplier](#2-evidence-multiplier)
+- [3. Editorial content types](#3-editorial-content-types)
+- [4. Homepage diversity](#4-homepage-diversity)
+- [5. Ordering](#5-ordering)
+- [League sections](#league-sections)
+- [Ranking trends](#ranking-trends)
+- [Configuration: `conf/scoring.yaml`](#configuration-confscoringyaml)
+- [Ranking evaluation](#ranking-evaluation)
+- [Developer reference](#developer-reference)
+
+## How a story is ranked
+
+```
+              ┌──────────── base score (0–100) ────────────┐
+  story ──►   freshness · source diversity · importance · momentum
+                  │  weighted sum
+                  ▼
+              × evidence multiplier      (only "unverified" is demoted)
+              × content-type multiplier  (routine formats down, breaking news slightly up)
+                  │  capped at 100
+                  ▼
+              homepage diversity pass    (repeats of a team, an outlet or a league lose score)
+                  │
+                  ▼
+              order: score ▼, newer first, ID
+```
+
+1. **[Base score](#1-base-score)**: four components, weighted.
+2. **[Evidence multiplier](#2-evidence-multiplier)**: rumors are demoted;
+   nothing is boosted for confidence.
+3. **[Content type](#3-editorial-content-types)**: promo codes, odds, mailbags
+   and similar formats are demoted; completed roster and personnel moves get a
+   small boost.
+4. **[Homepage diversity](#4-homepage-diversity)**: one team, outlet or league
+   cannot fill the top slots.
+5. **[Ordering](#5-ordering)**: by final score, with deterministic ties.
+
+[Ranking trends](#ranking-trends) (Rising / Falling badges) are computed
+afterwards and never change a score. Ranking uses only stored articles and
+configuration files: no external API, and the same inputs and time give the
+same snapshot.
+
+## 1. Base score
 
 ```
 TotalScore = (
@@ -27,12 +66,17 @@ TotalScore = (
 ) × EvidenceMultiplier × ContentMultiplier      (capped at 100)
 ```
 
-All scores are in the range [0, 100]. The weights must sum to 1.0.
-`ContentMultiplier` is 1 for ordinary content.
+All component scores are in [0, 100] and the weights must sum to 1.0.
 
-## Components
+| Component | Default weight | Measures |
+|---|---:|---|
+| Freshness | 0.40 | Time since the first article |
+| Source diversity | 0.30 | Independent origins, not feeds or copies |
+| Importance | 0.20 | Subject teams covered |
+| Momentum | 0.10 | Recent independent reports |
 
-### Freshness Score
+### Freshness
+
 Reciprocal decay based on age since first article publication.
 
 ```
@@ -47,7 +91,8 @@ Default half-life: 12 hours.
 - Age 24h → ~33
 - Age 48h → ~20
 
-### Source Diversity Score
+### Source diversity
+
 Based on the number of distinct recent **origins** (issue #341), capped at
 MaxSources. An origin is a report de-duplicated by outlet (the configured
 `publication` of its feed), byline and named journalist; copies sharing a
@@ -64,9 +109,10 @@ Default MaxSources: 10.
 Prevents a single source from dominating through repeated syndication: ten
 copies of one report score like the report alone.
 
-### Importance Score
-Based on entity coverage: the group's subject teams (`GroupTeams`, issue
-#342), which are team slugs (from `conf/teams.yaml`). A team named only as a
+### Importance
+
+Based on entity coverage: the group's subject teams (`GroupTeams`,
+issue #342), which are team slugs (from `conf/teams.yaml`). A team named only as a
 contextual opponent, a comparison or a past affiliation never counts; see
 [team-attribution.md](team-attribution.md). People and tags (issue #263)
 are not counted yet; including them is evaluated in NEWS-07 (#268).
@@ -78,7 +124,8 @@ are not counted yet; including them is evaluated in NEWS-07 (#268).
 - 4 entities → 85
 - 5+ entities → 100
 
-### Momentum Score
+### Momentum
+
 Based on recent distinct **reports** within MomentumWindow (issue #341):
 syndicated copies and reprints count once. One origin (an outlet, or a
 journalist across outlets) counts at most MaxReportsPerOrigin reports
@@ -93,10 +140,9 @@ MomentumScore   = 100 × min(counted_reports, MomentumCap) / MomentumCap
 When the cap applies, the notes say so: `outlet flooding capped: 6 reports
 count as 2 (max 2 per origin)`.
 
-Default MomentumWindow: 24 hours.
-Default MomentumCap: 10 articles.
+Defaults: MomentumWindow 24 hours, MomentumCap 10 reports.
 
-## Evidence Level
+## 2. Evidence multiplier
 
 Evidence is classified per article by the deterministic, versioned
 classifier described in [evidence.md](evidence.md) (issue #340), then
@@ -104,8 +150,6 @@ resolved for the whole story claim by claim across independent reports
 (issue #341): states `unknown`, `unverified`, `reported`, `corroborated`
 and `confirmed`, each with stable reason codes. The classifier is loaded
 from `conf/evidence.yaml`. Without it, every story is `unknown`.
-
-### Evidence Multiplier
 
 Editorial ranking is kept separate from confidence: only `unverified` is
 demoted, and no state raises a score, so neither corroboration nor article
@@ -117,9 +161,7 @@ volume is a ranking bonus.
 - Unverified → 0.80 (demotes rumor, speculation and disputed claims)
 - Unknown → 1.00
 
-## Editorial content types
-
-Issue #131 (UI-02). The lead headline should be meaningful NFL news.
+## 3. Editorial content types
 Official team feeds and national outlets also publish routine formats, and
 with the same freshness and coverage those used to score like news. An
 audit of 1,438 production stories (2026-11/12) found, among others:
@@ -160,7 +202,7 @@ matches "Use the PROMO CODE …" but `promo` never matches "promotes") and
    never drags the news down; one breaking-news article boosts the story.
    The result never depends on article order.
 3. **Score**: the total is multiplied by the story's multiplier and capped
-   at 100, before the [homepage diversity](#homepage-diversity) pass.
+   at 100, before the [homepage diversity](#4-homepage-diversity) pass.
 
 The breakdown explains it (`content type betting_promo: score x0.20
 (matched "promo code")`), and the snapshot exports the type as
@@ -215,9 +257,7 @@ Prefer multi-word phrases over single words that also occur in news
 invalid name (`[a-z][a-z0-9_]*`), a multiplier outside (0, 1.5], a type
 without cues, a missing multiplier or an unknown key fails `export`.
 
-## Homepage diversity
-
-The Hugo homepage orders stories by the exported `score`. Without a
+## 4. Homepage diversity
 diversity pass, one team's busy news day or one outlet's stream of posts
 could fill every top slot. After quarantine, the export ranks the published
 stories greedily (`Scorer.Diversify`) and lowers each story's score for
@@ -255,9 +295,7 @@ scores (tested over every permutation). A story's exported score can
 therefore change when another story is published or withdrawn; `scoreBase`
 is the score of the story on its own.
 
-## League diversity
-
-A multi-league homepage must not let a high-volume competition (NFL, NCAA)
+### League diversity
 crowd a quieter one (CFL) out (issue #311). `Diversify` adds a third,
 league term to the formula above:
 
@@ -280,9 +318,18 @@ league term to the formula above:
 
 Adjusted stories carry `league_repeat:<league>:<n>` in `rankingReasons`.
 
-### League sections
+## 5. Ordering
 
-Each snapshot also carries a `leagues` list (`Scorer.LeagueSections`), one
+`Rank` orders stories by:
+
+1. TotalScore (descending);
+2. FirstPublishedAt (newer first);
+3. Group ID (ascending, for determinism).
+
+The diversity pass breaks ties the same way, so any input order yields the
+same result.
+
+## League sections
 section per league that any published story or stored article concerns,
 ordered by league ID:
 
@@ -359,53 +406,6 @@ snapshot is published without trends (or without being recorded) and the
 export prints a warning. A repository without history support exports
 without trends.
 
-## Scoring API
-
-```go
-scorer := domain.NewScorer()
-
-// Override defaults
-policy := domain.ScorePolicy{
-    FreshnessHalfLife: 6 * time.Hour,  // Faster decay
-    FreshnessWeight:   0.45,
-    MaxSources:        10,
-    MomentumCap:       10,
-}
-scorer.WithPolicy(policy)
-
-// Score a story group
-breakdown := scorer.Score(group)
-
-// Get notes explaining the score
-for _, note := range breakdown.Notes {
-    fmt.Println(note)
-}
-
-// Rank groups
-ranked := scorer.Rank(groups)
-
-// Select top N
-top5 := scorer.SelectTop(groups, 5)
-```
-
-## Example Output
-
-```
-Score Breakdown for "NFL free agency rumors":
-  TotalScore: 72.4
-  FreshnessScore: 85.0 (3 hours old)
-  SourceDiversityScore: 90.0 (9 unique sources)
-  ImportanceScore: 85.0 (4 entities)
-  MomentumScore: 100.0 (10 recent reports, capped)
-  EvidenceLevel: unverified
-  Notes:
-    - freshness 85.0 after 3.0h age
-    - 9 unique sources (capped at 10)
-    - momentum saturated: 10 articles (cap 10)
-    - evidence level: unverified
-    - unverified claims: information should be treated with caution
-```
-
 ## Configuration: `conf/scoring.yaml`
 
 The knobs are read from `HSC_SCORING_FILE` (default `conf/scoring.yaml`,
@@ -437,7 +437,7 @@ keeps them in sync); the `content_types` rules have no built-in default.
 | Rumor confidence | `evidence_multipliers.reported` | EvidenceMultiplierReported | 1.00 | [0,1] | Multiplier for attributed reporting |
 | Rumor confidence | `evidence_multipliers.unverified` | EvidenceMultiplierUnverified | 0.80 | [0,1] | Multiplier for rumor/speculation |
 | Rumor confidence | `evidence_multipliers.unknown` | EvidenceMultiplierUnknown | 1.00 | [0,1] | Multiplier for neutral claims |
-| Editorial relevance | `content_types.<name>.multiplier` | ContentTypeRule.Multiplier | none (no section = ordinary) | (0,1.5] | Score multiplier of a content type ([Editorial content types](#editorial-content-types)) |
+| Editorial relevance | `content_types.<name>.multiplier` | ContentTypeRule.Multiplier | none (no section = ordinary) | (0,1.5] | Score multiplier of a content type ([Editorial content types](#3-editorial-content-types)) |
 | Editorial relevance | `content_types.<name>.title_phrases` | ContentTypeRule.TitlePhrases | — | whole-word phrases | Headline cues |
 | Editorial relevance | `content_types.<name>.url_segments` | ContentTypeRule.URLSegments | — | lower-case path segments | URL path cues |
 | Ranking trends | `trends.bucket_interval` | TrendPolicy.BucketInterval | 1h | > 0 | At most one stored ranking per bucket |
@@ -460,9 +460,6 @@ How the knobs prevent one event from being overweighted:
 - **Topic diversity**: `topic_repeat_penalty` spreads one team's stories out.
 - **League volume**: `league_diversity` keeps one competition's volume from
   crowding the others off the global homepage.
-
-Ranking uses only the stored articles and these files: no external or paid
-API is called, and the same inputs and time anchor give the same snapshot.
 
 ## Ranking evaluation
 
@@ -517,12 +514,15 @@ make build
 To try a change, copy `conf/scoring.yaml`, edit the copy, and pass it as
 `--candidate`. The report lists the checks the candidate fixes or breaks,
 then every story whose score or rank moved, with before and after values.
-For example, with `evidence_multipliers.unverified: 1.00` and
-`topic_repeat_penalty: 0.0`, two cases fail. Both sensational stories climb
-above the confirmed Browns news. Four Chiefs stories take the top five
-places. The candidate breaks 6 of 29 checks. Adopt a candidate only when it
-breaks no check. If a check is wrong, change it in its own review, with the
-editorial reason, and never only to fit a new weight.
+
+Example: with `evidence_multipliers.unverified: 1.00` and
+`topic_repeat_penalty: 0.0`, both sensational stories climb above the
+confirmed Browns news and four Chiefs stories take the top five places. The
+candidate breaks 6 of 29 checks.
+
+> **Rule:** adopt a candidate only when it breaks no check. If a check is
+> wrong, change it in its own review, with the editorial reason, never only
+> to fit a new weight.
 
 CI runs `rank eval --gate`. `go test ./internal/rankeval` runs
 `TestCommittedFixtures_Pass`, which fails if any check fails with the
@@ -534,17 +534,57 @@ To extend the fixtures, add a case for each new editorial situation. Write
 expectations an editor would agree with before you run them. When the
 engine disagrees, fix the engine, not the fixture.
 
-## Ordering Rules
+## Developer reference
 
-`Rank` (per story, before the homepage diversity pass):
+### Scoring API
 
-1. Primary: TotalScore (descending)
-2. Secondary: FirstPublishedAt (newer first)
-3. Tertiary: Group ID (ascending, for determinism)
+```go
+scorer := domain.NewScorer()
 
-## Testing
+// Override defaults
+policy := domain.ScorePolicy{
+    FreshnessHalfLife: 6 * time.Hour,  // Faster decay
+    FreshnessWeight:   0.45,
+    MaxSources:        10,
+    MomentumCap:       10,
+}
+scorer.WithPolicy(policy)
 
-Run tests:
+// Score a story group
+breakdown := scorer.Score(group)
+
+// Get notes explaining the score
+for _, note := range breakdown.Notes {
+    fmt.Println(note)
+}
+
+// Rank groups
+ranked := scorer.Rank(groups)
+
+// Select top N
+top5 := scorer.SelectTop(groups, 5)
+```
+
+### Example breakdown
+
+```
+Score Breakdown for "NFL free agency rumors":
+  TotalScore: 72.4
+  FreshnessScore: 85.0 (3 hours old)
+  SourceDiversityScore: 90.0 (9 unique sources)
+  ImportanceScore: 85.0 (4 entities)
+  MomentumScore: 100.0 (10 recent reports, capped)
+  EvidenceLevel: unverified
+  Notes:
+    - freshness 85.0 after 3.0h age
+    - 9 unique sources (capped at 10)
+    - momentum saturated: 10 articles (cap 10)
+    - evidence level: unverified
+    - unverified claims: information should be treated with caution
+```
+
+### Tests
+
 ```bash
 go test ./internal/domain -run 'TestScorer|TestDiversify|Content|ClassifyArticle|ResolveGroup' -v
 go test ./internal/config -run 'Scoring|ContentTypes' -v
@@ -553,4 +593,4 @@ go test ./internal/application -run 'TestRunScoring|TestRunSnapshot_DiversifiesS
 go test ./internal/rankeval -v    # editorial fixtures (issue #30)
 ```
 
-Coverage must be ≥80% per internal package.
+Coverage thresholds: [coverage-methodology.md](coverage-methodology.md).

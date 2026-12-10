@@ -12,6 +12,17 @@ gaps that remain, and how FBS is rolled out and rolled back. FCS was onboarded a
 | `conf/competition_rules.yaml` | Ruleset version 3: FBS vocabulary, `team_sport_qualifiers`, other college sports as unsupported |
 | `conf/sources/` | Three new enabled sources, two existing sources extended to `ncaa`, three registered disabled sources |
 
+## Contents
+
+- [Registry and provenance](#registry-and-provenance)
+- [Names and shared names](#names-and-shared-names)
+- [Classification](#classification)
+- [Source audit (2026-12-06)](#source-audit-2026-12-06)
+- [Polling and ranking budgets](#polling-and-ranking-budgets)
+- [Rollout and rollback](#rollout-and-rollback)
+- [Live verification (2026-12-06)](#live-verification-2026-12-06)
+- [Re-probe (2026-12-08, issue #412, FEEDS-12)](#re-probe-2026-12-08-issue-412-feeds-12)
+
 ## Registry and provenance
 
 Membership and conference of every program were taken from the official NCAA.com FBS standings

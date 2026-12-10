@@ -148,15 +148,16 @@ Dispatch the normal publication. There is still exactly one deploy path
 gh workflow run publish-site.yml --ref main -f publish=true
 ```
 
-The export re-projects Turso without the quarantined stories, and the publish
-gate compares the result with the deployed manifest:
+The export builds a new snapshot without the quarantined stories. The
+publish gate compares it with the deploy binding by freshness, so a newer,
+smaller snapshot is a normal `allow`; an intentional removal is never treated
+as an invalid export. A failed export or Hugo build never reaches deploy, and
+the last-known-good site stays live.
 
-- A smaller, non-empty snapshot is a normal `allow`. A drop of more than half
-  the stories adds a `suspicious drop` warning but still deploys, so an
-  intentional removal is never treated as an invalid export.
-- A **zero-story** candidate over a populated deployment is denied
-  (zero-over-N), and a failed export or Hugo build never reaches deploy. The
-  last-known-good site stays live in both cases.
+Since SNAP-08 the gate no longer denies a **zero-story** candidate over a
+populated deployment (zero-over-N). Check the story count in the export
+summary before dispatching if a reclassify removed a large share of the
+catalogue (see [Publication safety contract](ops-runbook.md#publication-safety-contract)).
 
 ### 4. Verify the live site
 

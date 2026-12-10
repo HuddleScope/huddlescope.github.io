@@ -4,6 +4,16 @@ The in-memory ingest layer ([SNAP-03](in-memory-ingest.md)) decides *what*
 changed; this document covers *how* the change set reaches storage: one
 atomic, bounded, fenced generation commit per ingest run.
 
+## Contents
+
+- [The commit path](#the-commit-path)
+- [Generation identity and idempotent retries](#generation-identity-and-idempotent-retries)
+- [Fencing and the revision check](#fencing-and-the-revision-check)
+- [Generation record and snapshot outbox](#generation-record-and-snapshot-outbox)
+- [What is preserved](#what-is-preserved)
+- [Configuration](#configuration)
+- [Tests](#tests)
+
 ## The commit path
 
 ```

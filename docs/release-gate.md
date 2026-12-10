@@ -2,6 +2,17 @@
 
 This document describes how to execute the production release gate for verifying Cloudflare → GitHub Pages deployments (HS-058).
 
+## Contents
+
+- [Overview](#overview)
+- [Prerequisites](#prerequisites)
+- [Execute the Release Gate](#execute-the-release-gate)
+- [Evidence Template for Issue #110](#evidence-template-for-issue-110)
+- [Failure Scenario Matrix](#failure-scenario-matrix)
+- [publish-site.yml step graph (current, issue #457 / SNAP-08)](#publish-siteyml-step-graph-current-issue-457--snap-08)
+- [Quarterly Re-run Instructions](#quarterly-re-run-instructions)
+- [Exit Codes](#exit-codes)
+
 ## Overview
 
 The release gate verifies:
@@ -60,23 +71,23 @@ curl -s https://huddlescope.github.io/ | grep -o 'data-articles="[0-9]*"' | cut 
 # Fetch live feeds status page
 curl -s https://huddlescope.github.io/status/feeds/ | grep -o 'data-articles="[0-9]*"' | cut -d'"' -f2
 
-# Compare against the deployed manifest (Turso) and the live heartbeat;
-# news data is not committed to Git since issue #247
-huddlescope publish manifest get --output /tmp/deployed.json && jq . /tmp/deployed.json
+# Compare against the deploy binding (GHCR) and the live heartbeat;
+# news data is never committed to Git
+huddlescope snapshot binding get | jq .
 curl -s https://huddlescope.github.io/data/heartbeat.json | jq -r '.published_at'
 ```
 
-Verify that the live story counts and timestamps match the deployed manifest and the run's `site-snapshot-<id>` artifact.
+Verify that the live story counts and timestamps match the deploy binding and the run's `snapshot-<runId>` artifact.
 
 ### Section G4: Local Failure Drills (Offline)
 
 ```bash
 # Test empty database behavior
-HSC_STORAGE_BACKEND=sqlite HSC_DATA_DIR=/tmp/test-data HSC_DATA_FILE=/tmp/test-data/data.json \
+HSC_STORAGE_BACKEND=sqlite-file HSC_DATA_DIR=/tmp/test-data HSC_DATA_FILE=/tmp/test-data/data.json \
   bash -c 'sqlite3 /tmp/test-data/test.db "DELETE FROM stories;" && rm -f /tmp/test-data/data.json'
 
 # Test invalid Turso credentials
-HSC_STORAGE_BACKEND=turso HSC_TURSO_DATABASE_URL=invalid-url HSC_TURSO_AUTH_TOKEN=invalid-token \
+HSC_STORAGE_BACKEND=turso TURSO_DATABASE_URL=invalid-url TURSO_AUTH_TOKEN=invalid-token \
   make test
 
 # Test partial failure with timeout
@@ -107,7 +118,7 @@ When posting evidence to GitHub issue #110, include:
 **Summary**:
 - **AC-1**: PASS - Two cron-triggered runs observed
 - **AC-2**: PASS - Fresh snapshot with generatedAt: 2026-11-19T12:00:00Z
-- **AC-3**: PASS - Live site consistent with the deployed manifest
+- **AC-3**: PASS - Live site consistent with the deploy binding
 - **AC-4**: PASS - All failure scenarios preserve last-good state
 - **AC-5**: PASS - Evidence generated
 

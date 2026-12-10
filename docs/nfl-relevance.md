@@ -6,6 +6,14 @@ expose feeds that mix the NFL with the NBA, MLB, college football, soccer and
 business stories. Every entry from such a feed passes a **deterministic**
 classifier before it is stored.
 
+## Contents
+
+- [Which sources are gated](#which-sources-are-gated)
+- [Where the gate runs](#where-the-gate-runs)
+- [The classifier](#the-classifier)
+- [Observability](#observability)
+- [Changing the rules](#changing-the-rules)
+
 ## Which sources are gated
 
 Every source (issue #334, GATE-01). Each source declares an explicit

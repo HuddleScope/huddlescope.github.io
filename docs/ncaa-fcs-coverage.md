@@ -13,6 +13,17 @@ separate engine.
 | `conf/competition_rules.yaml` | Ruleset version 4: FCS vocabulary and `team_sport_qualifiers` |
 | `conf/sources/` | Four audited FCS sources, all registered disabled; FCS is reached through the five FBS wave 1 sources |
 
+## Contents
+
+- [Registry and provenance](#registry-and-provenance)
+- [Names and shared names](#names-and-shared-names)
+- [Classification](#classification)
+- [Source audit (2026-12-06)](#source-audit-2026-12-06)
+- [Polling and ranking budgets](#polling-and-ranking-budgets)
+- [Rollout and rollback](#rollout-and-rollback)
+- [Live verification (2026-12-06)](#live-verification-2026-12-06)
+- [Re-probe (2026-12-08, issue #412, FEEDS-12)](#re-probe-2026-12-08-issue-412-feeds-12)
+
 ## Registry and provenance
 
 Membership and conference of every program were taken from the official NCAA.com FCS standings
@@ -248,4 +259,4 @@ shadow` and the competition labels before wave 2.
   objection; they poll the ncaa grouping and cover FCS on its own evidence.
 - **Official team feeds:** probed across the 127-team roster — no official
   team-level XML feed found (same CMS situation as FBS, see
-  [ncaa-fbs-coverage.md](ncaa-fbs-coverage.md#re-probe-2026-12-08-issue-412-feedss-12)).
+  [ncaa-fbs-coverage.md](ncaa-fbs-coverage.md#re-probe-2026-12-08-issue-412-feeds-12)).
