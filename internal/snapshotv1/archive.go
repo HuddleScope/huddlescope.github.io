@@ -3,12 +3,16 @@
 //
 // The artifact is a deterministic .tar.gz whose members are exactly the
 // presentation-independent JSON contract files of schema/snapshot/v1
-// (issue #450 / SNAP-01) plus manifest.json — never Markdown, front
-// matter, HTML, RSS, Hugo page definitions, images, binaries or anything
-// executable. The reusable archive primitives of internal/snapshot
+// (issue #450 / SNAP-01), plus manifest.json and — since issue #457 /
+// SNAP-08 — the content-addressed prepared image variants a story image
+// references (media/<sha256 prefix>.<ext>): never Markdown, front matter,
+// HTML, RSS, Hugo page definitions or anything executable. The prepared
+// variants travel with the state so a read-only publication consumer can
+// render the pages exactly as the producer did, without re-fetching or
+// re-deciding anything. The reusable archive primitives of internal/snapshot
 // (deterministic tar headers, sorted members, fixed modTime, atomic
 // finalization, post-write validation) are the pattern; this package is a
-// separate implementation pinned to the JSON-only whitelist so the legacy
+// separate implementation pinned to the contract whitelist so the legacy
 // reader stays isolated during migration.
 //
 // Determinism and content identity: every document is canonically
@@ -36,6 +40,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"regexp"
 	"sort"
 	"strings"
 	"time"
@@ -69,6 +74,21 @@ var memberWhitelist = func() map[string]bool {
 	}
 	return m
 }()
+
+// mediaMemberRe is the whitelist of prepared image variant members
+// (issue #457 / SNAP-08): content-addressed names only, the same shape the
+// domain validates for site variant paths. Anything else under media/ — or
+// any other directory — fails closed on both write and read.
+var mediaMemberRe = regexp.MustCompile(`^media/[0-9a-f]{32}\.(jpg|png)$`)
+
+// isMediaMember reports whether name is an allowed prepared-variant member.
+func isMediaMember(name string) bool { return mediaMemberRe.MatchString(name) }
+
+// allowedMember reports whether an archive member path is inside the
+// whitelist.
+func allowedMember(name string) bool {
+	return memberWhitelist[name] || isMediaMember(name)
+}
 
 // Limits (archive-bomb protection). MaxArchiveBytes caps the total
 // uncompressed size; MaxMemberBytes caps a single member; MaxMembers caps
@@ -105,12 +125,70 @@ type State struct {
 	Sources      snapshotcontract.Sources
 	FeedHealth   snapshotcontract.FeedHealthFile
 	Heartbeat    snapshotcontract.Heartbeat
+	// Media carries the prepared image variant bytes (issue #457 / SNAP-08),
+	// keyed by their content-addressed archive path (media/<sha256 prefix>.
+	// <ext>). Every path must appear in some story image's variants; every
+	// variant of a local-delivery image must be present here.
+	Media map[string][]byte
 }
 
 // ErrInvalid is returned by every validation failure; the wrapped message
 // says which guard fired. Validation is fail-closed: an artifact that does
 // not pass Validate is never restored or published.
 var ErrInvalid = errors.New("invalid snapshot artifact")
+
+// checkImageMedia enforces the story-image/media relationship at write time
+// (issue #457 / SNAP-08): a local-delivery image carries prepared variants
+// whose bytes are in the state, a remote or undelivered image carries none,
+// and no media member is orphaned.
+func checkImageMedia(st State, media map[string][]byte) error {
+	referenced := map[string]bool{}
+	for _, s := range st.Stories.Stories {
+		img := s.Image
+		if img == nil {
+			continue
+		}
+		switch img.Delivery {
+		case "local":
+			if len(img.Variants) == 0 {
+				return fmt.Errorf("%w: story %s image is local-delivery but carries no variants", ErrInvalid, s.ID)
+			}
+			for _, v := range img.Variants {
+				if !isMediaMember(v.Path) {
+					return fmt.Errorf("%w: story %s image variant %q is outside the content-addressed whitelist", ErrInvalid, s.ID, v.Path)
+				}
+				data, ok := media[v.Path]
+				if !ok {
+					return fmt.Errorf("%w: story %s image variant %q has no media bytes", ErrInvalid, s.ID, v.Path)
+				}
+				if int64(len(data)) != v.Bytes {
+					return fmt.Errorf("%w: story %s image variant %q size mismatch (state %d, variant %d)", ErrInvalid, s.ID, v.Path, len(data), v.Bytes)
+				}
+				referenced[v.Path] = true
+			}
+		case "remote", "":
+			if len(img.Variants) > 0 {
+				return fmt.Errorf("%w: story %s image is not local-delivery but carries variants", ErrInvalid, s.ID)
+			}
+		default:
+			return fmt.Errorf("%w: story %s image delivery %q is unknown", ErrInvalid, s.ID, img.Delivery)
+		}
+	}
+	for name := range media {
+		if !referenced[name] {
+			return fmt.Errorf("%w: media member %q is referenced by no story image", ErrInvalid, name)
+		}
+	}
+	return nil
+}
+
+// variantMIME maps a content-addressed variant path to its media type.
+func variantMIME(path string) string {
+	if strings.HasSuffix(path, ".jpg") {
+		return "image/jpeg"
+	}
+	return "image/png"
+}
 
 // Build serializes the state into a deterministic .tar.gz at outPath,
 // finalizing atomically (temporary file + rename). The archive is validated
@@ -131,6 +209,34 @@ func Build(st State, outPath string) (snapshotcontract.Manifest, error) {
 		}
 		size, sum := snapshotcontract.Checksum(data)
 		files = append(files, snapshotcontract.ManifestFile{Path: name, Size: size, SHA256: sum})
+	}
+
+	// Prepared image variants (issue #457 / SNAP-08): content-addressed media
+	// members, validated against the whitelist and the story images that
+	// reference them.
+	mediaNames := make([]string, 0, len(st.Media))
+	for name := range st.Media {
+		mediaNames = append(mediaNames, name)
+	}
+	sort.Strings(mediaNames)
+	mediaFiles := make([]snapshotcontract.ManifestFile, 0, len(mediaNames))
+	for _, name := range mediaNames {
+		if !isMediaMember(name) {
+			return snapshotcontract.Manifest{}, fmt.Errorf("%w: media member %q is outside the content-addressed whitelist", ErrInvalid, name)
+		}
+		data := st.Media[name]
+		if len(data) == 0 {
+			return snapshotcontract.Manifest{}, fmt.Errorf("%w: media member %q is empty", ErrInvalid, name)
+		}
+		if int64(len(data)) > MaxMemberBytes {
+			return snapshotcontract.Manifest{}, fmt.Errorf("%w: media member %q exceeds the per-member limit", ErrInvalid, name)
+		}
+		size, sum := snapshotcontract.Checksum(data)
+		mediaFiles = append(mediaFiles, snapshotcontract.ManifestFile{Path: name, Size: size, SHA256: sum})
+	}
+	files = append(files, mediaFiles...)
+	if err := checkImageMedia(st, st.Media); err != nil {
+		return snapshotcontract.Manifest{}, err
 	}
 
 	gen := st.Generation
@@ -155,9 +261,12 @@ func Build(st State, outPath string) (snapshotcontract.Manifest, error) {
 		return snapshotcontract.Manifest{}, err
 	}
 
-	members := make([]member, 0, len(dataMembers)+1)
+	members := make([]member, 0, len(dataMembers)+len(mediaFiles)+1)
 	for _, name := range dataMembers {
 		members = append(members, member{path: name, data: docs[name]})
+	}
+	for _, f := range mediaFiles {
+		members = append(members, member{path: f.Path, data: st.Media[f.Path]})
 	}
 	members = append(members, member{path: ManifestMember, data: manifestBytes})
 	sortMembers(members)
@@ -369,8 +478,8 @@ func readArchive(archivePath string) ([]member, error) {
 		if name != hdr.Name || strings.HasPrefix(name, "/") || name == ".." || strings.Contains(name, "../") {
 			return nil, fmt.Errorf("%w: unsafe member path %q", ErrInvalid, hdr.Name)
 		}
-		if !memberWhitelist[name] {
-			return nil, fmt.Errorf("%w: member %q is outside the JSON-only whitelist", ErrInvalid, name)
+		if !allowedMember(name) {
+			return nil, fmt.Errorf("%w: member %q is outside the contract whitelist", ErrInvalid, name)
 		}
 		if seen[name] {
 			return nil, fmt.Errorf("%w: duplicate member %q", ErrInvalid, name)
@@ -431,14 +540,14 @@ func validateMembers(members []member, _ snapshotcontract.Manifest) (snapshotcon
 	if manifest.GenerationID == "" {
 		return snapshotcontract.Manifest{}, fmt.Errorf("%w: manifest has no generationId", ErrInvalid)
 	}
-	if len(manifest.Files) != len(dataMembers) {
-		return snapshotcontract.Manifest{}, fmt.Errorf("%w: manifest lists %d files; the contract has %d", ErrInvalid, len(manifest.Files), len(dataMembers))
+	if len(manifest.Files) < len(dataMembers) {
+		return snapshotcontract.Manifest{}, fmt.Errorf("%w: manifest lists %d files; the contract has at least %d", ErrInvalid, len(manifest.Files), len(dataMembers))
 	}
 
 	// Checksums + size against the exact member bytes.
 	listed := map[string]snapshotcontract.ManifestFile{}
 	for _, f := range manifest.Files {
-		if !memberWhitelist[f.Path] || f.Path == ManifestMember {
+		if !allowedMember(f.Path) || f.Path == ManifestMember {
 			return snapshotcontract.Manifest{}, fmt.Errorf("%w: manifest file %q is outside the whitelist", ErrInvalid, f.Path)
 		}
 		if listed[f.Path] != (snapshotcontract.ManifestFile{}) {
@@ -452,6 +561,21 @@ func validateMembers(members []member, _ snapshotcontract.Manifest) (snapshotcon
 		size, sum := snapshotcontract.Checksum(data)
 		if size != f.Size || sum != f.SHA256 {
 			return snapshotcontract.Manifest{}, fmt.Errorf("%w: %s checksum mismatch (manifest %s/%d, actual %s/%d)", ErrInvalid, f.Path, f.SHA256, f.Size, sum, size)
+		}
+	}
+	// Every contract document and every media member in the archive must be
+	// listed, and nothing else: the manifest is the complete member index.
+	for _, name := range dataMembers {
+		if _, ok := listed[name]; !ok {
+			return snapshotcontract.Manifest{}, fmt.Errorf("%w: manifest has no entry for %s", ErrInvalid, name)
+		}
+	}
+	for name := range byName {
+		if name == ManifestMember {
+			continue
+		}
+		if _, ok := listed[name]; !ok {
+			return snapshotcontract.Manifest{}, fmt.Errorf("%w: member %q is not listed in the manifest", ErrInvalid, name)
 		}
 	}
 	// The logical content identity must recompute from the file list.
@@ -625,6 +749,44 @@ func validateMembers(members []member, _ snapshotcontract.Manifest) (snapshotcon
 			return snapshotcontract.Manifest{}, fmt.Errorf("%w: article %s references missing source %s", ErrInvalid, a.ID, a.SourceID)
 		}
 	}
+
+	// Story images and their prepared media (issue #457 / SNAP-08): the
+	// manifest already pins every member's bytes; here the reference shape is
+	// enforced and orphaned media is refused.
+	referencedMedia := map[string]bool{}
+	for _, s := range stories.Stories {
+		img := s.Image
+		if img == nil {
+			continue
+		}
+		if img.Delivery != "local" {
+			if len(img.Variants) > 0 {
+				return snapshotcontract.Manifest{}, fmt.Errorf("%w: story %s image is not local-delivery but carries variants", ErrInvalid, s.ID)
+			}
+			continue
+		}
+		for _, v := range img.Variants {
+			if !isMediaMember(v.Path) {
+				return snapshotcontract.Manifest{}, fmt.Errorf("%w: story %s image variant %q is outside the content-addressed whitelist", ErrInvalid, s.ID, v.Path)
+			}
+			if v.MIMEType != variantMIME(v.Path) {
+				return snapshotcontract.Manifest{}, fmt.Errorf("%w: story %s image variant %q declares media type %q", ErrInvalid, s.ID, v.Path, v.MIMEType)
+			}
+			data, ok := byName[v.Path]
+			if !ok {
+				return snapshotcontract.Manifest{}, fmt.Errorf("%w: story %s image variant %q is missing from the archive", ErrInvalid, s.ID, v.Path)
+			}
+			if int64(len(data)) != v.Bytes {
+				return snapshotcontract.Manifest{}, fmt.Errorf("%w: story %s image variant %q size mismatch (archive %d, variant %d)", ErrInvalid, s.ID, v.Path, len(data), v.Bytes)
+			}
+			referencedMedia[v.Path] = true
+		}
+	}
+	for name := range byName {
+		if isMediaMember(name) && !referencedMedia[name] {
+			return snapshotcontract.Manifest{}, fmt.Errorf("%w: media member %q is referenced by no story image", ErrInvalid, name)
+		}
+	}
 	for _, h := range feedHealth.Sources {
 		if !sourceSet[h.SourceID] {
 			return snapshotcontract.Manifest{}, fmt.Errorf("%w: feed-health references missing source %s", ErrInvalid, h.SourceID)
@@ -743,7 +905,10 @@ func Restore(archivePath, dir string) (snapshotcontract.Manifest, error) {
 		return snapshotcontract.Manifest{}, err
 	}
 	for _, m := range members {
-		target := filepath.Join(dir, m.path) // names are whitelist-clean flat paths
+		target := filepath.Join(dir, m.path) // names are whitelist-clean; media lives under media/
+		if err := os.MkdirAll(filepath.Dir(target), 0o750); err != nil {
+			return snapshotcontract.Manifest{}, fmt.Errorf("mkdir %s: %w", filepath.Dir(target), err)
+		}
 		// The restored documents are operator-owned inputs for downstream
 		// tooling; owner-only permissions keep gosec G306 happy without
 		// exposing world-readable copies of the committed state.
@@ -752,6 +917,75 @@ func Restore(archivePath, dir string) (snapshotcontract.Manifest, error) {
 		}
 	}
 	return manifest, nil
+}
+
+// ReadState validates the artifact and returns its documents, media and
+// generation metadata as a State, so a read-only consumer can re-project the
+// site without touching storage or credentials (issue #457 / SNAP-08).
+func ReadState(archivePath string) (State, error) {
+	members, err := readArchive(archivePath)
+	if err != nil {
+		return State{}, err
+	}
+	if _, err := validateMembers(members, snapshotcontract.Manifest{}); err != nil {
+		return State{}, err
+	}
+	st := State{Media: map[string][]byte{}}
+	byName := map[string][]byte{}
+	for _, m := range members {
+		if isMediaMember(m.path) {
+			st.Media[m.path] = m.data
+			continue
+		}
+		byName[m.path] = m.data
+	}
+	var rawManifest snapshotcontract.Manifest
+	if err := json.Unmarshal(byName[ManifestMember], &rawManifest); err != nil {
+		return State{}, fmt.Errorf("%w: manifest.json: %v", ErrInvalid, err)
+	}
+	st.Generation = Generation{
+		GeneratedAt:            rawManifest.GeneratedAt,
+		DataAsOf:               rawManifest.DataAsOf,
+		LastSuccessfulIngestAt: rawManifest.LastSuccessfulIngestAt,
+		ExpiresAt:              rawManifest.ExpiresAt,
+		StateRevision:          rawManifest.StateRevision,
+		Rules:                  rawManifest.Rules,
+		EmptyReason:            rawManifest.EmptyReason,
+	}
+	parse := func(name string, v any) error {
+		if err := json.Unmarshal(byName[name], v); err != nil {
+			return fmt.Errorf("%w: %s: %v", ErrInvalid, name, err)
+		}
+		return nil
+	}
+	if err := parse("articles.json", &st.Articles); err != nil {
+		return State{}, err
+	}
+	if err := parse("stories.json", &st.Stories); err != nil {
+		return State{}, err
+	}
+	if err := parse("rankings.json", &st.Rankings); err != nil {
+		return State{}, err
+	}
+	if err := parse("competitions.json", &st.Competitions); err != nil {
+		return State{}, err
+	}
+	if err := parse("teams.json", &st.Teams); err != nil {
+		return State{}, err
+	}
+	if err := parse("entities.json", &st.Entities); err != nil {
+		return State{}, err
+	}
+	if err := parse("sources.json", &st.Sources); err != nil {
+		return State{}, err
+	}
+	if err := parse("feed-health.json", &st.FeedHealth); err != nil {
+		return State{}, err
+	}
+	if err := parse("heartbeat.json", &st.Heartbeat); err != nil {
+		return State{}, err
+	}
+	return st, nil
 }
 
 // Inspect returns the manifest without extracting anything.

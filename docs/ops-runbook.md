@@ -19,7 +19,7 @@ further down this runbook and in `docs/worker-deployment.md`.
 | **Cloudflare Worker** `huddlescope-dispatcher` (`scheduler/`) | Cron `7,37 * * * *` UTC: sends one `workflow_dispatch` of `publish-site.yml` on `main` (`publish=true`) | Touch Turso, fetch RSS, build or deploy | `cd scheduler && npx wrangler deploy` · `npx wrangler deployments list` · `npx wrangler tail` · `curl https://huddlescope-dispatcher.<subdomain>.workers.dev/ping` |
 | **Raspberry Pi / VPS** (`docs/systemd-deployment.md`) | Primary RSS ingest into Turso every 30 min (`ingest run --mode primary`, distributed lease) | Build or deploy the site; write site data (`HSC_PUBLISH_SITE_DATA` unset/`auto`) | `systemctl status huddlescope-ingest.timer` · `huddlescope ingest status --output json` |
 | **CI** (`ci.yml`) | Lint/test/fixture-site verification on every PR and push, as parallel jobs; the required `Build` check is an aggregate that fails unless every mandatory job passed (`scripts/ci-required.sh`, see `docs/ci-performance.md`); a green push-to-`main` run triggers publication (`workflow_run`) | Reach production data or deploy | `gh run list --workflow ci.yml` · `scripts/ci-timing.sh runs` |
-| **Publication** (`publish-site.yml`) | The only production path: freshness check → backup ingest when Turso is stale → export → versioned `site-snapshot` artifact → publish gate vs. the Turso manifest → Hugo build → Pages deploy → record manifest | Commit to Git, open PRs, run retention | `gh workflow run publish-site.yml --ref main -f publish=…` · `gh run list --workflow publish-site.yml` |
+| **Publication** (`publish-site.yml`) | The only production path (issue #457 / SNAP-08): the privileged `supervisor` job checks freshness → backup ingest when Turso is stale → export → v1 JSON snapshot artifact → GHCR publish; the read-only `publish` job resolves the newest eligible committed generation → fetch the pinned digest → validate → re-project into a clean workspace → Hugo build → rendered-HTML verification → Pages upload; `deploy` re-checks the durable binding, deploys and records the new binding | Commit to Git, open PRs, run retention | `gh workflow run publish-site.yml --ref main -f publish=…` · `gh run list --workflow publish-site.yml` |
 | **Retention** (`retention.yml`) | Weekly dry-run (Mon 03:00 UTC); on `apply=true` archives to the private archive repo, then deletes rows | Touch Pages or `web/data` | See "Retention and archiving" |
 | **Heartbeat** (`heartbeat-check.yml`) | Every 30 min: Turso ingest freshness + HTTP freshness of the live `data/heartbeat.json` | Gate merges or deploys | `gh run list --workflow heartbeat-check.yml` |
 | **GitHub Pages** (`github-pages` environment, deploys only from `main`) | Serves the rendered HTML of the last allowed deploy | Hold the source of truth for news | `curl -s https://huddlescope.github.io/data/heartbeat.json` |
@@ -29,8 +29,9 @@ further down this runbook and in `docs/worker-deployment.md`.
 | Store | Holds | Lifetime |
 |-------|-------|----------|
 | **Git** (`main`) | Code, config (`conf/`), templates, fixtures (`web/fixtures/`), docs. **No generated news data**: `web/data/*.json` and generated story pages are gitignored. | Permanent |
-| **Turso** | Articles, stories, ingest run history, ingest lease, **deployed manifest** (`publish manifest get/put`) | Until retention archives it |
-| **Actions artifacts** | `site-snapshot-<id>` (validated export), `pages-binding-<run>`, `pages-diag-<run>`, built site | 7 days (retention packages: 90 days) |
+| **Turso** | Articles, stories, ingest run history, ingest lease (read only by the privileged supervisor job; publication never queries it) | Until retention archives it |
+| **GHCR snapshot package** | Immutable v1 JSON snapshot artifacts under generation tags + the durable `deploy-binding` record (last deployment: digest, generation, data-as-of, source commit, run) | 14-day artifact retention; binding permanent |
+| **Actions artifacts** | `snapshot-<runId>` (committed JSON artifact), `pages-<runId>` (binding manifest), built site | 7 days (retention packages: 90 days) |
 | **GitHub Pages** | Rendered HTML of the last deploy | Until the next allowed deploy |
 | **Private archive repo** `HuddleScope/huddlescope-retention-archive` | Retention packages (durable copy before deletion) | Permanent |
 
@@ -43,7 +44,7 @@ further down this runbook and in `docs/worker-deployment.md`.
 | Manual publication | `gh workflow run publish-site.yml -R HuddleScope/huddlescope.github.io --ref main -f publish=true` | Same path | "Manual refresh" |
 | Dry run | `… -f publish=false` | Build + gate + artifacts; no Pages deploy, no manifest write | "Manual refresh" |
 | Backup ingest | Automatic when Turso is stale (>75 min); forced with `-f force_ingest=true` | GitHub runner ingests under the same lease as the Pi/VPS | "Backup ingest procedure" |
-| Artifact recovery | `… -f restore_artifact=site-snapshot-<id>` | Redeploys a validated snapshot from a previous run without touching Turso | "Snapshot recovery" |
+| Artifact recovery | `… -f snapshot_digest=sha256:<hex>` | Redeploys a pinned v1 snapshot artifact from GHCR without touching Turso | "Snapshot recovery" |
 | Retention | `retention.yml` (weekly dry run; `-f apply=true` to delete) | Archive → verify → persist → delete | "Retention and archiving" |
 | Rollback | Revert the commit on `main` (CI publishes it), or recover an artifact; Worker: `npx wrangler deployments rollback` | Older content is never deployed over newer content by accident: the gate denies superseded commits | "Snapshot recovery", "Publication safety contract" |
 
@@ -744,16 +745,15 @@ maintenance workflow (issue #252).
 
 ## Snapshot recovery (issue #249 / PUB-03)
 
-Every successful `publish-site.yml` run bundles the exported Hugo workspace
-files (`web/data` + the `web/content/stories/` story pages) into a
-deterministic, checksummed `site-snapshot-<snapshotId>.tar.gz` artifact (7-day
-retention) with a `manifest.json` (`huddlescope-site-snapshot` v1). The
-content-derived `snapshotId` excludes volatile `generatedAt` timestamps, so a
-specific content generation has one stable identifier. The rendered output is
-separately bound to its snapshot and run identity in a
-`pages-<githubRunId>` artifact (`dist/pages-binding.json`: snapshotId, archive
-sha256, run id/number, commit sha, rendered index hash). This run has no DB
-writes of any kind (issue #252: retention is isolated to retention.yml).
+Every committed generation is published by the privileged `supervisor` job as
+a deterministic, checksummed v1 JSON snapshot artifact (schema/snapshot/v1)
+under immutable generation tags in the GHCR snapshot package (14-day
+retention) and as a `snapshot-<runId>` Actions artifact (7 days). The rendered
+output is separately bound to its snapshot and run identity in a
+`pages-<githubRunId>` artifact (`dist/pages-binding.json`: snapshot digest,
+generation id, archive sha256, run id/number, commit sha, rendered index hash).
+The publication consumer writes no DB of any kind (issue #457 / SNAP-08;
+retention is isolated to retention.yml).
 
 When a source permits copying its images (issue #322), the archive also holds
 the prepared variants under `media/<sha256 prefix>.jpg|png`, each checksummed
@@ -771,58 +771,60 @@ See [image-policy.md](image-policy.md#prepared-thumbnails).
    gh run view <RUN_ID> --json jobs,databaseId
    gh api repos/HuddleScope/huddlescope.github.io/actions/runs/<RUN_ID>/artifacts
    ```
-2. Download `site-snapshot-<id>` and inspect:
+2. Download `snapshot-<runId>` (or fetch by digest: `./dist/huddlescope
+   snapshot fetch sha256:<digest>`) and inspect:
    ```bash
-   tar -tzf site-snapshot-<id>.tar.gz            # manifest.json, data/*.json, content/stories/*.md, media/*
-   ./dist/huddlescope export validate --artifact site-snapshot-<id>.tar.gz
+   tar -tzf snapshot-<runId>.tar.gz              # manifest.json, *.json documents, media/*
+   ./dist/huddlescope snapshot validate snapshot-<runId>.tar.gz
+   ./dist/huddlescope snapshot inspect snapshot-<runId>.tar.gz
    ```
 3. The `pages-<runId>` artifact (`pages-binding.json`) records the exact
-   snapshotId + archive sha256 + commit sha behind the Pages deployment from
-   that run.
+   snapshot digest + generation + archive sha256 + commit sha behind the Pages
+   deployment from that run; the GHCR `deploy-binding` manifest records what
+   is live right now (`./dist/huddlescope snapshot binding get`).
 
 ### Manual recovery (Turso-down or data-corrupted)
 
-Recovery restores a previously published snapshot into the workspace, rebuilds
-the site, and deploys — **without touching the database at all** (DB steps are
-skipped when restoring; the restore is offline apart from the artifact
-download). It is a deliberate operator action, never automatic, and requires
-`publish=true`:
+Recovery publishes a previously committed v1 snapshot artifact by its immutable
+OCI digest — **without touching the database at all** (the consumer path never
+queries Turso). It is a deliberate operator action, never automatic, and
+requires `publish=true`:
 
 ```bash
-gh workflow dispatch publish-site.yml \
+gh workflow run publish-site.yml \
   -f publish=true \
-  -f restore_artifact=site-snapshot-<snapshotId>
+  -f snapshot_digest=sha256:<digest>
 ```
 
-What happens: the build job downloads the named artifact, re-validates it
-(fail closed), `export restore --force` atomically replaces the managed files
-and removes stale generated story pages **while preserving hand-authored files**
-(files not marked `generator: huddlescope`, including any new manual stories),
-Hugo rebuilds, and the deploy job publishes (the publish gate is bypassed only
-on this explicit path; the durable manifest still catches up via the existing
-put). Stale cleanup removes only `generator: huddlescope` story pages that are
-not in the restored set — hand-authored pages survive. No rollback to older
-snapshots happens automatically: operators choose the artifact explicitly.
+What happens: the `publish` job fetches exactly the pinned bytes from the GHCR
+snapshot package (manifest re-hashed to the requested digest, archive checksum
+and size verified), validates the artifact (fail closed), re-projects the
+committed state into a fresh copy of the Hugo source (`snapshot project`, no
+storage, no credentials), renders with the pinned Hugo and runs the
+rendered-site checks; the `deploy` job skips the binding gate only on this
+explicit path and records the new binding with `--force`. No rollback to older
+snapshots happens automatically: operators choose the digest explicitly.
 
 Local equivalents (offline, for testing):
 
 ```bash
-./dist/huddlescope export package   --data-dir web/data --content-dir web/content/stories --out /tmp/site-snapshot
-./dist/huddlescope export validate  --artifact /tmp/site-snapshot.tar.gz
-./dist/huddlescope export restore   --artifact /tmp/site-snapshot.tar.gz --data-dir web/data --content-dir web/content/stories --force
+./dist/huddlescope export run --json-artifact /tmp/snapshot.tar.gz   # producer
+./dist/huddlescope snapshot validate /tmp/snapshot.tar.gz
+./dist/huddlescope snapshot project /tmp/snapshot.tar.gz --data-dir web/data --media-dir web/static/media
 ```
 
 Notes:
-- The snapshot contains **data + story pages only** (never the full `web/`:
-  config, static, images, templates are unchanged repo content) — keep the
-  package small and reviewable (PUB-02, issue #248).
+- The v1 artifact contains **JSON documents + content-addressed media members
+  only** (never the full `web/`: config, static assets, templates are unchanged
+  repo content) — keep the package small and reviewable (PUB-02, issue #248;
+  schema/snapshot/v1, issue #450).
 - Validation is fail-closed: truncated/corrupt archives, checksum mismatches,
   undeclared or unsafe paths (absolute, `..` escapes, symlinks), mixed
-  generations, secret lookalikes, and `file://` links all fail; restore always
-  validates before writing and cleans up the staging dir on failure.
-- Artifacts expire after 7 days (free-tier budget); durable state remains in
-  Turso + the durable manifest, so recovery targets a *published* generation,
-  not a replacement for the database.
+  generations, unknown documents and secret lookalikes all fail; every
+  consumer operation validates before writing.
+- Artifacts expire after 14 days (GHCR retention); durable state remains in
+  Turso plus the immutable package, so recovery targets a *published*
+  generation, not a replacement for the database.
 
 ## Retention and archiving (HS-065 / issue #120; isolated by issue #252 / PUB-06)
 
@@ -1194,8 +1196,9 @@ make build
 
 # Build Hugo site (local development, builds web/ in place)
 make site
-# Production build: only from a validated site-snapshot archive (issue #251)
-make site-build SNAPSHOT=dist/site-snapshot.tar.gz
+# Production build: only from a validated snapshot archive (issue #251;
+# v1 JSON snapshots are detected and re-projected, issue #457)
+make site-build SNAPSHOT=dist/snapshot.tar.gz
 # or run local dev server
 make site-watch
 
@@ -1252,12 +1255,13 @@ account, token creation, `wrangler login`, verification).
 - Parameters (`workflow_dispatch` only; CI-triggered runs always publish):
   - `publish` (boolean, default true): Deploy to Pages after successful build
   - `force_ingest` (boolean, default false): Force backup ingest even if Turso is fresh (maintenance only; still respects the distributed lease)
-  - `restore_artifact` (string, default empty): manual recovery from a `site-snapshot-<id>` artifact
+  - `snapshot_digest` (string, default empty): manual recovery — publish this pinned v1 snapshot digest instead of resolving (binding put uses `--force`)
 - Jobs:
   - `resolve`: trusted-event guard; pins the run to the **`main` HEAD SHA at the moment the run starts** (after any queueing) and computes the publish intent. Every later job checks out exactly that SHA.
-  - `build`: checkout (full history) → setup Go → build → **Decide should-run** (Turso freshness) → **Backup ingest** (gated on should_run || force_ingest) → **Export** (always) → package/validate/upload `site-snapshot` → **Load deployed manifest** (`publish manifest get` from Turso) → **Publish gate** (`--require-manifest --source-commit <sha>`; fail closed) → set up pinned Hugo → site verification → build site → demo-marker gate → **verify-html** → upload artifacts → Pages upload (gated)
-  - `deploy`: download + validate the built `site-snapshot` artifact → **Re-check freshness** (re-read the stored manifest and re-run the revision-aware gate; skip a candidate superseded since the build) → deploy to Pages → **Record deployed manifest** from that artifact (`publish manifest put`, commit = source commit = the resolved SHA; no re-export, no git) → **live smoke** (`scripts/live-smoke.sh`: the live homepage must carry `huddlescope-build` = the deployed SHA, the approved header/hero and matching fingerprinted assets; exponential backoff, then the run fails; see [visual-testing.md](visual-testing.md))
-- Ordering guarantees (no older content over newer content): one workflow-level concurrency group (`huddlescope-pages-deploy`, `cancel-in-progress: false`) serializes every publication and never cancels an active deploy, while GitHub keeps only the newest pending run; the gate denies a candidate whose source commit is an ancestor of the deployed one (`superseded`) or whose data is older; identical data from a newer commit is published (frontend-only merge); `manifest put` is monotonic.
+  - `supervisor` (privileged; the only job with Turso credentials): checkout → setup Go → build → **Decide should-run** (Turso freshness, 75 min window vs the 30 min cadence) → **Backup ingest** (gated on should_run || force_ingest, distributed lease) → **Export + `export run --json-artifact`** → validate → **`snapshot publish`** to GHCR → upload `snapshot-<runId>` artifact
+  - `publish` (read-only consumer; NO Turso credentials): checkout → setup Go → build → **`snapshot resolve`** (newest compatible, non-expired committed generation; pinned digest + archive sha256) → **`snapshot fetch --expected-sha256`** → **`snapshot inspect`** (generation, data-as-of) → **publish gate vs the durable `deploy-binding`** (older candidate denied, identical data + newer site commit allowed, identical + same commit skips, unreadable binding fails closed) → set up pinned Hugo → **`snapshot validate` + `make site-build`** (re-projects into a clean workspace) → demo-marker gate → **verify-html** against a fresh projection → upload artifacts → Pages upload (gated)
+  - `deploy`: **Re-check the durable binding** immediately before deploying (same gate as `publish`; skip a candidate superseded since the build) → deploy to Pages → **Record the last-deployed binding** (`snapshot binding put`: digest, generation, data-as-of, source commit, run id; monotonic, write-verified; a failed put does not undo the deploy — the next run re-deploys and records) → **live smoke** (`scripts/live-smoke.sh`: the live homepage must carry `huddlescope-build` = the deployed SHA, the approved header/hero and matching fingerprinted assets; exponential backoff, then the run fails; see [visual-testing.md](visual-testing.md))
+- Ordering guarantees (no older content over newer content): one workflow-level concurrency group (`huddlescope-pages-deploy`, `cancel-in-progress: false`) serializes every publication and never cancels an active deploy, while GitHub keeps only the newest pending run; the gate compares the candidate (data-as-of, generation, source commit) against the durable `deploy-binding` and denies a candidate whose data is older (`superseded`); identical data from a newer commit is published (frontend-only merge); identical data and commit skips (quiesce); an unreadable binding fails closed; `snapshot binding put` is monotonic (never lowers the committed generation).
 - Permissions: least privilege; workflow-level `contents: read` only; `resolve` and `build` hold no job-level permissions (no Git mutation); the deploy job requires `pages: write` and `id-token: write`. Production secrets are only referenced by `build` and `deploy`, which run only after the trusted-event guard.
 - `site.yml` is fixture-only verification (manual dispatch, no secrets, no Pages); CI runs the same fixture checks on every PR.
 - **History:** issue #252 / PUB-06 removed retention and `SITE_DATA_PAT` from the publication workflow (then `refresh-news.yml`). Issue #248 / PUB-02 renamed it to `publish-site.yml`, added the CI-on-main trigger and the revision-aware gate, and removed the `site.yml` feature-branch deploy/merge path (the last `SITE_DATA_PAT` consumer). Issue #253 / PUB-07 redeployed the Worker, deleted the temporary `refresh-news.yml` forwarding shim, and retired the `SITE_DATA_PAT` secret. `TestWorkflowContract_NoLegacyPublicationPaths` keeps them out.

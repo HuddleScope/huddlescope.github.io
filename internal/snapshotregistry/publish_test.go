@@ -22,6 +22,7 @@ type fakeRegistry struct {
 	mu               sync.Mutex
 	blobs            map[string][]byte
 	manifestsByDiges map[string][]byte
+	manifestMedia    map[string]string
 	tagToDigest      map[string]string
 	versions         []Version
 	nextID           int64
@@ -41,6 +42,7 @@ func newFakeRegistry(now time.Time) *fakeRegistry {
 	return &fakeRegistry{
 		blobs:            map[string][]byte{},
 		manifestsByDiges: map[string][]byte{},
+		manifestMedia:    map[string]string{},
 		tagToDigest:      map[string]string{},
 		nextID:           1,
 		now:              now,
@@ -82,11 +84,14 @@ func (f *fakeRegistry) GetBlob(_ context.Context, digest string) ([]byte, error)
 	return append([]byte(nil), data...), nil
 }
 
-func (f *fakeRegistry) PutManifest(_ context.Context, ref string, manifest []byte, _ string) (string, error) {
+func (f *fakeRegistry) PutManifest(_ context.Context, ref string, manifest []byte, mediaType string) (string, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	digest := ManifestDigest(manifest)
 	f.manifestsByDiges[digest] = append([]byte(nil), manifest...)
+	if _, seen := f.manifestMedia[digest]; !seen {
+		f.manifestMedia[digest] = mediaType
+	}
 	if ref == digest {
 		return digest, nil
 	}
@@ -123,7 +128,11 @@ func (f *fakeRegistry) GetManifest(_ context.Context, ref string) ([]byte, strin
 	if !ok {
 		return nil, "", fmt.Errorf("%w: manifest %s", ErrNotFound, ref)
 	}
-	return append([]byte(nil), data...), ManifestMediaType, nil
+	mt := f.manifestMedia[ref]
+	if mt == "" {
+		mt = ManifestMediaType
+	}
+	return append([]byte(nil), data...), mt, nil
 }
 
 func (f *fakeRegistry) ListTags(_ context.Context) ([]string, error) {

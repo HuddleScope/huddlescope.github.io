@@ -3,6 +3,9 @@ package application
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"fmt"
 	"os"
 	"path/filepath"
 	"testing"
@@ -233,5 +236,88 @@ func TestRunSnapshotWritesJSONArtifactAfterCommit(t *testing.T) {
 	}
 	if !bytes.Contains(data, []byte("story-1")) {
 		t.Fatalf("stories.json lacks the committed story: %s", data)
+	}
+}
+
+// fakeVariantStore implements domain.ImageVariantStore for the writer tests
+// (issue #457 / SNAP-08).
+type fakeVariantStore struct{ variants map[string][]byte }
+
+func (f fakeVariantStore) Prepare(context.Context, []domain.ImagePrepareRequest) []*domain.StoryImage {
+	return nil
+}
+
+func (f fakeVariantStore) Report() domain.MediaReport { return domain.MediaReport{} }
+
+func (f fakeVariantStore) ReadVariants(paths []string) (map[string][]byte, error) {
+	out := map[string][]byte{}
+	for _, p := range paths {
+		data, ok := f.variants[p]
+		if !ok {
+			return nil, fmt.Errorf("prepared variant %q is not in the media cache", p)
+		}
+		out[p] = data
+	}
+	return out, nil
+}
+
+// TestBuildJSONStateBundlesImageVariants (issue #457 / SNAP-08): the
+// representative image and its prepared variants travel with the state, and
+// a local-delivery image whose bytes the preparer cannot expose fails
+// closed instead of publishing an unrenderable page.
+func TestBuildJSONStateBundlesImageVariants(t *testing.T) {
+	data := []byte("prepared variant bytes")
+	sum := sha256.Sum256(data)
+	vpath := "media/" + hex.EncodeToString(sum[:])[:32] + ".jpg"
+
+	snap := jsonTestSnapshot()
+	snap.Stories[0].Image = &domain.StoryImage{
+		URL: "https://www.espn.com/img/1.jpg", Attribution: "Photo: ESPN",
+		SourceID: "espn-nfl", SourceName: "ESPN NFL",
+		ArticleURL: "https://www.espn.com/nfl/story/_/id/1",
+		Provenance: domain.ImageFromRSSEnclosure, Delivery: domain.StoryImageLocal,
+		Variants: []domain.ImageVariant{{
+			Path: vpath, Width: 640, Height: 360, Bytes: int64(len(data)), MIMEType: "image/jpeg",
+		}},
+	}
+
+	base := func(preparer domain.ImagePreparer) *Application {
+		return &Application{
+			registry:         jsonTestRegistry(t),
+			lastBuiltStories: jsonTestStories(),
+			sourceHealth:     map[string]domain.SourceHealthState{"espn-nfl": {SourceID: "espn-nfl"}},
+			builtGroups: []domain.StoryGroup{{
+				ID: "story-1",
+				Articles: []domain.Article{{
+					ID: "story-1", SourceID: "espn-nfl", Title: "Giants sign a kicker",
+					URL: "https://www.espn.com/nfl/story/_/id/1", PublishedAt: "2026-06-01T10:00:00Z",
+				}},
+			}},
+			imagePreparer: preparer,
+		}
+	}
+
+	app := base(fakeVariantStore{variants: map[string][]byte{vpath: data}})
+	st, err := app.buildJSONState(context.Background(), snap, jsonTestNow)
+	if err != nil {
+		t.Fatalf("buildJSONState: %v", err)
+	}
+	img := st.Stories.Stories[0].Image
+	if img == nil || img.Delivery != "local" || len(img.Variants) != 1 || img.Variants[0].Path != vpath {
+		t.Fatalf("story image projection = %+v", img)
+	}
+	if string(st.Media[vpath]) != string(data) {
+		t.Fatalf("media = %q", st.Media[vpath])
+	}
+	if _, err := snapshotv1.Build(st, filepath.Join(t.TempDir(), "snapshot.tar.gz")); err != nil {
+		t.Fatalf("Build: %v", err)
+	}
+
+	// A preparer that cannot expose the prepared bytes fails closed.
+	if _, err := base(nil).buildJSONState(context.Background(), snap, jsonTestNow); err == nil {
+		t.Fatal("expected failure without a variant store")
+	}
+	if _, err := base(fakeVariantStore{}).buildJSONState(context.Background(), snap, jsonTestNow); err == nil {
+		t.Fatal("expected failure for a missing variant")
 	}
 }

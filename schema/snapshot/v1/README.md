@@ -17,7 +17,7 @@ timestamp validity.
 | --------------- | ---------------- | -------------------------------------------------------------- |
 | `manifest`      | `manifest.json`  | Version, generation ID, as-of/expiry, state revision, rules, counts, per-file SHA-256 |
 | `articles`      | `articles.json`  | Publisher articles, stored once, referenced by stories          |
-| `stories`       | `stories.json`   | Deduplicated, admitted stories with identity and evidence       |
+| `stories`       | `stories.json`   | Deduplicated, admitted stories with identity, evidence and the optional representative image |
 | `rankings`      | `rankings.json`  | Editorial scores and trends (ranking stays in Go)               |
 | `competitions`  | `competitions.json` | League sections                                              |
 | `teams`         | `teams.json`     | Team registry membership                                        |
@@ -28,8 +28,12 @@ timestamp validity.
 
 ## Rules encoded in the schemas
 
-- **JSON only**: `manifest.files[].path` matches `^[a-z0-9-]+\.json$`. No
-  Markdown, HTML, RSS, images, database dumps or executables.
+- **JSON plus prepared media only**: `manifest.files[].path` matches
+  `^[a-z0-9-]+\.json$` or `^media/[0-9a-f]{32}\.(jpg|png)$`. No Markdown,
+  HTML, RSS, database dumps or executables; the only non-JSON members are
+  the content-addressed prepared image variants a local-delivery story
+  image references (issue #457 / SNAP-08), so publication renders exactly
+  what the producer decided without re-fetching or re-deciding images.
 - **UTC timestamps**: every instant matches RFC 3339 with a literal `Z`;
   the contract test additionally requires canonical UTC and
   `publishedAt <= generatedAt` (issue #446 policy).
@@ -53,4 +57,5 @@ Per-file expanded size caps and the total (documented in the ADR):
 expanded 16 MiB, compressed archive 8 MiB. Only whitelisted projections are
 exported: no credentials, no private operational payloads, no rejected or
 quarantined articles, no full publisher text (summaries are short excerpts)
-and no media without usage rights.
+and no media without usage rights — a bundled variant exists only because
+the pipeline verified the source's image policy and prepared the copy.

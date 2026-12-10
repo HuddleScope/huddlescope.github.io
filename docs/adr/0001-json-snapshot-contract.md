@@ -165,3 +165,25 @@ here).
   SNAP-10 removes it.
 - Cost: one more artifact per publish cycle, bounded by the limits above;
   historical re-publication needs the policy in section 7.
+## Amendment (SNAP-08, issue #457)
+
+Section 1's "JSON exclusively" excludes binary images; SNAP-08 extends the
+artifact so publication can be a read-only consumer without re-fetching or
+re-deciding anything:
+
+- `stories.json` gains an **optional representative-image object** (the same
+  shape the site already renders: URL, dimensions, credit/license,
+  attribution, permitted transformations, source identity, provenance,
+  delivery mode and prepared variants). Under section 5's rule an additive
+  optional field does not bump the schema version: it stays `1`.
+- The archive gains **content-addressed media members**
+  (`media/<sha256 prefix>.<jpg|png>`) carrying the prepared responsive
+  variants of local-delivery images. The manifest path whitelist accepts
+  them; every member must be listed, checksummed and referenced by exactly
+  the story images that render it, and orphaned media fails closed.
+- Remote-delivery images keep carrying only their metadata: no bytes travel.
+
+Section 6 still holds: a variant is bundled only because the pipeline
+verified the source's image policy and prepared the copy, so no media
+without usage rights ships, and no rejected or quarantined content can
+resurface from a historical snapshot (section 7 unchanged).

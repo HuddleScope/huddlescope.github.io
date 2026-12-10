@@ -190,17 +190,20 @@ as in step 3.
 
 ## Restoring an older site snapshot
 
-The manual recovery path (`publish-site.yml` with `restore_artifact`) runs:
+The manual recovery path (`publish-site.yml` with `snapshot_digest`) fetches
+the pinned v1 JSON snapshot artifact and runs:
 
 ```bash
-huddlescope export validate --artifact <archive> --admission
+huddlescope snapshot validate <artifact.tar.gz>
 ```
 
-before restoring. `--admission` re-runs the current gate over every latest
-article and story publisher link in the archive, from config files only, so it
-works with Turso down. It refuses any archive holding an item the gate does
-not admit. To restore a snapshot taken before a remediation, pick an artifact
-produced after it instead.
+before re-projecting it (fail closed: schema, whitelist, checksums). The
+re-projection renders the committed state with the site revision's conf
+(scoring engine, competition registry, source registry), so a recovered
+generation is rendered with today's site revision rules while its committed
+content stays untouched. To restore content taken before a remediation, pin
+the digest of a generation committed after it instead — recovery never revives
+quarantined or superseded content automatically.
 
 ## Disaster recovery
 

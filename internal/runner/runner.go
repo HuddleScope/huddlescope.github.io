@@ -1717,12 +1717,23 @@ func orNone(v string) string {
 // conf/evidence.yaml) to the scorer. Without a ruleset every story's
 // evidence is unknown: nothing is labelled a rumor without rules.
 func (r *Runner) evidenceScorer(cfg config.Config, scorer *domain.Scorer) (*domain.Scorer, error) {
+	return ExportScorer(cfg, scorer, func(format string, args ...any) {
+		_, _ = fmt.Fprintf(r.err, format, args...)
+	})
+}
+
+// ExportScorer builds the scoring engine of the export path: the evidence and
+// content classifiers plus the ranking policy of conf/scoring.yaml (issues
+// #340, #131, #28, #341). Publication re-projects a snapshot artifact with
+// the producer's own engine (issue #457 / SNAP-08); warn receives the
+// non-fatal warnings (a missing ruleset) so callers decide how to report.
+func ExportScorer(cfg config.Config, scorer *domain.Scorer, warn func(string, ...any)) (*domain.Scorer, error) {
 	evidence, err := cfg.EvidenceClassifier()
 	if err != nil {
 		return nil, fmt.Errorf("failed to build evidence classifier: %w", err)
 	}
-	if evidence == nil {
-		_, _ = fmt.Fprintf(r.err, "Warning: no evidence ruleset is loaded (%s); every story's evidence is unknown\n", cfg.EvidenceFile)
+	if evidence == nil && warn != nil {
+		warn("Warning: no evidence ruleset is loaded (%s); every story's evidence is unknown\n", cfg.EvidenceFile)
 	}
 	// Editorial content types (issue #131) come from the content_types
 	// section of conf/scoring.yaml; without it every story is ordinary.

@@ -151,7 +151,11 @@ func getOnSection(t *testing.T, wf map[any]any) map[string]any {
 }
 
 // TestWorkflowContract_PublishSite_Structure validates the structural
-// invariants of publish-site.yml (issue #163 / AC-3, AC-5, AC-6, AC-7, AC-9).
+// invariants of publish-site.yml (issue #457 / SNAP-08): the privileged
+// supervisor job owns ingestion and snapshot publication, the read-only
+// consumer job renders from the pinned digest with no Turso credentials, the
+// deploy job re-checks the durable binding before deploying and records it
+// afterwards, and no job mutates Git anywhere.
 func TestWorkflowContract_PublishSite_Structure(t *testing.T) {
 	t.Parallel()
 
@@ -159,7 +163,7 @@ func TestWorkflowContract_PublishSite_Structure(t *testing.T) {
 	wf := loadWorkflow(t, wfPath)
 	jobs := wf["jobs"].(map[string]any)
 
-	// --- Triggers: workflow_dispatch with force_ingest input (AC-6) ---
+	// --- Triggers: workflow_dispatch with force_ingest + snapshot_digest ---
 	onSection := getOnSection(t, wf)
 	dispatch, ok := onSection["workflow_dispatch"].(map[string]any)
 	if !ok {
@@ -173,15 +177,51 @@ func TestWorkflowContract_PublishSite_Structure(t *testing.T) {
 	if !ok {
 		t.Fatal("publish-site.yml: missing force_ingest input")
 	}
-	if ft, ok := forceIngest["type"].(string); !ok || ft != "boolean" {
+	if ft, _ := forceIngest["type"].(string); ft != "boolean" {
 		t.Errorf("force_ingest input type = %v, want \"boolean\"", forceIngest["type"])
 	}
-	if fd, ok := forceIngest["default"].(string); !ok || fd != "false" {
+	if fd, _ := forceIngest["default"].(string); fd != "false" {
 		t.Errorf("force_ingest input default = %v, want \"false\"", forceIngest["default"])
 	}
+	digest, ok := inputs["snapshot_digest"].(map[string]any)
+	if !ok {
+		t.Fatal("publish-site.yml: missing snapshot_digest input (issue #457 manual recovery)")
+	}
+	if dt, _ := digest["type"].(string); dt != "string" {
+		t.Errorf("snapshot_digest input type = %v, want \"string\"", digest["type"])
+	}
 
-	// --- Build job: decision step exists (AC-1, AC-2, AC-5) ---
-	decisionStep := findStepByID(t, wf, "build", "decision")
+	// --- Privilege scoping (issue #457 / SNAP-08): only the supervisor holds
+	// Turso credentials and writes the package; the consumer reads it; only
+	// the deploy job writes Pages. ---
+	supJob := strMap(t, jobs["supervisor"])
+	supPerms := strMap(t, supJob["permissions"])
+	if supPerms["packages"] != "write" {
+		t.Errorf("supervisor permissions = %v, want packages: write", supPerms)
+	}
+	supEnv := strMap(t, supJob["env"])
+	if v, _ := supEnv["TURSO_DATABASE_URL"].(string); !strings.Contains(v, "secrets.TURSO_DATABASE_URL") {
+		t.Error("supervisor job must hold the Turso credentials (issue #457)")
+	}
+	pubJob := strMap(t, jobs["publish"])
+	pubPerms := strMap(t, pubJob["permissions"])
+	if pubPerms["packages"] != "read" {
+		t.Errorf("publish permissions = %v, want packages: read", pubPerms)
+	}
+	pubEnv := strMap(t, pubJob["env"])
+	for _, banned := range []string{"TURSO_DATABASE_URL", "TURSO_AUTH_TOKEN"} {
+		if _, has := pubEnv[banned]; has {
+			t.Errorf("publish job must never hold %s (issue #457 read-only consumer)", banned)
+		}
+	}
+	depJob := strMap(t, jobs["deploy"])
+	depPerms := strMap(t, depJob["permissions"])
+	if depPerms["pages"] != "write" || depPerms["id-token"] != "write" || depPerms["packages"] != "write" {
+		t.Errorf("deploy permissions = %v, want pages/id-token/packages write", depPerms)
+	}
+
+	// --- Supervisor: decision step (AC-1, AC-2, AC-5) ---
+	decisionStep := findStepByID(t, wf, "supervisor", "decision")
 	decisionScript := stepRunScript(decisionStep)
 	if !strings.Contains(decisionScript, "ingest should-run") {
 		t.Error("decision step must invoke 'ingest should-run'")
@@ -192,12 +232,6 @@ func TestWorkflowContract_PublishSite_Structure(t *testing.T) {
 	if !strings.Contains(decisionScript, "--output json") {
 		t.Error("decision step must use --output json")
 	}
-	if !strings.Contains(decisionScript, "should_run") {
-		t.Error("decision step must echo should_run to GITHUB_OUTPUT")
-	}
-	if !strings.Contains(decisionScript, "reason") {
-		t.Error("decision step must echo reason to GITHUB_OUTPUT")
-	}
 	if hasAlwaysIf(decisionStep) {
 		t.Error("decision step must NOT use if: always()")
 	}
@@ -205,8 +239,8 @@ func TestWorkflowContract_PublishSite_Structure(t *testing.T) {
 		t.Error("decision step must NOT have continue-on-error (fail closed on DB error)")
 	}
 
-	// --- Build job: ingest step gated on decision or force_ingest (AC-1, AC-6) ---
-	ingestStep := findStepByID(t, wf, "build", "ingest")
+	// --- Supervisor: ingest step gated on decision or force_ingest (AC-1, AC-6) ---
+	ingestStep := findStepByID(t, wf, "supervisor", "ingest")
 	ingestIf, ok := ingestStep["if"].(string)
 	if !ok {
 		t.Fatal("ingest step must have an if condition")
@@ -225,17 +259,8 @@ func TestWorkflowContract_PublishSite_Structure(t *testing.T) {
 		t.Error("ingest step must use --stale-after 75m")
 	}
 
-	// --- Build job: export step (issue #249 / PUB-03: gated only by the manual
-	// recovery path, which restores the workspace from a snapshot artifact
-	// instead of the DB) ---
-	exportStep := findStepByID(t, wf, "build", "export")
-	exportIf, ok := exportStep["if"].(string)
-	if !ok {
-		t.Fatal("export step must have an if condition (issue #249: restore gate)")
-	}
-	if !strings.Contains(exportIf, "inputs.restore_artifact == ''") {
-		t.Error("export step if must be gated off when restoring a snapshot (inputs.restore_artifact == '' )")
-	}
+	// --- Supervisor: export writes the v1 JSON artifact in the commit pass ---
+	exportStep := findStepByID(t, wf, "supervisor", "export")
 	if hasAlwaysIf(exportStep) {
 		t.Error("export step must NOT use if: always()")
 	}
@@ -246,190 +271,102 @@ func TestWorkflowContract_PublishSite_Structure(t *testing.T) {
 	if !strings.Contains(exportScript, "export run") {
 		t.Error("export step must invoke 'export run'")
 	}
+	if !strings.Contains(exportScript, "--json-artifact dist/snapshot.tar.gz") {
+		t.Error("export step must write the v1 JSON artifact (issue #457)")
+	}
 
-	// --- Build job: snapshot package/validate/upload steps (issue #249 /
-	// PUB-03 AC-1..AC-3). Gated on export success; the upload names the
-	// artifact by the content-derived snapshotId with retention-days: 7 and
-	// if-no-files-found: error (missing package fails the job). ---
-	pkgStep := findStepByID(t, wf, "build", "package-snapshot")
-	pkgIf, ok := pkgStep["if"].(string)
-	if !ok || !strings.Contains(pkgIf, "steps.export.conclusion == 'success'") {
-		t.Error("package-snapshot step must gate on export success")
+	// --- Supervisor: validate + publish gated on export success; the upload
+	// names the artifact by run id with retention-days: 7 and
+	// if-no-files-found: error (a missing package fails the job). ---
+	validateStep := findStepByNameIn(t, wf, "supervisor", "Validate the JSON snapshot artifact")
+	if validateStep == nil {
+		t.Fatal("supervisor job must have a 'Validate the JSON snapshot artifact' step")
 	}
-	pkgScript := stepRunScript(pkgStep)
-	if !strings.Contains(pkgScript, "export package") {
-		t.Error("package-snapshot step must invoke 'export package'")
+	if vIf, _ := validateStep["if"].(string); !strings.Contains(vIf, "steps.export.conclusion == 'success'") {
+		t.Error("validate step must gate on export success")
 	}
-	if !strings.Contains(pkgScript, "snapshotId") {
-		t.Error("package-snapshot step must echo snapshotId to GITHUB_OUTPUT")
+	if !strings.Contains(stepRunScript(validateStep), "snapshot validate") {
+		t.Error("validate step must invoke 'snapshot validate'")
 	}
-	validateStep := findStepByNameIn(t, wf, "build", "Validate snapshot artifact")
-	if _, hasIf := validateStep["if"]; !hasIf {
-		t.Error("Validate snapshot artifact step must have an if condition")
+	publishStep := findStepByNameIn(t, wf, "supervisor", "Publish the JSON snapshot artifact")
+	if publishStep == nil {
+		t.Fatal("supervisor job must have a 'Publish the JSON snapshot artifact' step")
 	}
-	valScript := stepRunScript(validateStep)
-	if !strings.Contains(valScript, "export validate") {
-		t.Error("Validate snapshot artifact step must invoke 'export validate'")
+	if pIf, _ := publishStep["if"].(string); !strings.Contains(pIf, "steps.export.conclusion == 'success'") {
+		t.Error("publish step must gate on export success")
 	}
-	uploadName := "Upload site-snapshot artifact"
-	uploadStep := findStepByNameIn(t, wf, "build", uploadName)
+	if !strings.Contains(stepRunScript(publishStep), "snapshot publish") {
+		t.Error("publish step must invoke 'snapshot publish'")
+	}
+	uploadStep := findStepByNameIn(t, wf, "supervisor", "Upload snapshot artifact")
 	if uploadStep == nil {
-		t.Error(uploadName + " step must exist")
-	} else {
-		withBlock, _ := uploadStep["with"].(map[string]any)
-		if withBlock == nil {
-			t.Error("snapshot upload must have a with block")
-		} else {
-			nameVal, _ := withBlock["name"].(string)
-			if !strings.Contains(nameVal, "site-snapshot-${{ steps.package-snapshot.outputs.snapshot_id }}") {
-				t.Error("snapshot artifact must be named site-snapshot-<snapshotId>")
-			}
-			switch rd := withBlock["retention-days"].(type) {
-			case int:
-				if rd != 7 {
-					t.Error("snapshot artifact must retain for 7 days")
-				}
-			case float64:
-				if rd != 7 {
-					t.Error("snapshot artifact must retain for 7 days")
-				}
-			default:
-				t.Error("snapshot upload must set retention-days: 7")
-			}
-			if withBlock["if-no-files-found"] != "error" {
-				t.Error("snapshot upload must set if-no-files-found: error (fail closed)")
-			}
+		t.Fatal("supervisor job must have an 'Upload snapshot artifact' step")
+	}
+	withBlock := strMap(t, uploadStep["with"])
+	if name, _ := withBlock["name"].(string); !strings.Contains(name, "snapshot-${{ github.run_id }}") {
+		t.Errorf("snapshot artifact must be named snapshot-<runId>, got %v", withBlock["name"])
+	}
+	switch rd := withBlock["retention-days"].(type) {
+	case int:
+		if rd != 7 {
+			t.Error("snapshot artifact must retain for 7 days")
 		}
+	case float64:
+		if rd != 7 {
+			t.Error("snapshot artifact must retain for 7 days")
+		}
+	default:
+		t.Error("snapshot upload must set retention-days: 7")
+	}
+	if withBlock["if-no-files-found"] != "error" {
+		t.Error("snapshot upload must set if-no-files-found: error (fail closed)")
+	}
+	if hasAlwaysIf(uploadStep) {
+		t.Error("upload step must NOT use if: always()")
+	}
+	if uIf, _ := uploadStep["if"].(string); !strings.Contains(uIf, "success") {
+		t.Errorf("upload if = %q, must gate on success", uIf)
 	}
 
-	// --- Build job: publish-gate step gated on export success (AC-2, AC-3) ---
-	// Issue #229: the gate compares against the deployed manifest (not HEAD).
-	// Issue #247: the manifest is read from the durable store (Turso) via
-	// `publish manifest get` BEFORE the gate, and the gate is invoked with
-	// --require-manifest so a fresh checkout with no stored manifest DENIES
-	// (fail closed).
-	publishGateStep := findStepByID(t, wf, "build", "publish-gate")
-	gateIf, ok := publishGateStep["if"].(string)
-	if !ok {
-		t.Fatal("publish-gate step must have an if condition")
+	// --- Publish job: read-only consumer chain (issue #457 / SNAP-08) ---
+	if !strings.Contains(stepRunScript(findStepByID(t, wf, "publish", "resolve-snapshot")), "snapshot resolve") {
+		t.Error("publish job must resolve the committed generation")
 	}
-	if !strings.Contains(gateIf, "steps.export.conclusion == 'success'") {
-		t.Errorf("publish-gate if = %q, must gate on export success", gateIf)
+	if !strings.Contains(stepRunScript(findStepByID(t, wf, "publish", "fetch")), "snapshot fetch") {
+		t.Error("publish job must fetch the pinned artifact")
 	}
-	if hasAlwaysIf(publishGateStep) {
-		t.Error("publish-gate step must NOT use if: always()")
+	if !strings.Contains(stepRunScript(findStepByID(t, wf, "publish", "inspect")), "snapshot inspect") {
+		t.Error("publish job must inspect the pinned manifest")
 	}
-	gateScript := stepRunScript(publishGateStep)
-	if !strings.Contains(gateScript, "publish gate") {
-		t.Error("publish-gate step must invoke 'publish gate'")
+	gateStep := findStepByID(t, wf, "publish", "gate")
+	gateScript := stepRunScript(gateStep)
+	if !strings.Contains(gateScript, "snapshot binding get") {
+		t.Error("publish gate must compare against the durable binding")
 	}
-	if !strings.Contains(gateScript, "web/data/deployed.json") {
-		t.Error("publish-gate step must compare against web/data/deployed.json (not git show HEAD:)")
+	if hasAlwaysIf(gateStep) {
+		t.Error("publish gate step must NOT use if: always()")
 	}
-	// Issue #247 / AC-6: --require-manifest is mandatory.
-	if !strings.Contains(gateScript, "--require-manifest") {
-		t.Error("publish-gate step must invoke with --require-manifest (fail closed, issue #247)")
+	if _, hasCOE := gateStep["continue-on-error"]; hasCOE {
+		t.Error("publish gate must fail closed (no continue-on-error)")
 	}
-
-	// Issue #247: manifest get step must run before the gate (load manifest from
-	// the durable store). It is gated on export success.
-	manifestGetStep := findStepByID(t, wf, "build", "manifest-get")
-	mgIf, ok := manifestGetStep["if"].(string)
-	if !ok || !strings.Contains(mgIf, "steps.export.conclusion == 'success'") {
-		t.Errorf("manifest-get if = %q, must gate on export success", mgIf)
+	makeSiteStep := findStepByID(t, wf, "publish", "make-site")
+	makeSiteScript := stepRunScript(makeSiteStep)
+	if !strings.Contains(makeSiteScript, "make site-build SNAPSHOT=") {
+		t.Error("production build must run 'make site-build SNAPSHOT=...'")
 	}
-	mgScript := stepRunScript(manifestGetStep)
-	if !strings.Contains(mgScript, "publish manifest get") {
-		t.Error("manifest-get step must invoke 'publish manifest get'")
+	if _, soft := makeSiteStep["continue-on-error"]; soft {
+		t.Error("the production build must fail closed (no continue-on-error)")
 	}
-	if !strings.Contains(mgScript, "--output web/data/deployed.json") {
-		t.Error("manifest-get step must write to web/data/deployed.json")
+	verifyStep := findStepByID(t, wf, "publish", "verify-html")
+	if !strings.Contains(stepRunScript(verifyStep), "publish verify-html") {
+		t.Error("publish job must verify the rendered HTML (issue #250)")
+	}
+	if _, soft := verifyStep["continue-on-error"]; soft {
+		t.Error("verify-html must fail closed")
 	}
 
-	// --- Concurrency: shared group + cancel-in-progress: false (AC-3) ---
-	// Issue #229: the shared concurrency group serializes all Pages deploys
-	// across workflows; cancel-in-progress: false prevents cancellation
-	// inside the publish window.
-	concurrency, ok := wf["concurrency"].(map[string]any)
-	if !ok {
-		t.Fatal("publish-site.yml: missing concurrency block")
-	}
-	if group, _ := concurrency["group"].(string); group != "huddlescope-pages-deploy" {
-		t.Errorf("concurrency.group = %q, want huddlescope-pages-deploy (the single publication group)", group)
-	}
-	if cancel, _ := concurrency["cancel-in-progress"].(bool); cancel != false {
-		t.Error("concurrency.cancel-in-progress must be false (AC-3: no cancel during publish)")
-	}
-
-	// Issue #252 / PUB-06 (AC-1): retention/archival is isolated to the
-	// dedicated retention.yml workflow. The build job holds no job-level
-	// permissions (workflow-level contents:read only) and contains no step
-	// that mutates Git in any way: no git push, no git commit, no gh pr.
-	// (The 'Configure Git identity' step only sets local git config.)
-	buildJob := jobs["build"].(map[string]any)
-	steps := buildJob["steps"].([]any)
-	if _, hasJobPerms := buildJob["permissions"]; hasJobPerms {
-		t.Error("build job must NOT have job-level permissions (issue #252: no contents:write)")
-	}
-	var gitMutatingSteps []string
-	for _, s := range steps {
-		step, ok := s.(map[string]any)
-		if !ok {
-			continue
-		}
-		run := stepRunScript(step)
-		if strings.Contains(run, "git push") || strings.Contains(run, "git commit") ||
-			strings.Contains(run, "gh pr") {
-			id, _ := step["id"].(string)
-			name, _ := step["name"].(string)
-			gitMutatingSteps = append(gitMutatingSteps, id+":"+name)
-		}
-	}
-	if len(gitMutatingSteps) != 0 {
-		t.Errorf("build job must contain no Git-mutation steps, got %v (issue #252)", gitMutatingSteps)
-	}
-
-	// --- Build job: no if: always() on any commit/deploy step (AC-7) ---
-	for _, s := range steps {
-		step, ok := s.(map[string]any)
-		if !ok {
-			continue
-		}
-		run := stepRunScript(step)
-		if (strings.Contains(run, "git commit") || strings.Contains(run, "git push") ||
-			strings.Contains(run, "upload-pages-artifact") || strings.Contains(run, "deploy-pages")) &&
-			hasAlwaysIf(step) {
-			id, _ := step["id"].(string)
-			name, _ := step["name"].(string)
-			t.Errorf("step %q (%q) commits/deploys but uses if: always()", id, name)
-		}
-	}
-
-	// --- Build job: artifact upload gated on success (AC-7) ---
-	foundUpload := false
-	for _, s := range steps {
-		step, ok := s.(map[string]any)
-		if !ok {
-			continue
-		}
-		uses, _ := step["uses"].(string)
-		if strings.Contains(uses, "upload-artifact") {
-			foundUpload = true
-			if hasAlwaysIf(step) {
-				t.Error("upload-artifact step must NOT use if: always()")
-			}
-			uploadIf, _ := step["if"].(string)
-			if !strings.Contains(uploadIf, "success") {
-				t.Errorf("upload-artifact if = %q, must gate on success", uploadIf)
-			}
-		}
-	}
-	if !foundUpload {
-		t.Error("publish-site.yml: missing upload-artifact step")
-	}
-
-	// --- Build job: Pages steps gated on publish + deploy (AC-4) ---
-	for _, s := range steps {
+	// --- Publish job: Pages steps gated on the gate verdict ---
+	for _, s := range pubJob["steps"].([]any) {
 		step, ok := s.(map[string]any)
 		if !ok {
 			continue
@@ -440,29 +377,66 @@ func TestWorkflowContract_PublishSite_Structure(t *testing.T) {
 			if !ok {
 				t.Errorf("Pages step %q must have an if condition", uses)
 			}
-			if !strings.Contains(ifCond, "needs.resolve.outputs.publish") {
-				t.Errorf("Pages step %q if must reference needs.resolve.outputs.publish", uses)
-			}
-			if !strings.Contains(ifCond, "deploy") {
-				t.Errorf("Pages step %q if must reference the deploy decision", uses)
+			if !strings.Contains(ifCond, "steps.gate.outputs.deploy") {
+				t.Errorf("Pages step %q if must reference the gate verdict", uses)
 			}
 		}
 	}
 
-	// --- Deploy job: gated on publish + deploy (AC-4) ---
-	deployJob, ok := jobs["deploy"].(map[string]any)
+	// --- Concurrency: shared group + cancel-in-progress: false (AC-3) ---
+	concurrency, ok := wf["concurrency"].(map[string]any)
 	if !ok {
-		t.Fatal("publish-site.yml: missing deploy job")
+		t.Fatal("publish-site.yml: missing concurrency block")
 	}
-	deployIf, ok := deployJob["if"].(string)
+	if group, _ := concurrency["group"].(string); group != "huddlescope-pages-deploy" {
+		t.Errorf("concurrency.group = %q, want huddlescope-pages-deploy", group)
+	}
+	if cancel, _ := concurrency["cancel-in-progress"].(bool); cancel != false {
+		t.Error("concurrency.cancel-in-progress must be false (AC-3)")
+	}
+
+	// --- No job mutates Git (issue #252 / #457); no if: always() on any
+	// deploy or upload step (AC-7). ---
+	for _, jobID := range []string{"resolve", "supervisor", "publish", "deploy"} {
+		job, ok := jobs[jobID].(map[string]any)
+		if !ok {
+			t.Fatalf("publish-site.yml: missing job %q", jobID)
+		}
+		for _, s := range job["steps"].([]any) {
+			step, ok := s.(map[string]any)
+			if !ok {
+				continue
+			}
+			run := stepRunScript(step)
+			if strings.Contains(run, "git push") || strings.Contains(run, "git commit") || strings.Contains(run, "gh pr") {
+				id, _ := step["id"].(string)
+				t.Errorf("job %s step %q must not mutate Git (issue #252, #457)", jobID, id)
+			}
+			uses, _ := step["uses"].(string)
+			if (strings.Contains(uses, "deploy-pages") || strings.Contains(uses, "upload-pages-artifact") ||
+				strings.Contains(uses, "upload-artifact")) && hasAlwaysIf(step) {
+				id, _ := step["id"].(string)
+				t.Errorf("job %s step %q deploys/uploads but uses if: always()", jobID, id)
+			}
+		}
+	}
+
+	// --- Deploy job: gated on publish intent + the consumer verdict, ordered
+	// recheck < deploy < binding record. ---
+	deployIf, ok := depJob["if"].(string)
 	if !ok {
 		t.Fatal("deploy job must have an if condition")
 	}
-	if !strings.Contains(deployIf, "needs.resolve.outputs.publish") {
-		t.Error("deploy job if must reference needs.resolve.outputs.publish")
+	if !strings.Contains(deployIf, "needs.resolve.outputs.publish") || !strings.Contains(deployIf, "needs.publish.outputs.deploy") {
+		t.Errorf("deploy job if = %q, must reference publish intent and the consumer verdict", deployIf)
 	}
-	if !strings.Contains(deployIf, "deploy") {
-		t.Error("deploy job if must reference the build's deploy output")
+	depSteps := depJob["steps"].([]any)
+	fresh, deploy, stamp := stepIdx(depSteps, "recheck"), stepIdx(depSteps, "deploy"), stepIdx(depSteps, "put-binding")
+	if fresh < 0 || deploy <= fresh || stamp <= deploy {
+		t.Fatalf("deploy job order must be recheck < deploy < put-binding, got %d, %d, %d", fresh, deploy, stamp)
+	}
+	if !strings.Contains(stepRunScript(depSteps[stamp].(map[string]any)), "snapshot binding put") {
+		t.Error("deploy must record the durable binding (issue #457)")
 	}
 }
 
@@ -797,44 +771,48 @@ func TestWorkflowContract_HeartbeatCheck_Structure(t *testing.T) {
 	}
 }
 
-// TestWorkflowContract_PublishSite_VerifyHTML (issue #250 / PUB-04 AC6, R7):
-// publish-site.yml must have a verify-html step that fails closed, is ordered
-// after make-site and before Pages uploads, and the manifest put must pass
-// new v2 flags.
+// TestWorkflowContract_PublishSite_VerifyHTML (issue #250 / PUB-04 AC6, R7;
+// the consumer job is `publish` since issue #457 / SNAP-08): publish-site.yml
+// must have a verify-html step that fails closed, ordered after the build and
+// before the Pages uploads; the durable binding record must carry the run
+// identity; and the diagnostic artifact (the pages binding manifest) must be
+// uploaded.
 func TestWorkflowContract_PublishSite_VerifyHTML(t *testing.T) {
 	t.Parallel()
 	wf := loadWorkflow(t, filepath.Join("..", "..", ".github", "workflows", "publish-site.yml"))
 
-	// Find the verify-html step in the build job.
-	verifyStep := findStepByID(t, wf, "build", "verify-html")
+	// Find the verify-html step in the consumer job.
+	verifyStep := findStepByID(t, wf, "publish", "verify-html")
 	if verifyStep == nil {
-		t.Fatal("publish-site.yml: build job must have a step with id 'verify-html' (issue #250)")
+		t.Fatal("publish-site.yml: publish job must have a step with id 'verify-html' (issue #250)")
 	}
 	// verify-html must fail closed (no continue-on-error).
 	if coe, ok := verifyStep["continue-on-error"].(bool); ok && coe {
 		t.Error("verify-html step must NOT have continue-on-error: true (it must fail closed)")
 	}
 
-	// The manifest put must pass new v2 flags.
-	putStep := findStepByID(t, wf, "deploy", "stamp-manifest")
+	// The durable binding record must carry the run identity.
+	putStep := findStepByID(t, wf, "deploy", "put-binding")
 	if putStep == nil {
-		t.Fatal("publish-site.yml: deploy job must have a step with id 'stamp-manifest'")
+		t.Fatal("publish-site.yml: deploy job must have a step with id 'put-binding'")
 	}
 	runBlock, _ := putStep["run"].(string)
 	if !strings.Contains(runBlock, "--run-id") {
-		t.Error("manifest put must pass --run-id (issue #250)")
+		t.Error("binding put must pass --run-id (issue #250)")
 	}
 	if !strings.Contains(runBlock, "--source-commit") {
-		t.Error("manifest put must pass --source-commit (issue #250)")
+		t.Error("binding put must pass --source-commit (issue #250)")
 	}
 
-	// A report upload step must be present in the build job.
+	// The diagnostic artifact upload (pages binding manifest: digest,
+	// generation, archive sha256, run identity) must be present in the
+	// consumer job.
 	jobs := strMap(t, wf["jobs"])
-	buildJob, ok := jobs["build"].(map[string]any)
+	publishJob, ok := jobs["publish"].(map[string]any)
 	if !ok {
-		t.Fatal("publish-site.yml: missing build job")
+		t.Fatal("publish-site.yml: missing publish job")
 	}
-	steps, _ := buildJob["steps"].([]any)
+	steps, _ := publishJob["steps"].([]any)
 	var reportUploadFound bool
 	for _, s := range steps {
 		step, ok := s.(map[string]any)
@@ -843,14 +821,13 @@ func TestWorkflowContract_PublishSite_VerifyHTML(t *testing.T) {
 		}
 		name, _ := step["name"].(string)
 		uses, _ := step["uses"].(string)
-		if strings.Contains(uses, "upload-artifact") &&
-			(strings.Contains(name, "publish diagnostic") || strings.Contains(name, "report")) {
+		if strings.Contains(uses, "upload-artifact") && strings.Contains(name, "Pages binding") {
 			reportUploadFound = true
 			break
 		}
 	}
 	if !reportUploadFound {
-		t.Error("publish-site.yml: build job must have a publish diagnostic report upload step (issue #250)")
+		t.Error("publish-site.yml: publish job must upload the pages binding diagnostic artifact (issue #250)")
 	}
 
 	// Concurrency invariants retained.

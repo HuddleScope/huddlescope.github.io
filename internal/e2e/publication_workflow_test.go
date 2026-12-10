@@ -124,7 +124,11 @@ func TestWorkflowContract_PublishSite_Triggers(t *testing.T) {
 			}
 		}
 	}
-	for _, jobID := range []string{"build", "deploy"} {
+	// Issue #457 / SNAP-08: the supervisor (privileged ingestion), the
+	// read-only consumer (publish) and the deploy job all pin the trusted
+	// revision; full history is no longer needed because the durable binding
+	// gate compares identities, not ancestry.
+	for _, jobID := range []string{"supervisor", "publish", "deploy"} {
 		job := strMap(t, jobs[jobID])
 		needs := job["needs"]
 		hasResolve := needs == "resolve"
@@ -142,9 +146,6 @@ func TestWorkflowContract_PublishSite_Triggers(t *testing.T) {
 		if with["ref"] != "${{ needs.resolve.outputs.sha }}" {
 			t.Errorf("job %s must check out the resolved main SHA, got %v", jobID, with["ref"])
 		}
-		if d, ok := with["fetch-depth"].(int); !ok || d != 0 {
-			t.Errorf("job %s must fetch full history for the revision check", jobID)
-		}
 	}
 
 	conc := strMap(t, wf["concurrency"])
@@ -153,38 +154,39 @@ func TestWorkflowContract_PublishSite_Triggers(t *testing.T) {
 	}
 }
 
-// TestWorkflowContract_PublishSite_FreshnessBeforeDeploy: the gate is
-// revision-aware and the deploy job re-checks freshness right before
-// deploy-pages; the manifest is stamped only after a deploy.
+// TestWorkflowContract_PublishSite_FreshnessBeforeDeploy (issue #457 /
+// SNAP-08): the publish gate compares the candidate against the durable
+// last-deployed binding and the deploy job re-reads that binding right before
+// deploy-pages; the binding is recorded only after a successful deploy.
 func TestWorkflowContract_PublishSite_FreshnessBeforeDeploy(t *testing.T) {
 	t.Parallel()
 	wf := loadWorkflow(t, filepath.Join(workflowsDir, "publish-site.yml"))
 
-	gate := stepRunScript(findStepByID(t, wf, "build", "publish-gate"))
-	if !strings.Contains(gate, `--source-commit "$SOURCE_SHA"`) {
-		t.Error("build publish gate must pass --source-commit (revision-aware)")
+	gate := stepRunScript(findStepByID(t, wf, "publish", "gate"))
+	if !strings.Contains(gate, "snapshot binding get") {
+		t.Error("publish gate must re-read the durable binding (revision-aware)")
 	}
 
 	steps := jobSteps(t, wf, "deploy")
-	fresh, deploy, stamp := stepIdx(steps, "freshness"), stepIdx(steps, "deploy"), stepIdx(steps, "stamp-manifest")
+	fresh, deploy, stamp := stepIdx(steps, "recheck"), stepIdx(steps, "deploy"), stepIdx(steps, "put-binding")
 	if fresh < 0 || deploy <= fresh || stamp <= deploy {
-		t.Fatalf("deploy job order must be freshness < deploy < stamp-manifest, got %d, %d, %d", fresh, deploy, stamp)
+		t.Fatalf("deploy job order must be recheck < deploy < put-binding, got %d, %d, %d", fresh, deploy, stamp)
 	}
-	freshStep := findStepByID(t, wf, "deploy", "freshness")
+	freshStep := findStepByID(t, wf, "deploy", "recheck")
 	script := stepRunScript(freshStep)
-	for _, want := range []string{"publish manifest get", "publish gate", "--require-manifest", "--source-commit"} {
+	for _, want := range []string{"snapshot binding get", "fail closed"} {
 		if !strings.Contains(script, want) {
-			t.Errorf("freshness re-check must run %q", want)
+			t.Errorf("binding re-check must mention %q", want)
 		}
 	}
 	if _, coe := freshStep["continue-on-error"]; coe {
-		t.Error("freshness re-check must fail closed (no continue-on-error)")
+		t.Error("binding re-check must fail closed (no continue-on-error)")
 	}
-	if ifc, _ := findStepByID(t, wf, "deploy", "deploy")["if"].(string); !strings.Contains(ifc, "steps.freshness.outputs.deploy == 'true'") {
-		t.Errorf("deploy-pages must be gated on the freshness re-check, got %q", ifc)
+	if ifc, _ := findStepByID(t, wf, "deploy", "deploy")["if"].(string); !strings.Contains(ifc, "steps.recheck.outputs.deploy == 'true'") {
+		t.Errorf("deploy-pages must be gated on the binding re-check, got %q", ifc)
 	}
-	if ifc, _ := findStepByID(t, wf, "deploy", "stamp-manifest")["if"].(string); !strings.Contains(ifc, "steps.deploy.conclusion == 'success'") {
-		t.Errorf("manifest stamp must run only after a successful deploy, got %q", ifc)
+	if ifc, _ := findStepByID(t, wf, "deploy", "put-binding")["if"].(string); !strings.Contains(ifc, "steps.deploy.conclusion == 'success'") {
+		t.Errorf("binding record must run only after a successful deploy, got %q", ifc)
 	}
 }
 

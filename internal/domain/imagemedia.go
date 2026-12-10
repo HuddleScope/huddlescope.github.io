@@ -149,6 +149,14 @@ type ImagePreparer interface {
 	Report() MediaReport
 }
 
+// ImageVariantStore reads prepared variant bytes by their content-addressed
+// path (issue #457 / SNAP-08). The media cache implements it; the JSON
+// snapshot writer uses it to bundle the prepared variants into the immutable
+// artifact, so publication never re-fetches or re-prepares an image.
+type ImageVariantStore interface {
+	ReadVariants(paths []string) (map[string][]byte, error)
+}
+
 // Reasons a copied image is omitted. Stable codes used in the media report.
 const (
 	MediaOmitDownload    = "download_failed"

@@ -192,12 +192,18 @@ func Resolve(ctx context.Context, reg Registry, now time.Time) (*Best, error) {
 	var best *Best
 	seen := map[string]bool{}
 	for _, tag := range tags {
-		data, _, err := reg.GetManifest(ctx, tag)
+		data, mediaType, err := reg.GetManifest(ctx, tag)
 		if err != nil {
 			if errors.Is(err, ErrNotFound) {
 				continue // tag raced away; skip
 			}
 			return nil, fmt.Errorf("snapshotregistry: read manifest for tag %s: %w", tag, err)
+		}
+		if mediaType != "" && mediaType != ManifestMediaType {
+			// The package also carries non-artifact records (issue #457:
+			// the deployed binding). They are metadata, never candidate
+			// generations: skip them instead of failing the resolve.
+			continue
 		}
 		digest := ManifestDigest(data)
 		if seen[digest] {

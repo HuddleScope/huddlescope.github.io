@@ -613,3 +613,48 @@ func TestNewPreparer_Validation(t *testing.T) {
 		t.Error("invalid policy accepted")
 	}
 }
+
+// TestPreparer_ReadVariants (issue #457 / SNAP-08): the snapshot writer
+// bundles prepared variant bytes from the cache by their content-addressed
+// paths; a path no valid entry carries fails closed.
+func TestPreparer_ReadVariants(t *testing.T) {
+	data := jpegFixture(t, 1200, 700)
+	s := newServer(t, serveBytes("image/jpeg", data))
+	cacheDir := t.TempDir()
+	cached := copyPolicy()
+	cached.Cache = true
+	p := newTestPreparer(t, s, domain.DefaultMediaPolicy(), cacheDir)
+	img := p.Prepare(context.Background(), []domain.ImagePrepareRequest{req("https://img.example.com/cached.jpg", cached)})[0]
+	if img == nil {
+		t.Fatal("image omitted")
+	}
+	p.Finish()
+
+	paths := make([]string, len(img.Variants))
+	for i, v := range img.Variants {
+		paths[i] = v.Path
+	}
+	got, err := p.ReadVariants(paths)
+	if err != nil {
+		t.Fatalf("ReadVariants: %v", err)
+	}
+	for _, v := range img.Variants {
+		b, ok := got[v.Path]
+		if !ok {
+			t.Fatalf("variant %s missing", v.Path)
+		}
+		if int64(len(b)) != v.Bytes || variantPath(b, v.MIMEType) != v.Path {
+			t.Errorf("variant %s bytes wrong (%d bytes)", v.Path, len(b))
+		}
+	}
+	// The bytes are the prepared copies the pipeline wrote, re-checked on
+	// read against the cache entry checksums.
+	onDisk, err := os.ReadFile(filepath.Join(p.opts.OutDir, filepath.Base(img.Variants[0].Path)))
+	if err != nil || !bytes.Equal(onDisk, got[img.Variants[0].Path]) {
+		t.Errorf("ReadVariants disagrees with the prepared variant (%v)", err)
+	}
+
+	if _, err := p.ReadVariants([]string{"media/" + strings.Repeat("0", 32) + ".jpg"}); err == nil {
+		t.Fatal("expected an error for an unknown variant path")
+	}
+}

@@ -276,6 +276,13 @@ func (p *Preparer) Finish() {
 	p.cache.prune(p.used)
 }
 
+// ReadVariants implements domain.ImageVariantStore (issue #457 / SNAP-08):
+// the JSON snapshot writer bundles the prepared variant bytes into the
+// immutable artifact, reading them from the media cache that prepared them.
+func (p *Preparer) ReadVariants(paths []string) (map[string][]byte, error) {
+	return p.cache.ReadVariants(paths)
+}
+
 // Report implements domain.ImagePreparer.
 func (p *Preparer) Report() domain.MediaReport {
 	p.mu.Lock()
