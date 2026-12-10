@@ -8,6 +8,18 @@ It reads the same bounded feed metadata as the NFL gate: the title, the first `s
 feed categories and the URL path. It uses no model, no network call, no clock and no randomness, and never reads full
 text. Identical input, ruleset and catalog always give byte-identical results, whatever the host or the input order.
 
+## Contents
+
+- [Configuration](#configuration)
+- [Evidence](#evidence)
+- [Decision](#decision)
+- [Result](#result)
+- [Admission](#admission)
+- [NFL-only mode](#nfl-only-mode)
+- [Golden corpus](#golden-corpus)
+- [Not covered yet](#not-covered-yet)
+- [Quality budgets](#quality-budgets)
+
 ## Configuration
 
 `conf/competition_rules.yaml` (`HSC_COMPETITION_RULES_FILE`) is a versioned ruleset. It is validated by
@@ -137,19 +149,26 @@ evidence, never an NFL team name (issue #314).
 
 ## Golden corpus
 
-`internal/domain/testdata/competition/golden.yaml` contains reviewed cases with every competition enabled: NFL, CFL
-(including CFL trades, Grey Cup, Canadian draft, off-season roster moves and French-language items, issue #314), FBS,
-FCS (including, since issue #316, the playoffs and championship, the Celebration Bowl, FCS conference feeds, transfers,
-FBS/FCS crossover games, schools named like people, NFL nicknames shared with FCS programs and Division II HBCUs;
-FBS since issue #315: conference feeds, "<school> football", 2026 realignment, independents, bowls and the
-CFP, coaching changes, the transfer portal, recruiting, NFL draft prospects and NFL section feeds carrying college
-stories), the UFL (since issue #391: draft, expansion, transactions, games, NFL stories naming former UFL players or
-words that are UFL nicknames, real moves between leagues, XFL/USFL history, nicknames and cities without a league, and
-other sports' Kings, Storm and UFL), the college-only state, mixed-league stories, ambiguous aliases, NCAA basketball and
-baseball, soccer, hockey, U Sports, unrelated stories and malformed input. It pins `ruleset_version` and `catalog_digest`, so a ruleset or team
-change is always a reviewed, visible change. `go test ./internal/domain -run Competition` runs it offline. To print
-the current labels for review, use `HSC_DUMP_COMPETITION_LABELS=1 go test ./internal/domain -run
-TestCompetitionGolden_Labels -v`.
+`internal/domain/testdata/competition/golden.yaml` contains reviewed cases with every competition enabled:
+
+- **NFL**, including NFL section feeds carrying college stories.
+- **CFL** (issue #314): trades, Grey Cup, Canadian draft, off-season roster moves, French-language items.
+- **NCAA FBS** (issue #315): conference feeds, "<school> football", 2026 realignment, independents, bowls and the CFP,
+  coaching changes, the transfer portal, recruiting, NFL draft prospects.
+- **NCAA FCS** (issue #316): playoffs and championship, the Celebration Bowl, conference feeds, transfers, FBS/FCS
+  crossover games, schools named like people, NFL nicknames shared with FCS programs, Division II HBCUs.
+- **UFL** (issue #391): draft, expansion, transactions, games, NFL stories naming former UFL players or UFL nicknames,
+  real moves between leagues, XFL/USFL history, nicknames and cities without a league, other sports' Kings, Storm and
+  UFL.
+- **Edge cases**: the college-only state, mixed-league stories, ambiguous aliases, NCAA basketball and baseball,
+  soccer, hockey, U Sports, unrelated stories and malformed input.
+
+It pins `ruleset_version` and `catalog_digest`, so a ruleset or team change is always a reviewed, visible change.
+
+```sh
+go test ./internal/domain -run Competition        # run offline
+HSC_DUMP_COMPETITION_LABELS=1 go test ./internal/domain -run TestCompetitionGolden_Labels -v   # print labels for review
+```
 
 ## Not covered yet
 

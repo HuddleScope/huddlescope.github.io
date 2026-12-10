@@ -20,7 +20,7 @@ in production is rolled back and recorded as failed, not retried.
 2. **No forcing.** Recovered feeds use the ordinary ingestion request (the
    built-in or global profile, no per-source `http:` block). They get no
    extra retries and no other identity or route, and a denial is never
-   retried ([ops-runbook.md](ops-runbook.md#reason-codes-retry-after-and-retries)).
+   retried ([ops-runbook.md](ops-runbook.md#reason-codes-retry-after-and-retries-issue-329)).
 3. **Conservative polling.** Every recovered feed has `poll_interval: 1h`
    (`TestRepoRecoveredFeedsArePolledConservatively`), even though ingest
    runs every 30 minutes. The existing protections stay in place:

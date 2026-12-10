@@ -4,6 +4,14 @@ Issue #313 (ML-08). One Hugo build publishes all football and one section per co
 No template or Go code names a competition: routes, labels, conferences and states come from the snapshot the export
 writes. Adding or switching on a league is a `conf/leagues.yaml` change.
 
+## Contents
+
+- [Routes](#routes)
+- [Snapshot contract](#snapshot-contract)
+- [States](#states)
+- [Publication guard](#publication-guard)
+- [Tests](#tests)
+
 ## Routes
 
 | Route | Page |
@@ -84,6 +92,11 @@ Section sizes are `[params.league]` in `web/hugo.toml` (`featured`, `ranked`, `l
 
 Production still has one path, `publish-site.yml`: export on the fly, package and validate the site snapshot, gate,
 build, verify the rendered HTML, deploy. Generated `web/data` and HTML stay out of Git.
+
+> **Not enforced since SNAP-08.** The production workflow now gates against
+> the deploy binding in GHCR and no longer runs `publish gate`, so the
+> empty-section guard below is not applied in production today. See
+> [Publication safety contract](ops-runbook.md#publication-safety-contract).
 
 - The deployed manifest (Turso, migration 020) records the story count of every section (`leagues`), and so does the
   site-snapshot manifest. `export validate` rejects an archive whose counts disagree with its data file.

@@ -4,11 +4,11 @@ This document describes how to install the `huddlescope` binary on a Linux
 host — a Raspberry Pi (arm64) or a VPS (amd64/arm64) — so that it runs an
 autonomous RSS ingest **every 30 minutes** using a systemd timer, without
 GitHub Actions or Cloudflare. Turso is the shared store. GitHub Actions
-(`publish-site.yml`) exports from Turso and deploys Pages, and nothing is
-committed to Git. Leave `HSC_PUBLISH_SITE_DATA` unset (`auto`) on the host.
+(`publish-site.yml`) exports a JSON snapshot from Turso, renders it and
+deploys Pages, and nothing is committed to Git. Leave `HSC_PUBLISH_SITE_DATA` unset (`auto`) on the host.
 
 An optional Docker path (compose + host cron/timer) is described in
-[Docker alternative](#docker-alternative-optional). Native systemd is the primary path.
+[Docker alternative](#10-docker-alternative-optional). Native systemd is the primary path.
 
 Issue: #162 (HS-PORT-06).
 
@@ -97,19 +97,18 @@ sudo chown huddlescope:huddlescope /etc/huddlescope/sources /etc/huddlescope/tea
   /etc/huddlescope/scoring.yaml /etc/huddlescope/leagues.yaml
 ```
 
-The env file sets `HSC_SOURCES_FILE=/etc/huddlescope/sources` (the directory;
-issue #400),
-`HSC_TEAMS_FILE=/etc/huddlescope/teams.yaml`,
-`HSC_ENTITIES_FILE=/etc/huddlescope/entities.yaml` and
-`HSC_CLUSTERING_FILE=/etc/huddlescope/clustering.yaml` (story clustering
-tuning, see [clustering.md](clustering.md)) and
-`HSC_RELEVANCE_FILE=/etc/huddlescope/nfl_relevance.yaml` (NFL relevance gate
-for mixed-sport feeds, see [nfl-relevance.md](nfl-relevance.md)) and
-`HSC_EVIDENCE_FILE=/etc/huddlescope/evidence.yaml` (article evidence ruleset,
-see [evidence.md](evidence.md)) and
-`HSC_SCORING_FILE=/etc/huddlescope/scoring.yaml` (homepage ranking knobs,
-see [scoring.md](scoring.md)). If you place them elsewhere,
-update those values.
+The env file points at these paths. If you place the files elsewhere,
+update the values:
+
+| Variable | Path | Contents |
+|----------|------|----------|
+| `HSC_SOURCES_FILE` | `/etc/huddlescope/sources` | Source registry directory (issue #400) |
+| `HSC_TEAMS_FILE` | `/etc/huddlescope/teams.yaml` | Teams |
+| `HSC_ENTITIES_FILE` | `/etc/huddlescope/entities.yaml` | People extraction tuning |
+| `HSC_CLUSTERING_FILE` | `/etc/huddlescope/clustering.yaml` | Clustering tuning ([clustering.md](clustering.md)) |
+| `HSC_RELEVANCE_FILE` | `/etc/huddlescope/nfl_relevance.yaml` | NFL relevance gate ([nfl-relevance.md](nfl-relevance.md)) |
+| `HSC_EVIDENCE_FILE` | `/etc/huddlescope/evidence.yaml` | Evidence ruleset ([evidence.md](evidence.md)) |
+| `HSC_SCORING_FILE` | `/etc/huddlescope/scoring.yaml` | Ranking knobs ([scoring.md](scoring.md)) |
 
 ## 4. Install the systemd units
 

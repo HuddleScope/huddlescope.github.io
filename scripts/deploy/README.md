@@ -6,6 +6,16 @@ macOS), verifies its SHA256, installs it atomically, installs and activates
 the right init system (systemd timer on Linux, launchd LaunchAgent on macOS),
 runs `config check` and a first ingest, and reports a machine-readable status.
 
+## Contents
+
+- [Quick start](#quick-start)
+- [Options](#options)
+- [Prerequisites](#prerequisites)
+- [Behavior](#behavior)
+- [Manual smoke checks (README smoke section)](#manual-smoke-checks-readme-smoke-section)
+- [Troubleshooting](#troubleshooting)
+- [Rollback](#rollback)
+
 ## Quick start
 
 ```bash

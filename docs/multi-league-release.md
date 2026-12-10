@@ -144,7 +144,7 @@ by a mixed source covering the NFL and the NCAA is counted for every league that
 - **Backup ingest**: GitHub Actions in `publish-site.yml` runs `ingest run --mode backup`, which skips while the last
   full run is fresh ([ops-runbook.md](ops-runbook.md)).
 - **Single Pages publisher**: only `publish-site.yml` deploys. It uses one concurrency group (`huddlescope-pages-deploy`)
-  that never cancels an active deploy, and the deployed manifest is monotonic.
+  that never cancels an active deploy, and the deploy binding is monotonic.
 - **Retention**: `retention.yml` has its own concurrency group and never runs in the publication workflow.
 
 ## Rollout by league flag

@@ -8,6 +8,16 @@ Markdown, front matter, HTML, RSS, Hugo page definitions, images, binaries
 or anything executable. `homepage.json` is not the primary contract; it is
 one Hugo-facing projection of the same committed state.
 
+## Contents
+
+- [Building](#building)
+- [Artifact layout and limits](#artifact-layout-and-limits)
+- [Determinism and content identity](#determinism-and-content-identity)
+- [Validation (fail closed)](#validation-fail-closed)
+- [Pending spool semantics](#pending-spool-semantics)
+- [Offline operations](#offline-operations)
+- [Re-projecting a committed generation (SNAP-08)](#re-projecting-a-committed-generation-snap-08)
+
 ## Building
 
 The artifact is built by the export pipeline:

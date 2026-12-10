@@ -6,6 +6,16 @@ so "Colorado State fires Jim Mora" reached the Falcons page through "a former
 Atlanta Falcons head coach" in its summary, a lower-case "no" mapped to the
 Saints and "Parker Washington" (a Jaguars receiver) to the Commanders.
 
+## Contents
+
+- [Pipeline order](#pipeline-order)
+- [Alias kinds](#alias-kinds)
+- [Roles](#roles)
+- [Contextual opponents (issue #342, EVID-03)](#contextual-opponents-issue-342-evid-03)
+- [Tracing an attribution](#tracing-an-attribution)
+- [Stored stories](#stored-stories)
+- [Tests](#tests)
+
 ## Pipeline order
 
 1. The NFL admission gate classifies the entry (`conf/nfl_relevance.yaml`,

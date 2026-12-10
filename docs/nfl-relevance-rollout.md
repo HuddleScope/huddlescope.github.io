@@ -5,6 +5,14 @@ Report, Front Office Sports, Awful Announcing) are validated, enabled one at a
 time (#175, FEEDS-08), monitored, and rolled back. The classifier and its
 rules are described in [nfl-relevance.md](nfl-relevance.md).
 
+## Contents
+
+- [1. Offline checks (every CI run)](#1-offline-checks-every-ci-run)
+- [2. Shadow mode (before enabling a source)](#2-shadow-mode-before-enabling-a-source)
+- [3. Enabling a source (FEEDS-08)](#3-enabling-a-source-feeds-08)
+- [4. Monitoring after rollout](#4-monitoring-after-rollout)
+- [5. Rollback](#5-rollback)
+
 ## 1. Offline checks (every CI run)
 
 | Check | Where | What it proves |

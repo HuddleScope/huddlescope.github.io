@@ -1,5 +1,12 @@
 # HuddleScope v0.1 release checklist
 
+> **Historical record (v0.1, 2026-11).** Many items refer to
+> `refresh-news.yml`, committed `web/data/*` files and the Turso deployed
+> manifest, which no longer exist. The evidence rule below still applies to
+> future checklists. For the current publication path see the
+> [operations runbook](ops-runbook.md#publication-architecture-at-a-glance);
+> for the release gate see [release-gate.md](release-gate.md).
+
 ## Evidence rule
 
 A box is checked **only** with (a) a link to immutable evidence (commit SHA, PR,

@@ -2,6 +2,22 @@
 
 This runbook walks you through provisioning the Cloudflare Worker (`huddlescope-dispatcher`) that triggers GitHub Actions workflows on a 30-minute cadence for the HuddleScope repository.
 
+## Contents
+
+- [Prerequisites](#prerequisites)
+- [Token creation (fine-grained)](#token-creation-fine-grained)
+- [Authentication and deployment](#authentication-and-deployment)
+- [Deployment via GitHub Actions (redeploy, issue #227)](#deployment-via-github-actions-redeploy-issue-227)
+- [First-time bootstrap checklist (reproducible)](#first-time-bootstrap-checklist-reproducible)
+- [Verification](#verification)
+- [Migrating to publish-site.yml (issue #248 / PUB-02) — completed](#migrating-to-publish-siteyml-issue-248--pub-02--completed)
+- [Cron triggers and propagation delay](#cron-triggers-and-propagation-delay)
+- [Observability](#observability)
+- [Incident diagnostics](#incident-diagnostics)
+- [Token rotation and expiry monitoring](#token-rotation-and-expiry-monitoring)
+- [Rollback and safe disable](#rollback-and-safe-disable)
+- [Known issues](#known-issues)
+
 ## Prerequisites
 
 - **Free Cloudflare account** — Sign up at [Cloudflare](https://www.cloudflare.com) (no paid plan required).
