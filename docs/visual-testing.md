@@ -27,6 +27,7 @@ without the approved hero.
 - [Stale pages and caching: troubleshooting](#stale-pages-and-caching-troubleshooting)
 - [Team directory search and filters](#team-directory-search-and-filters)
 - [Publisher directory (issue #409 / UX-08)](#publisher-directory-issue-409--ux-08)
+- [League and conference directories (issue #411 / UX-10)](#league-and-conference-directories-issue-411--ux-10)
 
 ## Fixture site
 
@@ -229,3 +230,48 @@ laid out, so it adds no layout shift).
   filter combinations; `scripts/site-test.sh` (UX-08) checks every feed is
   listed exactly once in its publisher's card, links, logos, the controls'
   markup and the fallback without `sources.json`.
+
+## League and conference directories (issue #411 / UX-10)
+
+The redesigned directory pages are covered by the same fixture build and the
+same Playwright suite as the rest of the site — no parallel pipeline.
+
+- **Screenshot baselines.** `tests/visual/pages.mjs` adds desktop, tablet
+  and mobile (1440 / 768 / 375) baselines for the league team index
+  (`/nfl/teams/`), a team page (`/nfl/teams/dallas-cowboys/`), the
+  conference index (`/nfl/conferences/`), both college subdivisions
+  (`/ncaa/fbs/`, `/ncaa/fcs/`) and the division grid of a conference page
+  (`/nfl/conferences/nfc/`, which gained the 768 px width). Every PAGES
+  entry also runs the horizontal-overflow and section-gap checks at all
+  five BRAND viewports, so a directory can never quietly gain a scroll bar
+  or collapse two blocks into one.
+- **Semantic checks.** `tests/visual/directory.spec.mjs` pairs the pixels
+  with DOM invariants: one conference card per conference with its team
+  count, division count and anchored division links; one anchored grid per
+  division on the conference page; FBS and FCS listing only their own
+  conferences and the umbrella page pointing at both; the cards accounting
+  for every team in the league index; breadcrumbs that name the current
+  page; a visible focus indicator on card links; the reviewed empty state
+  on leagues without stories (`/ncaa/`, `/ncaa/fbs/`, `/ncaa/fcs/`,
+  `/ufl/`); the disabled and quiet feed states in `/status/feeds/`; and a
+  sweep of every internal link and fragment on the directory pages.
+- **Budgets.** `tests/visual/budgets.json` carries `league-conference`,
+  `league-teams` and `league-fbs` entries measured by `media.spec` on the
+  pinned fixture (161,963 B / 7 requests / 2 story photographs over 15 kB
+  — the conference page pairs its directory with a news block —, 150,266 B
+  / 6 / 0 and 131,897 B / 5 / 0 on the initial mobile load). The team
+  index and the subdivision directories carry no photographs, so their
+  photo budgets are zero; raise a budget only with a measured run in the
+  PR.
+- **Commands.** `make visual-test` (CI-shaped linux/amd64) or
+  `VISUAL_PLATFORM=linux/arm64 bash scripts/visual-test.sh` locally; add
+  `--update-snapshots` only after reviewing the diff.
+- **Post-deploy smoke checklist.** After a release, beyond the automated
+  live smoke (homepage, photographs, credits), open in order: `/nfl/`,
+  `/nfl/conferences/`, `/nfl/conferences/nfc/`, `/nfl/teams/`,
+  `/nfl/teams/<a-team>/`, `/ncaa/fbs/`, `/ncaa/fcs/`, `/sources/`,
+  `/status/feeds/`. Each must render its directory blocks (conference
+  cards, division grids, team links), its breadcrumbs and — for leagues
+  without current stories — the reviewed empty state; a fixture or build
+  failure shows up here as a missing block, while a live data gap shows up
+  as the empty state, which is how the two stay distinguishable.

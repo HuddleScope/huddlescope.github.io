@@ -28,22 +28,28 @@ export const PAGES = [
   { name: 'sources', path: '/sources/', screenshots: [375, 1440] },
   { name: 'about', path: '/about/', screenshots: [375, 1440] },
   { name: 'feed-status', path: '/status/feeds/', screenshots: [375, 1440] },
-  // Team pages (issue #31): layout and accessibility checks only, no pixel
-  // baselines yet (add widths here and refresh with `make visual-test UPDATE=1`).
+  // Team index of the whole registry: layout and accessibility checks only;
+  // its search, filters and completeness live in team-directory.spec.mjs
+  // against the complete directory build.
   { name: 'teams', path: '/teams/', screenshots: [] },
+  // Issue #411 (UX-10): every redesigned directory gets desktop, tablet and
+  // mobile baselines, on top of the overflow and section-gap checks the
+  // PAGES loop already runs at every width.
+  { name: 'league-teams', path: '/nfl/teams/', screenshots: [375, 768, 1440] },
+  { name: 'team', path: '/nfl/teams/dallas-cowboys/', screenshots: [375, 768, 1440] },
+  { name: 'league-conferences', path: '/nfl/conferences/', screenshots: [375, 768, 1440] },
+  { name: 'league-fbs', path: '/ncaa/fbs/', screenshots: [375, 768, 1440] },
+  { name: 'league-fcs', path: '/ncaa/fcs/', screenshots: [375, 768, 1440] },
   // Issue #313: team pages live in their league section; the league
-  // overview, its team index and a conference page get the same layout and
-  // accessibility checks.
-  // The team identity is the registry slug (conf/teams.yaml): the fixture
+  // overview gets the same layout and accessibility checks. The team
+  // identity is the registry slug (conf/teams.yaml): the fixture
   // projection re-creates the team list from the registry, so the term page
   // lives at the registry slug, not at a hand-written short slug (#459).
-  { name: 'team', path: '/nfl/teams/dallas-cowboys/', screenshots: [] },
   { name: 'league', path: '/nfl/', screenshots: [375, 1440] },
-  { name: 'league-teams', path: '/nfl/teams/', screenshots: [] },
   // Issue #402: the conference page pairs a team directory with its news;
-  // its baselines pin that the two blocks stay visibly separate.
-  { name: 'league-conferences', path: '/nfl/conferences/', screenshots: [] },
-  { name: 'league-conference', path: '/nfl/conferences/nfc/', screenshots: [375, 1440] },
+  // its baselines pin that the two blocks stay visibly separate, and the
+  // division grid (issue #403) is reviewed at all three directory widths.
+  { name: 'league-conference', path: '/nfl/conferences/nfc/', screenshots: [375, 768, 1440] },
 ];
 
 export const VIEWPORT_HEIGHT = 900;
