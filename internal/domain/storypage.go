@@ -332,7 +332,9 @@ func ComputeStorySlugFromHeadline(headline string) string {
 }
 
 // ComputeStoryPageKey computes a stable identifier for a story page.
-// Based on ComputeStoryID for consistency with HS-010.
+// Based on ComputeStoryID for consistency with HS-010; a titleless
+// representative is keyed by its feed identity (ComputeEntryStoryID, issue
+// #484) so two titleless pages of one source and second never share a key.
 func ComputeStoryPageKey(rep Article) StoryPageKey {
-	return StoryPageKey(ComputeStoryID(rep.Title, rep.SourceID, rep.ParsePublishedAtOrZero()))
+	return StoryPageKey(ComputeEntryStoryID(rep.Title, rep.SourceID, rep.GUID, rep.URL, rep.ParsePublishedAtOrZero()))
 }

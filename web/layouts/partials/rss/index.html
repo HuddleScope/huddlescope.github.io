@@ -1,0 +1,46 @@
+{{- /*
+  Shared RSS index (issue #481), built ONCE per build: call it only with
+  partialCached "rss/index.html" "rss-index". Returns a dict:
+
+  - universe: the eligible story pages (the `stories` section's regular
+    pages carrying a `slug`) — the scope selectors in rss/select.html
+    narrow this slice with native `where` filters instead of rebuilding it
+    per feed.
+  - items:    story Path -> item record (rss/item.html: identity, dates,
+    sort key), computed once per story for every feed that carries it.
+  - latest:   the item records of the whole universe, ordered and capped
+    at the RSS limit — the home and /stories/ feeds.
+  - limit:    the configured RSS item cap (services.rss.limit, default 50).
+
+  Issue #481: the RSS-OUT-01 selector rebuilt the universe, a permalink
+  map (one `merge` per story) and every item's date parsing for EACH feed,
+  i.e. O(feeds × stories) template work, which took the production Hugo
+  build from under 2 minutes to over 30. Everything that is the same for
+  every feed lives here.
+
+  The per-story records are deliberately NOT cached with one partialCached
+  call per story: Hugo's partialCached is a single site-wide LRU of 1000
+  entries, so thousands of per-story keys would evict this index and
+  league/index.html and rebuild them over and over. The map is filled
+  through a Scratch (SetInMap writes in place) rather than `merge`, which
+  copies the whole dict on every call.
+*/ -}}
+{{- $limit := site.Config.Services.RSS.Limit }}
+{{- if lt $limit 1 }}{{ $limit = 50 }}{{ end }}
+{{- $universe := slice }}
+{{- range where site.RegularPages "Section" "stories" }}
+  {{- if .Params.slug }}{{ $universe = $universe | append . }}{{ end }}
+{{- end }}
+{{- /* The last valid publication second: the snapshot clock plus the 24h
+       ingestion futureSkew window. Without a snapshot clock nothing is
+       withheld. */ -}}
+{{- $skewEnd := 9223372036854775807 }}
+{{- with hugo.Data.homepage }}{{ with .generatedAt }}{{ $skewEnd = add (int ((time.AsTime .).UTC.Unix)) 86400 }}{{ end }}{{ end }}
+{{- $byPath := newScratch }}
+{{- $items := slice }}
+{{- range $universe }}
+  {{- $item := partial "rss/item.html" (dict "page" . "skewEnd" $skewEnd) }}
+  {{- $byPath.SetInMap "items" .Path $item }}
+  {{- $items = $items | append $item }}
+{{- end }}
+{{- return dict "universe" $universe "items" ($byPath.Get "items" | default dict) "latest" (first $limit (sort $items "key")) "limit" $limit }}

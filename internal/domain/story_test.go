@@ -224,3 +224,37 @@ func TestStory_JSONRoundTrip_DisplayTitleEmpty(t *testing.T) {
 		t.Errorf("Display() = %q; want normalized title fallback", decoded.Display())
 	}
 }
+
+// Issue #484: a titleless feed item's ID is derived from its feed identity,
+// so distinct titleless items of one source and second never share an ID;
+// titled items keep ComputeStoryID's ID.
+func TestComputeEntryStoryID(t *testing.T) {
+	at := time.Date(2026, 11, 29, 13, 34, 49, 0, time.UTC)
+	if got, want := ComputeEntryStoryID("Chiefs Win", "yahoo", "g1", "https://example.com/a", at), ComputeStoryID("Chiefs Win", "yahoo", at); got != want {
+		t.Errorf("titled item: got %q, want ComputeStoryID %q", got, want)
+	}
+	a := ComputeEntryStoryID("", "yahoo", "", "https://sports.yahoo.com/video/a.html", at)
+	b := ComputeEntryStoryID("  ", "yahoo", "", "https://sports.yahoo.com/video/b.html", at)
+	if a == b {
+		t.Errorf("distinct titleless items share ID %q", a)
+	}
+	if bare := ComputeStoryID("", "yahoo", at); a == bare || b == bare {
+		t.Errorf("titleless items must not get the bare %q ID", bare)
+	}
+	if got := ComputeEntryStoryID("", "yahoo", "", "https://sports.yahoo.com/video/a.html", at); got != a {
+		t.Errorf("titleless ID not stable: %q != %q", got, a)
+	}
+	// The GUID wins over the URL, like DedupeKey.
+	if ComputeEntryStoryID("", "yahoo", "guid-1", "https://x/a", at) != ComputeEntryStoryID("", "yahoo", "guid-1", "https://x/b", at) {
+		t.Error("a titleless item's GUID must identify it regardless of URL")
+	}
+	// Nothing to identify the item: the legacy ID.
+	if got, want := ComputeEntryStoryID("", "yahoo", "", "", at), ComputeStoryID("", "yahoo", at); got != want {
+		t.Errorf("no identity: got %q, want %q", got, want)
+	}
+	// Canonicalize uses it.
+	entry := FeedEntry{Source: "yahoo", URL: "https://sports.yahoo.com/video/a.html", PublishedAt: at}
+	if got := (Story{}).Canonicalize(entry).ID; got != a {
+		t.Errorf("Canonicalize ID = %q, want %q", got, a)
+	}
+}
