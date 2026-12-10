@@ -34,7 +34,10 @@ export const PAGES = [
   // Issue #313: team pages live in their league section; the league
   // overview, its team index and a conference page get the same layout and
   // accessibility checks.
-  { name: 'team', path: '/nfl/teams/cowboys/', screenshots: [] },
+  // The team identity is the registry slug (conf/teams.yaml): the fixture
+  // projection re-creates the team list from the registry, so the term page
+  // lives at the registry slug, not at a hand-written short slug (#459).
+  { name: 'team', path: '/nfl/teams/dallas-cowboys/', screenshots: [] },
   { name: 'league', path: '/nfl/', screenshots: [375, 1440] },
   { name: 'league-teams', path: '/nfl/teams/', screenshots: [] },
   // Issue #402: the conference page pairs a team directory with its news;
