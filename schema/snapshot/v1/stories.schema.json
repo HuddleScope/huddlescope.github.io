@@ -21,7 +21,33 @@
           "teamIds":{"type":"array","items":{"type":"string"},"uniqueItems":true},
           "entityIds":{"type":"array","items":{"type":"string"},"uniqueItems":true},
           "evidence":{"enum":["rumor","reported","corroborated","confirmed","unknown"]},
-          "correctedAt":{"type":"string","pattern":"^(19|20)\\d\\d-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])T([01]\\d|2[0-3]):[0-5]\\d:([0-5]\\d|60)(\\.\\d+)?Z$"}
+          "correctedAt":{"type":"string","pattern":"^(19|20)\\d\\d-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])T([01]\\d|2[0-3]):[0-5]\\d:([0-5]\\d|60)(\\.\\d+)?Z$"},
+          "image":{"type":"object","additionalProperties":false,
+            "required":["url","attribution","sourceId","sourceName","articleUrl","provenance"],
+            "properties":{
+              "url":{"type":"string","pattern":"^https?://"},
+              "width":{"type":"integer","minimum":0},
+              "height":{"type":"integer","minimum":0},
+              "credit":{"type":"string"},
+              "license":{"type":"string"},
+              "attribution":{"type":"string"},
+              "transformations":{"type":"array","items":{"type":"string"},"uniqueItems":true},
+              "sourceId":{"type":"string","minLength":1},
+              "sourceName":{"type":"string"},
+              "articleUrl":{"type":"string","pattern":"^https?://"},
+              "provenance":{"enum":["media_content","media_thumbnail","rss_enclosure","atom_enclosure","description_img","og_image","twitter_image"]},
+              "delivery":{"enum":["local","remote"]},
+              "variants":{"type":"array","items":{
+                "type":"object","additionalProperties":false,
+                "required":["path","width","height","bytes","mimeType"],
+                "properties":{
+                  "path":{"type":"string","pattern":"^media/[0-9a-f]{32}\\.(jpg|png)$"},
+                  "width":{"type":"integer","minimum":1},
+                  "height":{"type":"integer","minimum":1},
+                  "bytes":{"type":"integer","minimum":1},
+                  "mimeType":{"enum":["image/jpeg","image/png"]}
+                }}}
+            }}
         }
       }
     }

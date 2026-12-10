@@ -64,6 +64,69 @@ func cacheKey(req domain.ImagePrepareRequest, mp domain.MediaPolicy) string {
 	return hex.EncodeToString(sum[:])[:32]
 }
 
+// ReadVariants returns the prepared bytes for each requested
+// content-addressed variant path (issue #457 / SNAP-08), reading them from
+// the cache entries whose metadata lists the path. Every entry is re-checked
+// (checksum, size, decodable variant name) before its bytes are returned; a
+// requested path that no valid entry carries is an error, so the snapshot
+// writer fails closed instead of bundling a missing variant.
+func (c *cache) ReadVariants(paths []string) (map[string][]byte, error) {
+	out := map[string][]byte{}
+	want := map[string]bool{}
+	for _, p := range paths {
+		if p == "" || want[p] {
+			continue
+		}
+		want[p] = true
+	}
+	if len(want) == 0 {
+		return out, nil
+	}
+	if c == nil {
+		return nil, fmt.Errorf("media cache is not configured")
+	}
+	entries, err := os.ReadDir(c.dir)
+	if err != nil && !os.IsNotExist(err) {
+		return nil, err
+	}
+	for _, e := range entries {
+		if len(out) == len(want) {
+			break
+		}
+		if !e.IsDir() || !cacheKeyRe.MatchString(e.Name()) {
+			continue
+		}
+		dir := filepath.Join(c.dir, e.Name())
+		raw, err := readCapped(filepath.Join(dir, "meta.json"), maxCacheMeta)
+		if err != nil {
+			continue
+		}
+		var m cacheMeta
+		if err := json.Unmarshal(raw, &m); err != nil {
+			continue
+		}
+		for _, v := range m.Variants {
+			if !want[v.Path] || out[v.Path] != nil {
+				continue
+			}
+			data, err := readCapped(filepath.Join(dir, filepath.Base(v.Path)), domain.MaxVariantBytes)
+			if err != nil {
+				continue
+			}
+			if int64(len(data)) != v.Bytes || variantPath(data, v.MIMEType) != v.Path {
+				continue
+			}
+			out[v.Path] = data
+		}
+	}
+	for _, p := range paths {
+		if out[p] == nil {
+			return nil, fmt.Errorf("prepared variant %q is not in the media cache", p)
+		}
+	}
+	return out, nil
+}
+
 // get returns a valid cached entry. Any invalid entry is removed.
 func (c *cache) get(key string, req domain.ImagePrepareRequest, mp domain.MediaPolicy, now time.Time) (processed, bool) {
 	if c == nil || !cacheKeyRe.MatchString(key) {

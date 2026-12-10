@@ -130,6 +130,7 @@ func (a *Application) buildJSONState(ctx context.Context, snap domain.Snapshot, 
 	// relationships. The group -> article mapping comes from the clusters
 	// buildSnapshot just formed (PublisherRef.ID is a source id, never an
 	// article id), bounded to the stored articles.
+	var variantPaths []string
 	groupArticles := map[string][]string{}
 	for _, group := range a.builtGroups {
 		ids := make([]string, 0, len(group.Articles))
@@ -170,12 +171,54 @@ func (a *Application) buildJSONState(ctx context.Context, snap domain.Snapshot, 
 		if evidence == "" {
 			evidence = "unclassified"
 		}
-		st.Stories.Stories = append(st.Stories.Stories, snapshotcontract.Story{
+		contractStory := snapshotcontract.Story{
 			ID: card.ID, Headline: card.Title, Summary: card.Summary,
 			FirstPublishedAt: card.FirstPublishedAt, LastPublishedAt: card.LastPublishedAt,
 			ArticleIDs: articleIDs, CompetitionID: card.PrimaryLeague(),
 			TeamIDs: card.Teams, EntityIDs: entityIDs, Evidence: evidence,
-		})
+		}
+		// The representative image travels with the state (issue #457 /
+		// SNAP-08): publication renders exactly what the producer decided,
+		// never re-derives an image. Local-delivery variants are bundled as
+		// media members below.
+		if card.Image != nil {
+			img := &snapshotcontract.StoryImage{
+				URL: card.Image.URL, Width: card.Image.Width, Height: card.Image.Height,
+				Credit: card.Image.Credit, License: card.Image.License,
+				Attribution:     card.Image.Attribution,
+				Transformations: card.Image.Transformations,
+				SourceID:        card.Image.SourceID,
+				SourceName:      card.Image.SourceName,
+				ArticleURL:      card.Image.ArticleURL,
+				Provenance:      string(card.Image.Provenance),
+				Delivery:        card.Image.Delivery,
+			}
+			for _, v := range card.Image.Variants {
+				img.Variants = append(img.Variants, snapshotcontract.ImageVariant{
+					Path: v.Path, Width: v.Width, Height: v.Height,
+					Bytes: v.Bytes, MIMEType: v.MIMEType,
+				})
+				variantPaths = append(variantPaths, v.Path)
+			}
+			contractStory.Image = img
+		}
+		st.Stories.Stories = append(st.Stories.Stories, contractStory)
+	}
+
+	// Prepared image variants are bundled into the artifact as content-
+	// addressed media members (issue #457 / SNAP-08). The bytes come from the
+	// media cache that prepared them this run; a missing variant fails closed
+	// rather than publishing a page the artifact cannot render.
+	if len(variantPaths) > 0 {
+		store, ok := a.imagePreparer.(domain.ImageVariantStore)
+		if !ok {
+			return st, fmt.Errorf("json snapshot: media preparer does not expose prepared variants")
+		}
+		media, err := store.ReadVariants(variantPaths)
+		if err != nil {
+			return st, fmt.Errorf("json snapshot: read prepared variants: %w", err)
+		}
+		st.Media = media
 	}
 
 	// Rankings: the committed order and scores, never card layout.

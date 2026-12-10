@@ -79,6 +79,45 @@ type Story struct {
 	// CorrectedAt is set when the story was corrected; the correction
 	// never creates a second identity.
 	CorrectedAt string `json:"correctedAt,omitempty"`
+	// Image is the story's representative image (issue #321/#322), carried
+	// so a read-only publication consumer can render the page exactly as the
+	// producer did (issue #457 / SNAP-08). It is optional: a story without an
+	// eligible image has no image field.
+	Image *StoryImage `json:"image,omitempty"`
+}
+
+// StoryImage is the committed representative image of a story (issue #457 /
+// SNAP-08). The shape mirrors domain.StoryImage: the presentation contract
+// travels with the state document so publication never re-derives, fetches
+// or re-decides anything.
+type StoryImage struct {
+	URL             string   `json:"url"`
+	Width           int      `json:"width,omitempty"`
+	Height          int      `json:"height,omitempty"`
+	Credit          string   `json:"credit,omitempty"`
+	License         string   `json:"license,omitempty"`
+	Attribution     string   `json:"attribution"`
+	Transformations []string `json:"transformations,omitempty"`
+	SourceID        string   `json:"sourceId"`
+	SourceName      string   `json:"sourceName"`
+	ArticleURL      string   `json:"articleUrl"`
+	Provenance      string   `json:"provenance"`
+	// Delivery is "local" (prepared variants, which the archive carries as
+	// media members) or "remote" (the publisher URL, embedded with the
+	// publisher's permission). Empty only for legacy artifacts; never shown.
+	Delivery string         `json:"delivery,omitempty"`
+	Variants []ImageVariant `json:"variants,omitempty"`
+}
+
+// ImageVariant is one prepared responsive copy of a story image. Path is
+// content-addressed (media/<sha256 prefix>.<ext>) and matches the archive
+// member that carries the bytes.
+type ImageVariant struct {
+	Path     string `json:"path"`
+	Width    int    `json:"width"`
+	Height   int    `json:"height"`
+	Bytes    int64  `json:"bytes"`
+	MIMEType string `json:"mimeType"`
 }
 
 // Stories is stories.json.

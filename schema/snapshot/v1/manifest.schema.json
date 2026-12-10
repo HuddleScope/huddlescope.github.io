@@ -30,7 +30,7 @@
       "items":{
         "type":"object","additionalProperties":false,"required":["path","size","sha256"],
         "properties":{
-          "path":{"type":"string","pattern":"^[a-z0-9-]+\\.json$"},
+          "path":{"type":"string","pattern":"^([a-z0-9-]+\\.json|media/[0-9a-f]{32}\\.(jpg|png))$"},
           "size":{"type":"integer","minimum":0},
           "sha256":{"type":"string","pattern":"^[0-9a-f]{64}$"}
         }

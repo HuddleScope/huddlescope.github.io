@@ -4,6 +4,8 @@ import (
 	"archive/tar"
 	"bytes"
 	"compress/gzip"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"io"
@@ -598,4 +600,113 @@ func mustMarshal(t *testing.T, v any) []byte {
 		t.Fatal(err)
 	}
 	return out
+}
+
+// --- prepared image variants (issue #457 / SNAP-08) -------------------------
+
+// mediaVariant derives the content-addressed archive path of a prepared
+// variant, the same rule the media pipeline and the site use.
+func mediaVariant(data []byte) string {
+	sum := sha256.Sum256(data)
+	return "media/" + hex.EncodeToString(sum[:])[:32] + ".jpg"
+}
+
+func stateWithLocalImage() State {
+	st := validState()
+	vpath := mediaVariant([]byte("prepared variant bytes"))
+	st.Stories.Stories[0].Image = &snapshotcontract.StoryImage{
+		URL: "https://www.espn.com/img/1.jpg", Attribution: "Photo: ESPN",
+		SourceID: "espn-nfl", SourceName: "ESPN NFL",
+		ArticleURL: "https://www.espn.com/nfl/story/_/id/1",
+		Provenance: "rss_enclosure", Delivery: "local",
+		Variants: []snapshotcontract.ImageVariant{{
+			Path: vpath, Width: 640, Height: 360, Bytes: int64(len("prepared variant bytes")),
+			MIMEType: "image/jpeg",
+		}},
+	}
+	st.Media = map[string][]byte{vpath: []byte("prepared variant bytes")}
+	return st
+}
+
+func TestBuildCarriesPreparedImageVariants(t *testing.T) {
+	st := stateWithLocalImage()
+	path := mustBuild(t, st)
+
+	got, err := ReadState(path)
+	if err != nil {
+		t.Fatalf("ReadState: %v", err)
+	}
+	vpath := st.Stories.Stories[0].Image.Variants[0].Path
+	if string(got.Media[vpath]) != "prepared variant bytes" {
+		t.Fatalf("media round-trip = %q", got.Media[vpath])
+	}
+	img := got.Stories.Stories[0].Image
+	if img == nil || img.Delivery != "local" || img.Provenance != "rss_enclosure" || len(img.Variants) != 1 {
+		t.Fatalf("image round-trip = %+v", img)
+	}
+	if got.Generation.StateRevision != "rev-1" || got.Generation.DataAsOf != testDataAsOf {
+		t.Fatalf("generation round-trip = %+v", got.Generation)
+	}
+
+	dir := filepath.Join(t.TempDir(), "site")
+	if _, err := Restore(path, dir); err != nil {
+		t.Fatalf("Restore: %v", err)
+	}
+	if b, err := os.ReadFile(filepath.Join(dir, vpath)); err != nil || string(b) != "prepared variant bytes" {
+		t.Fatalf("restored media = %q (%v)", b, err)
+	}
+}
+
+func TestBuildRefusesBrokenImageMedia(t *testing.T) {
+	cases := map[string]func(*State){
+		"orphan media": func(st *State) {
+			st.Stories.Stories[0].Image = nil
+		},
+		"missing variant bytes": func(st *State) {
+			st.Media = nil
+		},
+		"size mismatch": func(st *State) {
+			st.Media[st.Stories.Stories[0].Image.Variants[0].Path] = []byte("shorter")
+		},
+		"outside the whitelist": func(st *State) {
+			st.Media["media/not-a-hash.jpg"] = st.Media[st.Stories.Stories[0].Image.Variants[0].Path]
+			delete(st.Media, st.Stories.Stories[0].Image.Variants[0].Path)
+		},
+		"remote image with variants": func(st *State) {
+			st.Stories.Stories[0].Image.Delivery = "remote"
+		},
+		"unknown delivery": func(st *State) {
+			st.Stories.Stories[0].Image.Delivery = "embedded"
+		},
+	}
+	for name, mutate := range cases {
+		st := stateWithLocalImage()
+		mutate(&st)
+		if _, err := Build(st, filepath.Join(t.TempDir(), "snapshot.tar.gz")); !errors.Is(err, ErrInvalid) {
+			t.Errorf("%s: Build = %v, want ErrInvalid", name, err)
+		}
+	}
+}
+
+func TestValidateRejectsOrphanMediaMember(t *testing.T) {
+	path := mustBuild(t, stateWithLocalImage())
+	members := memberMap(t, path)
+	// Drop the image from the story but keep the media member: the manifest
+	// still lists it, yet no story references it any more.
+	var stories snapshotcontract.Stories
+	if err := json.Unmarshal(members["stories.json"], &stories); err != nil {
+		t.Fatal(err)
+	}
+	stories.Stories[0].Image = nil
+	rem, err := json.Marshal(stories)
+	if err != nil {
+		t.Fatal(err)
+	}
+	members["stories.json"] = rem
+	remanifest(t, members)
+	writeRaw(t, path, toRaw(members))
+
+	if _, err := Validate(path); !errors.Is(err, ErrInvalid) {
+		t.Fatalf("expected ErrInvalid for orphaned media, got %v", err)
+	}
 }
