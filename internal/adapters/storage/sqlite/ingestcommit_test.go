@@ -93,7 +93,7 @@ func TestCommitIngestAtomicHappyPath(t *testing.T) {
 	if len(pending) != 1 || pending[0].GenerationID != "gen-1" || pending[0].Revision != "rev-0" {
 		t.Errorf("pending = %+v; want gen-1/rev-0", pending)
 	}
-	rev, err := LatestCommittedRevisionDB(context.Background(), repo.db)
+	rev, err := LatestCommittedRevisionDB(context.Background(), repo.db, ReadTxReadOnly)
 	if err != nil {
 		t.Fatalf("revision: %v", err)
 	}
