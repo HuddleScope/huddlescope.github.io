@@ -131,7 +131,8 @@ func (c *GHCR) bearerToken(ctx context.Context) (string, error) {
 	}
 	defer func() { _, _ = io.Copy(io.Discard, resp.Body); _ = resp.Body.Close() }()
 	if resp.StatusCode != http.StatusOK {
-		return "", fmt.Errorf("snapshotregistry: token request returned %s", resp.Status)
+		return "", fmt.Errorf("snapshotregistry: token request for repository:%s:pull,push returned %s%s",
+			c.name, resp.Status, registryErrorDetail(resp.Body))
 	}
 	var body struct {
 		Token       string `json:"token"`
@@ -424,4 +425,31 @@ func parseRESTTime(value string) time.Time {
 		}
 	}
 	return time.Time{}
+}
+
+// registryErrorDetail summarizes an OCI registry error body
+// ({"errors":[{"code","message"}]}) so a refused request says why (a missing
+// scope, a package permission) instead of only its status. It reads a
+// bounded prefix, keeps only the codes and messages, and never echoes the
+// request's credentials (they are not part of a registry error body).
+func registryErrorDetail(body io.Reader) string {
+	var parsed struct {
+		Errors []struct {
+			Code    string `json:"code"`
+			Message string `json:"message"`
+		} `json:"errors"`
+	}
+	data, err := io.ReadAll(io.LimitReader(body, 4096))
+	if err != nil || json.Unmarshal(data, &parsed) != nil || len(parsed.Errors) == 0 {
+		return ""
+	}
+	parts := make([]string, 0, len(parsed.Errors))
+	for _, e := range parsed.Errors {
+		msg := strings.TrimSpace(e.Code + ": " + e.Message)
+		if len(msg) > 200 {
+			msg = msg[:200]
+		}
+		parts = append(parts, msg)
+	}
+	return " (" + strings.Join(parts, "; ") + ")"
 }
