@@ -1,5 +1,5 @@
 {
-  "$comment": "Performance budgets for optional story photographs (issue #324 / BRAND-12), checked by media.spec.mjs on the visual fixture build. 'withImages' bounds a page as published; 'imageOverhead' bounds what photographs add on top of the same page with every photograph unavailable (the text-only baseline). Bytes are encoded (transfer) sizes of the initial mobile load, before any scrolling. Measured on the fixture in Dec 2026 (issue #324): home 146 kB / 7 requests / 2 photographs (25 kB); story with photo 131 kB / 6 / 1 (18 kB); text-only story 112 kB / 5 / 0; CLS 0 with photographs, 0.067-0.083 when they fail and are removed. Raise a budget only with measured evidence in the PR. Override the file with VISUAL_BUDGETS=<path>. Issue #409 (UX-08): /sources/ counts permitted publisher logos as its images (the fixture logo is served locally by pages.mjs routeLogos); measured Dec 2026: 144 kB / 7 requests / 1 lazy logo, CLS 0.",
+  "$comment": "Performance budgets for optional story photographs (issue #324 / BRAND-12), checked by media.spec.mjs on the visual fixture build. 'withImages' bounds a page as published; 'imageOverhead' bounds what photographs add on top of the same page with every photograph unavailable (the text-only baseline). Bytes are encoded (transfer) sizes of the initial mobile load, before any scrolling. Measured on the fixture in Dec 2026 (issue #324): home 146 kB / 7 requests / 2 photographs (25 kB); story with photo 131 kB / 6 / 1 (18 kB); text-only story 112 kB / 5 / 0; CLS 0 with photographs, 0.067-0.083 when they fail and are removed. Raise a budget only with measured evidence in the PR. Override the file with VISUAL_BUDGETS=<path>. Issue #409 (UX-08): /sources/ counts permitted publisher logos as its images (the fixture logo is served locally by pages.mjs routeLogos); measured Dec 2026: 144 kB / 7 requests / 1 lazy logo, CLS 0. Issue #411 (UX-10): the directory shapes get their own budgets, measured Dec 2026 by media.spec on the same pinned fixture: /nfl/conferences/nfc/ 161,963 B / 7 requests / 2 story photographs (15 kB, the conference news block), /nfl/teams/ 150,266 B / 6 / 0, /ncaa/fbs/ 131,897 B / 5 / 0.",
   "viewport": {
     "width": 375,
     "height": 812
@@ -56,6 +56,45 @@
       "imageOverhead": {
         "maxBytes": 10000,
         "maxRequests": 1
+      }
+    },
+    "league-conference": {
+      "path": "/nfl/conferences/nfc/",
+      "withImages": {
+        "maxBytes": 200000,
+        "maxRequests": 10,
+        "maxImageRequests": 2,
+        "maxImageBytes": 20000
+      },
+      "imageOverhead": {
+        "maxBytes": 20000,
+        "maxRequests": 2
+      }
+    },
+    "league-teams": {
+      "path": "/nfl/teams/",
+      "withImages": {
+        "maxBytes": 190000,
+        "maxRequests": 9,
+        "maxImageRequests": 0,
+        "maxImageBytes": 0
+      },
+      "imageOverhead": {
+        "maxBytes": 0,
+        "maxRequests": 0
+      }
+    },
+    "league-fbs": {
+      "path": "/ncaa/fbs/",
+      "withImages": {
+        "maxBytes": 170000,
+        "maxRequests": 8,
+        "maxImageRequests": 0,
+        "maxImageBytes": 0
+      },
+      "imageOverhead": {
+        "maxBytes": 0,
+        "maxRequests": 0
       }
     }
   }

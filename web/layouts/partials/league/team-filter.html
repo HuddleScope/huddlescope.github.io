@@ -107,4 +107,9 @@
   <button class="team-filter-reset" type="reset">Clear</button>
   <p class="team-filter-count" data-team-filter-count role="status"></p>
 </form>
+{{- /* Shown while the page is still parsing, before the team list below is
+   laid out, so revealing the controls never shifts them (CLS); the same
+   trick as the publisher directory (issue #409). team-directory.js then
+   binds them. Without JavaScript the form stays hidden. */}}
+<script>document.querySelectorAll('form[data-team-filter]').forEach((form) => { form.hidden = false; });</script>
 <p class="team-filter-empty" data-team-filter-empty hidden>No teams match this search. Try another name or abbreviation, or clear the filters to see every team.</p>
