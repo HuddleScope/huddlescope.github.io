@@ -868,7 +868,12 @@ hugo -s "$RSS_SCALE" --templateMetrics > "$WORK_DIR/rss-scale-metrics.txt" 2>&1 
   || { cat "$WORK_DIR/rss-scale-metrics.txt" >> "$LOG_FILE"; rss481_fail "the scaled snapshot must build"; }
 rss481_secs=$(( $(date +%s) - rss481_start ))
 cat "$WORK_DIR/rss-scale-metrics.txt" >> "$LOG_FILE"
-rss481_eligible=$(grep -l '^slug = ' "$RSS_SCALE/content/stories/"*.md | wc -l | tr -d ' ')
+# Issue #456: the stories section also carries content-adapter pages (the
+# snapshot's storyPages projection), which have no Markdown file, so the
+# eligible universe is the Markdown stories plus the adapter pages.
+rss481_md=$(grep -l '^slug = ' "$RSS_SCALE/content/stories/"*.md | wc -l | tr -d ' ')
+rss481_adapter=$(jq '[.storyPages[].slug] | unique | length' "$RSS_SCALE/data/homepage.json")
+rss481_eligible=$((rss481_md + rss481_adapter))
 rss481_items=$(awk '$NF == "_partials/rss/item.html" { print $(NF-1) }' "$WORK_DIR/rss-scale-metrics.txt")
 rss481_feeds=$(find "$RSS_SCALE/public" -name index.xml | wc -l | tr -d ' ')
 log "#481 scale build: ${rss481_eligible} stories, ${rss481_feeds} feeds, ${rss481_secs}s, rss/item.html executions: ${rss481_items:-none}"

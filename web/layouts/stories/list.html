@@ -14,7 +14,9 @@
   {{ $items := slice }}
   {{ range .Pages }}
     {{ $day := "" }}
-    {{ with .Params.lastPublished }}{{ if ge (len .) 10 }}{{ $day = substr . 0 10 }}{{ end }}{{ end }}
+    {{/* time.AsTime accepts the projection's RFC3339 strings and the
+         time.Time Hugo parses from legacy Markdown front matter alike. */}}
+    {{ with .Params.lastPublished }}{{ $t := time.AsTime . }}{{ if not $t.IsZero }}{{ $day = $t.Format "2006-01-02" }}{{ end }}{{ end }}
     {{ $score := index $scores (.Params.storyID | default "") | default 0 }}
     {{ $items = $items | append (dict "key" (printf "%s\x1f%09.2f" $day $score) "page" .) }}
   {{ end }}
