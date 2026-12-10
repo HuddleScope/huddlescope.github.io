@@ -170,7 +170,7 @@ func TestLoadWorkingSetGuardrails(t *testing.T) {
 		t.Error("negative limits must be rejected")
 	}
 
-	ws, err := LoadWorkingSetDB(context.Background(), repo.db, scope, asOf, domain.WorkingSetLimits{MaxStories: 0})
+	ws, err := LoadWorkingSetDB(context.Background(), repo.db, ReadTxReadOnly, scope, asOf, domain.WorkingSetLimits{MaxStories: 0})
 	if err != nil {
 		t.Fatalf("default limits must load: %v", err)
 	}
@@ -178,7 +178,7 @@ func TestLoadWorkingSetGuardrails(t *testing.T) {
 		t.Errorf("stories = %d; want 1", ws.Stats.Stories)
 	}
 	// A bound below the row count fails the load.
-	if _, err := LoadWorkingSetDB(context.Background(), repo.db, scope, asOf, domain.WorkingSetLimits{MaxStories: 0, MaxArticles: 0}); err != nil {
+	if _, err := LoadWorkingSetDB(context.Background(), repo.db, ReadTxReadOnly, scope, asOf, domain.WorkingSetLimits{MaxStories: 0, MaxArticles: 0}); err != nil {
 		t.Fatalf("sanity: %v", err)
 	}
 	db2, err := sql.Open("sqlite", filepath.Join(t.TempDir(), "tight.db"))
@@ -191,7 +191,7 @@ func TestLoadWorkingSetGuardrails(t *testing.T) {
 	}
 	repo2 := &Repository{db: db2}
 	wsSeed(t, repo2, wsStory("st-a", "s", "https://example.com/a", asOf.Add(-time.Hour), "nfl"))
-	if _, err := LoadWorkingSetDB(context.Background(), db2, scope, asOf, domain.WorkingSetLimits{MaxStories: 1, MaxArticles: 0, MaxBytes: 1}); err == nil || !strings.Contains(err.Error(), "bound exceeded") {
+	if _, err := LoadWorkingSetDB(context.Background(), db2, ReadTxReadOnly, scope, asOf, domain.WorkingSetLimits{MaxStories: 1, MaxArticles: 0, MaxBytes: 1}); err == nil || !strings.Contains(err.Error(), "bound exceeded") {
 		t.Errorf("err = %v; want the byte bound to fail the load", err)
 	}
 }
@@ -363,7 +363,7 @@ func BenchmarkLoadWorkingSet14K(b *testing.B) {
 	b.ReportAllocs()
 	b.ResetTimer()
 	for i := 0; i < b.N; i++ {
-		ws, err := LoadWorkingSetDB(context.Background(), db, scope, asOf, domain.WorkingSetLimits{})
+		ws, err := LoadWorkingSetDB(context.Background(), db, ReadTxReadOnly, scope, asOf, domain.WorkingSetLimits{})
 		if err != nil {
 			b.Fatalf("LoadWorkingSetDB: %v", err)
 		}

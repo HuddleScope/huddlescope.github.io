@@ -78,9 +78,11 @@ func (r *Repository) ReportStoryWindow(ctx context.Context, scope domain.StorySc
 }
 
 // LoadWorkingSet implements domain.WorkingSetLoader (issue #451): the same
-// bounded, single-transaction load as the SQLite adapter over libsql.
+// bounded, single-transaction load as the SQLite adapter over libsql. The
+// libSQL HTTP driver rejects read-only transaction options, so the load
+// starts its transaction with the defaults (issue #480).
 func (r *Repository) LoadWorkingSet(ctx context.Context, scope domain.StoryScope, asOf time.Time) (*domain.WorkingSet, error) {
-	return sqlite.LoadWorkingSetDB(ctx, r.db, scope, asOf, r.workingSetLimits)
+	return sqlite.LoadWorkingSetDB(ctx, r.db, sqlite.ReadTxDefault, scope, asOf, r.workingSetLimits)
 }
 
 // SetWorkingSetLimits configures the capacity guardrails of the bounded
@@ -98,7 +100,7 @@ func (r *Repository) CommitIngest(ctx context.Context, req domain.IngestCommitRe
 
 // LatestCommittedRevision implements domain.IngestCommitter.
 func (r *Repository) LatestCommittedRevision(ctx context.Context) (string, error) {
-	return sqlite.LatestCommittedRevisionDB(ctx, r.db)
+	return sqlite.LatestCommittedRevisionDB(ctx, r.db, sqlite.ReadTxDefault)
 }
 
 // ListPendingSnapshots implements domain.IngestCommitter.

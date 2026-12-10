@@ -245,7 +245,7 @@ func (r *Repository) CommitIngest(ctx context.Context, req domain.IngestCommitRe
 
 // LatestCommittedRevision implements domain.IngestCommitter.
 func (r *Repository) LatestCommittedRevision(ctx context.Context) (string, error) {
-	return LatestCommittedRevisionDB(ctx, r.db)
+	return LatestCommittedRevisionDB(ctx, r.db, ReadTxReadOnly)
 }
 
 // ListPendingSnapshots implements domain.IngestCommitter.
@@ -266,11 +266,12 @@ func (r *Repository) MarkSnapshotSuperseded(ctx context.Context, generationID, s
 var _ domain.IngestCommitter = (*Repository)(nil)
 
 // LatestCommittedRevisionDB returns the base revision of the most recent
-// committed generation over an arbitrary handle.
-func LatestCommittedRevisionDB(ctx context.Context, db *sql.DB) (string, error) {
+// committed generation over an arbitrary handle, in a read transaction
+// started for mode (issue #480).
+func LatestCommittedRevisionDB(ctx context.Context, db *sql.DB, mode ReadTxMode) (string, error) {
 	ctx, cancel := opCtx(ctx)
 	defer cancel()
-	tx, err := db.BeginTx(ctx, &sql.TxOptions{ReadOnly: true})
+	tx, err := BeginReadTx(ctx, db, mode)
 	if err != nil {
 		return "", fmt.Errorf("begin revision read: %w", err)
 	}
