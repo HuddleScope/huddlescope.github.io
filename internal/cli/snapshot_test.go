@@ -117,6 +117,20 @@ func TestSnapshotCLIRegistryCommandsRequireCredentials(t *testing.T) {
 	}
 }
 
+// In Actions the registry commands authenticate with the workflow's
+// GITHUB_TOKEN alone, the repository owner as the user, when no PAT is set
+// (the Publish site workflow passes no HSC_GHCR_* secrets).
+func TestSnapshotRegistryClientFallsBackToGitHubToken(t *testing.T) {
+	t.Setenv("HSC_GHCR_USER", "")
+	t.Setenv("HSC_GHCR_TOKEN", "")
+	t.Setenv("GITHUB_TOKEN", "ghs_actions")
+	t.Setenv("GITHUB_REPOSITORY_OWNER", "HuddleScope")
+	t.Setenv("HSC_SNAPSHOT_REPO", "")
+	if _, err := snapshotRegistryClient(""); err != nil {
+		t.Fatalf("GITHUB_TOKEN with the repository owner must authenticate: %v", err)
+	}
+}
+
 func TestSnapshotCLIRejectsBadPackageReference(t *testing.T) {
 	t.Setenv("HSC_GHCR_USER", "huddlescope-bot")
 	t.Setenv("HSC_GHCR_TOKEN", "token")
