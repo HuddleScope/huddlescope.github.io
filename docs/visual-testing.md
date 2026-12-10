@@ -156,6 +156,11 @@ live is not a successful release. The deploy binding is recorded before
 this step, so re-running the job after Pages catches up only repeats the
 check.
 
+A green `CI` run is not a publication by itself: it only schedules this
+workflow. For the three states (compiled, published, live), the commands
+that tell them apart and the force-publish command, see
+[the publication section of the ops runbook](ops-runbook.md#github-actions-workflow-publish-siteyml).
+
 ## Stale pages and caching: troubleshooting
 
 The stylesheet is fingerprinted (`/css/main.<sha256>.css` with an SRI
