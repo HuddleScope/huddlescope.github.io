@@ -145,6 +145,15 @@ func classifyVersion(ctx context.Context, reg Registry, v Version, now time.Time
 		Digest:    v.Name,
 		Tags:      append([]string(nil), v.Tags...),
 	}
+	// Issue #457 (SNAP-08): the deployed binding record lives in this same
+	// package as a dedicated OCI metadata record. It is the one record that
+	// must outlive every artifact window: retention never touches it.
+	for _, tag := range v.Tags {
+		if tag == BindingRef {
+			item.Reason = "deployed binding record (never a retention candidate)"
+			return item, true
+		}
+	}
 	// Generation time: prefer the trusted producer annotations when the
 	// version's manifest is readable; fall back to created-at otherwise.
 	genTime := v.CreatedAt
@@ -152,7 +161,12 @@ func classifyVersion(ctx context.Context, reg Registry, v Version, now time.Time
 	if len(v.Name) > len("sha256:") && v.Name[:7] == "sha256:" {
 		// Best-effort manifest read for the annotations; a failure here is
 		// not fatal (the created-at fallback still applies the window).
-		if data, _, err := reg.GetManifest(ctx, v.Name); err == nil {
+		if data, mediaType, err := reg.GetManifest(ctx, v.Name); err == nil {
+			if mediaType != "" && mediaType != ManifestMediaType {
+				// A non-artifact record (the binding): never a candidate.
+				item.Reason = "non-artifact record (never a retention candidate)"
+				return item, true
+			}
 			if producer, _, perr := ParseManifest(data); perr == nil {
 				genTime = producer.DataAsOf
 				item.GenerationID = producer.GenerationID

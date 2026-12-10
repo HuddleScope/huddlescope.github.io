@@ -25,7 +25,7 @@ func NewSnapshotCommand() *cobra.Command {
 			"backend and no credentials: they read exactly one .tar.gz file.",
 	}
 	cmd.AddCommand(newSnapshotValidateCmd(), newSnapshotInspectCmd(), newSnapshotRestoreCmd(),
-		newSnapshotPublishCmd(), newSnapshotResolveCmd(), newSnapshotCleanupCmd())
+		newSnapshotPublishCmd(), newSnapshotResolveCmd(), newSnapshotCleanupCmd(), newSnapshotBindingCmd())
 	return cmd
 }
 
@@ -198,6 +198,119 @@ func newSnapshotResolveCmd() *cobra.Command {
 	}
 	cmd.Flags().StringVar(&repoFlag, "repo", "", "Package reference (default $HSC_SNAPSHOT_REPO or "+snapshotregistry.DefaultRepo+")")
 	cmd.Flags().StringVar(&outDir, "out", "", "Optional directory to restore the resolved artifact into")
+	return cmd
+}
+
+// newSnapshotBindingCmd returns the `snapshot binding` command group
+// (issue #457 / SNAP-08): the durable, storage-independent record of what
+// is live. The publication path reads it before deploying (fail closed on an
+// unreadable record) and writes it after a verified deploy (monotonic: a
+// delayed writer can never rewrite history backwards).
+func newSnapshotBindingCmd() *cobra.Command {
+	cmd := &cobra.Command{
+		Use:   "binding",
+		Short: "Read and write the durable last-deployed binding record",
+		Long: "The binding is a dedicated OCI metadata record in the dedicated snapshot " +
+			"package: the exact snapshot digest, committed generation, data-as-of, site source " +
+			"commit and run identity of the live site. It needs no database: publication works " +
+			"with Turso blocked. Puts are monotonic; --force is the only override.",
+	}
+	cmd.AddCommand(newSnapshotBindingGetCmd(), newSnapshotBindingPutCmd())
+	return cmd
+}
+
+func newSnapshotBindingGetCmd() *cobra.Command {
+	var repoFlag string
+	var outFile string
+	cmd := &cobra.Command{
+		Use:   "get",
+		Short: "Read the stored last-deployed binding (fail closed on a corrupt record)",
+		Long: "Print the stored binding as JSON. A missing record prints null and exits 0 " +
+			"(never deployed); a corrupt or unreadable record is an error: the publication path " +
+			"must never treat an unknown deployed state as 'never deployed'. --output writes the " +
+			"JSON to a file instead of stdout.",
+		Args: cobra.NoArgs,
+		RunE: func(cmd *cobra.Command, args []string) error {
+			reg, err := snapshotRegistryClient(repoFlag)
+			if err != nil {
+				return err
+			}
+			binding, err := snapshotregistry.GetBinding(cmd.Context(), reg)
+			if err != nil {
+				return err
+			}
+			out := []byte("null")
+			if binding != nil {
+				out, err = json.MarshalIndent(binding, "", "  ")
+				if err != nil {
+					return err
+				}
+			}
+			if outFile == "" {
+				_, _ = fmt.Fprintln(cmd.OutOrStdout(), string(out))
+				return nil
+			}
+			if err := os.WriteFile(outFile, append(out, '\n'), 0o600); err != nil { // #nosec G306: operator-supplied path, binding record carries no secrets
+				return err
+			}
+			return nil
+		},
+	}
+	cmd.Flags().StringVar(&repoFlag, "repo", "", "Package reference (default $HSC_SNAPSHOT_REPO or "+snapshotregistry.DefaultRepo+")")
+	cmd.Flags().StringVar(&outFile, "output", "", "Optional file to write the JSON record into")
+	return cmd
+}
+
+func newSnapshotBindingPutCmd() *cobra.Command {
+	var (
+		repoFlag   string
+		digest     string
+		generation string
+		dataAsOf   string
+		commit     string
+		runID      int64
+		force      bool
+	)
+	cmd := &cobra.Command{
+		Use:   "put",
+		Short: "Record the last deployment monotonically (refuses an older generation)",
+		Long: "Write the deployed binding after a verified deployment. The put refuses a " +
+			"candidate older than the stored binding (data-as-of, generation) unless --force; " +
+			"the same data from a newer site revision re-records with the newer commit and run. " +
+			"The write is verified by readback before success is reported.",
+		Args: cobra.NoArgs,
+		RunE: func(cmd *cobra.Command, args []string) error {
+			reg, err := snapshotRegistryClient(repoFlag)
+			if err != nil {
+				return err
+			}
+			asOf, err := time.Parse(time.RFC3339, dataAsOf)
+			if err != nil {
+				return fmt.Errorf("--data-as-of: %w", err)
+			}
+			binding := snapshotregistry.DeployBinding{
+				SnapshotDigest: digest,
+				GenerationID:   generation,
+				DataAsOf:       asOf.UTC(),
+				SourceCommit:   commit,
+				RunID:          runID,
+			}
+			stored, err := snapshotregistry.PutBinding(cmd.Context(), reg, binding, time.Now().UTC(), force)
+			if err != nil {
+				return err
+			}
+			out, _ := json.MarshalIndent(stored, "", "  ")
+			_, _ = fmt.Fprintf(cmd.OutOrStdout(), "deployed binding recorded\n%s\n", out)
+			return nil
+		},
+	}
+	cmd.Flags().StringVar(&repoFlag, "repo", "", "Package reference (default $HSC_SNAPSHOT_REPO or "+snapshotregistry.DefaultRepo+")")
+	cmd.Flags().StringVar(&digest, "digest", "", "Pinned OCI digest of the deployed artifact (sha256:...)")
+	cmd.Flags().StringVar(&generation, "generation", "", "Committed snapshot generation id")
+	cmd.Flags().StringVar(&dataAsOf, "data-as-of", "", "Generation data-as-of timestamp (RFC3339)")
+	cmd.Flags().StringVar(&commit, "source-commit", "", "Site source commit the live site was built from")
+	cmd.Flags().Int64Var(&runID, "run-id", 0, "GitHub Actions run identity that performed the deploy")
+	cmd.Flags().BoolVar(&force, "force", false, "Override the monotonic gate (explicit operator recovery only)")
 	return cmd
 }
 

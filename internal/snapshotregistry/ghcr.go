@@ -272,7 +272,7 @@ func (c *GHCR) PutManifest(ctx context.Context, ref string, manifest []byte, med
 func (c *GHCR) GetManifest(ctx context.Context, ref string) ([]byte, string, error) {
 	path := "/manifests/" + url.PathEscape(ref)
 	resp, err := c.doRegistry(ctx, http.MethodGet, path, map[string]string{
-		"Accept": strings.Join([]string{ManifestMediaType, "application/vnd.oci.image.index.v1+json", "application/vnd.docker.distribution.manifest.v2+json"}, ","),
+		"Accept": strings.Join([]string{ManifestMediaType, BindingMediaType, "application/vnd.oci.image.index.v1+json", "application/vnd.docker.distribution.manifest.v2+json"}, ","),
 	}, nil)
 	if err != nil {
 		return nil, "", err
