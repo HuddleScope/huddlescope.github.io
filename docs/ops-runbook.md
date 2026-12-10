@@ -132,6 +132,7 @@ table maps symptoms to steps.
 | Worker `GITHUB_TOKEN` | Cloudflare Worker secret | `huddlescope-dispatcher` only | Fine-grained PAT, this repo, **Actions: read and write** | Provisioned |
 | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` | GitHub repo secrets | `deploy-cloudflare-worker.yml` only | Account-scoped **Workers Scripts: Edit** | Provisioned 2026-12-01; `validate_only=true` run [46654600711](https://github.com/HuddleScope/huddlescope.github.io/actions/runs/46654600711) passed (auth, Worker secret present, dry-run bundle). |
 | `RETENTION_ARCHIVE_PAT` | GitHub repo secret | `retention.yml` persist/cleanup steps only | Contents read/write on the archive repo only | Provisioned 2026-12-01, and the private archive repo exists. The dry run [46654606655](https://github.com/HuddleScope/huddlescope.github.io/actions/runs/46654606655) passed, but it skips the persist step, so the token is first exercised by an `apply=true` run (which fails closed before deleting anything if the push fails). |
+| `HSC_GHCR_USER`, `HSC_GHCR_TOKEN` (optional) | GitHub repo secrets | `publish-site.yml` GHCR steps only (`snapshot publish/resolve/fetch/binding`), set at step level | Classic PAT with `write:packages` | Not provisioned: without them the steps authenticate with the job's `GITHUB_TOKEN` (issue #491) |
 | Actions `GITHUB_TOKEN` | Injected per run | All workflows | Workflow default is `read`. Jobs escalate individually: `packages: write` for `supervisor` (snapshot publish) and `deploy` (binding record), `packages: read` for `publish`, `pages`/`id-token` for `deploy` only | Automatic |
 | ~~`SITE_DATA_PAT`~~ | — | **None** | — | **Retired** (issue #253). Must not be recreated. If the token still exists, revoke it at github.com → Settings → Developer settings → Personal access tokens. |
 
@@ -241,8 +242,7 @@ not a manifest in Turso.
 ### Layers of protection
 
 1. **Artifact validation** (`snapshot validate`, in both `supervisor` and
-   `publish`): checksums, schema, path safety, demo markers and secret
-   lookalikes. See [versioned-json-snapshots.md](versioned-json-snapshots.md).
+   `publish`): checksums, schema, path safety and secret lookalikes. See [versioned-json-snapshots.md](versioned-json-snapshots.md).
 2. **Pinned fetch** (`snapshot fetch --expected-sha256`): the `publish` job
    renders exactly the bytes `snapshot resolve` selected, never a mutable tag.
 3. **Publish gate** against the binding, comparing the candidate's data-as-of,
@@ -288,7 +288,7 @@ not a manifest in Turso.
 | Older candidate (late or queued run) | Gate `deny` and pre-deploy re-check | No deploy |
 | Identical data and revision | Gate `skip-identical` | No redundant Pages write |
 | Skeleton render (valid JSON, no cards) | `verify-html` | Job fails, last-good preserved |
-| Demo-marker leak | Artifact validation, workflow grep, `verify-html` | Job fails, last-good preserved |
+| Demo-marker leak | Workflow grep, `verify-html` | Job fails, last-good preserved |
 | Corrupt binding record | Gate fails closed | Job fails, last-good preserved |
 | Binding put fails after deploy | Next run re-deploys and records | Site is live; binding catches up |
 
