@@ -205,6 +205,13 @@ func Resolve(ctx context.Context, reg Registry, now time.Time) (*Best, error) {
 			// generations: skip them instead of failing the resolve.
 			continue
 		}
+		if isBindingRecord(data) {
+			// The deploy binding manifest (issue #498) carries the OCI
+			// manifest media type like every artifact, so the check above
+			// cannot tell it apart; its layer type marks it as the record.
+			// Skipping keeps a recorded binding from blocking publication.
+			continue
+		}
 		digest := ManifestDigest(data)
 		if seen[digest] {
 			continue // same content under several tags

@@ -382,6 +382,39 @@ func TestResolveSkipsExpiredAndIncompatible(t *testing.T) {
 	}
 }
 
+// A recorded deploy binding lives under its own tag but carries the OCI
+// manifest media type like every artifact (issue #498). Resolve must skip
+// the record instead of failing: production showed every publication after
+// the first recorded binding dying on "resolve current best".
+func TestResolveSkipsTheDeployBindingRecord(t *testing.T) {
+	reg := newFakeRegistry(testNow)
+	path := fixtureArtifact(t, "2026-06-10T11:00:00Z", "2026-06-10T11:05:00Z", "2026-06-24T11:05:00Z", "rev-1")
+	receipt, err := Publish(context.Background(), reg, path, testNow, false)
+	if err != nil {
+		t.Fatalf("publish: %v", err)
+	}
+	after := testNow.Add(30 * time.Minute)
+	want := bindingFixture(receipt.Digest, after.Add(-2*time.Hour), receipt.GenerationID, "deadbeefdeadbeefdeadbeefdeadbeefdeadbeef", 42)
+	if _, err := PutBinding(context.Background(), reg, want, after, false); err != nil {
+		t.Fatalf("PutBinding: %v", err)
+	}
+	best, err := Resolve(context.Background(), reg, after)
+	if err != nil {
+		t.Fatalf("resolve with a recorded binding: %v", err)
+	}
+	if best == nil {
+		t.Fatal("the recorded binding displaced the only artifact generation")
+	}
+	if best.Digest != receipt.Digest || best.Producer.StateRevision != "rev-1" {
+		t.Fatalf("resolved %+v, want digest %s rev-1", best, receipt.Digest)
+	}
+	// The binding is still readable: skipping it is not deleting it.
+	stored, err := GetBinding(context.Background(), reg)
+	if err != nil || stored == nil {
+		t.Fatalf("binding after resolve: %+v err=%v", stored, err)
+	}
+}
+
 func TestPullRejectsCorruptedUpload(t *testing.T) {
 	reg := newFakeRegistry(testNow)
 	path := fixtureArtifact(t, "2026-06-10T11:00:00Z", "2026-06-10T11:05:00Z", "2026-06-24T11:05:00Z", "rev-1")

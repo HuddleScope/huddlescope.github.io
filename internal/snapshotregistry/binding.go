@@ -144,6 +144,20 @@ func bindingManifest(record []byte, layerDigest string) ([]byte, error) {
 	return out, nil
 }
 
+// isBindingRecord reports whether stored manifest bytes are the durable
+// deploy-binding record manifest (issue #498): a single-layer OCI manifest
+// whose layer carries BindingMediaType. It shares the OCI manifest media
+// type with snapshot artifacts, so callers that walk every tag must
+// recognise it by layer type: the binding is metadata, never a candidate
+// generation.
+func isBindingRecord(data []byte) bool {
+	var m ociManifest
+	if err := json.Unmarshal(data, &m); err != nil {
+		return false
+	}
+	return len(m.Layers) == 1 && m.Layers[0].MediaType == BindingMediaType
+}
+
 // readBindingManifest fetches the binding manifest under BindingRef and
 // returns its record blob bytes. A missing manifest returns (nil, nil):
 // never deployed yet. Anything else malformed fails closed.
