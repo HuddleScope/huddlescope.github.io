@@ -55,6 +55,51 @@ func TestPutGetBindingRoundTrip(t *testing.T) {
 	}
 }
 
+// TestPutBindingStoresAnOCImanifestNotABareRecord is the regression guard for
+// the production deploy failure (issue #459 follow-up): GHCR validates
+// manifest documents, so PUTing the bare record bytes as a manifest returns
+// 400 Bad Request. The record must travel in a single-layer OCI manifest the
+// way snapshot artifacts do.
+func TestPutBindingStoresAnOCImanifestNotABareRecord(t *testing.T) {
+	reg := newFakeRegistry(time.Now())
+	now := time.Date(2026, 12, 10, 12, 0, 0, 0, time.UTC)
+	want := bindingFixture("sha256:abc", now.Add(-2*time.Hour), "gen-20261210-1", "deadbeefdeadbeefdeadbeefdeadbeefdeadbeef", 42)
+	if _, err := PutBinding(context.Background(), reg, want, now, false); err != nil {
+		t.Fatalf("PutBinding: %v", err)
+	}
+	data, mediaType, err := reg.GetManifest(context.Background(), BindingRef)
+	if err != nil {
+		t.Fatalf("GetManifest: %v", err)
+	}
+	if mediaType != ManifestMediaType {
+		t.Fatalf("binding manifest media type = %q, want %q", mediaType, ManifestMediaType)
+	}
+	var m ociManifest
+	if err := json.Unmarshal(data, &m); err != nil {
+		t.Fatalf("stored binding manifest is not JSON: %v", err)
+	}
+	if m.SchemaVersion != 2 || len(m.Layers) != 1 {
+		t.Fatalf("binding manifest schemaVersion=%d layers=%d, want 2 and one layer", m.SchemaVersion, len(m.Layers))
+	}
+	if m.Layers[0].MediaType != BindingMediaType {
+		t.Fatalf("binding layer media type = %q, want %q", m.Layers[0].MediaType, BindingMediaType)
+	}
+	if m.Config.Digest != emptyConfigDigest || m.Config.Size != 2 {
+		t.Fatalf("binding config = %+v, want the shared empty config blob", m.Config)
+	}
+	record, err := reg.GetBlob(context.Background(), m.Layers[0].Digest)
+	if err != nil {
+		t.Fatalf("GetBlob: %v", err)
+	}
+	var got DeployBinding
+	if err := json.Unmarshal(record, &got); err != nil {
+		t.Fatalf("binding layer is not valid JSON: %v", err)
+	}
+	if got.GenerationID != want.GenerationID || got.SnapshotDigest != want.SnapshotDigest {
+		t.Fatalf("layer record %+v does not carry the binding identities", got)
+	}
+}
+
 func TestPutBindingRefusesOlderGeneration(t *testing.T) {
 	reg := newFakeRegistry(time.Now())
 	now := time.Date(2026, 12, 10, 12, 0, 0, 0, time.UTC)

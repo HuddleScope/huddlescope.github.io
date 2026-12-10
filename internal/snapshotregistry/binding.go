@@ -18,9 +18,12 @@ import (
 //
 // Design rules (issue #457):
 //
-//   - One record, one ref. The binding is the manifest stored under
-//     BindingRef with the binding media type; the registry's own manifest
-//     semantics give the write a compare point.
+//   - One record, one ref. The binding is a single-layer OCI manifest stored
+//     under BindingRef whose layer carries the record bytes with the binding
+//     media type; the registry's own manifest semantics give the write a
+//     compare point. Registries validate manifest documents, so the record
+//     lives in a blob, exactly like the snapshot artifact's archive layer
+//     (GHCR rejects a bare JSON document PUT as a manifest with 400).
 //   - Monotonic. A put refuses a candidate whose (data-as-of, generation)
 //     order key is older than the stored binding, so a delayed writer from a
 //     superseded lease can never rewrite history backwards. Same data from a
@@ -116,10 +119,35 @@ func (b DeployBinding) validate() error {
 	return nil
 }
 
-// GetBinding reads the stored deployed binding. A missing record returns
-// (nil, nil): never deployed yet. A corrupt or unreadable record is an
-// error: callers fail closed instead of treating the site as undeployed.
-func GetBinding(ctx context.Context, reg Registry) (*DeployBinding, error) {
+// bindingManifest renders the single-layer OCI manifest that stores a
+// binding record. The record bytes are the layer; the config stays the fixed
+// empty `{}` blob the snapshot artifacts share.
+func bindingManifest(record []byte, layerDigest string) ([]byte, error) {
+	m := ociManifest{
+		SchemaVersion: 2,
+		MediaType:     ManifestMediaType,
+		Config: ociDescriptor{
+			MediaType: ConfigMediaType,
+			Digest:    emptyConfigDigest,
+			Size:      2, // "{}"
+		},
+		Layers: []ociDescriptor{{
+			MediaType: BindingMediaType,
+			Digest:    layerDigest,
+			Size:      int64(len(record)),
+		}},
+	}
+	out, err := json.Marshal(m)
+	if err != nil {
+		return nil, fmt.Errorf("snapshotregistry: marshal binding manifest: %w", err)
+	}
+	return out, nil
+}
+
+// readBindingManifest fetches the binding manifest under BindingRef and
+// returns its record blob bytes. A missing manifest returns (nil, nil):
+// never deployed yet. Anything else malformed fails closed.
+func readBindingManifest(ctx context.Context, reg Registry) ([]byte, error) {
 	data, _, err := reg.GetManifest(ctx, BindingRef)
 	if errors.Is(err, ErrNotFound) {
 		return nil, nil
@@ -127,8 +155,38 @@ func GetBinding(ctx context.Context, reg Registry) (*DeployBinding, error) {
 	if err != nil {
 		return nil, fmt.Errorf("read deploy binding: %w", err)
 	}
+	var m ociManifest
+	if err := json.Unmarshal(data, &m); err != nil {
+		return nil, fmt.Errorf("%w: stored binding manifest is not valid JSON: %v", ErrInvalidBinding, err)
+	}
+	if m.SchemaVersion != 2 || len(m.Layers) != 1 {
+		return nil, fmt.Errorf("%w: binding manifest schemaVersion=%d layers=%d is not a single-layer OCI manifest",
+			ErrInvalidBinding, m.SchemaVersion, len(m.Layers))
+	}
+	layer := m.Layers[0]
+	if layer.MediaType != BindingMediaType {
+		return nil, fmt.Errorf("%w: binding layer media type %q is not the deploy binding type", ErrInvalidBinding, layer.MediaType)
+	}
+	record, err := reg.GetBlob(ctx, layer.Digest)
+	if err != nil {
+		return nil, fmt.Errorf("%w: binding record blob: %w", ErrInvalidBinding, err)
+	}
+	if ManifestDigest(record) != layer.Digest {
+		return nil, fmt.Errorf("%w: binding record blob does not match its pinned digest", ErrInvalidBinding)
+	}
+	return record, nil
+}
+
+// GetBinding reads the stored deployed binding. A missing record returns
+// (nil, nil): never deployed yet. A corrupt or unreadable record is an
+// error: callers fail closed instead of treating the site as undeployed.
+func GetBinding(ctx context.Context, reg Registry) (*DeployBinding, error) {
+	record, err := readBindingManifest(ctx, reg)
+	if err != nil || record == nil {
+		return nil, err
+	}
 	var b DeployBinding
-	if err := json.Unmarshal(data, &b); err != nil {
+	if err := json.Unmarshal(record, &b); err != nil {
 		return nil, fmt.Errorf("%w: stored record is not valid JSON: %v", ErrInvalidBinding, err)
 	}
 	if err := b.validate(); err != nil {
@@ -166,8 +224,25 @@ func PutBinding(ctx context.Context, reg Registry, b DeployBinding, now time.Tim
 	if err != nil {
 		return nil, err
 	}
-	if _, err := reg.PutManifest(ctx, BindingRef, data, BindingMediaType); err != nil {
+	// The shared empty config blob and the record blob are uploaded first;
+	// both are idempotent pushes.
+	if _, err := reg.PushBlob(ctx, []byte("{}")); err != nil {
 		return nil, fmt.Errorf("write deploy binding: %w", err)
+	}
+	layerDigest, err := reg.PushBlob(ctx, data)
+	if err != nil {
+		return nil, fmt.Errorf("write deploy binding: %w", err)
+	}
+	manifest, err := bindingManifest(data, layerDigest)
+	if err != nil {
+		return nil, err
+	}
+	got, err := reg.PutManifest(ctx, BindingRef, manifest, ManifestMediaType)
+	if err != nil {
+		return nil, fmt.Errorf("write deploy binding: %w", err)
+	}
+	if want := ManifestDigest(manifest); got != want {
+		return nil, fmt.Errorf("snapshotregistry: binding manifest tag %s stored digest %s, want %s", BindingRef, got, want)
 	}
 	stored, err := GetBinding(ctx, reg)
 	if err != nil {
