@@ -287,6 +287,12 @@ jobs:
 
       - name: Publish the JSON snapshot artifact
         if: steps.export.conclusion == 'success'
+        # GHCR credentials (same as snapshot-publish.yml): a classic PAT
+        # when configured, otherwise the job's GITHUB_TOKEN (packages scope).
+        env:
+          HSC_GHCR_USER: ${{ secrets.HSC_GHCR_USER }}
+          HSC_GHCR_TOKEN: ${{ secrets.HSC_GHCR_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
           ./dist/huddlescope snapshot publish dist/snapshot.tar.gz
@@ -346,6 +352,12 @@ jobs:
       # tag. Manual recovery pins an operator-named digest instead.
       - name: Resolve the committed generation to publish
         id: resolve-snapshot
+        # GHCR credentials (same as snapshot-publish.yml): a classic PAT
+        # when configured, otherwise the job's GITHUB_TOKEN (packages scope).
+        env:
+          HSC_GHCR_USER: ${{ secrets.HSC_GHCR_USER }}
+          HSC_GHCR_TOKEN: ${{ secrets.HSC_GHCR_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
           if [ -n "$SNAPSHOT_DIGEST_INPUT" ]; then
@@ -379,6 +391,12 @@ jobs:
       # the producer's archive checksum (snapshot fetch fails closed).
       - name: Fetch the pinned snapshot artifact
         id: fetch
+        # GHCR credentials (same as snapshot-publish.yml): a classic PAT
+        # when configured, otherwise the job's GITHUB_TOKEN (packages scope).
+        env:
+          HSC_GHCR_USER: ${{ secrets.HSC_GHCR_USER }}
+          HSC_GHCR_TOKEN: ${{ secrets.HSC_GHCR_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
           DIGEST="${{ steps.resolve-snapshot.outputs.digest }}"
@@ -416,6 +434,12 @@ jobs:
       # or unknown binding fails closed. Exit: 0 allow/skip, 3 deny.
       - name: Publish gate against the durable binding
         id: gate
+        # GHCR credentials (same as snapshot-publish.yml): a classic PAT
+        # when configured, otherwise the job's GITHUB_TOKEN (packages scope).
+        env:
+          HSC_GHCR_USER: ${{ secrets.HSC_GHCR_USER }}
+          HSC_GHCR_TOKEN: ${{ secrets.HSC_GHCR_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
           if [ "${{ steps.resolve-snapshot.outputs.gated }}" != "true" ]; then
@@ -636,6 +660,12 @@ jobs:
       # operator asked for that exact artifact.
       - name: Re-check the binding immediately before deploy
         id: recheck
+        # GHCR credentials (same as snapshot-publish.yml): a classic PAT
+        # when configured, otherwise the job's GITHUB_TOKEN (packages scope).
+        env:
+          HSC_GHCR_USER: ${{ secrets.HSC_GHCR_USER }}
+          HSC_GHCR_TOKEN: ${{ secrets.HSC_GHCR_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
           if [ "$MANUAL_RECOVERY" = "true" ]; then
@@ -708,6 +738,12 @@ jobs:
       - name: Record the last-deployed binding
         id: put-binding
         if: steps.deploy.conclusion == 'success'
+        # GHCR credentials (same as snapshot-publish.yml): a classic PAT
+        # when configured, otherwise the job's GITHUB_TOKEN (packages scope).
+        env:
+          HSC_GHCR_USER: ${{ secrets.HSC_GHCR_USER }}
+          HSC_GHCR_TOKEN: ${{ secrets.HSC_GHCR_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
           echo "Recording the last-deployed binding..."

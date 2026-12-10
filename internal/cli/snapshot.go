@@ -104,11 +104,13 @@ func snapshotRegistryClient(repoFlag string) (*snapshotregistry.GHCR, error) {
 	}
 	user := os.Getenv("HSC_GHCR_USER")
 	token := os.Getenv("HSC_GHCR_TOKEN")
-	if user == "" && token != "" {
-		user = os.Getenv("GITHUB_REPOSITORY_OWNER")
-	}
 	if token == "" {
 		token = os.Getenv("GITHUB_TOKEN")
+	}
+	// The user falls back to the repository owner after the token is
+	// resolved, so GITHUB_TOKEN alone authenticates in Actions.
+	if user == "" && token != "" {
+		user = os.Getenv("GITHUB_REPOSITORY_OWNER")
 	}
 	return snapshotregistry.NewGHCR(repo, user, token)
 }
