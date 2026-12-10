@@ -552,5 +552,154 @@
         }
       ]
     }
+  ],
+  "storyPages": [
+    {
+      "storyId": "league-case-chiefs-extension",
+      "slug": "league-case-chiefs-extension",
+      "firstSeenAt": "2024-03-15T09:00:00Z",
+      "title": "Chiefs agree to extension with star quarterback",
+      "description": "Kansas City locks up its quarterback through 2031.",
+      "canonical": "/stories/league-case-chiefs-extension/",
+      "teams": [
+        "chiefs"
+      ],
+      "leagues": [
+        "nfl"
+      ],
+      "tags": [
+        "contracts"
+      ],
+      "evidence": "confirmed",
+      "firstPublishedAt": "2024-03-15T09:00:00Z",
+      "lastPublishedAt": "2024-03-15T11:00:00Z",
+      "articles": [
+        {
+          "sourceId": "espn",
+          "sourceName": "ESPN",
+          "url": "https://www.espn.com/nfl/story/league-case-chiefs",
+          "title": "Chiefs agree to extension with star quarterback",
+          "publishedAt": "2024-03-15T11:00:00Z"
+        },
+        {
+          "sourceId": "nfl-com",
+          "sourceName": "NFL.com",
+          "url": "https://www.nfl.com/news/league-case-chiefs",
+          "title": "Chiefs agree to extension with star quarterback",
+          "publishedAt": "2024-03-15T11:00:00Z"
+        }
+      ],
+      "source": "multi",
+      "pageKey": "league-case-chiefs-extension"
+    },
+    {
+      "storyId": "league-case-lions-signing",
+      "slug": "league-case-lions-signing",
+      "firstSeenAt": "2024-03-15T08:00:00Z",
+      "title": "Lions sign CFL all-star receiver after breakout season",
+      "description": "Detroit adds the BC Lions' leading receiver on a two-year deal.",
+      "canonical": "/stories/league-case-lions-signing/",
+      "teams": [
+        "bc-lions",
+        "detroit-lions"
+      ],
+      "leagues": [
+        "cfl",
+        "nfl"
+      ],
+      "tags": [
+        "contracts"
+      ],
+      "evidence": "confirmed",
+      "firstPublishedAt": "2024-03-15T08:00:00Z",
+      "lastPublishedAt": "2024-03-15T10:30:00Z",
+      "articles": [
+        {
+          "sourceId": "cfl-ca",
+          "sourceName": "CFL.ca",
+          "url": "https://www.cfl.ca/league-case-lions-signing",
+          "title": "Lions sign CFL all-star receiver after breakout season",
+          "publishedAt": "2024-03-15T10:30:00Z"
+        },
+        {
+          "sourceId": "espn",
+          "sourceName": "ESPN",
+          "url": "https://www.espn.com/nfl/story/league-case-lions",
+          "title": "Lions sign CFL all-star receiver after breakout season",
+          "publishedAt": "2024-03-15T10:30:00Z"
+        }
+      ],
+      "source": "multi",
+      "pageKey": "league-case-lions-signing"
+    },
+    {
+      "storyId": "league-case-grey-cup",
+      "slug": "league-case-grey-cup",
+      "firstSeenAt": "2024-03-14T16:00:00Z",
+      "title": "BC Lions open training camp dates",
+      "description": "The BC Lions announce their 2024 camp schedule.",
+      "canonical": "/stories/league-case-grey-cup/",
+      "teams": [
+        "bc-lions"
+      ],
+      "leagues": [
+        "cfl"
+      ],
+      "evidence": "confirmed",
+      "firstPublishedAt": "2024-03-14T16:00:00Z",
+      "lastPublishedAt": "2024-03-14T16:00:00Z",
+      "articles": [
+        {
+          "sourceId": "cfl-ca",
+          "sourceName": "CFL.ca",
+          "url": "https://www.cfl.ca/league-case-camp-dates",
+          "title": "BC Lions open training camp dates",
+          "publishedAt": "2024-03-14T16:00:00Z"
+        }
+      ],
+      "source": "multi",
+      "pageKey": "league-case-grey-cup"
+    },
+    {
+      "storyId": "league-case-alabama-coach",
+      "slug": "league-case-alabama-coach",
+      "firstSeenAt": "2024-03-15T07:00:00Z",
+      "title": "Alabama names new defensive coordinator",
+      "description": "The Crimson Tide fill their last open coaching role before spring practice.",
+      "canonical": "/stories/league-case-alabama-coach/",
+      "teams": [
+        "alabama"
+      ],
+      "leagues": [
+        "ncaa-fbs"
+      ],
+      "people": [
+        "kane-wommack"
+      ],
+      "tags": [
+        "coaching-changes"
+      ],
+      "evidence": "corroborated",
+      "firstPublishedAt": "2024-03-15T07:00:00Z",
+      "lastPublishedAt": "2024-03-15T09:45:00Z",
+      "articles": [
+        {
+          "sourceId": "espn",
+          "sourceName": "ESPN",
+          "url": "https://www.espn.com/college-football/story/league-case-alabama",
+          "title": "Alabama names new defensive coordinator",
+          "publishedAt": "2024-03-15T09:45:00Z"
+        },
+        {
+          "sourceId": "al-com",
+          "sourceName": "AL.com",
+          "url": "https://www.al.com/league-case-alabama",
+          "title": "Alabama names new defensive coordinator",
+          "publishedAt": "2024-03-15T09:45:00Z"
+        }
+      ],
+      "source": "multi",
+      "pageKey": "league-case-alabama-coach"
+    }
   ]
 }

@@ -841,7 +841,11 @@ func (s Snapshot) validateStoryPages() error {
 	}
 	seen := make(map[string]bool, len(s.StoryPages))
 	for i, page := range s.StoryPages {
-		if !stories[page.StoryID] {
+		if !stories[page.StoryID] && page.Status != string(StatusArchived) && page.Status != string(StatusClosed) {
+			// A page whose story left the snapshot must be an archived or
+			// closed page: the projection keeps the history of stories the
+			// current window no longer lists (issue #456 / SNAP-07). An
+			// active page always references a story of this snapshot.
 			return fmt.Errorf("story page %d references unknown story %q", i, page.StoryID)
 		}
 		if page.Slug == "" {

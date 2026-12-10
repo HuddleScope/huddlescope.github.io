@@ -49,7 +49,6 @@ if [[ "$SKIP_BUILD" != 1 || ! -f dist/visual-site/index.html || ! -f "$LEAGUE_SI
   site_workspace_prepare web "$WORK/web"
   cp web/fixtures/feeds.json "$WORK/web/data/feeds.json"
   cp web/fixtures/cases/leagues/homepage.json "$WORK/web/data/homepage.json"
-  cp web/fixtures/cases/leagues/stories/*.md "$WORK/web/content/stories/"
   rm -rf "$LEAGUE_SITE"
   "$HUGO" -s "$WORK/web" --quiet --destination "$REPO/$LEAGUE_SITE"
 fi

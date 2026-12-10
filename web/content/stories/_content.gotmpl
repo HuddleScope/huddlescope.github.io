@@ -1,0 +1,81 @@
+{{/*
+  Story pages (issue #456 / SNAP-07): one page per entry of the snapshot's
+  `storyPages` projection. The export builds the projection — identity,
+  coverage terms, evidence and its reasons, capped publication times, the
+  representative image and the article listing — and this adapter turns it
+  into the pages the layouts read, so a story page can never disagree with
+  the homepage card and no Markdown is ever written to the content tree.
+
+  Structured params only (issue #456): the page lists each original
+  article (source, URL, title, publication time) and never reproduces
+  publisher text or raw HTML. The canonical link, the redirect set of
+  merged identities (aliases) and the taxonomy terms travel with the page;
+  the layouts order listings by `lastPublished`, the publication time the
+  projection caps at the generation time (issue #446).
+
+  Slug collisions follow the publisher rule of issue #345: a later entry
+  owns the slug (it replaces the page of the same path), so the projection
+  is collapsed to the last entry per slug before the pages are added. The
+  page path is section-relative (the slug): Hugo joins it with the adapter's
+  content/stories directory. The top-level `slug` key is required as well:
+  hugo.toml pins [permalinks] stories = "/stories/:slug/", so the page keeps
+  its stable /stories/<slug>/ URL exactly like the Markdown pages it
+  replaces.
+*/}}
+{{ with hugo.Data.homepage }}
+  {{ $pages := .storyPages }}
+  {{ $lastIdx := newScratch }}
+  {{ range $i, $p := $pages }}
+    {{ $lastIdx.Set $p.slug $i }}
+  {{ end }}
+  {{ $order := slice }}
+  {{ range $i, $p := $pages }}
+    {{ if eq ($lastIdx.Get $p.slug) $i }}{{ $order = $order | append $i }}{{ end }}
+  {{ end }}
+  {{ range $order }}
+    {{ $p := index $pages . }}
+    {{ $articles := slice }}
+    {{ range $p.articles }}
+      {{ $articles = $articles | append (dict
+        "source" .sourceName
+        "sourceURL" .url
+        "title" .title
+        "published" .publishedAt
+      ) }}
+    {{ end }}
+    {{ $params := dict
+        "slug" $p.slug
+        "storyID" $p.storyId
+        "pageKey" $p.pageKey
+        "canonical" $p.canonical
+        "status" $p.status
+        "evidence" $p.evidence
+        "evidenceReasons" $p.evidenceReasons
+        "firstSeen" $p.firstSeenAt
+        "firstPublished" $p.firstPublishedAt
+        "lastPublished" $p.lastPublishedAt
+        "teams" ($p.teams | default slice)
+        "leagues" ($p.leagues | default slice)
+        "people" ($p.people | default slice)
+        "tags" ($p.tags | default slice)
+        "articles" $articles
+        "image" $p.image
+      }}
+    {{- /* Single-source display fields: present only when the snapshot
+           carries them (the card and the RSS feed link straight to the
+           publisher's article for a one-publisher story). */ -}}
+    {{- with $p.source }}{{ $params = merge $params (dict "source" .) }}{{ end }}
+    {{- with $p.sourceURL }}{{ $params = merge $params (dict "sourceURL" .) }}{{ end }}
+    {{- with $p.publication }}{{ $params = merge $params (dict "publication" .) }}{{ end }}
+    {{ $page := dict
+      "kind" "page"
+      "path" $p.slug
+      "slug" $p.slug
+      "title" $p.title
+      "description" $p.description
+      "aliases" ($p.aliases | default slice)
+      "params" $params
+    }}
+    {{ $.AddPage $page }}
+  {{ end }}
+{{ end }}

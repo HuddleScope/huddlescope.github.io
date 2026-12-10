@@ -43,7 +43,7 @@
   {{ $total := len $leaguePages }}
   {{ $recent := $leaguePages }}
   {{ with $rankedLinks }}{{ $recent = where $recent "RelPermalink" "not in" . }}{{ end }}
-  {{ $pager := .Paginate ($recent.ByDate.Reverse) $pageSize }}
+  {{ $pager := .Paginate (sort $recent "Params.lastPublished" "desc") $pageSize }}
   {{ $name := .Params.shortName | default .Title }}
 
   {{/* Issue #410 (UX-09): the header places the team in its competition

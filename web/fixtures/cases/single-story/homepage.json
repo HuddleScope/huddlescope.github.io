@@ -104,5 +104,61 @@
       "stories": 1,
       "weight": 2
     }
+  ],
+  "storyPages": [
+    {
+      "storyId": "top-free-agents-2024",
+      "slug": "top-free-agents-2024",
+      "firstSeenAt": "2024-03-10T09:00:00Z",
+      "title": "Top free agents 2024: Complete player movement tracker",
+      "description": "Real-time tracking of free agent signings and movements across the league",
+      "canonical": "/stories/top-free-agents-2024/",
+      "teams": [
+        "chiefs"
+      ],
+      "leagues": [
+        "nfl"
+      ],
+      "people": [
+        "patrick-mahomes"
+      ],
+      "tags": [
+        "free-agency"
+      ],
+      "firstPublishedAt": "2024-03-10T10:00:00Z",
+      "lastPublishedAt": "2024-03-15T14:00:00Z",
+      "articles": [
+        {
+          "sourceId": "espn",
+          "sourceName": "ESPN",
+          "url": "https://www.espn.com/nfl/story/_/id/40000001",
+          "title": "Top free agents 2024: Every signing, trade",
+          "publishedAt": "2024-03-10T10:00:00Z"
+        },
+        {
+          "sourceId": "nfl-com",
+          "sourceName": "NFL.com",
+          "url": "https://www.nfl.com/news/top-free-agents-2024",
+          "title": "2024 NFL free agency: Complete tracking",
+          "publishedAt": "2024-03-10T11:30:00Z"
+        },
+        {
+          "sourceId": "cbs-sports",
+          "sourceName": "CBS Sports",
+          "url": "https://www.cbssports.com/nfl/free-agents/",
+          "title": "2024 NFL free agency tracker",
+          "publishedAt": "2024-03-10T12:00:00Z"
+        },
+        {
+          "sourceId": "the-athletic",
+          "sourceName": "The Athletic",
+          "url": "https://theathletic.com/nfl/free-agents/",
+          "title": "2024 NFL free agency: Analysis and projections",
+          "publishedAt": "2024-03-10T13:00:00Z"
+        }
+      ],
+      "source": "multi",
+      "pageKey": "top-free-agents-2024"
+    }
   ]
 }

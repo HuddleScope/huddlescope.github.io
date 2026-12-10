@@ -1244,6 +1244,14 @@ func TestSnapshotValidate_StoryPages(t *testing.T) {
 	if err := base.Validate(); err != nil {
 		t.Fatalf("valid projection rejected: %v", err)
 	}
+	// A page whose story left the current window is legitimate when it is
+	// archived or closed: the projection keeps the history of those stories
+	// (issue #456 / SNAP-07).
+	legacy := base
+	legacy.StoryPages = []SnapshotStoryPage{{StoryID: "gone", Slug: "t", PageKey: "k", Title: "T", Canonical: "/stories/t/", Status: string(StatusArchived)}}
+	if err := legacy.Validate(); err != nil {
+		t.Errorf("archived page of a story outside the window rejected: %v", err)
+	}
 	bad := []func(s *Snapshot){
 		func(s *Snapshot) { s.StoryPages[0].StoryID = "missing" },
 		func(s *Snapshot) { s.StoryPages[0].Slug = "" },

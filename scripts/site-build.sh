@@ -100,7 +100,7 @@ fi
 # 2. Fresh workspace with only this snapshot's data and story pages.
 WS="$WORK/web"
 site_workspace_prepare "$WEB_DIR" "$WS"
-"$HUDDLESCOPE" export restore --artifact "$SNAPSHOT" --data-dir "$WS/data" --content-dir "$WS/content/stories" --media-dir "$WS/static/media" --force
+"$HUDDLESCOPE" export restore --artifact "$SNAPSHOT" --data-dir "$WS/data" --media-dir "$WS/static/media" --force
 [[ -f "$WS/data/homepage.json" ]] || die "restored snapshot has no data/homepage.json"
 
 # 3. Clean build into the output directory.
@@ -115,12 +115,9 @@ echo "Hugo version: $("$HUGO" version | head -1)"
   die "rendered site does not match the snapshot (publish verify-html)"
 
 # One rendered page per snapshot story page (stale or missing pages fail).
-want_pages=0
-for f in "$WS/content/stories/"*.md; do
-  [[ -f "$f" ]] || continue
-  [[ "$(basename "$f")" == "_index.md" ]] && continue
-  want_pages=$((want_pages + 1))
-done
+# Story pages travel with homepage.json (issue #456): the count is the
+# projection length, not Markdown files on disk.
+want_pages=$(jq '.storyPages | length' "$WS/data/homepage.json" 2>/dev/null || echo 0)
 got_pages=$(site_story_pages "$OUT_ABS")
 if [[ "$got_pages" != "$want_pages" ]]; then
   die "rendered $got_pages story pages, snapshot has $want_pages"

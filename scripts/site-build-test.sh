@@ -45,25 +45,22 @@ fail() {
   exit 1
 }
 
-# synthetic_data DIR: the fixture data and story pages with every demo marker
-# replaced by a synthetic name. If a new marker is added to
-# snapshot.DemoMarkers without a rewrite here, packaging fails loudly.
+# synthetic_data DIR: the fixture data with every demo marker replaced by a
+# synthetic name. If a new marker is added to snapshot.DemoMarkers without a
+# rewrite here, packaging fails loudly. Story pages travel with homepage.json
+# (issue #456), so the rewrite covers them too.
 synthetic_data() {
-  local dir="$1" f base
+  local dir="$1"
   local rewrite='s/example\.com/synthetic-news.test/g; s/seed-run-/synthetic-run-/g; s/top-free-agents-2024/synthetic-alpha-story/g; s/pro-bowl-2025-format/synthetic-beta-story/g; s/preseason-week-1-overview/synthetic-gamma-story/g'
-  mkdir -p "$dir/data" "$dir/stories"
+  mkdir -p "$dir/data"
   sed -e "$rewrite" web/fixtures/homepage.json > "$dir/data/homepage.json"
   sed -e "$rewrite" web/fixtures/feeds.json > "$dir/data/feeds.json"
   sed -e "$rewrite" web/fixtures/sources.json > "$dir/data/sources.json"
-  for f in web/fixtures/content/stories/*.md; do
-    base="$(basename "$f" | sed -e "$rewrite")"
-    sed -e "$rewrite" "$f" > "$dir/stories/$base"
-  done
 }
 
-# package DIR OUT_PREFIX: package DIR/data + DIR/stories into OUT_PREFIX.tar.gz.
+# package DIR OUT_PREFIX: package DIR/data into OUT_PREFIX.tar.gz.
 package() {
-  "$HUDDLESCOPE" export package --data-dir "$1/data" --content-dir "$1/stories" \
+  "$HUDDLESCOPE" export package --data-dir "$1/data" \
     --out "$2" --source-commit synthetic --output json > /dev/null
 }
 
@@ -85,7 +82,7 @@ synthetic_data "$WORK/snap-a"
 package "$WORK/snap-a" "$WORK/snap-a" || fail "synthetic snapshot A must package"
 # Issue #408: the source directory travels in the validated snapshot.
 tar -tzf "$WORK/snap-a.tar.gz" | grep -qx 'data/sources.json' || fail "snapshot A must carry data/sources.json"
-A_PAGES=$(find "$WORK/snap-a/stories" -name '*.md' | wc -l | tr -d ' ')
+A_PAGES=$(jq '.storyPages | length' "$WORK/snap-a/data/homepage.json")
 
 # Snapshot B: the next run dropped one story (data + page).
 synthetic_data "$WORK/snap-b"
@@ -94,12 +91,12 @@ DROPPED="synthetic-gamma-story"
 # count follows its section (issue #313), or the snapshot is invalid.
 jq --arg id "$DROPPED" '
   .stories |= map(select(.id != $id))
+  | if .storyPages then .storyPages |= map(select(.slug != $id)) else . end
   | if .leagues then .leagues |= map(.stories |= map(select(. != $id))) else . end
   | . as $s
   | if .competitions then .competitions |= map(. as $c | .stories = ([$s.leagues[]? | select(.id == $c.id) | .stories | length] | add // 0)) else . end
 ' "$WORK/snap-b/data/homepage.json" > "$WORK/snap-b/hp.json"
 mv "$WORK/snap-b/hp.json" "$WORK/snap-b/data/homepage.json"
-rm "$WORK/snap-b/stories/$DROPPED.md"
 package "$WORK/snap-b" "$WORK/snap-b" || fail "synthetic snapshot B must package"
 
 # Snapshot C (issue #322): snapshot A whose first story has a prepared local
@@ -124,25 +121,24 @@ mv "$WORK/snap-c/hp.json" "$WORK/snap-c/data/homepage.json"
 if package "$WORK/snap-c" "$WORK/snap-c-nomedia" 2> "$LOG"; then
   fail "a snapshot referencing media must not package without its media directory"
 fi
-"$HUDDLESCOPE" export package --data-dir "$WORK/snap-c/data" --content-dir "$WORK/snap-c/stories" \
+"$HUDDLESCOPE" export package --data-dir "$WORK/snap-c/data" \
   --media-dir "$WORK/snap-c/media" --out "$WORK/snap-c" --source-commit synthetic --output json > /dev/null ||
   fail "synthetic snapshot C (with media) must package"
 pass "snapshot with prepared media packages only with its variants"
 
 # The fixtures themselves can never become a production snapshot.
-mkdir -p "$WORK/fixture/data" "$WORK/fixture/stories"
+mkdir -p "$WORK/fixture/data"
 cp web/fixtures/homepage.json web/fixtures/feeds.json web/fixtures/sources.json "$WORK/fixture/data/"
-cp web/fixtures/content/stories/*.md "$WORK/fixture/stories/"
 if package "$WORK/fixture" "$WORK/fixture-snap" 2> "$LOG"; then
   fail "fixture data must not package as a production snapshot"
 fi
 pass "fixture data is rejected by export package (demo markers)"
 
-# Tampered snapshot: a story page changed after packaging (checksum mismatch).
+# Tampered snapshot: snapshot data changed after packaging (checksum mismatch).
 mkdir -p "$WORK/tampered"
 tar -C "$WORK/tampered" -xzf "$WORK/snap-a.tar.gz"
-echo "tampered" >> "$WORK/tampered/content/stories/synthetic-alpha-story.md"
-(cd "$WORK/tampered" && find manifest.json data content -type f | LC_ALL=C sort | tar -czf "$WORK/tampered.tar.gz" -T -)
+echo "tampered" >> "$WORK/tampered/data/homepage.json"
+(cd "$WORK/tampered" && find manifest.json data -type f | LC_ALL=C sort | tar -czf "$WORK/tampered.tar.gz" -T -)
 
 # --- Failures: no fallback, no output ---------------------------------------------
 expect_build_failure "no --snapshot" "--snapshot is required" --out "$OUT"
@@ -152,13 +148,14 @@ echo "not a tarball" > "$WORK/garbage.tar.gz"
 expect_build_failure "corrupt snapshot" "failed validation" --snapshot "$WORK/garbage.tar.gz" --out "$OUT"
 
 # --- Valid snapshot, stale source dir --------------------------------------------
-# A Hugo source dir polluted by earlier runs: fixture data in data/, fixture
-# and stale story pages in content/stories/, and an old build in public/.
+# A Hugo source dir polluted by earlier runs: fixture data in data/, a stale
+# build in public/. (Story pages are projection-driven since issue #456, so
+# there are no Markdown pages to leave behind; site_workspace_prepare still
+# removes any stray one.)
 STALE_WEB="$WORK/stale-web"
 cp -R web "$STALE_WEB"
 mkdir -p "$STALE_WEB/data" "$STALE_WEB/content/stories" "$STALE_WEB/public/stories/stale-story"
 cp web/fixtures/homepage.json web/fixtures/feeds.json web/fixtures/sources.json "$STALE_WEB/data/"
-cp web/fixtures/content/stories/*.md "$STALE_WEB/content/stories/"
 echo "<html>stale</html>" > "$STALE_WEB/public/stories/stale-story/index.html"
 
 # Pre-existing output from an older build must be replaced, not merged.

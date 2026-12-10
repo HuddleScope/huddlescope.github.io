@@ -131,5 +131,132 @@
    "abbreviation": "DAL",
    "division": "nfc east"
   }
+ ],
+ "storyPages": [
+  {
+   "storyId": "teams-case-shared-trade",
+   "slug": "teams-case-shared-trade",
+   "firstSeenAt": "2026-11-10T12:00:00Z",
+   "title": "Chiefs and 49ers agree on a draft-day trade",
+   "description": "Chiefs and 49ers agree on a draft-day trade — summary.",
+   "canonical": "/stories/teams-case-shared-trade/",
+   "teams": [
+    "chiefs",
+    "49ers"
+   ],
+   "firstPublishedAt": "2026-11-10T12:00:00Z",
+   "lastPublishedAt": "2026-11-10T12:00:00Z",
+   "articles": [
+    {
+     "sourceId": "espn",
+     "sourceName": "ESPN",
+     "url": "https://espn.example.com/nfl/teams-case-shared-trade",
+     "title": "Chiefs and 49ers agree on a draft-day trade",
+     "publishedAt": "2026-11-10T12:00:00Z"
+    },
+    {
+     "sourceId": "nfl-com",
+     "sourceName": "NFL.com",
+     "url": "https://nfl.example.com/news/teams-case-shared-trade",
+     "title": "Chiefs and 49ers agree on a draft-day trade",
+     "publishedAt": "2026-11-10T12:00:00Z"
+    }
+   ],
+   "source": "multi",
+   "pageKey": "teams-case-shared-trade"
+  },
+  {
+   "storyId": "teams-case-chiefs-top",
+   "slug": "teams-case-chiefs-top",
+   "firstSeenAt": "2026-11-01T12:00:00Z",
+   "title": "Chiefs extend their franchise quarterback",
+   "description": "Chiefs extend their franchise quarterback — summary.",
+   "canonical": "/stories/teams-case-chiefs-top/",
+   "teams": [
+    "chiefs"
+   ],
+   "firstPublishedAt": "2026-11-01T12:00:00Z",
+   "lastPublishedAt": "2026-11-01T12:00:00Z",
+   "articles": [
+    {
+     "sourceId": "espn",
+     "sourceName": "ESPN",
+     "url": "https://espn.example.com/nfl/teams-case-chiefs-top",
+     "title": "Chiefs extend their franchise quarterback",
+     "publishedAt": "2026-11-01T12:00:00Z"
+    },
+    {
+     "sourceId": "nfl-com",
+     "sourceName": "NFL.com",
+     "url": "https://nfl.example.com/news/teams-case-chiefs-top",
+     "title": "Chiefs extend their franchise quarterback",
+     "publishedAt": "2026-11-01T12:00:00Z"
+    }
+   ],
+   "source": "multi",
+   "pageKey": "teams-case-chiefs-top"
+  },
+  {
+   "storyId": "teams-case-chiefs-newest",
+   "slug": "teams-case-chiefs-newest",
+   "firstSeenAt": "2026-11-12T12:00:00Z",
+   "title": "Chiefs open the practice window for a returning tackle",
+   "description": "Chiefs open the practice window for a returning tackle — summary.",
+   "canonical": "/stories/teams-case-chiefs-newest/",
+   "teams": [
+    "chiefs"
+   ],
+   "firstPublishedAt": "2026-11-12T12:00:00Z",
+   "lastPublishedAt": "2026-11-12T12:00:00Z",
+   "articles": [
+    {
+     "sourceId": "espn",
+     "sourceName": "ESPN",
+     "url": "https://espn.example.com/nfl/teams-case-chiefs-newest",
+     "title": "Chiefs open the practice window for a returning tackle",
+     "publishedAt": "2026-11-12T12:00:00Z"
+    },
+    {
+     "sourceId": "nfl-com",
+     "sourceName": "NFL.com",
+     "url": "https://nfl.example.com/news/teams-case-chiefs-newest",
+     "title": "Chiefs open the practice window for a returning tackle",
+     "publishedAt": "2026-11-12T12:00:00Z"
+    }
+   ],
+   "source": "multi",
+   "pageKey": "teams-case-chiefs-newest"
+  },
+  {
+   "storyId": "teams-case-chiefs-middle",
+   "slug": "teams-case-chiefs-middle",
+   "firstSeenAt": "2026-11-11T12:00:00Z",
+   "title": "Chiefs sign a veteran kicker to the practice squad",
+   "description": "Chiefs sign a veteran kicker to the practice squad — summary.",
+   "canonical": "/stories/teams-case-chiefs-middle/",
+   "teams": [
+    "chiefs"
+   ],
+   "firstPublishedAt": "2026-11-11T12:00:00Z",
+   "lastPublishedAt": "2026-11-11T12:00:00Z",
+   "articles": [
+    {
+     "sourceId": "espn",
+     "sourceName": "ESPN",
+     "url": "https://espn.example.com/nfl/teams-case-chiefs-middle",
+     "title": "Chiefs sign a veteran kicker to the practice squad",
+     "publishedAt": "2026-11-11T12:00:00Z"
+    },
+    {
+     "sourceId": "nfl-com",
+     "sourceName": "NFL.com",
+     "url": "https://nfl.example.com/news/teams-case-chiefs-middle",
+     "title": "Chiefs sign a veteran kicker to the practice squad",
+     "publishedAt": "2026-11-11T12:00:00Z"
+    }
+   ],
+   "source": "multi",
+   "pageKey": "teams-case-chiefs-middle"
+  }
  ]
 }

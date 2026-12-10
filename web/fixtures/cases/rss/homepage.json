@@ -767,5 +767,291 @@
       "stories": 0,
       "teams": 0
     }
+  ],
+  "storyPages": [
+    {
+      "storyId": "league-case-chiefs-extension",
+      "slug": "league-case-chiefs-extension",
+      "firstSeenAt": "2024-03-15T09:00:00Z",
+      "title": "Chiefs agree to extension with star quarterback",
+      "description": "Kansas City locks up its quarterback through 2031.",
+      "canonical": "/stories/league-case-chiefs-extension/",
+      "teams": [
+        "chiefs"
+      ],
+      "leagues": [
+        "nfl"
+      ],
+      "tags": [
+        "contracts"
+      ],
+      "evidence": "confirmed",
+      "firstPublishedAt": "2024-03-15T09:00:00Z",
+      "lastPublishedAt": "2024-03-15T11:00:00Z",
+      "articles": [
+        {
+          "sourceId": "espn",
+          "sourceName": "ESPN",
+          "url": "https://www.espn.com/nfl/story/league-case-chiefs",
+          "title": "Chiefs agree to extension with star quarterback",
+          "publishedAt": "2024-03-15T11:00:00Z"
+        },
+        {
+          "sourceId": "nfl-com",
+          "sourceName": "NFL.com",
+          "url": "https://www.nfl.com/news/league-case-chiefs",
+          "title": "Chiefs agree to extension with star quarterback",
+          "publishedAt": "2024-03-15T11:00:00Z"
+        }
+      ],
+      "source": "multi",
+      "pageKey": "league-case-chiefs-extension"
+    },
+    {
+      "storyId": "league-case-lions-signing",
+      "slug": "league-case-lions-signing",
+      "firstSeenAt": "2024-03-15T08:00:00Z",
+      "title": "Lions sign CFL all-star receiver after breakout season",
+      "description": "Detroit adds the BC Lions' leading receiver on a two-year deal.",
+      "canonical": "/stories/league-case-lions-signing/",
+      "teams": [
+        "bc-lions",
+        "detroit-lions"
+      ],
+      "leagues": [
+        "cfl",
+        "nfl"
+      ],
+      "tags": [
+        "contracts"
+      ],
+      "evidence": "confirmed",
+      "firstPublishedAt": "2024-03-15T08:00:00Z",
+      "lastPublishedAt": "2024-03-15T10:30:00Z",
+      "articles": [
+        {
+          "sourceId": "cfl-ca",
+          "sourceName": "CFL.ca",
+          "url": "https://www.cfl.ca/league-case-lions-signing",
+          "title": "Lions sign CFL all-star receiver after breakout season",
+          "publishedAt": "2024-03-15T10:30:00Z"
+        },
+        {
+          "sourceId": "espn",
+          "sourceName": "ESPN",
+          "url": "https://www.espn.com/nfl/story/league-case-lions",
+          "title": "Lions sign CFL all-star receiver after breakout season",
+          "publishedAt": "2024-03-15T10:30:00Z"
+        }
+      ],
+      "source": "multi",
+      "pageKey": "league-case-lions-signing"
+    },
+    {
+      "storyId": "league-case-grey-cup",
+      "slug": "league-case-grey-cup",
+      "firstSeenAt": "2024-03-14T16:00:00Z",
+      "title": "BC Lions open training camp dates",
+      "description": "The BC Lions announce their 2024 camp schedule.",
+      "canonical": "/stories/league-case-grey-cup/",
+      "teams": [
+        "bc-lions"
+      ],
+      "leagues": [
+        "cfl"
+      ],
+      "evidence": "confirmed",
+      "firstPublishedAt": "2024-03-14T16:00:00Z",
+      "lastPublishedAt": "2024-03-14T16:00:00Z",
+      "articles": [
+        {
+          "sourceId": "cfl-ca",
+          "sourceName": "CFL.ca",
+          "url": "https://www.cfl.ca/league-case-camp-dates",
+          "title": "BC Lions open training camp dates",
+          "publishedAt": "2024-03-14T16:00:00Z"
+        }
+      ],
+      "source": "multi",
+      "pageKey": "league-case-grey-cup"
+    },
+    {
+      "storyId": "league-case-alabama-coach",
+      "slug": "league-case-alabama-coach",
+      "firstSeenAt": "2024-03-15T07:00:00Z",
+      "title": "Alabama names new defensive coordinator",
+      "description": "The Crimson Tide fill their last open coaching role before spring practice.",
+      "canonical": "/stories/league-case-alabama-coach/",
+      "teams": [
+        "alabama"
+      ],
+      "leagues": [
+        "ncaa-fbs"
+      ],
+      "people": [
+        "kane-wommack"
+      ],
+      "tags": [
+        "coaching-changes"
+      ],
+      "evidence": "corroborated",
+      "firstPublishedAt": "2024-03-15T07:00:00Z",
+      "lastPublishedAt": "2024-03-15T09:45:00Z",
+      "articles": [
+        {
+          "sourceId": "espn",
+          "sourceName": "ESPN",
+          "url": "https://www.espn.com/college-football/story/league-case-alabama",
+          "title": "Alabama names new defensive coordinator",
+          "publishedAt": "2024-03-15T09:45:00Z"
+        },
+        {
+          "sourceId": "al-com",
+          "sourceName": "AL.com",
+          "url": "https://www.al.com/league-case-alabama",
+          "title": "Alabama names new defensive coordinator",
+          "publishedAt": "2024-03-15T09:45:00Z"
+        }
+      ],
+      "source": "multi",
+      "pageKey": "league-case-alabama-coach"
+    },
+    {
+      "storyId": "rss-case-cross-subdivision",
+      "slug": "rss-case-cross-subdivision",
+      "firstSeenAt": "2024-03-15T09:00:00Z",
+      "title": "Playoff committee pairs FBS and FCS programs in showcase",
+      "description": "Playoff committee pairs FBS and FCS programs in showcase",
+      "canonical": "/stories/rss-case-cross-subdivision/",
+      "teams": [
+        "alabama",
+        "montana"
+      ],
+      "leagues": [
+        "ncaa-fbs",
+        "ncaa-fcs"
+      ],
+      "evidence": "confirmed",
+      "firstPublishedAt": "2024-03-15T09:00:00Z",
+      "lastPublishedAt": "2024-03-15T09:00:00Z",
+      "articles": [
+        {
+          "sourceId": "example",
+          "sourceName": "Example",
+          "url": "https://example.com/rss-case-cross-subdivision",
+          "title": "Playoff committee pairs FBS and FCS programs in showcase",
+          "publishedAt": "2024-03-15T09:00:00Z"
+        }
+      ],
+      "source": "multi",
+      "pageKey": "rss-case-cross-subdivision"
+    },
+    {
+      "storyId": "rss-case-bills-extension",
+      "slug": "rss-case-bills-extension",
+      "firstSeenAt": "2024-03-15T08:30:00Z",
+      "title": "Bills agree to extension with head coach",
+      "description": "Bills agree to extension with head coach",
+      "canonical": "/stories/rss-case-bills-extension/",
+      "teams": [
+        "buffalo-bills"
+      ],
+      "leagues": [
+        "nfl"
+      ],
+      "evidence": "confirmed",
+      "firstPublishedAt": "2024-03-15T08:30:00Z",
+      "lastPublishedAt": "2024-03-15T08:30:00Z",
+      "articles": [
+        {
+          "sourceId": "example",
+          "sourceName": "Example",
+          "url": "https://example.com/rss-case-bills-extension",
+          "title": "Bills agree to extension with head coach",
+          "publishedAt": "2024-03-15T08:30:00Z"
+        }
+      ],
+      "source": "multi",
+      "pageKey": "rss-case-bills-extension"
+    },
+    {
+      "storyId": "rss-case-afc-cross-division",
+      "slug": "rss-case-afc-cross-division",
+      "firstSeenAt": "2024-03-15T07:30:00Z",
+      "title": "Interdivision trade reshuffles AFC East and AFC West",
+      "description": "Interdivision trade reshuffles AFC East and AFC West",
+      "canonical": "/stories/rss-case-afc-cross-division/",
+      "teams": [
+        "buffalo-bills",
+        "chiefs"
+      ],
+      "leagues": [
+        "nfl"
+      ],
+      "evidence": "confirmed",
+      "firstPublishedAt": "2024-03-15T07:30:00Z",
+      "lastPublishedAt": "2024-03-15T07:30:00Z",
+      "articles": [
+        {
+          "sourceId": "example",
+          "sourceName": "Example",
+          "url": "https://example.com/rss-case-afc-cross-division",
+          "title": "Interdivision trade reshuffles AFC East and AFC West",
+          "publishedAt": "2024-03-15T07:30:00Z"
+        }
+      ],
+      "source": "multi",
+      "pageKey": "rss-case-afc-cross-division"
+    },
+    {
+      "storyId": "rss-case-suppressed-iii",
+      "slug": "rss-case-suppressed-iii",
+      "firstSeenAt": "2024-03-15T05:00:00Z",
+      "title": "Division III showcase announced (suppressed coverage)",
+      "description": "Division III showcase announced (suppressed coverage)",
+      "canonical": "/stories/rss-case-suppressed-iii/",
+      "leagues": [
+        "ncaa-iii"
+      ],
+      "evidence": "confirmed",
+      "firstPublishedAt": "2024-03-15T05:00:00Z",
+      "lastPublishedAt": "2024-03-15T05:00:00Z",
+      "articles": [
+        {
+          "sourceId": "example",
+          "sourceName": "Example",
+          "url": "https://example.com/rss-case-suppressed-iii",
+          "title": "Division III showcase announced (suppressed coverage)",
+          "publishedAt": "2024-03-15T05:00:00Z"
+        }
+      ],
+      "source": "multi",
+      "pageKey": "rss-case-suppressed-iii"
+    },
+    {
+      "storyId": "rss-case-suppressed-ufl",
+      "slug": "rss-case-suppressed-ufl",
+      "firstSeenAt": "2024-03-15T04:00:00Z",
+      "title": "UFL merges two qb rooms (disabled coverage)",
+      "description": "UFL merges two qb rooms (disabled coverage)",
+      "canonical": "/stories/rss-case-suppressed-ufl/",
+      "leagues": [
+        "ufl"
+      ],
+      "evidence": "confirmed",
+      "firstPublishedAt": "2024-03-15T04:00:00Z",
+      "lastPublishedAt": "2024-03-15T04:00:00Z",
+      "articles": [
+        {
+          "sourceId": "example",
+          "sourceName": "Example",
+          "url": "https://example.com/rss-case-suppressed-ufl",
+          "title": "UFL merges two qb rooms (disabled coverage)",
+          "publishedAt": "2024-03-15T04:00:00Z"
+        }
+      ],
+      "source": "multi",
+      "pageKey": "rss-case-suppressed-ufl"
+    }
   ]
 }
