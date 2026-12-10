@@ -194,6 +194,15 @@ func minimalEnv() []string {
 // recorded) rather than "partial". Returns the env map plus the temp data dir.
 func binaryEnv(t *testing.T, ts *httptest.Server, excludeFailing bool) (map[string]string, string, func()) {
 	t.Helper()
+	return binaryEnvWithFixtures(t, ts, LoadEmbeddedFixtures(), excludeFailing)
+}
+
+// binaryEnvWithFixtures is binaryEnv over an explicit fixture set: the parity
+// matrix (issue #458) seeds league-tagged feeds the embedded fixtures do not
+// carry, because the v1 snapshot contract requires every ranked story to map
+// to a competition.
+func binaryEnvWithFixtures(t *testing.T, ts *httptest.Server, fixtures []FixtureFeed, excludeFailing bool) (map[string]string, string, func()) {
+	t.Helper()
 
 	work := t.TempDir()
 	dbPath := filepath.Join(work, "huddlescope.db")
@@ -206,7 +215,7 @@ func binaryEnv(t *testing.T, ts *httptest.Server, excludeFailing bool) (map[stri
 	// fixture feed (id/name/url). This keeps the binary test hermetic: no
 	// external feeds, only the 127.0.0.1 fixture server.
 	sources := []map[string]any{}
-	for _, f := range LoadEmbeddedFixtures() {
+	for _, f := range fixtures {
 		if !f.IsEnabled {
 			continue
 		}

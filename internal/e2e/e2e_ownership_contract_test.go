@@ -42,6 +42,9 @@ var e2eInventory = []string{
 	"TestBinaryMultiLeague_RefreshesAndBudgets",
 	"TestBinaryMultiLeague_FailureIsolation",
 	"TestBinaryMultiLeague_SyntheticCompetition",
+	// SNAP-09 parity matrix (issue #458): direct vs re-projected site data.
+	"TestE2ESnap09ExportProjectParity",
+	"TestE2ESnap09ReplayEquivalence",
 	"TestPublishGate_S1_ConsecutiveExports",
 	"TestPublishGate_S2_EmptyExportAfterReal",
 	"TestPublishGate_S3_StaleCandidate",

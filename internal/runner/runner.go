@@ -1295,8 +1295,29 @@ func (r *Runner) RunExportWithMedia(ctx context.Context, dryRun bool, dataDir, d
 		return result
 	}
 
+	// Issue #458 / SNAP-09: the v1 artifact's feed health must carry the
+	// COMMITTED source-health observations. Export never fetches, so an
+	// in-memory-only state would publish an empty feed-health member and the
+	// read-only consumer would re-project every source as "not_checked" while
+	// the direct data files report the committed health. Load the committed
+	// state exactly like the ingest path does; a load failure degrades to the
+	// previous behavior (empty member) with a warning, never a failed export.
+	var exportHealthOpts []application.Option
+	if r.newIngestRuns != nil {
+		if rr, rerr := r.newIngestRuns(cfg.Storage()); rerr == nil && rr != nil {
+			if hs, ok := rr.(domain.SourceHealthStore); ok {
+				states, herr := hs.LoadSourceHealth(ctx)
+				if herr != nil {
+					_, _ = fmt.Fprintf(r.err, "Warning: feed quality state unavailable for export (artifact feed health empty): %v\n", herr)
+				} else {
+					exportHealthOpts = append(exportHealthOpts, application.WithSourceHealth(states, cfg.HealthPolicyFor))
+				}
+			}
+		}
+	}
+
 	// Build application
-	app := application.New(
+	appOpts := []application.Option{
 		application.WithRelevanceClassifier(relevance),
 		application.WithRepository(repo),
 		application.WithTeamRegistry(teamRegistry),
@@ -1327,7 +1348,11 @@ func (r *Runner) RunExportWithMedia(ctx context.Context, dryRun bool, dataDir, d
 		// Issue #454 / SNAP-05: the JSON-only v1 artifact is projected
 		// from the committed state; empty path keeps it disabled.
 		application.WithJSONSnapshotOut(jsonArtifactPath),
-	)
+	}
+	appOpts = append(appOpts, exportHealthOpts...)
+
+	app := application.New(appOpts...)
+
 	if preparer != nil {
 		defer func() {
 			// After a successful export, remove the variants and cache
