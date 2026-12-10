@@ -173,7 +173,7 @@ func (a *Application) publishableStories(ctx context.Context, asOf time.Time) ([
 		}
 		a.recordWorkingSet(ws)
 		eligible, rep := a.eligibilityGate().Filter(ws.Stories)
-		return eligible, rep, nil
+		return a.withLegacyLeague(eligible), rep, nil
 	}
 	lister, ok := a.repo.(domain.ScopedStoryLister)
 	if !ok {
@@ -186,7 +186,30 @@ func (a *Application) publishableStories(ctx context.Context, asOf time.Time) ([
 		return nil, domain.EligibilityReport{}, err
 	}
 	eligible, rep := a.eligibilityGate().Filter(stories)
-	return eligible, rep, nil
+	return a.withLegacyLeague(eligible), rep, nil
+}
+
+// withLegacyLeague gives every eligible story without a league membership the
+// registry's single default league. Eligibility means the NFL admission gate
+// admitted the story (recorded, or re-evaluated at export for legacy rows
+// without a gate record), which is the provenance the membership backfill
+// trusts for the legacy league (issue #307, admitted_by_gate). Without it a
+// legacy story the backfill left in `review` reaches the snapshot with no
+// competition, which the v1 JSON snapshot cannot represent (competitionId is
+// required) and which fails the whole export. Nothing is written back: the
+// stored membership stays `review` until a reviewed reclassification decides.
+// Without a registry, or with several default leagues, stories are unchanged.
+func (a *Application) withLegacyLeague(stories []domain.Story) []domain.Story {
+	defaults := a.competitionRegistry.Defaults()
+	if len(defaults) != 1 {
+		return stories
+	}
+	for i := range stories {
+		if stories[i].Competitions == nil || stories[i].Competitions.IsZero() {
+			stories[i].Competitions = domain.LegacyMembership(defaults[0])
+		}
+	}
+	return stories
 }
 
 // StoryWindowReport explains the stored stories against the routine content
