@@ -168,7 +168,13 @@ func upsertStoryTx(tx *sql.Tx, story domain.Story) (domain.UpsertStatus, error) 
 // MergeStoredImages (#321); a copy without a membership keeps the stored one
 // (#307); a copy without a byline keeps the stored one (#340). The row's
 // identity columns (story_id, story_key, dedupe_key) and its first-seen are
-// never changed; story_data records the copy's ID and dedupe key as before.
+// never changed; story_data records the copy's dedupe key as before, but
+// keeps the row's stored story ID (issue #484): the incoming ID is
+// recomputed from title, source and publication time, so adopting it let a
+// re-dated or retitled copy move a row onto another row's identity (two
+// titleless items re-reported at the same second ended up sharing one ID
+// and failed every export). A row whose story_data carries no ID takes the
+// incoming one.
 func mergeStoredStory(s storedStory, in domain.Story) (domain.Story, storyColumns, bool, error) {
 	var prev domain.Story
 	prevErr := prev.UnmarshalJSON(s.data)
@@ -183,6 +189,9 @@ func mergeStoredStory(s storedStory, in domain.Story) (domain.Story, storyColumn
 	target := withStoredByline(merged.applyTo(in), s.data)
 	if prevErr == nil && !prev.FirstSeenAt.IsZero() {
 		target.FirstSeenAt = prev.FirstSeenAt
+	}
+	if prevErr == nil && strings.TrimSpace(prev.ID) != "" {
+		target.ID = prev.ID
 	}
 
 	cols := storyColumns{
