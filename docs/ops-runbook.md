@@ -171,6 +171,27 @@ Pull requests cannot deploy. There is no `pull_request` trigger,
 `workflow_run` is accepted only for a successful push-to-`main` CI run of
 this repository, and a dispatch from any other ref is ignored.
 
+**A green CI is not a publication (issue #143 / BRAND-00).** A successful
+`CI` run on `main` only *schedules* publication: the `Publish site` run it
+triggers re-renders from the trusted main revision, deploys to Pages,
+records the durable binding and only then runs the live smoke check
+(`Verify live site serves this release`). Until that step succeeds the
+site still serves the previous release. Read the three states in order:
+
+1. **Compiled:** `gh run list --workflow ci.yml --branch main --limit 3`.
+2. **Published:** `gh run list --workflow publish-site.yml --limit 3`. A
+   failed deploy or smoke step fails the whole run: a deploy that never
+   went live is never reported as a successful release.
+3. **Live:** the served build marker equals the run's commit (the
+   `curl` one-liner above), or re-run the check:
+   `bash scripts/live-smoke.sh --url https://huddlescope.github.io/ --build "$(git rev-parse origin/main)" --attempts 1`.
+
+Force a publication at any time with `gh workflow run publish-site.yml --ref
+main -f publish=true` — the same path the cron uses. A frontend-only merge
+never waits for an ingest: the publish job re-renders from the newest
+eligible committed snapshot generation and refuses to publish when none
+exists, so the site can never fall back to a skeleton homepage.
+
 **Inputs** (`workflow_dispatch` only; cron and CI-triggered runs always
 publish):
 
