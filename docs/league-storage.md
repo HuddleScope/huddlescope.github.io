@@ -91,6 +91,9 @@ New writes carry memberships from the start:
    It reports counts per status and fails on pending rows, feed entries with a URL but no `url_key`, league index rows
    that differ from the stored memberships, orphan index rows, and indexed leagues the registry does not define.
    `review` rows are not a failure. They are deliberately left without a league until reclassification (ML-04) decides.
+   At export, a story the admission gate admits (recorded or re-evaluated) whose membership is still empty is published
+   under the registry's single default league, the same rule as `admitted_by_gate`. The stored row is not changed. The
+   v1 JSON snapshot requires a competition for every story, so without this the export would fail.
 
 4. **Cutover.** Once `validate` passes, league-scoped reads (`ListScoped`) are complete. League-scoped exports (ML-08)
    and cross-competition clustering (ML-06) build on them.

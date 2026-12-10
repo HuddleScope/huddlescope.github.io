@@ -106,3 +106,62 @@ func TestBuildSnapshot_EmptyKeepsCompetitions(t *testing.T) {
 		t.Fatalf("empty snapshot invalid: %v", err)
 	}
 }
+
+// TestBuildSnapshot_LegacyStoryWithoutCompetitionGetsDefaultLeague: with a
+// competition registry, an eligible story whose stored membership is empty (a
+// legacy row the membership backfill left in `review`, issue #307) is
+// published under the registry's default league, the same rule the backfill
+// applies to gate-admitted rows. Without it the v1 JSON snapshot cannot
+// represent the story (competitionId is required) and the export fails.
+func TestBuildSnapshot_LegacyStoryWithoutCompetitionGetsDefaultLeague(t *testing.T) {
+	repo := storage.NewMemoryRepository()
+	now := time.Date(2026, 9, 12, 18, 0, 0, 0, time.UTC)
+	for _, s := range []domain.Story{
+		{ID: "nfl-1", Title: "chiefs agree to extension with star quarterback", Source: "nfl-wire", Summary: "Kansas City extends its quarterback.", URL: "https://nfl.example/chiefs", PublishedAt: now.Add(-time.Hour), Competitions: &domain.CompetitionMembership{Primary: "nfl"}},
+		{ID: "legacy-1", Title: "veteran linebacker announces retirement after twelve seasons", Source: "old-wire", Summary: "A long career ends.", URL: "https://old.example/retire", PublishedAt: now.Add(-2 * time.Hour)},
+	} {
+		if _, err := repo.Upsert(s); err != nil {
+			t.Fatalf("Upsert: %v", err)
+		}
+	}
+	competitions, err := domain.NewCompetitionRegistry([]string{"nfl"},
+		domain.Competition{ID: "nfl", Name: "National Football League", ShortName: "NFL", Kind: domain.CompetitionLeague, Enabled: true})
+	if err != nil {
+		t.Fatalf("registry: %v", err)
+	}
+	teams := domain.NewTeamRegistry(domain.Team{Slug: "chiefs", Name: "Kansas City Chiefs", ShortName: "Chiefs", Abbreviation: "KC", Division: "afc west", League: "nfl", Aliases: []string{"chiefs"}})
+	app := New(withRecordedRepo(repo), WithClusterer(domain.NewClusterer()), WithScorer(domain.NewScorer()),
+		WithTeamRegistry(teams), WithCompetitionRegistry(competitions))
+	snap, quarantined, _, _, err := app.buildSnapshot(context.Background(), now)
+	if err != nil || len(quarantined) > 0 {
+		t.Fatalf("buildSnapshot: %v (quarantined %v)", err, quarantined)
+	}
+	if len(snap.Stories) != 2 {
+		t.Fatalf("published %d stories, want 2", len(snap.Stories))
+	}
+	for _, st := range snap.Stories {
+		if st.PrimaryLeague() != "nfl" {
+			t.Errorf("story %q league = %v, want nfl", st.Title, st.Leagues)
+		}
+	}
+	for _, p := range snap.StoryPages {
+		if !slices.Equal(p.Leagues, []string{"nfl"}) {
+			t.Errorf("story page %s leagues = %v, want [nfl]", p.Slug, p.Leagues)
+		}
+	}
+	for _, l := range snap.Leagues {
+		if l.ID == "nfl" && len(l.Stories) != 2 {
+			t.Errorf("nfl section has %d stories, want 2", len(l.Stories))
+		}
+	}
+	// Nothing is written back: the stored membership stays empty.
+	all, err := repo.List()
+	if err != nil {
+		t.Fatalf("List: %v", err)
+	}
+	for _, st := range all {
+		if st.ID == "legacy-1" && st.Competitions != nil && !st.Competitions.IsZero() {
+			t.Errorf("stored membership was changed: %+v", st.Competitions)
+		}
+	}
+}
