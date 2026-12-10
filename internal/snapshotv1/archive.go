@@ -791,6 +791,9 @@ func validateMembers(members []member, _ snapshotcontract.Manifest) (snapshotcon
 		if !sourceSet[h.SourceID] {
 			return snapshotcontract.Manifest{}, fmt.Errorf("%w: feed-health references missing source %s", ErrInvalid, h.SourceID)
 		}
+		if !snapshotcontract.ValidFeedStatus(h.Status) {
+			return snapshotcontract.Manifest{}, fmt.Errorf("%w: feed-health source %s has status %q; the schema allows %v", ErrInvalid, h.SourceID, h.Status, snapshotcontract.FeedStatuses)
+		}
 	}
 
 	// Date ordering and freshness.

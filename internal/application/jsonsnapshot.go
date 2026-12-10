@@ -254,7 +254,8 @@ func (a *Application) buildJSONState(ctx context.Context, snap domain.Snapshot, 
 		}
 		row := snapshotcontract.FeedHealth{SourceID: state.SourceID, Status: "ok", LastError: state.LastError}
 		if state.LastError != "" || state.ConsecutiveFailures > 0 {
-			row.Status = "failing"
+			// The schema/snapshot/v1 feed-health enum is ok|stale|error|disabled.
+			row.Status = "error"
 		}
 		if ts := state.LastSuccessAt; ts != nil {
 			row.LastFetchAt = ts.UTC().Format(time.RFC3339)
