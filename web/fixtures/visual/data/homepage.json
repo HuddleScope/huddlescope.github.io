@@ -499,6 +499,50 @@
           }
         ]
       },
+      "articles": [
+        {
+          "sourceId": "espn-nfl",
+          "sourceName": "ESPN",
+          "url": "https://www.espn.com/nfl/story/_/id/visual-1",
+          "title": "Cowboys acquire Pro Bowl edge rusher in deadline trade with Jaguars",
+          "publishedAt": "2026-11-19T15:00:00Z"
+        },
+        {
+          "sourceId": "nfl-com",
+          "sourceName": "NFL.com",
+          "url": "https://www.nfl.com/news/visual-cowboys-trade",
+          "title": "Cowboys acquire Pro Bowl edge rusher in deadline trade with Jaguars",
+          "publishedAt": "2026-11-19T15:00:00Z"
+        },
+        {
+          "sourceId": "cbs-nfl",
+          "sourceName": "CBS Sports",
+          "url": "https://www.cbssports.com/nfl/news/visual-cowboys-trade/",
+          "title": "Cowboys acquire Pro Bowl edge rusher in deadline trade with Jaguars",
+          "publishedAt": "2026-11-19T15:00:00Z"
+        },
+        {
+          "sourceId": "yahoo-nfl",
+          "sourceName": "Yahoo Sports",
+          "url": "https://sports.yahoo.com/nfl/visual-cowboys-trade",
+          "title": "Cowboys acquire Pro Bowl edge rusher in deadline trade with Jaguars",
+          "publishedAt": "2026-11-19T15:00:00Z"
+        },
+        {
+          "sourceId": "pft",
+          "sourceName": "ProFootballTalk",
+          "url": "https://www.nbcsports.com/nfl/profootballtalk/visual-cowboys-trade",
+          "title": "Cowboys acquire Pro Bowl edge rusher in deadline trade with Jaguars",
+          "publishedAt": "2026-11-19T15:00:00Z"
+        },
+        {
+          "sourceId": "official-dal",
+          "sourceName": "Dallas Cowboys",
+          "url": "https://www.dallascowboys.com/news/visual-trade",
+          "title": "Cowboys acquire Pro Bowl edge rusher in deadline trade with Jaguars",
+          "publishedAt": "2026-11-19T15:00:00Z"
+        }
+      ],
       "source": "multi",
       "pageKey": "visual-multi-source-trade"
     },
@@ -588,6 +632,15 @@
           }
         ]
       },
+      "articles": [
+        {
+          "sourceId": "official-sf",
+          "sourceName": "San Francisco 49ers",
+          "url": "https://www.49ers.com/news/visual-kicker",
+          "title": "49ers sign kicker",
+          "publishedAt": "2026-11-20T07:15:00Z"
+        }
+      ],
       "source": "San Francisco 49ers",
       "pageKey": "visual-short-story"
     }
