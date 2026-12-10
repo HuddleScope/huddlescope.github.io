@@ -147,7 +147,7 @@ func TestExportSiteData_ListsFeedsFromSourceHealth(t *testing.T) {
 	}
 
 	r := exportTestRunner(t, cfg, repo)
-	result := r.RunExport(context.Background(), false, cfg.DataDir, "homepage.json", cfg.HugoContentDir)
+	result := r.RunExport(context.Background(), false, cfg.DataDir, "homepage.json")
 	require.NoError(t, result.Error)
 
 	data, err := os.ReadFile(cfg.FeedsFile) //nolint:gosec
@@ -188,7 +188,7 @@ func TestExport_WritesSourceDirectoryFromRegistry(t *testing.T) {
 	}}
 
 	r := exportTestRunner(t, cfg, repo)
-	result := r.RunExport(context.Background(), false, cfg.DataDir, "homepage.json", cfg.HugoContentDir)
+	result := r.RunExport(context.Background(), false, cfg.DataDir, "homepage.json")
 	require.NoError(t, result.Error)
 
 	data, err := os.ReadFile(cfg.DataDir + "/sources.json") //nolint:gosec
@@ -219,7 +219,7 @@ func TestExport_SourceDirectoryWithoutHealthStore(t *testing.T) {
 	cfg := exportTestConfig(t, "true", "dev")
 	cfg.Sources = append(cfg.Sources, config.Source{ID: "src-off", Name: "Paused", URL: "https://off.invalid/feed.xml", Enabled: false})
 	r := exportTestRunner(t, cfg, &exportFakeIngestRunRepo{})
-	result := r.RunExport(context.Background(), false, cfg.DataDir, "homepage.json", cfg.HugoContentDir)
+	result := r.RunExport(context.Background(), false, cfg.DataDir, "homepage.json")
 	require.NoError(t, result.Error)
 
 	data, err := os.ReadFile(cfg.DataDir + "/sources.json") //nolint:gosec

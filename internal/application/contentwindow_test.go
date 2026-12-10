@@ -83,12 +83,9 @@ func TestSnapshotAndStoryPagesShareTheWindow(t *testing.T) {
 		t.Errorf("snapshot window as-of = %v; want %v", snap.Window.AsOf, asOf)
 	}
 
-	captured := &capturingPagePublisher{}
-	if res := app.RunStoryPages(context.Background(), asOf, captured); len(res.Errors) > 0 {
-		t.Fatalf("story pages: %v", res.Errors)
-	}
-	if len(captured.pages) != 1 {
-		t.Fatalf("story pages = %d; want 1 (same eligible set)", len(captured.pages))
+	// The story page projection covers the same eligible set (issue #456).
+	if len(snap.Snapshot.StoryPages) != 1 {
+		t.Fatalf("story pages = %d; want 1 (same eligible set)", len(snap.Snapshot.StoryPages))
 	}
 }
 

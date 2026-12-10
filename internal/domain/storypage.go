@@ -2,7 +2,6 @@
 package domain
 
 import (
-	"context"
 	"fmt"
 	"sort"
 	"strings"
@@ -124,33 +123,12 @@ func BuildStoryDetailPage(group StoryGroup, resolver SourceNameResolver, now tim
 		displayHeadline = group.Headline
 	}
 
-	// Build article list, skipping those without URL
-	var articles []PublisherArticle
-	for _, art := range group.Articles {
-		if strings.TrimSpace(art.URL) == "" {
-			continue // AC4: skip gracefully
-		}
-		articles = append(articles, PublisherArticle{
-			SourceID:    art.SourceID,
-			SourceName:  PublisherDisplayName(resolver, art.SourceID, art.URL),
-			Title:       art.Display(),
-			URL:         art.URL,
-			PublishedAt: art.ParsePublishedAtOrZero(),
-		})
-	}
-
+	// The article listing is the shared PublisherArticleList (issue #456):
+	// the same chronological, metadata-only listing the snapshot projects.
+	articles := PublisherArticleList(group, resolver)
 	if len(articles) == 0 {
 		return StoryDetailPage{}, fmt.Errorf("cannot build page: no articles have a valid URL")
 	}
-
-	// Chronological timeline (issue #26, D6): sort by PublishedAt, ties on URL,
-	// so the rendered listing is chronological across multi-day updates.
-	sort.Slice(articles, func(i, j int) bool {
-		if !articles[i].PublishedAt.Equal(articles[j].PublishedAt) {
-			return articles[i].PublishedAt.Before(articles[j].PublishedAt)
-		}
-		return articles[i].URL < articles[j].URL
-	})
 
 	page := StoryDetailPage{
 		Slug:             ref.Slug,
@@ -170,6 +148,38 @@ func BuildStoryDetailPage(group StoryGroup, resolver SourceNameResolver, now tim
 	}
 
 	return page, nil
+}
+
+// PublisherArticleList builds the metadata-only article listing of a story
+// group: every article with a URL, carrying its resolved publisher display
+// name, in chronological order (PublishedAt, ties on URL) so the rendered
+// listing is chronological across multi-day updates (issue #26, D6). Articles
+// without a URL are skipped gracefully (AC4).
+//
+// It is the single implementation of the listing, shared by the story page
+// build and the snapshot's story-page projection (issue #456 / SNAP-07), so
+// the site's JSON projection and the page builder can never diverge.
+func PublisherArticleList(group StoryGroup, resolver SourceNameResolver) []PublisherArticle {
+	var articles []PublisherArticle
+	for _, art := range group.Articles {
+		if strings.TrimSpace(art.URL) == "" {
+			continue // AC4: skip gracefully
+		}
+		articles = append(articles, PublisherArticle{
+			SourceID:    art.SourceID,
+			SourceName:  PublisherDisplayName(resolver, art.SourceID, art.URL),
+			Title:       art.Display(),
+			URL:         art.URL,
+			PublishedAt: art.ParsePublishedAtOrZero(),
+		})
+	}
+	sort.Slice(articles, func(i, j int) bool {
+		if !articles[i].PublishedAt.Equal(articles[j].PublishedAt) {
+			return articles[i].PublishedAt.Before(articles[j].PublishedAt)
+		}
+		return articles[i].URL < articles[j].URL
+	})
+	return articles
 }
 
 // StoryPageRef is the public identity of a story's detail page (issue
@@ -325,16 +335,4 @@ func ComputeStorySlugFromHeadline(headline string) string {
 // Based on ComputeStoryID for consistency with HS-010.
 func ComputeStoryPageKey(rep Article) StoryPageKey {
 	return StoryPageKey(ComputeStoryID(rep.Title, rep.SourceID, rep.ParsePublishedAtOrZero()))
-}
-
-// StoryPagePublisher defines the interface for rendering and committing story pages.
-type StoryPagePublisher interface {
-	Publish(ctx context.Context, page StoryDetailPage) error
-}
-
-// StoryPageResult captures the result of a page build operation.
-type StoryPageResult struct {
-	Page         StoryDetailPage
-	BuildTime    time.Time
-	ArticleCount int
 }

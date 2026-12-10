@@ -12,13 +12,13 @@ import (
 )
 
 // writePackageWorkspace builds a minimal exported Hugo workspace for the
-// export package/restore/validate CLI tests (issue #249).
-func writePackageWorkspace(t *testing.T, root string) (dataDir, storiesDir string) {
+// export package/restore/validate CLI tests (issue #249). Since issue
+// #456 the story pages travel with homepage.json itself (the storyPages
+// projection); no Markdown is written or archived.
+func writePackageWorkspace(t *testing.T, root string) string {
 	t.Helper()
-	dataDir = filepath.Join(root, "web", "data")
-	storiesDir = filepath.Join(root, "web", "content", "stories")
+	dataDir := filepath.Join(root, "web", "data")
 	require.NoError(t, os.MkdirAll(dataDir, 0o750))
-	require.NoError(t, os.MkdirAll(storiesDir, 0o750))
 	home := `{
 	  "version": "1",
 	  "generatedAt": "2026-11-26T12:00:00Z",
@@ -34,18 +34,29 @@ func writePackageWorkspace(t *testing.T, root string) (dataDir, storiesDir strin
 	      "publishers": [{"id": "p1", "name": "P", "url": "https://news.example.org/a"}]
 	    }
 	  ],
+	  "storyPages": [
+	    {
+	      "storyId": "s1",
+	      "slug": "first-story",
+	      "pageKey": "k1",
+	      "title": "First story",
+	      "canonical": "/stories/first-story/",
+	      "articles": [
+	        {"sourceId": "p1", "sourceName": "P", "url": "https://news.example.org/a", "title": "t", "publishedAt": "2026-11-25T01:00:00Z"}
+	      ]
+	    }
+	  ],
 	  "latest": [{"source_id": "p1", "source_name": "P", "title": "t", "url": "https://news.example.org/a", "published_at": "2026-11-25T01:00:00Z"}],
 	  "teams": [{"slug": "team-a", "name": "A", "short_name": "A", "abbreviation": "A"}]
 	}`
 	require.NoError(t, os.WriteFile(filepath.Join(dataDir, "homepage.json"), []byte(home), 0o644))
-	require.NoError(t, os.WriteFile(filepath.Join(storiesDir, "s1.md"), []byte("# First\n"), 0o644))
-	return dataDir, storiesDir
+	return dataDir
 }
 
 func TestExportPackageCommand_JSONContract(t *testing.T) {
 	var out strings.Builder
 	root := t.TempDir()
-	dataDir, storiesDir := writePackageWorkspace(t, root)
+	dataDir := writePackageWorkspace(t, root)
 	outPath := filepath.Join(t.TempDir(), "site-snapshot")
 
 	cmd := NewExportPackageCommand(nil)
@@ -53,7 +64,6 @@ func TestExportPackageCommand_JSONContract(t *testing.T) {
 	cmd.SetErr(&strings.Builder{})
 	cmd.SetArgs([]string{
 		"--data-dir", dataDir,
-		"--content-dir", storiesDir,
 		"--out", outPath,
 		"--last-ingest", "2026-11-26T11:00:00Z",
 		"--source-commit", "abc123",
@@ -111,12 +121,12 @@ func TestExportPackageCommand_BadOutputFormat(t *testing.T) {
 func TestExportPackageCommand_TextOutput(t *testing.T) {
 	var out strings.Builder
 	root := t.TempDir()
-	dataDir, storiesDir := writePackageWorkspace(t, root)
+	dataDir := writePackageWorkspace(t, root)
 
 	cmd := NewExportPackageCommand(nil)
 	cmd.SetOut(&out)
 	cmd.SetErr(&strings.Builder{})
-	cmd.SetArgs([]string{"--data-dir", dataDir, "--content-dir", storiesDir, "--out", filepath.Join(t.TempDir(), "s")})
+	cmd.SetArgs([]string{"--data-dir", dataDir, "--out", filepath.Join(t.TempDir(), "s")})
 	require.NoError(t, cmd.Execute())
 	assert.Contains(t, out.String(), "snapshot_id=")
 	assert.Contains(t, out.String(), "path=")
@@ -126,10 +136,10 @@ func TestExportPackageCommand_TextOutput(t *testing.T) {
 func TestExportValidateCommand_Valid(t *testing.T) {
 	var out strings.Builder
 	root := t.TempDir()
-	dataDir, storiesDir := writePackageWorkspace(t, root)
+	dataDir := writePackageWorkspace(t, root)
 	outPath := filepath.Join(t.TempDir(), "site-snapshot")
 
-	require.NoError(t, runPackageForTest(t, dataDir, storiesDir, outPath))
+	require.NoError(t, runPackageForTest(t, dataDir, outPath))
 
 	val := NewExportValidateCommand(nil)
 	val.SetOut(&out)
@@ -147,15 +157,15 @@ func TestExportValidateCommand_Valid(t *testing.T) {
 	assert.True(t, payload.Valid)
 	assert.Len(t, payload.SnapshotID, 64)
 	assert.Equal(t, 1, payload.Stories)
-	assert.Equal(t, 2, payload.Files) // homepage.json + s1.md
+	assert.Equal(t, 1, payload.Files) // homepage.json (the pages travel with it)
 }
 
-func runPackageForTest(t *testing.T, dataDir, storiesDir, outPath string) error {
+func runPackageForTest(t *testing.T, dataDir, outPath string) error {
 	t.Helper()
 	cmd := NewExportPackageCommand(nil)
 	cmd.SetOut(&strings.Builder{})
 	cmd.SetErr(&strings.Builder{})
-	cmd.SetArgs([]string{"--data-dir", dataDir, "--content-dir", storiesDir, "--out", outPath})
+	cmd.SetArgs([]string{"--data-dir", dataDir, "--out", outPath})
 	return cmd.Execute()
 }
 
@@ -204,13 +214,12 @@ func TestExportRestoreCommand_RequiresArtifact(t *testing.T) {
 func TestExportRestoreCommand_RoundTrip(t *testing.T) {
 	var out strings.Builder
 	root := t.TempDir()
-	dataDir, storiesDir := writePackageWorkspace(t, root)
+	dataDir := writePackageWorkspace(t, root)
 	outPath := filepath.Join(t.TempDir(), "site-snapshot")
-	require.NoError(t, runPackageForTest(t, dataDir, storiesDir, outPath))
+	require.NoError(t, runPackageForTest(t, dataDir, outPath))
 
 	dstRoot := t.TempDir()
 	dstData := filepath.Join(dstRoot, "data")
-	dstStories := filepath.Join(dstRoot, "stories")
 
 	cmd := NewExportRestoreCommand(nil)
 	cmd.SetOut(&out)
@@ -218,13 +227,12 @@ func TestExportRestoreCommand_RoundTrip(t *testing.T) {
 	cmd.SetArgs([]string{
 		"--artifact", outPath + ".tar.gz",
 		"--data-dir", dstData,
-		"--content-dir", dstStories,
 		"--force",
 	})
 	require.NoError(t, cmd.Execute())
 
 	s := out.String()
-	assert.Contains(t, s, "restored 2 files")
+	assert.Contains(t, s, "restored 1 file")
 	assert.Contains(t, s, "content is as of 2026-11-26T12:00:00Z")
 	assert.Contains(t, s, "snapshot_id=")
 
@@ -233,15 +241,13 @@ func TestExportRestoreCommand_RoundTrip(t *testing.T) {
 	dst, err := os.ReadFile(filepath.Join(dstData, "homepage.json"))
 	require.NoError(t, err)
 	assert.Equal(t, src, dst)
-	_, err = os.Stat(filepath.Join(dstStories, "s1.md"))
-	assert.NoError(t, err)
 }
 
 func TestExportRestoreCommand_CorruptedArtifactFails(t *testing.T) {
 	root := t.TempDir()
-	dataDir, storiesDir := writePackageWorkspace(t, root)
+	dataDir := writePackageWorkspace(t, root)
 	outPath := filepath.Join(t.TempDir(), "site-snapshot")
-	require.NoError(t, runPackageForTest(t, dataDir, storiesDir, outPath))
+	require.NoError(t, runPackageForTest(t, dataDir, outPath))
 
 	archive := outPath + ".tar.gz"
 	data, err := os.ReadFile(archive)
@@ -252,7 +258,7 @@ func TestExportRestoreCommand_CorruptedArtifactFails(t *testing.T) {
 	cmd := NewExportRestoreCommand(nil)
 	cmd.SetOut(&strings.Builder{})
 	cmd.SetErr(&strings.Builder{})
-	cmd.SetArgs([]string{"--artifact", archive, "--data-dir", dstData, "--content-dir", filepath.Join(t.TempDir(), "stories"), "--force"})
+	cmd.SetArgs([]string{"--artifact", archive, "--data-dir", dstData, "--force"})
 	err = cmd.Execute()
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "restore snapshot")
@@ -279,13 +285,13 @@ func TestExportCommandSubcommands(t *testing.T) {
 // stamp the manifest from the deployed artifact without a re-export.
 func TestExportValidateCommand_ReportsBinding(t *testing.T) {
 	root := t.TempDir()
-	dataDir, storiesDir := writePackageWorkspace(t, root)
+	dataDir := writePackageWorkspace(t, root)
 	outPath := filepath.Join(t.TempDir(), "site-snapshot")
 
 	pkg := NewExportPackageCommand(nil)
 	pkg.SetOut(&strings.Builder{})
 	pkg.SetErr(&strings.Builder{})
-	pkg.SetArgs([]string{"--data-dir", dataDir, "--content-dir", storiesDir, "--out", outPath,
+	pkg.SetArgs([]string{"--data-dir", dataDir, "--out", outPath,
 		"--last-ingest", "2026-11-26T11:00:00Z", "--source-commit", "abc123"})
 	require.NoError(t, pkg.Execute())
 

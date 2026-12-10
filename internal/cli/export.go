@@ -48,7 +48,7 @@ func NewExportRunCommand(d *Deps) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "run",
 		Short: "Run the export pipeline",
-		Long:  `Run the export pipeline to generate homepage.json and story pages.`,
+		Long:  `Run the export pipeline to generate homepage.json, including the story page projection (issue #456).`,
 		Annotations: map[string]string{
 			"commandType": "export_run",
 		},
@@ -58,7 +58,6 @@ func NewExportRunCommand(d *Deps) *cobra.Command {
 	cmd.Flags().Bool("dry-run", false, "Run export without committing")
 	cmd.Flags().String("data-dir", "", "Output directory for snapshot JSON (empty: use config DataDir)")
 	cmd.Flags().String("data-file", "", "Output filename for snapshot JSON (empty: use config DataFile)")
-	cmd.Flags().String("content-dir", "", "Output directory for story pages (empty: use config HugoContentDir)")
 	cmd.Flags().String("summary", "", "Optional path to write a JSON export summary (published/quarantined story counts and IDs)")
 	cmd.Flags().String("media-dir", "", "Prepare images whose source permits copying into this directory (issue #322; empty: such images are omitted)")
 	cmd.Flags().String("media-cache-dir", "", "Optional cache of prepared images between runs, for sources that permit caching (issue #322)")
@@ -76,7 +75,6 @@ func runExport(cmd *cobra.Command, d *Deps) error {
 	dryRun, _ := cmd.Flags().GetBool("dry-run")
 	dataDir, _ := cmd.Flags().GetString("data-dir")
 	dataFile, _ := cmd.Flags().GetString("data-file")
-	contentDir, _ := cmd.Flags().GetString("content-dir")
 	summaryPath, _ := cmd.Flags().GetString("summary")
 	mediaDir, _ := cmd.Flags().GetString("media-dir")
 	mediaCacheDir, _ := cmd.Flags().GetString("media-cache-dir")
@@ -96,7 +94,7 @@ func runExport(cmd *cobra.Command, d *Deps) error {
 	)
 
 	// Run export
-	result := r.RunExportWithMedia(cmd.Context(), dryRun, dataDir, dataFile, contentDir, runner.MediaOptions{Dir: mediaDir, CacheDir: mediaCacheDir}, jsonArtifact)
+	result := r.RunExportWithMedia(cmd.Context(), dryRun, dataDir, dataFile, runner.MediaOptions{Dir: mediaDir, CacheDir: mediaCacheDir}, jsonArtifact)
 
 	// Issue #262: write the summary even when the export failed, so the
 	// workflow can report which stories were quarantined.
@@ -125,20 +123,20 @@ func NewExportPackageCommand(d *Deps) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "package",
 		Short: "Package the exported Hugo workspace into a validated site-snapshot archive",
-		Long: `Package the already-written Hugo workspace files (web/data/*.json and
-generated story pages) into a deterministic, validated .tar.gz snapshot
-archive (issue #249 / PUB-03). The archive is validated after writing so a
-writer bug is caught before upload.
+		Long: `Package the already-written Hugo workspace files (web/data/*.json, the
+story page projection included in homepage.json since issue #456) into a
+deterministic, validated .tar.gz snapshot archive (issue #249 / PUB-03).
+The archive is validated after writing so a writer bug is caught before
+upload.
 
 Example:
-  huddlescope export package --data-dir web/data --content-dir web/content/stories --out dist/site-snapshot --output json`,
+  huddlescope export package --data-dir web/data --out dist/site-snapshot --output json`,
 		Annotations: map[string]string{
 			"commandType": "export_package",
 		},
 	}
 
 	cmd.Flags().String("data-dir", "web/data", "Directory containing homepage.json (+ optional feeds.json, heartbeat.json, sources.json)")
-	cmd.Flags().String("content-dir", "web/content/stories", "Directory containing generated story pages (*.md)")
 	cmd.Flags().String("media-dir", "", "Directory containing the prepared image variants homepage.json references (issue #322)")
 	cmd.Flags().String("out", "", "Output path prefix; the archive is written to <out>.tar.gz (required)")
 	cmd.Flags().String("last-ingest", "", "Last successful ingest timestamp (RFC3339; empty: unknown)")
@@ -154,7 +152,6 @@ Example:
 // runExportPackage implements `export package` (issue #249 / AC-1, AC-2).
 func runExportPackage(cmd *cobra.Command, d *Deps) error {
 	dataDir, _ := cmd.Flags().GetString("data-dir")
-	contentDir, _ := cmd.Flags().GetString("content-dir")
 	out, _ := cmd.Flags().GetString("out")
 	lastIngest, _ := cmd.Flags().GetString("last-ingest")
 	sourceCommit, _ := cmd.Flags().GetString("source-commit")
@@ -168,7 +165,7 @@ func runExportPackage(cmd *cobra.Command, d *Deps) error {
 		return fmt.Errorf("--output must be text or json")
 	}
 
-	manifest, warnings, err := snapshot.Package(dataDir, contentDir, out, snapshot.PackageMeta{
+	manifest, warnings, err := snapshot.Package(dataDir, out, snapshot.PackageMeta{
 		LastIngestAt: lastIngest,
 		SourceCommit: sourceCommit,
 		MediaDir:     mediaDir,
@@ -237,15 +234,16 @@ func NewExportRestoreCommand(d *Deps) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "restore",
 		Short: "Restore the Hugo workspace from a validated site-snapshot archive",
-		Long: `Restore web/data and the generated story pages from a validated
-site-snapshot .tar.gz artifact (manual recovery, issue #249 / AC-4).
-The archive is fully validated before anything is written; the restored
-content keeps its original freshness (no clock writes, no ingest).
+		Long: `Restore web/data from a validated site-snapshot .tar.gz artifact
+(manual recovery, issue #249 / AC-4). The archive is fully validated before
+anything is written; the restored content keeps its original freshness (no
+clock writes, no ingest). Story pages travel with homepage.json itself
+(issue #456); legacy Markdown members are not promoted.
 
 --force is required: recovery is an explicit operator action.
 
 Example:
-  huddlescope export restore --artifact dist/site-snapshot.tar.gz --data-dir web/data --content-dir web/content/stories --force`,
+  huddlescope export restore --artifact dist/site-snapshot.tar.gz --data-dir web/data --force`,
 		Annotations: map[string]string{
 			"commandType": "export_restore",
 		},
@@ -253,7 +251,6 @@ Example:
 
 	cmd.Flags().String("artifact", "", "Path to the site-snapshot .tar.gz artifact (required)")
 	cmd.Flags().String("data-dir", "web/data", "Target directory for data files")
-	cmd.Flags().String("content-dir", "web/content/stories", "Target directory for story pages")
 	cmd.Flags().String("media-dir", "", "Target directory for prepared image variants (issue #322; empty: not extracted)")
 	cmd.Flags().Bool("force", false, "Required: explicit operator intent to overwrite the workspace")
 
@@ -267,7 +264,6 @@ Example:
 func runExportRestore(cmd *cobra.Command, d *Deps) error {
 	artifact, _ := cmd.Flags().GetString("artifact")
 	dataDir, _ := cmd.Flags().GetString("data-dir")
-	contentDir, _ := cmd.Flags().GetString("content-dir")
 	force, _ := cmd.Flags().GetBool("force")
 	mediaDir, _ := cmd.Flags().GetString("media-dir")
 
@@ -279,7 +275,7 @@ func runExportRestore(cmd *cobra.Command, d *Deps) error {
 		return fmt.Errorf("--artifact is required")
 	}
 
-	manifest, warnings, err := snapshot.RestoreWithMedia(artifact, dataDir, contentDir, mediaDir)
+	manifest, warnings, err := snapshot.RestoreWithMedia(artifact, dataDir, mediaDir)
 	if err != nil {
 		return NewExitError(1, fmt.Errorf("restore snapshot: %w", err))
 	}

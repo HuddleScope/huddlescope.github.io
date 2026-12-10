@@ -22,11 +22,11 @@ func TestExportRecordsRankHistory(t *testing.T) {
 	require.NoError(t, err)
 	history := repo.(*storage.MemoryRepository)
 
-	dry := r.RunExport(context.Background(), true, cfg.DataDir, "homepage.json", cfg.HugoContentDir)
+	dry := r.RunExport(context.Background(), true, cfg.DataDir, "homepage.json")
 	assert.True(t, dry.SnapshotResult.Trends.Enabled)
 	assert.Equal(t, 0, history.Len(), "a dry run must not record history")
 
-	live := r.RunExport(context.Background(), false, cfg.DataDir, "homepage.json", cfg.HugoContentDir)
+	live := r.RunExport(context.Background(), false, cfg.DataDir, "homepage.json")
 	assert.True(t, live.SnapshotResult.Trends.Recorded)
 	assert.Equal(t, 1, history.Len())
 }
@@ -57,7 +57,7 @@ func TestExportRankHistoryFailureWarns(t *testing.T) {
 	}
 	r.err = errOut
 
-	result := r.RunExport(context.Background(), false, cfg.DataDir, "homepage.json", cfg.HugoContentDir)
+	result := r.RunExport(context.Background(), false, cfg.DataDir, "homepage.json")
 	require.NoError(t, result.Error)
 	assert.Equal(t, 0, result.ExitCode)
 	assert.Contains(t, errOut.String(), "load ranking history")

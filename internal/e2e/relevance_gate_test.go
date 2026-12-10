@@ -262,16 +262,27 @@ func (ws gateWorkspace) homepageURLs(t *testing.T) []string {
 
 var fixtureURL = regexp.MustCompile(`https://(?:mixed|team)\.example/[A-Za-z0-9/_-]+`)
 
+// storyPages returns the canonical paths of the story page projection in
+// the exported homepage.json (issue #456): the pages travel with the
+// snapshot itself, so the check reads them from there.
 func (ws gateWorkspace) storyPages(t *testing.T) []string {
 	t.Helper()
-	var pages []string
-	_ = filepath.Walk(ws.contentDir, func(path string, info os.FileInfo, err error) error {
-		if err == nil && !info.IsDir() {
-			rel, _ := filepath.Rel(ws.contentDir, path)
-			pages = append(pages, rel)
-		}
-		return nil
-	})
+	data, err := os.ReadFile(filepath.Join(ws.dataDir, "homepage.json"))
+	if err != nil {
+		t.Fatalf("read homepage.json: %v", err)
+	}
+	var snap struct {
+		StoryPages []struct {
+			Canonical string `json:"canonical"`
+		} `json:"storyPages"`
+	}
+	if err := json.Unmarshal(data, &snap); err != nil {
+		t.Fatal(err)
+	}
+	pages := make([]string, 0, len(snap.StoryPages))
+	for _, p := range snap.StoryPages {
+		pages = append(pages, p.Canonical)
+	}
 	sort.Strings(pages)
 	return pages
 }

@@ -144,7 +144,7 @@ func TestRunExportWithNoSources(t *testing.T) {
 		}),
 	)
 
-	result := r.RunExport(context.Background(), false, "", "", "")
+	result := r.RunExport(context.Background(), false, "", "")
 	assert.NotNil(t, result)
 	assert.NotNil(t, result.ExitCode)
 }
@@ -160,7 +160,7 @@ func TestRunExportConfigValidationError(t *testing.T) {
 		}),
 	)
 
-	result := r.RunExport(context.Background(), false, "", "", "")
+	result := r.RunExport(context.Background(), false, "", "")
 	assert.NotNil(t, result)
 	assert.Error(t, result.Error)
 	assert.Equal(t, 1, result.ExitCode)
@@ -177,7 +177,7 @@ func TestRunExportDryRunValidationFailure(t *testing.T) {
 		}),
 	)
 
-	result := r.RunExport(context.Background(), true, "", "", "")
+	result := r.RunExport(context.Background(), true, "", "")
 	assert.NotNil(t, result)
 	assert.Error(t, result.Error)
 	assert.Equal(t, 1, result.ExitCode)
@@ -194,7 +194,7 @@ func TestRunExportRunFailure(t *testing.T) {
 		}),
 	)
 
-	result := r.RunExport(context.Background(), false, "", "", "")
+	result := r.RunExport(context.Background(), false, "", "")
 	assert.NotNil(t, result)
 	assert.Error(t, result.Error)
 	assert.Equal(t, 1, result.ExitCode)
@@ -225,7 +225,7 @@ func TestRunExportRepositoryError(t *testing.T) {
 		}),
 	)
 
-	result := r.RunExport(context.Background(), false, "", "", "")
+	result := r.RunExport(context.Background(), false, "", "")
 	assert.NotNil(t, result)
 	assert.Error(t, result.Error)
 	assert.Equal(t, 1, result.ExitCode)
@@ -718,7 +718,7 @@ func TestRunExportContextCancelled(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 
-	result := r.RunExport(ctx, false, "", "", "")
+	result := r.RunExport(ctx, false, "", "")
 	assert.NotNil(t, result)
 }
 

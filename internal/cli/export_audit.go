@@ -37,9 +37,10 @@ links removed or added and merges and splits, with the candidate stories
 still labelled unverified to review (issue #344). --limit bounds the
 listed sections; counts always cover every story. Team roles (opponent,
 comparison, background) of stored team links are in the
-'relevance reclassify --dry-run' report. --candidate-content also checks that every
-candidate homepage story has exactly one story page with the same teams
-(the team listings) and the same evidence state.
+'relevance reclassify --dry-run' report. The candidate's story pages travel
+with the snapshot itself (issue #456): every candidate homepage story is
+checked against the projected page with the same teams (the team listings)
+and the same evidence state.
 
 --baseline and --candidate take a homepage.json or a site-snapshot .tar.gz
 artifact (validated first). Older snapshots without the evidence detail
@@ -50,14 +51,13 @@ Exit 0 when the audit ran; 1 when a page disagrees with the homepage, or a
 
 Example:
   huddlescope export audit --baseline deployed/homepage.json \
-    --candidate web/data/homepage.json --candidate-content web/content/stories \
+    --candidate web/data/homepage.json \
     --since 336h --check-url https://www.cbssports.com/nfl/news/... \
     --expect-evidence reported,corroborated,confirmed --expect-teams new-orleans-saints`,
 		Annotations: map[string]string{"commandType": "export_audit"},
 	}
 	cmd.Flags().String("baseline", "", "Deployed snapshot: homepage.json or site-snapshot .tar.gz (required)")
 	cmd.Flags().String("candidate", "", "Recomputed snapshot: homepage.json or site-snapshot .tar.gz (required)")
-	cmd.Flags().String("candidate-content", "", "Candidate story pages directory; checks homepage/page/team-listing agreement")
 	cmd.Flags().Duration("since", 0, "Bounded lookback: only stories last published within this window (default: all)")
 	cmd.Flags().StringSlice("check-url", nil, "Article URL whose story is reported on both sides (repeatable)")
 	cmd.Flags().StringSlice("expect-evidence", nil, "Allowed candidate evidence states for every --check-url story")
@@ -73,7 +73,6 @@ Example:
 func runExportAudit(cmd *cobra.Command, d *Deps) error {
 	baselinePath, _ := cmd.Flags().GetString("baseline")
 	candidatePath, _ := cmd.Flags().GetString("candidate")
-	contentDir, _ := cmd.Flags().GetString("candidate-content")
 	since, _ := cmd.Flags().GetDuration("since")
 	checkURLs, _ := cmd.Flags().GetStringSlice("check-url")
 	expectEvidence, _ := cmd.Flags().GetStringSlice("expect-evidence")
@@ -119,11 +118,10 @@ func runExportAudit(cmd *cobra.Command, d *Deps) error {
 		}
 		opts.Since = now().UTC().Add(-since)
 	}
-	if contentDir != "" {
-		if opts.Pages, err = snapshot.ReadStoryPages(contentDir); err != nil {
-			return NewExitError(1, err)
-		}
-	}
+	// Issue #456 / SNAP-07: the candidate's story pages travel with the
+	// snapshot itself, so the audit needs no content directory: the pages
+	// are the projection of the candidate homepage.json.
+	opts.Pages = domain.StoryPageViews(candidate.StoryPages)
 	audit := domain.AuditSnapshots(baseline, candidate, opts)
 	failures := auditFailures(audit, expectEvidence, expectTeams)
 

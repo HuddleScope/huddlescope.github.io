@@ -333,12 +333,11 @@ func TestBinaryEvidenceGolden_ShoughIncident(t *testing.T) {
 		t.Errorf("the Saints-Bengals game must keep both teams: %+v", recap)
 	}
 
-	// Package and validate the snapshot as the restore path does. The
-	// export writes story pages to <HSC_HUGO_CONTENT_DIR>/stories, the
-	// directory production packages (web/content/stories).
-	pagesDir := filepath.Join(ws.contentDir, "stories")
+	// Package and validate the snapshot as the restore path does. Since
+	// issue #456 the story pages travel with homepage.json itself; the
+	// archive carries data and media only.
 	pkg := filepath.Join(ws.work, "dist", "site-snapshot")
-	if res := runBinary(t, ws.env, "export", "package", "--data-dir", ws.dataDir, "--content-dir", pagesDir, "--out", pkg); res.exitCode != 0 {
+	if res := runBinary(t, ws.env, "export", "package", "--data-dir", ws.dataDir, "--out", pkg); res.exitCode != 0 {
 		t.Fatalf("export package exit = %d (%s %s)", res.exitCode, res.stdout, res.stderr)
 	}
 	archive := pkg + ".tar.gz"
@@ -351,7 +350,7 @@ func TestBinaryEvidenceGolden_ShoughIncident(t *testing.T) {
 	// Packers pages.
 	legacy := legacyBaseline(t, raw, incident.ID)
 	auditRes := runBinary(t, ws.env, "export", "audit", "--baseline", legacy, "--candidate", homepagePath,
-		"--candidate-content", pagesDir, "--check-url", byID["nfltr"].URL,
+		"--check-url", byID["nfltr"].URL,
 		"--expect-evidence", "reported,corroborated,confirmed", "--expect-teams", "new-orleans-saints", "-o", "json")
 	if auditRes.exitCode != 0 {
 		t.Fatalf("export audit exit = %d (%s %s)", auditRes.exitCode, auditRes.stdout, auditRes.stderr)
@@ -386,11 +385,11 @@ func TestBinaryEvidenceGolden_ShoughIncident(t *testing.T) {
 
 	// Restore the validated package into a fresh workspace and render it.
 	restored := filepath.Join(t.TempDir(), "restored")
-	rData, rContent := filepath.Join(restored, "data"), filepath.Join(restored, "stories")
-	if res := runBinary(t, ws.env, "export", "restore", "--artifact", archive, "--data-dir", rData, "--content-dir", rContent, "--force"); res.exitCode != 0 {
+	rData := filepath.Join(restored, "data")
+	if res := runBinary(t, ws.env, "export", "restore", "--artifact", archive, "--data-dir", rData, "--force"); res.exitCode != 0 {
 		t.Fatalf("export restore exit = %d (%s %s)", res.exitCode, res.stdout, res.stderr)
 	}
-	out := buildHugoSite(t, rData, rContent)
+	out := buildHugoSite(t, rData, "")
 	if out == "" {
 		return
 	}

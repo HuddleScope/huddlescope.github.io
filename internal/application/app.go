@@ -87,8 +87,6 @@ type Application struct {
 	publisher Publisher
 	// New for HS-017: snapshot publisher
 	snapshotPublisher domain.SnapshotPublisher
-	// New for HS-061: story page publisher
-	storyPagePublisher domain.StoryPagePublisher
 	// New for issue #25: correction-rule repository (optional; when nil, rules
 	// are not loaded/applied and the engine stays independent of storage).
 	ruleRepository  domain.CorrectionRuleRepository
@@ -128,16 +126,9 @@ type Application struct {
 	// Issue #322: prepares local copies of images whose source permits
 	// copying. Nil: such images are omitted (only remote embedding works).
 	imagePreparer domain.ImagePreparer
-	// Issue #345: the corrected story groups of the last published
-	// snapshot. RunStoryPages publishes the pages from these same groups,
-	// so every homepage storyPath names a page this export writes. Nil
-	// until a snapshot is published; RunStoryPages then clusters itself.
-	publishedGroups []domain.StoryGroup
-	// publishedAsOf is the as-of of the snapshot publishedGroups came
-	// from (issue #428): the groups are reused only for that same as-of, so
-	// a later run never projects a stale working set.
-	publishedAsOf time.Time
-	// builtGroups are the groups of the last buildSnapshot call.
+	// builtGroups are the groups of the last buildSnapshot call: the JSON
+	// artifact projects from them (issue #454) and the story page projection
+	// result counts the pages they own (issue #456).
 	builtGroups []domain.StoryGroup
 	// lastBuiltStories are the stored stories the last buildSnapshot call
 	// projected (issue #454 / SNAP-05): the JSON artifact is projected from
@@ -276,13 +267,6 @@ func WithPublisher(publisher Publisher) Option {
 func WithSnapshotPublisher(publisher domain.SnapshotPublisher) Option {
 	return func(a *Application) {
 		a.snapshotPublisher = publisher
-	}
-}
-
-// WithStoryPagePublisher sets the story page publisher (HS-061).
-func WithStoryPagePublisher(publisher domain.StoryPagePublisher) Option {
-	return func(a *Application) {
-		a.storyPagePublisher = publisher
 	}
 }
 

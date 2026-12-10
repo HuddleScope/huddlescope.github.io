@@ -144,33 +144,20 @@ func exportFixture(t *testing.T, asOf time.Time) *storage.MemoryRepository {
 	return repo
 }
 
-func exportApp(repo domain.Repository, pages StoryPagePublisher) *Application {
-	opts := []Option{
+func exportApp(repo domain.Repository) *Application {
+	return New(
 		withRecordedRepo(repo),
 		WithClusterer(domain.NewClusterer()),
 		WithScorer(domain.NewScorer()),
 		WithTeamRegistry(domain.NewTeamRegistry()),
 		WithSnapshotPublisher(&committingSnapshotPublisher{}),
-	}
-	if pages != nil {
-		opts = append(opts, WithStoryPagePublisher(pages))
-	}
-	return New(opts...)
-}
-
-func pageIDs(pages []domain.StoryDetailPage) []string {
-	out := make([]string, 0, len(pages))
-	for _, p := range pages {
-		out = append(out, p.StoryID)
-	}
-	return out
+	)
 }
 
 func TestRunSnapshot_OneCoherentStoryLoad(t *testing.T) {
 	asOf := time.Date(2026, 12, 8, 12, 0, 0, 0, time.UTC)
 	repo := &countingRepo{Repository: exportFixture(t, asOf)}
-	pages := &capturingPagePublisher{}
-	app := exportApp(repo, pages)
+	app := exportApp(repo)
 
 	res := app.RunSnapshot(context.Background(), asOf)
 	if len(res.Errors) > 0 {
@@ -182,50 +169,33 @@ func TestRunSnapshot_OneCoherentStoryLoad(t *testing.T) {
 	if app.StoryReads() != 1 {
 		t.Errorf("StoryReads = %d; want 1", app.StoryReads())
 	}
-	if res.StoryPages == nil || res.StoryPages.PagesPublished != len(pages.pages) || len(pages.pages) == 0 {
-		t.Fatalf("snapshot story pages = %+v, captured %d; want the published page run", res.StoryPages, len(pages.pages))
-	}
-
-	// Story pages for the same as-of reuse the published working set.
-	again := &capturingPagePublisher{}
-	app.RunStoryPages(context.Background(), asOf, again)
-	if repo.scoped != 1 {
-		t.Errorf("story pages for the same as-of read the window again (%d loads)", repo.scoped)
-	}
-	if !reflect.DeepEqual(pageIDs(again.pages), pageIDs(pages.pages)) {
-		t.Errorf("reused story pages = %v; want %v", pageIDs(again.pages), pageIDs(pages.pages))
-	}
-
-	// A different as-of is a different working set: never served stale.
-	app.RunStoryPages(context.Background(), asOf.Add(time.Hour), &capturingPagePublisher{})
-	if repo.scoped != 2 {
-		t.Errorf("story pages for a new as-of loads = %d; want a fresh read (2)", repo.scoped)
+	// Issue #456 / SNAP-07: the story pages travel with the snapshot itself;
+	// the export reads the story catalogue exactly once and projects both the
+	// cards and the pages from that single working set.
+	if res.StoryPages == nil || res.StoryPages.PagesPublished != len(res.Snapshot.StoryPages) || len(res.Snapshot.StoryPages) == 0 {
+		t.Fatalf("snapshot story pages = %+v, projected %d; want the story page projection", res.StoryPages, len(res.Snapshot.StoryPages))
 	}
 }
 
-// The single-load export produces the same snapshot and story pages, in the
-// same order, as the previous paths: a separate preview build and a story
-// page run that clustered on its own.
+// The single-load export produces the same snapshot as the previous paths:
+// a separate preview build. The story page projection is part of that
+// snapshot (issue #456 / SNAP-07).
 func TestRunSnapshot_SingleLoadMatchesBaseline(t *testing.T) {
 	asOf := time.Date(2026, 12, 8, 12, 0, 0, 0, time.UTC)
 
-	pages := &capturingPagePublisher{}
-	got := exportApp(exportFixture(t, asOf), pages).RunSnapshot(context.Background(), asOf)
+	got := exportApp(exportFixture(t, asOf)).RunSnapshot(context.Background(), asOf)
 	if len(got.Errors) > 0 {
 		t.Fatalf("snapshot: %v", got.Errors)
 	}
 
-	preview := exportApp(exportFixture(t, asOf), nil).RunSnapshotPreview(context.Background(), asOf)
+	preview := exportApp(exportFixture(t, asOf)).RunSnapshotPreview(context.Background(), asOf)
 	if len(preview.Errors) > 0 {
 		t.Fatalf("baseline preview: %v", preview.Errors)
 	}
 	if !reflect.DeepEqual(got.Snapshot, preview.Snapshot) {
 		t.Errorf("snapshot differs from the baseline preview build:\n got %+v\nwant %+v", got.Snapshot.Stories, preview.Snapshot.Stories)
 	}
-
-	basePages := &capturingPagePublisher{}
-	exportApp(exportFixture(t, asOf), nil).RunStoryPages(context.Background(), asOf, basePages)
-	if !reflect.DeepEqual(pageIDs(pages.pages), pageIDs(basePages.pages)) {
-		t.Errorf("story pages = %v; want baseline %v", pageIDs(pages.pages), pageIDs(basePages.pages))
+	if len(got.Snapshot.StoryPages) == 0 {
+		t.Error("the export snapshot must carry the story page projection")
 	}
 }

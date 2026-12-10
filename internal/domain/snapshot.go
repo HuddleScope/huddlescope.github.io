@@ -42,6 +42,11 @@ type Snapshot struct {
 	// conf/leagues.yaml. omitempty: a snapshot built without a competition
 	// registry marshals as before.
 	Competitions []SnapshotCompetition `json:"competitions,omitempty"`
+	// StoryPages projects every eligible story's detail page (issue #456 /
+	// SNAP-07), in story-ID order. The Hugo stories content adapter renders
+	// the site's story pages from this projection. omitempty: a snapshot
+	// produced before the upgrade marshals byte-identically.
+	StoryPages []SnapshotStoryPage `json:"storyPages,omitempty"`
 }
 
 // SnapshotStory is a canonical representation of a story for the homepage.
@@ -116,6 +121,85 @@ type SnapshotStory struct {
 	// section it concerns. omitempty: a story without competition
 	// membership marshals as before.
 	Leagues []string `json:"leagues,omitempty"`
+}
+
+// SnapshotStoryPage is the story-page projection of a snapshot story
+// (issue #456 / SNAP-07): the detail-page identity and presentation the Hugo
+// stories content adapter renders from, so the site builds its story pages
+// from the snapshot alone, with no Markdown workspace.
+//
+// It is deliberately kept separate from the story card (SnapshotStory): the
+// card export must never carry other articles' headlines (the page-level
+// article listing belongs to the page, not to the homepage), so the two
+// projections have different visibility rules.
+//
+// The projection is derived from the same committed state the story page
+// builder publishes from — StoryPageRefs for the page identity and
+// PublisherArticleList for the article listing — never from a second
+// derivation.
+type SnapshotStoryPage struct {
+	// StoryID is the story this page projects (SnapshotStory.ID).
+	StoryID string `json:"storyId"`
+	// Slug is the page slug: the file name and URL segment the page is
+	// published under.
+	Slug string `json:"slug"`
+	// PageKey is the stable identity of the page: the representative article
+	// identity (title, source, published time) the feed uses as GUID.
+	PageKey string `json:"pageKey"`
+	// Status is the story lifecycle state ("archived", "closed"); empty means
+	// active, the state the page renders without a banner.
+	Status string `json:"status,omitempty"`
+	// Aliases are the slugs of the story identities merged into this one
+	// (the redirect set of the page), in merge order.
+	Aliases []string `json:"aliases,omitempty"`
+	// FirstSeenAt is the generation time the page projection was built at
+	// (the export's as-of), RFC3339 UTC.
+	FirstSeenAt string `json:"firstSeenAt,omitempty"`
+	// Title is the page headline: the display headline the page renders
+	// (issue #201), the same title the story card carries.
+	Title string `json:"title"`
+	// Description is the page description the page publisher writes: the
+	// story headline, the meta description and the intro shown when the
+	// page has no article listing.
+	Description string `json:"description,omitempty"`
+	// Canonical is the page's canonical path ("/stories/<slug>/"), the URL
+	// the page declares as itself and the link the homepage cards follow.
+	Canonical string `json:"canonical"`
+	// Teams, Leagues, People and Tags are the coverage terms of the page:
+	// registry-confirmed team slugs, competition slugs, and person and tag
+	// slugs (issue #32), in the union order the page publisher writes.
+	Teams   []string `json:"teams,omitempty"`
+	Leagues []string `json:"leagues,omitempty"`
+	People  []string `json:"people,omitempty"`
+	Tags    []string `json:"tags,omitempty"`
+	// Evidence is the evidence state of the story ("confirmed",
+	// "corroborated", "reported", "unverified", "unknown"), the state the
+	// page badge renders; EvidenceReasons are the rules that produced it.
+	Evidence        string   `json:"evidence,omitempty"`
+	EvidenceReasons []string `json:"evidenceReasons,omitempty"`
+	// FirstPublishedAt and LastPublishedAt are the first and last
+	// publication times of the story, capped at the generation time
+	// (issue #446), RFC3339 UTC.
+	FirstPublishedAt string `json:"firstPublishedAt,omitempty"`
+	LastPublishedAt  string `json:"lastPublishedAt,omitempty"`
+	// Image is the page's representative image (issue #321): the same image
+	// the story card shows, selected from the story's own articles.
+	Image *StoryImage `json:"image,omitempty"`
+	// Articles is the story's chronological, metadata-only article listing
+	// (the coverage list of the page), the shared PublisherArticleList.
+	Articles []SnapshotPublisherArticle `json:"articles,omitempty"`
+}
+
+// SnapshotPublisherArticle is the metadata-only representation of one source
+// article of a story page (issue #456). It intentionally omits article body
+// text: the site links to and credits the original publishers, it never
+// reproduces their reporting.
+type SnapshotPublisherArticle struct {
+	SourceID    string `json:"sourceId"`
+	SourceName  string `json:"sourceName"`
+	URL         string `json:"url"`
+	Title       string `json:"title"`
+	PublishedAt string `json:"publishedAt"`
 }
 
 // PrimaryLeague returns the league the story is mainly about, or "".
@@ -316,7 +400,7 @@ func BuildSnapshot(
 	}
 
 	// Build stories
-	snapshotStories, err := buildStories(stories, clusters, scorer, now, sourceNameResolver, teamRegistry)
+	snapshotStories, storyPages, err := buildStories(stories, clusters, scorer, now, sourceNameResolver, teamRegistry)
 	if err != nil {
 		return Snapshot{}, fmt.Errorf("build stories: %w", err)
 	}
@@ -336,20 +420,25 @@ func BuildSnapshot(
 		Stories:     snapshotStories,
 		Latest:      latestArticles,
 		Teams:       teams,
+		StoryPages:  storyPages,
 	}, nil
 }
 
-func buildStories(stories []Story, clusters []StoryGroup, scorer *Scorer, now time.Time, resolver SourceNameResolver, registry *TeamRegistry) ([]SnapshotStory, error) {
+func buildStories(stories []Story, clusters []StoryGroup, scorer *Scorer, now time.Time, resolver SourceNameResolver, registry *TeamRegistry) ([]SnapshotStory, []SnapshotStoryPage, error) {
 	if len(clusters) == 0 {
-		return []SnapshotStory{}, nil
+		return []SnapshotStory{}, nil, nil
 	}
 
 	if len(stories) == 0 {
-		return nil, fmt.Errorf("cannot build stories: no stories provided")
+		return nil, nil, fmt.Errorf("cannot build stories: no stories provided")
 	}
 
 	// Story page identities from the same groups (issue #345).
 	pageRefs := StoryPageRefs(clusters)
+
+	// The story-page projection (issue #456): nil when no story has an
+	// eligible page, so the field marshals as before.
+	var storyPages []SnapshotStoryPage
 
 	// Build snapshot stories from clusters
 	ss := make([]SnapshotStory, 0)
@@ -382,6 +471,14 @@ func buildStories(stories []Story, clusters []StoryGroup, scorer *Scorer, now ti
 			displayHeadline = g.Headline
 		}
 
+		// The coverage terms and competitions the story card and the story
+		// page projection (issue #456) share, computed once.
+		teams, people, tags := groupEntities(g, registry)
+		var leagues []string
+		if m := GroupCompetitions(g); m != nil {
+			leagues = m.Competitions()
+		}
+
 		ss = append(ss, SnapshotStory{
 			ID:      g.ID,
 			Title:   displayHeadline,
@@ -406,11 +503,54 @@ func buildStories(stories []Story, clusters []StoryGroup, scorer *Scorer, now ti
 			ContentType:         content.Type,
 			Publishers:          publishers,
 			StoryPath:           string(pageRefs[g.ID].Path),
+			Teams:               teams,
+			People:              people,
+			Tags:                tags,
+			Leagues:             leagues,
 		})
-		ss[len(ss)-1].Teams, ss[len(ss)-1].People, ss[len(ss)-1].Tags = groupEntities(g, registry)
-		if m := GroupCompetitions(g); m != nil {
-			ss[len(ss)-1].Leagues = m.Competitions()
+		// The story-page projection (issue #456 / SNAP-07): the same page
+		// identity (StoryPageRefs) and article listing (PublisherArticleList)
+		// the story page builder publishes from, so the Hugo stories content
+		// adapter can render the page from the snapshot alone. A group without
+		// a valid page reference (no article with a URL, or a slug collision)
+		// gets no page, exactly like the empty StoryPath above.
+		ref := pageRefs[g.ID]
+		if ref.Slug == "" {
+			continue
 		}
+		page := SnapshotStoryPage{
+			StoryID:         g.ID,
+			Slug:            string(ref.Slug),
+			PageKey:         string(ref.PageKey),
+			Title:           displayHeadline,
+			Description:     g.Headline,
+			Canonical:       string(pageRefs[g.ID].Path),
+			Status:          string(g.Status),
+			Teams:           teams,
+			Leagues:         leagues,
+			People:          entitySlugs(people),
+			Tags:            entitySlugs(tags),
+			Evidence:        assessment.State.String(),
+			EvidenceReasons: assessment.Reasons,
+			// The publication times are capped like the story card's, so no
+			// public timestamp exceeds generatedAt (issue #446).
+			FirstPublishedAt: capPublicationTime(g.FirstPublishedAt, now).UTC().Format(time.RFC3339),
+			LastPublishedAt:  capPublicationTime(g.LastPublishedAt, now).UTC().Format(time.RFC3339),
+			FirstSeenAt:      now.UTC().Format(time.RFC3339),
+		}
+		for _, alias := range g.Aliases {
+			page.Aliases = append(page.Aliases, string(alias.Slug))
+		}
+		for _, art := range PublisherArticleList(g, resolver) {
+			page.Articles = append(page.Articles, SnapshotPublisherArticle{
+				SourceID:    art.SourceID,
+				SourceName:  art.SourceName,
+				URL:         art.URL,
+				Title:       art.Title,
+				PublishedAt: art.PublishedAt.UTC().Format(time.RFC3339),
+			})
+		}
+		storyPages = append(storyPages, page)
 	}
 
 	// Sort by ID for determinism
@@ -418,7 +558,7 @@ func buildStories(stories []Story, clusters []StoryGroup, scorer *Scorer, now ti
 		return ss[i].ID < ss[j].ID
 	})
 
-	return ss, nil
+	return ss, storyPages, nil
 }
 
 // snapshotStorySummary returns a summary for a clustered story that always
@@ -450,6 +590,19 @@ func groupEntities(g StoryGroup, registry *TeamRegistry) ([]string, []EntityRef,
 		tags = MergeEntityRefs(tags, a.Tags)
 	}
 	return registry.Known(GroupTeams(g)), people, tags
+}
+
+// entitySlugs projects entity references to their slugs, the form the story
+// page coverage parameters carry (issue #456).
+func entitySlugs(refs []EntityRef) []string {
+	if len(refs) == 0 {
+		return nil
+	}
+	out := make([]string, 0, len(refs))
+	for _, r := range refs {
+		out = append(out, r.Slug)
+	}
+	return out
 }
 
 // ValidStoryPath reports whether p is a story page path as the story page
@@ -665,10 +818,77 @@ func (s Snapshot) Validate() error {
 		}
 	}
 
+	if err := s.validateStoryPages(); err != nil {
+		return err
+	}
 	if err := s.validateLeagues(); err != nil {
 		return err
 	}
 	return s.validateCompetitions()
+}
+
+// validateStoryPages checks the story-page projection (issue #456): every
+// projected page belongs to an exported story, carries the identity the
+// adapter renders from (slug, page key), a lifecycle state the page knows,
+// and a metadata-only article listing.
+func (s Snapshot) validateStoryPages() error {
+	if len(s.StoryPages) == 0 {
+		return nil
+	}
+	stories := make(map[string]bool, len(s.Stories))
+	for _, story := range s.Stories {
+		stories[story.ID] = true
+	}
+	seen := make(map[string]bool, len(s.StoryPages))
+	for i, page := range s.StoryPages {
+		if !stories[page.StoryID] {
+			return fmt.Errorf("story page %d references unknown story %q", i, page.StoryID)
+		}
+		if page.Slug == "" {
+			return fmt.Errorf("story page %d (%s) has empty slug", i, page.StoryID)
+		}
+		if seen[page.Slug] {
+			return fmt.Errorf("story page %d: duplicate slug %q", i, page.Slug)
+		}
+		seen[page.Slug] = true
+		if page.PageKey == "" {
+			return fmt.Errorf("story page %d (%s) has empty page key", i, page.StoryID)
+		}
+		switch page.Status {
+		case "", string(StatusActive), string(StatusArchived), string(StatusClosed):
+		default:
+			return fmt.Errorf("story page %d (%s) has unknown status %q", i, page.StoryID, page.Status)
+		}
+		if page.Title == "" {
+			return fmt.Errorf("story page %d (%s) has empty title", i, page.StoryID)
+		}
+		if !ValidStoryPath(page.Canonical) {
+			return fmt.Errorf("story page %d (%s) has invalid canonical path %q", i, page.StoryID, page.Canonical)
+		}
+		switch page.Evidence {
+		case "", "confirmed", "unverified", "reported", "corroborated", "unknown":
+		default:
+			return fmt.Errorf("story page %d (%s) has unknown evidence state %q", i, page.StoryID, page.Evidence)
+		}
+		for _, terms := range [][]string{page.Teams, page.Leagues, page.People, page.Tags} {
+			for _, term := range terms {
+				if term == "" {
+					return fmt.Errorf("story page %d (%s) has an empty coverage term", i, page.StoryID)
+				}
+			}
+		}
+		if page.Image != nil {
+			if err := page.Image.Validate(); err != nil {
+				return fmt.Errorf("story page %d (%s) image: %w", i, page.StoryID, err)
+			}
+		}
+		for j, art := range page.Articles {
+			if art.URL == "" {
+				return fmt.Errorf("story page %d (%s) article %d has empty URL", i, page.StoryID, j)
+			}
+		}
+	}
+	return nil
 }
 
 // ContentEqual returns true if content matches excluding the generatedAt timestamp.
@@ -696,6 +916,19 @@ func (s Snapshot) ContentEqual(other Snapshot) bool {
 	// Compare latest articles
 	for i := range s.Latest {
 		if !s.Latest[i].equal(other.Latest[i]) {
+			return false
+		}
+	}
+
+	// Compare story pages (issue #456). FirstSeenAt is deliberately not
+	// compared: it is the build time of the projection, not story content,
+	// so re-exporting unchanged state keeps the file stable (the same
+	// philosophy as generatedAt).
+	if len(s.StoryPages) != len(other.StoryPages) {
+		return false
+	}
+	for i := range s.StoryPages {
+		if !s.StoryPages[i].equal(other.StoryPages[i]) {
 			return false
 		}
 	}
@@ -760,6 +993,27 @@ func (ss SnapshotStory) equal(other SnapshotStory) bool {
 		entityRefsEqual(ss.People, other.People) &&
 		entityRefsEqual(ss.Tags, other.Tags) &&
 		reflect.DeepEqual(ss.Image, other.Image)
+}
+
+func (sp SnapshotStoryPage) equal(other SnapshotStoryPage) bool {
+	return sp.StoryID == other.StoryID &&
+		sp.Slug == other.Slug &&
+		sp.PageKey == other.PageKey &&
+		sp.Title == other.Title &&
+		sp.Description == other.Description &&
+		sp.Canonical == other.Canonical &&
+		sp.Status == other.Status &&
+		sp.Evidence == other.Evidence &&
+		sp.FirstPublishedAt == other.FirstPublishedAt &&
+		sp.LastPublishedAt == other.LastPublishedAt &&
+		sliceEqual(sp.Aliases, other.Aliases) &&
+		sliceEqual(sp.Teams, other.Teams) &&
+		sliceEqual(sp.Leagues, other.Leagues) &&
+		sliceEqual(sp.People, other.People) &&
+		sliceEqual(sp.Tags, other.Tags) &&
+		sliceEqual(sp.EvidenceReasons, other.EvidenceReasons) &&
+		reflect.DeepEqual(sp.Image, other.Image) &&
+		reflect.DeepEqual(sp.Articles, other.Articles)
 }
 
 func equalPublishers(a, b []PublisherRef) bool {

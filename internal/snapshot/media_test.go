@@ -82,13 +82,13 @@ func mediaWorkspace(t *testing.T, root string) (dataDir, storiesDir, mediaDir st
 
 func TestPackage_MediaVariantsAreArchivedAndChecksummed(t *testing.T) {
 	root := t.TempDir()
-	dataDir, storiesDir, mediaDir, variants := mediaWorkspace(t, root)
+	dataDir, _, mediaDir, variants := mediaWorkspace(t, root)
 	// An unreferenced file in the media directory is not archived.
 	_, stray := encodedVariant(t, 100, 100, "image/jpeg")
 	require.NoError(t, os.WriteFile(filepath.Join(mediaDir, sha256Hex(stray)[:32]+".jpg"), stray, 0o644))
 
 	out := filepath.Join(root, "dist", "site-snapshot")
-	manifest, _, err := Package(dataDir, storiesDir, out, PackageMeta{MediaDir: mediaDir})
+	manifest, _, err := Package(dataDir, out, PackageMeta{MediaDir: mediaDir})
 	require.NoError(t, err)
 	declared := map[string]bool{}
 	for _, f := range manifest.Files {
@@ -102,7 +102,7 @@ func TestPackage_MediaVariantsAreArchivedAndChecksummed(t *testing.T) {
 	// Deterministic: packaging the same workspace again is byte-identical.
 	first, err := os.ReadFile(out + ".tar.gz")
 	require.NoError(t, err)
-	_, _, err = Package(dataDir, storiesDir, out, PackageMeta{MediaDir: mediaDir})
+	_, _, err = Package(dataDir, out, PackageMeta{MediaDir: mediaDir})
 	require.NoError(t, err)
 	second, err := os.ReadFile(out + ".tar.gz")
 	require.NoError(t, err)
@@ -114,7 +114,7 @@ func TestPackage_MediaVariantsAreArchivedAndChecksummed(t *testing.T) {
 	staleName := strings.Repeat("b", 32) + ".jpg"
 	require.NoError(t, os.WriteFile(filepath.Join(restoreMedia, staleName), []byte("old"), 0o644))
 	require.NoError(t, os.WriteFile(filepath.Join(restoreMedia, "keep.txt"), []byte("x"), 0o644))
-	_, _, err = RestoreWithMedia(out+".tar.gz", filepath.Join(root, "site", "data"), filepath.Join(root, "site", "content", "stories"), restoreMedia)
+	_, _, err = RestoreWithMedia(out+".tar.gz", filepath.Join(root, "site", "data"), restoreMedia)
 	require.NoError(t, err)
 	for _, v := range variants {
 		data, err := os.ReadFile(filepath.Join(restoreMedia, filepath.Base(v.Path)))
@@ -126,7 +126,7 @@ func TestPackage_MediaVariantsAreArchivedAndChecksummed(t *testing.T) {
 
 	// Without a media directory, a restore extracts no variant.
 	plain := filepath.Join(root, "plain")
-	_, _, err = Restore(out+".tar.gz", filepath.Join(plain, "data"), filepath.Join(plain, "stories"))
+	_, _, err = Restore(out+".tar.gz", filepath.Join(plain, "data"))
 	require.NoError(t, err)
 	assert.NoDirExists(t, filepath.Join(plain, "media"))
 }
@@ -134,25 +134,25 @@ func TestPackage_MediaVariantsAreArchivedAndChecksummed(t *testing.T) {
 func TestPackage_MediaFailures(t *testing.T) {
 	t.Run("no media directory", func(t *testing.T) {
 		root := t.TempDir()
-		dataDir, storiesDir, _, _ := mediaWorkspace(t, root)
-		_, _, err := Package(dataDir, storiesDir, filepath.Join(root, "out"), PackageMeta{})
+		dataDir, _, _, _ := mediaWorkspace(t, root)
+		_, _, err := Package(dataDir, filepath.Join(root, "out"), PackageMeta{})
 		require.Error(t, err)
 		assert.Contains(t, err.Error(), "no media directory")
 	})
 	t.Run("missing variant file", func(t *testing.T) {
 		root := t.TempDir()
-		dataDir, storiesDir, mediaDir, variants := mediaWorkspace(t, root)
+		dataDir, _, mediaDir, variants := mediaWorkspace(t, root)
 		require.NoError(t, os.Remove(filepath.Join(mediaDir, filepath.Base(variants[1].Path))))
-		_, _, err := Package(dataDir, storiesDir, filepath.Join(root, "out"), PackageMeta{MediaDir: mediaDir})
+		_, _, err := Package(dataDir, filepath.Join(root, "out"), PackageMeta{MediaDir: mediaDir})
 		require.Error(t, err)
 		assert.NoFileExists(t, filepath.Join(root, "out.tar.gz"))
 	})
 	t.Run("variant file does not match its name", func(t *testing.T) {
 		root := t.TempDir()
-		dataDir, storiesDir, mediaDir, variants := mediaWorkspace(t, root)
+		dataDir, _, mediaDir, variants := mediaWorkspace(t, root)
 		_, other := encodedVariant(t, 320, 180, "image/png")
 		require.NoError(t, os.WriteFile(filepath.Join(mediaDir, filepath.Base(variants[0].Path)), other, 0o644))
-		_, _, err := Package(dataDir, storiesDir, filepath.Join(root, "out"), PackageMeta{MediaDir: mediaDir})
+		_, _, err := Package(dataDir, filepath.Join(root, "out"), PackageMeta{MediaDir: mediaDir})
 		require.Error(t, err)
 		assert.NoFileExists(t, filepath.Join(root, "out.tar.gz"))
 	})
@@ -175,15 +175,13 @@ func repack(t *testing.T, archive string, mutate func(members map[string][]byte)
 	require.NoError(t, json.Unmarshal(byPath[homepageMember], &snap))
 	var files []domain.ManifestFile
 	var out []member
-	pages := 0
 	for p, d := range byPath {
 		files = append(files, domain.ManifestFile{Path: p, SHA256: sha256Hex(d)})
 		out = append(out, member{path: p, data: d})
-		if strings.HasPrefix(p, storiesPrefix) {
-			pages++
-		}
 	}
-	manifest := domain.BuildSnapshotManifest(snap, files, pages, "", "")
+	// Issue #456: the story page count comes from the projection in
+	// homepage.json, not from Markdown members.
+	manifest := domain.BuildSnapshotManifest(snap, files, len(snap.StoryPages), "", "")
 	mb, err := json.Marshal(manifest)
 	require.NoError(t, err)
 	out = append(out, member{path: ManifestMember, data: mb})
@@ -195,9 +193,9 @@ func repack(t *testing.T, archive string, mutate func(members map[string][]byte)
 
 func TestValidate_MediaTampering(t *testing.T) {
 	root := t.TempDir()
-	dataDir, storiesDir, mediaDir, variants := mediaWorkspace(t, root)
+	dataDir, _, mediaDir, variants := mediaWorkspace(t, root)
 	out := filepath.Join(root, "dist", "site-snapshot")
-	_, _, err := Package(dataDir, storiesDir, out, PackageMeta{MediaDir: mediaDir})
+	_, _, err := Package(dataDir, out, PackageMeta{MediaDir: mediaDir})
 	require.NoError(t, err)
 	archive := out + ".tar.gz"
 
@@ -265,7 +263,7 @@ func TestPackage_LegacyAndTextOnlySnapshots(t *testing.T) {
 	for name, image := range map[string]*domain.StoryImage{"text only": nil, "pre-delivery image": legacyImage} {
 		t.Run(name, func(t *testing.T) {
 			root := t.TempDir()
-			dataDir, storiesDir := writeWorkspace(t, root, "2026-12-03T10:00:00Z", nil)
+			dataDir, _ := writeWorkspace(t, root, "2026-12-03T10:00:00Z", nil)
 			var snap domain.Snapshot
 			require.NoError(t, json.Unmarshal(validSnapshotJSON(t, "2026-12-03T10:00:00Z"), &snap))
 			for i := range snap.Stories {
@@ -276,13 +274,13 @@ func TestPackage_LegacyAndTextOnlySnapshots(t *testing.T) {
 			require.NoError(t, os.WriteFile(filepath.Join(dataDir, "homepage.json"), b, 0o644))
 
 			out := filepath.Join(root, "dist", "site-snapshot")
-			manifest, _, err := Package(dataDir, storiesDir, out, PackageMeta{})
+			manifest, _, err := Package(dataDir, out, PackageMeta{})
 			require.NoError(t, err)
 			for _, f := range manifest.Files {
 				assert.False(t, strings.HasPrefix(f.Path, "media/"), "no variant expected, got %s", f.Path)
 			}
 			restoreMedia := filepath.Join(root, "site", "static", "media")
-			_, _, err = RestoreWithMedia(out+".tar.gz", filepath.Join(root, "site", "data"), filepath.Join(root, "site", "content", "stories"), restoreMedia)
+			_, _, err = RestoreWithMedia(out+".tar.gz", filepath.Join(root, "site", "data"), restoreMedia)
 			require.NoError(t, err)
 			entries, _ := os.ReadDir(restoreMedia)
 			assert.Empty(t, entries)

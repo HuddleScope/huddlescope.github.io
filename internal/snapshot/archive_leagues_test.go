@@ -21,7 +21,7 @@ import (
 func leagueArchive(t *testing.T) string {
 	t.Helper()
 	root := t.TempDir()
-	dataDir, storiesDir := writeWorkspace(t, root, "2026-11-26T12:00:00Z", nil)
+	dataDir, _ := writeWorkspace(t, root, "2026-11-26T12:00:00Z", nil)
 	var s domain.Snapshot
 	require.NoError(t, json.Unmarshal(validSnapshotJSON(t, "2026-11-26T12:00:00Z"), &s))
 	s.Stories[0].Leagues = []string{"nfl", "cfl"}
@@ -34,7 +34,7 @@ func leagueArchive(t *testing.T) string {
 	require.NoError(t, err)
 	require.NoError(t, os.WriteFile(filepath.Join(dataDir, "homepage.json"), b, 0o644))
 	out := filepath.Join(t.TempDir(), "site-snapshot")
-	m, _, err := Package(dataDir, storiesDir, out, PackageMeta{})
+	m, _, err := Package(dataDir, out, PackageMeta{})
 	require.NoError(t, err)
 	assert.Equal(t, map[string]int{"cfl": 1, "nfl": 2}, m.Leagues)
 	return out + ".tar.gz"
