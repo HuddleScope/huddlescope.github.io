@@ -321,3 +321,30 @@ func TestBuildJSONStateBundlesImageVariants(t *testing.T) {
 		t.Fatal("expected failure for a missing variant")
 	}
 }
+
+// A source whose last fetch failed is committed with the schema status
+// "error" (schema/snapshot/v1 feed-health enum), never an out-of-contract
+// value the publication consumer cannot read (publish-site run 48582682047).
+func TestBuildJSONStateFailingSourceUsesSchemaStatus(t *testing.T) {
+	app := &Application{
+		registry:         jsonTestRegistry(t),
+		lastBuiltStories: jsonTestStories(),
+		sourceHealth: map[string]domain.SourceHealthState{
+			"espn-nfl": {SourceID: "espn-nfl", LastError: "http 503", ConsecutiveFailures: 2},
+		},
+		builtGroups: []domain.StoryGroup{{
+			ID: "story-1",
+			Articles: []domain.Article{{
+				ID: "story-1", SourceID: "espn-nfl", Title: "Giants sign a kicker",
+				URL: "https://www.espn.com/nfl/story/_/id/1", PublishedAt: "2026-06-01T10:00:00Z",
+			}},
+		}},
+	}
+	st, err := app.buildJSONState(context.Background(), jsonTestSnapshot(), jsonTestNow)
+	if err != nil {
+		t.Fatalf("buildJSONState: %v", err)
+	}
+	if got := st.FeedHealth.Sources[0].Status; got != "error" {
+		t.Fatalf("failing source status = %q, want the schema value \"error\"", got)
+	}
+}

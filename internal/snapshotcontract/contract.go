@@ -230,6 +230,31 @@ type Sources struct {
 	Sources []Source `json:"sources"`
 }
 
+// FeedStatuses are the feed-health.json status values of the v1 schema
+// (schema/snapshot/v1/feed-health.schema.json).
+var FeedStatuses = []string{"ok", "stale", "error", "disabled"}
+
+// LegacyFeedStatusFailing is the out-of-schema status producers wrote for a
+// failed source before the fix of publish-site run 48582682047. Readers
+// accept it as "error" so the artifacts already published stay readable
+// during their 14-day GHCR retention; producers never write it. It can be
+// removed once no artifact older than 2026-12-10 remains.
+const LegacyFeedStatusFailing = "failing"
+
+// ValidFeedStatus reports whether a committed feed-health status is
+// readable: a schema value or the legacy "failing".
+func ValidFeedStatus(status string) bool {
+	if status == LegacyFeedStatusFailing {
+		return true
+	}
+	for _, s := range FeedStatuses {
+		if status == s {
+			return true
+		}
+	}
+	return false
+}
+
 // FeedHealth is one source's health row (feed-health.json).
 type FeedHealth struct {
 	SourceID    string `json:"sourceId"`

@@ -136,3 +136,16 @@ func TestWriteSourceDirectoryFromState(t *testing.T) {
 		t.Fatalf("sources.json missing the committed source: %s", data)
 	}
 }
+
+// Artifacts published before the producer fix carry the legacy "failing"
+// status (publish-site run 48582682047). They stay projectable for the
+// 14-day GHCR retention window, as a failed feed.
+func TestFeedStatusFromCommittedAcceptsLegacyFailing(t *testing.T) {
+	got, err := feedStatusFromCommitted("failing")
+	if err != nil {
+		t.Fatalf("legacy failing: %v", err)
+	}
+	if got != domain.FeedStatusFailed {
+		t.Fatalf("legacy failing = %v, want failed", got)
+	}
+}
