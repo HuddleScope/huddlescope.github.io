@@ -45,6 +45,9 @@ var e2eInventory = []string{
 	// SNAP-09 parity matrix (issue #458): direct vs re-projected site data.
 	"TestE2ESnap09ExportProjectParity",
 	"TestE2ESnap09ReplayEquivalence",
+	"TestE2ESnap09FixedClockNoChangeCycle",
+	"TestE2ESnap09QuarantinedDoesNotResurface",
+	"TestE2ESnap09MalformedArtifactFailsClosed",
 	"TestPublishGate_S1_ConsecutiveExports",
 	"TestPublishGate_S2_EmptyExportAfterReal",
 	"TestPublishGate_S3_StaleCandidate",

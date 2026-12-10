@@ -22,11 +22,20 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"sort"
 	"testing"
 )
 
-// dataFileNames are the site data files both projections write.
-var dataFileNames = []string{"homepage.json", "feeds.json", "heartbeat.json", "sources.json"}
+// pageCanonical returns the canonical route of a storyPages entry, the key the
+// site and the projection both index pages by.
+func pageCanonical(v any) string {
+	m, ok := v.(map[string]any)
+	if !ok {
+		return ""
+	}
+	s, _ := m["canonical"].(string)
+	return s
+}
 
 // readDataFile reads one site data file from dir.
 func readDataFile(t *testing.T, dir, name string) []byte {
@@ -42,6 +51,18 @@ func readDataFile(t *testing.T, dir, name string) []byte {
 // timestamps (generatedAt) are the only fields a re-projection may legitimately
 // differ in — they describe WHEN a projection ran, not WHAT it contains. Every
 // other field must match byte-for-byte after key-sorted re-marshalling.
+//
+// Two documented derivation differences (issue #458) are normalized away:
+//
+//   - scoreBase/rankingReasons (web/README-data.md, issue #28) are
+//     producer-side diversity diagnostics. The read-only re-projection takes
+//     the committed score as authoritative (#457) and never re-runs the
+//     diversity pass, so those optional fields are producer-only; the
+//     rendered site does not read them.
+//   - storyPages is a lookup table keyed by its canonical route: the site
+//     resolves a page by story identity (layouts/partials/story-link.html),
+//     so the array order carries no semantics. Both sides are sorted by the
+//     canonical route before comparison.
 func canonicalDataFile(t *testing.T, name string, raw []byte) []byte {
 	t.Helper()
 	var doc map[string]any
@@ -49,6 +70,19 @@ func canonicalDataFile(t *testing.T, name string, raw []byte) []byte {
 		t.Fatalf("%s is not valid JSON: %v", name, err)
 	}
 	delete(doc, "generatedAt")
+	if stories, ok := doc["stories"].([]any); ok {
+		for _, s := range stories {
+			if m, ok := s.(map[string]any); ok {
+				delete(m, "scoreBase")
+				delete(m, "rankingReasons")
+			}
+		}
+	}
+	if pages, ok := doc["storyPages"].([]any); ok {
+		sort.SliceStable(pages, func(i, j int) bool {
+			return pageCanonical(pages[i]) < pageCanonical(pages[j])
+		})
+	}
 	out, err := json.Marshal(doc)
 	if err != nil {
 		t.Fatalf("re-marshal %s: %v", name, err)
@@ -62,7 +96,12 @@ func assertFileParity(t *testing.T, name string, rawA, rawB []byte) {
 	a := canonicalDataFile(t, name, rawA)
 	b := canonicalDataFile(t, name, rawB)
 	if !reflect.DeepEqual(a, b) {
-		t.Errorf("%s differs between the two projections\n first: %s\n second: %s", name, truncate(string(a), 600), truncate(string(b), 600))
+		// Debug aid: drop both canonical projections so a human can diff them
+		// with jq without rerunning the matrix.
+		dir := os.TempDir()
+		_ = os.WriteFile(filepath.Join(dir, "huddlescope-parity-"+name+".a.json"), a, 0o600)
+		_ = os.WriteFile(filepath.Join(dir, "huddlescope-parity-"+name+".b.json"), b, 0o600)
+		t.Errorf("%s differs between the two projections (dumped to %s/huddlescope-parity-%s.{a,b}.json)\n first: %s\n second: %s", name, dir, name, truncate(string(a), 6000), truncate(string(b), 6000))
 	}
 }
 
@@ -166,28 +205,28 @@ const parityFeedContent = `<?xml version="1.0" encoding="UTF-8"?>
       <title>Kansas City Chiefs trade a wide receiver for future picks</title>
       <link>https://parity.example/nfl/chiefs-trade-receiver</link>
       <guid isPermaLink="true">https://parity.example/nfl/chiefs-trade-receiver</guid>
-      <pubDate>Mon, 29 Jul 2024 18:05:00 -0400</pubDate>
+      <pubDate>Wed, 31 Jul 2024 09:05:00 -0400</pubDate>
       <description>The Kansas City Chiefs moved their wide receiver and picked up future first-round selections.</description>
     </item>
     <item>
       <title>Philadelphia Eagles sign a linebacker to a three-year deal</title>
       <link>https://parity.example/nfl/eagles-linebacker-deal</link>
       <guid isPermaLink="true">https://parity.example/nfl/eagles-linebacker-deal</guid>
-      <pubDate>Mon, 29 Jul 2024 12:40:00 -0400</pubDate>
+      <pubDate>Wed, 31 Jul 2024 08:40:00 -0400</pubDate>
       <description>The Philadelphia Eagles added depth at linebacker with a three-year contract.</description>
     </item>
     <item>
       <title>Dallas Cowboys name their starting left tackle ahead of camp</title>
       <link>https://parity.example/nfl/cowboys-tackle-named</link>
       <guid isPermaLink="true">https://parity.example/nfl/cowboys-tackle-named</guid>
-      <pubDate>Sun, 28 Jul 2024 09:15:00 -0400</pubDate>
+      <pubDate>Wed, 31 Jul 2024 07:15:00 -0400</pubDate>
       <description>The Dallas Cowboys settled on their starting left tackle before training camp opens.</description>
     </item>
     <item>
       <title>San Francisco 49ers extend their offensive coordinator</title>
       <link>https://parity.example/nfl/49ers-extend-coordinator</link>
       <guid isPermaLink="true">https://parity.example/nfl/49ers-extend-coordinator</guid>
-      <pubDate>Sat, 27 Jul 2024 16:00:00 -0400</pubDate>
+      <pubDate>Tue, 30 Jul 2024 16:00:00 -0400</pubDate>
       <description>The San Francisco 49ers extended their offensive coordinator through 2027.</description>
     </item>
   </channel>
@@ -234,6 +273,9 @@ func TestE2ESnap09ExportProjectParity(t *testing.T) {
 	}
 
 	assertProjectionParity(t, envDataDir, directDir, projectedDir)
+	if n := len(storyIdentities(t, directDir)); n == 0 {
+		t.Errorf("parity matrix ran on an empty snapshot: no stories published")
+	}
 
 	if !reflect.DeepEqual(storyIdentities(t, directDir), storyIdentities(t, projectedDir)) {
 		t.Error("canonical story identities/routes differ between the direct projection and the re-projection")

@@ -91,7 +91,10 @@ func TestRestoreSiteSnapshotRoundTrip(t *testing.T) {
 	if len(card.People) != 1 || card.People[0].Slug != "brian-daboll" || card.People[0].Name != "Brian Daboll" {
 		t.Fatalf("committed people not preserved: %+v", card.People)
 	}
-	if len(card.Publishers) != 1 || card.Publishers[0].Name != "ESPN NFL" {
+	// The publisher label is derived from the registry exactly like the
+	// direct projection's buildPublishers (Publication when configured), so
+	// the re-projection carries the same attribution contract (#458).
+	if len(card.Publishers) != 1 || card.Publishers[0].Name != "ESPN" {
 		t.Fatalf("publishers = %+v", card.Publishers)
 	}
 	if card.Image == nil || card.Image.Delivery != "local" || len(card.Image.Variants) != 1 ||

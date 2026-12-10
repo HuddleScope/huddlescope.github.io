@@ -254,21 +254,44 @@ func binaryEnvWithFixtures(t *testing.T, ts *httptest.Server, fixtures []Fixture
 	if err != nil {
 		t.Fatalf("find conf/nfl_relevance.yaml: %v", err)
 	}
+	// Issue #458: the v1 snapshot contract requires every ranked story to map
+	// to a competition, which the committed leagues + competition ruleset
+	// provide (the default paths are relative to the cwd).
+	leaguesFile, err := findRepoFile("conf/leagues.yaml")
+	if err != nil {
+		t.Fatalf("find conf/leagues.yaml: %v", err)
+	}
+	competitionRulesFile, err := findRepoFile("conf/competition_rules.yaml")
+	if err != nil {
+		t.Fatalf("find conf/competition_rules.yaml: %v", err)
+	}
+	clusterFile, err := findRepoFile("conf/clustering.yaml")
+	if err != nil {
+		t.Fatalf("find conf/clustering.yaml: %v", err)
+	}
+	entitiesFile, err := findRepoFile("conf/entities.yaml")
+	if err != nil {
+		t.Fatalf("find conf/entities.yaml: %v", err)
+	}
 
 	env := map[string]string{
-		"HSC_RELEVANCE_FILE":   rulesFile,
-		"HSC_ENV":              "dev",
-		"HSC_STORAGE_BACKEND":  "sqlite-file",
-		"HSC_STORAGE_PATH":     dbPath,
-		"HSC_SOURCES_FILE":     sourcesPath,
-		"HSC_TEAMS_FILE":       teamsFile,
-		"HSC_DATA_DIR":         dataDir,
-		"HSC_HUGO_CONTENT_DIR": contentDir,
-		"HSC_HEARTBEAT_FILE":   heartbeatFile,
-		"HSC_FEEDS_FILE":       feedsFile,
-		"HSC_DATA_FILE":        "homepage.json",
-		"HSC_FAKE_NOW":         e2eFakeNow,
-		"HSC_RUNNER_ORIGIN":    "e2e",
+		"HSC_RELEVANCE_FILE":         rulesFile,
+		"HSC_LEAGUES_FILE":           leaguesFile,
+		"HSC_COMPETITION_RULES_FILE": competitionRulesFile,
+		"HSC_CLUSTERING_FILE":        clusterFile,
+		"HSC_ENTITIES_FILE":          entitiesFile,
+		"HSC_ENV":                    "dev",
+		"HSC_STORAGE_BACKEND":        "sqlite-file",
+		"HSC_STORAGE_PATH":           dbPath,
+		"HSC_SOURCES_FILE":           sourcesPath,
+		"HSC_TEAMS_FILE":             teamsFile,
+		"HSC_DATA_DIR":               dataDir,
+		"HSC_HUGO_CONTENT_DIR":       contentDir,
+		"HSC_HEARTBEAT_FILE":         heartbeatFile,
+		"HSC_FEEDS_FILE":             feedsFile,
+		"HSC_DATA_FILE":              "homepage.json",
+		"HSC_FAKE_NOW":               e2eFakeNow,
+		"HSC_RUNNER_ORIGIN":          "e2e",
 		// Write site-data to the temp dir (dev default already writes, but be
 		// explicit so the assertion on heartbeat.json is deterministic).
 		"HSC_PUBLISH_SITE_DATA": "true",
