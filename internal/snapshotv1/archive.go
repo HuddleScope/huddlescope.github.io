@@ -42,10 +42,12 @@ import (
 	"path/filepath"
 	"regexp"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 	"unicode/utf8"
 
+	"github.com/HuddleScope/huddlescope.github.io/internal/domain"
 	"github.com/HuddleScope/huddlescope.github.io/internal/snapshotcontract"
 )
 
@@ -583,6 +585,27 @@ func validateMembers(members []member, _ snapshotcontract.Manifest) (snapshotcon
 		return snapshotcontract.Manifest{}, fmt.Errorf("%w: generationId %s does not recompute from the file list (%s)", ErrInvalid, manifest.GenerationID, got)
 	}
 
+	// Demo-marker scan (mirrors the workflow grep and the rendered-site
+	// gate): a production artifact never carries fixture or demo content.
+	// The gate moved here from the legacy workspace archive when SNAP-10
+	// removed it (issue #459), so the fail-fast survives the cutover.
+	names := make([]string, 0, len(byName))
+	for name := range byName {
+		names = append(names, name)
+	}
+	sort.Strings(names)
+	for _, name := range names {
+		if name == ManifestMember || isMediaMember(name) {
+			continue
+		}
+		text := string(byName[name])
+		for _, marker := range domain.DemoMarkers {
+			if strings.Contains(text, marker) {
+				return snapshotcontract.Manifest{}, fmt.Errorf("%w: member %s contains demo marker %q", ErrInvalid, name, marker)
+			}
+		}
+	}
+
 	// Parse every document and run the content guards.
 	var articles snapshotcontract.Articles
 	var stories snapshotcontract.Stories
@@ -704,6 +727,25 @@ func validateMembers(members []member, _ snapshotcontract.Manifest) (snapshotcon
 	if err := unique("sources", sourceIDs...); err != nil {
 		return snapshotcontract.Manifest{}, err
 	}
+	// Logo references carry the same bounded checks as any other image the
+	// pipeline stores: absolute https URL, DNS host, bounded dimensions.
+	for _, s := range sources.Sources {
+		if s.Logo == nil {
+			continue
+		}
+		width, height := "", ""
+		if s.Logo.Width > 0 {
+			width = strconv.Itoa(s.Logo.Width)
+		}
+		if s.Logo.Height > 0 {
+			height = strconv.Itoa(s.Logo.Height)
+		}
+		if _, reject := domain.CheckLogoCandidate(domain.LogoCandidate{
+			URL: s.Logo.URL, Provenance: domain.LogoFromRSSImage, Width: width, Height: height,
+		}, ""); reject != "" {
+			return snapshotcontract.Manifest{}, fmt.Errorf("%w: source %s logo: %s", ErrInvalid, s.ID, reject)
+		}
+	}
 	competitionIDs := make([]string, 0, len(competitions.Competitions))
 	for _, c := range competitions.Competitions {
 		competitionIDs = append(competitionIDs, c.ID)
@@ -790,6 +832,9 @@ func validateMembers(members []member, _ snapshotcontract.Manifest) (snapshotcon
 	for _, h := range feedHealth.Sources {
 		if !sourceSet[h.SourceID] {
 			return snapshotcontract.Manifest{}, fmt.Errorf("%w: feed-health references missing source %s", ErrInvalid, h.SourceID)
+		}
+		if !snapshotcontract.ValidFeedStatus(h.Status) {
+			return snapshotcontract.Manifest{}, fmt.Errorf("%w: feed-health source %s has status %q; the schema allows %v", ErrInvalid, h.SourceID, h.Status, snapshotcontract.FeedStatuses)
 		}
 	}
 

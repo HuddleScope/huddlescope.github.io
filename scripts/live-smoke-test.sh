@@ -92,7 +92,11 @@ restore
 # text-only cards, and the matching release reports them.
 out=$(smoke --build "$BUILD") || fail "photographs: matching release must pass: $out"
 grep -q "story photograph(s)" <<<"$out" || fail "photographs: the summary must report them: $out"
-PHOTO=$(grep -oE 'src="/media/[0-9a-f]{32}\.jpg"' "$INDEX" | head -1 | sed 's/^src="//; s/"$//')
+# grep -m1 (not `| head -1`): head closes the pipe early and kills grep with
+# SIGPIPE once the page lists enough images, which set -o pipefail turns into
+# a script failure (issue #459: the registry-wide team list made these pages
+# large enough to trip it).
+PHOTO=$(grep -m1 -oE 'src="/media/[0-9a-f]{32}\.jpg"' "$INDEX" | sed 's/^src="//; s/"$//')
 [[ -n "$PHOTO" ]] || fail "photographs: the fixture home must hold a served photograph"
 
 # A photograph missing from the deployment (broken image).
@@ -153,7 +157,7 @@ pass "published feed: corruption, absence and duplicate GUIDs fail"
 
 # A broken scope feed fails the release even when the homepage feed is fine:
 # corrupt the first team feed the /rss/ directory lists.
-team_feed=$(grep -oE 'class="rss-feed-link" href="[^"]*/teams/[^"]*index\.xml"' "$WORK/site/rss/index.html" | head -1 | sed 's/.*href="\///; s/"$//')
+team_feed=$(grep -m1 -oE 'class="rss-feed-link" href="[^"]*/teams/[^"]*index\.xml"' "$WORK/site/rss/index.html" | sed 's/.*href="\///; s/"$//')
 [[ -n "$team_feed" && -f "$WORK/site/$team_feed" ]] || fail "scope feeds: the fixture /rss/ directory must list a team feed"
 head -c 200 "$WORK/site/$team_feed" > "$WORK/site/$team_feed.tmp" && mv "$WORK/site/$team_feed.tmp" "$WORK/site/$team_feed"
 expect_fail "corrupt scope feed" "/$team_feed does not parse as XML"

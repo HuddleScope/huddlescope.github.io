@@ -210,11 +210,49 @@ type Source struct {
 	Name        string `json:"name"`
 	Publication string `json:"publication,omitempty"`
 	URL         string `json:"url"`
+	// Logo is the bounded logo metadata the feed last declared (issue #407),
+	// carried only when the feed reported one and the publisher policy lets
+	// the published site show it. Optional and additive: artifacts without
+	// it stay valid, and consumers render the source without a logo.
+	Logo *SourceLogo `json:"logo,omitempty"`
+}
+
+// SourceLogo is one publisher logo reference (issue #407): a bounded,
+// content-free pointer, never image bytes.
+type SourceLogo struct {
+	URL    string `json:"url"`
+	Width  int    `json:"width,omitempty"`
+	Height int    `json:"height,omitempty"`
 }
 
 // Sources is sources.json.
 type Sources struct {
 	Sources []Source `json:"sources"`
+}
+
+// FeedStatuses are the feed-health.json status values of the v1 schema
+// (schema/snapshot/v1/feed-health.schema.json).
+var FeedStatuses = []string{"ok", "stale", "error", "disabled"}
+
+// LegacyFeedStatusFailing is the out-of-schema status producers wrote for a
+// failed source before the fix of publish-site run 48582682047. Readers
+// accept it as "error" so the artifacts already published stay readable
+// during their 14-day GHCR retention; producers never write it. It can be
+// removed once no artifact older than 2026-12-10 remains.
+const LegacyFeedStatusFailing = "failing"
+
+// ValidFeedStatus reports whether a committed feed-health status is
+// readable: a schema value or the legacy "failing".
+func ValidFeedStatus(status string) bool {
+	if status == LegacyFeedStatusFailing {
+		return true
+	}
+	for _, s := range FeedStatuses {
+		if status == s {
+			return true
+		}
+	}
+	return false
 }
 
 // FeedHealth is one source's health row (feed-health.json).

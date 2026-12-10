@@ -85,8 +85,11 @@ test.describe('filters', () => {
     expect(await visibleFeedIds(page)).toEqual(['test-disabled', 'test-paused-cfl']);
     await page.getByLabel('League', { exact: true }).selectOption({ label: 'CFL' });
     expect(await visibleFeedIds(page)).toEqual(['test-paused-cfl']);
+    await page.getByLabel('League', { exact: true }).selectOption('');
+    // Issue #459 / SNAP-10: health is committed snapshot state, so a feed
+    // without a committed row is never checked.
     await status.selectOption('not_checked');
-    expect(await visibleFeedIds(page)).toEqual(['test-not-checked']);
+    expect(await visibleFeedIds(page)).toEqual(['test-not-checked', 'yahoo-college-football']);
     await page.getByLabel('League', { exact: true }).selectOption('');
     await status.selectOption('failed');
     expect(await visibleFeedIds(page)).toEqual(['test-error']);
@@ -141,12 +144,17 @@ test('links: one RSS link per public feed, status rows only where they exist, ac
   await expect(page.locator('#source-test-not-checked')).toContainText('Feed address not published');
   // A feed with a hand-written page links it.
   await expect(page.getByRole('link', { name: /^About this source.*ESPN NFL$/ })).toHaveAttribute('href', '/sources/espn-nfl/');
-  // The visual feeds.json has rows for six feeds; the two others are not
-  // linked to a missing anchor.
+  // The committed snapshot carries health rows for six feeds; the feeds
+  // without a row render as never checked and are not linked to a missing
+  // anchor.
   const status = page.locator('a.status-pill[href^="/status/feeds/#feed-"]');
   await expect(status).toHaveCount(6);
-  await expect(page.locator('#source-test-fcs-feed a.status-pill')).toHaveCount(0);
-  await expect(page.locator('#source-test-fcs-feed .status-pill')).toHaveText('Healthy');
+  // A linked pill carries its feed name in visually-hidden text, so match
+  // the label prefix.
+  await expect(page.locator('#source-test-fcs-feed a.status-pill')).toHaveCount(1);
+  await expect(page.locator('#source-test-fcs-feed .status-pill')).toHaveText(/^Healthy/);
+  await expect(page.locator('#source-yahoo-college-football a.status-pill')).toHaveCount(0);
+  await expect(page.locator('#source-yahoo-college-football .status-pill')).toHaveText('Never checked');
   await expect(page.getByRole('link', { name: 'Healthy — feed health for ESPN NFL' })).toBeVisible();
 });
 

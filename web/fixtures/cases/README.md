@@ -21,4 +21,5 @@ latest). The 3-story main sample covers the small-feed fallback.
 
 They derive from the main sample and keep its demo markers (story IDs, or
 `example.com` links in `cards/`), so
-they can never pass `export validate` or reach a production build.
+they can never pass the demo-marker gate in `snapshot validate` or reach a
+production build.

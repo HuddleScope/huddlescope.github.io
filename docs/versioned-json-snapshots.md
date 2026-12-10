@@ -36,7 +36,10 @@ export).
 
 The implementation lives in `internal/snapshotv1` (archive mechanics) and
 `internal/application/jsonsnapshot.go` (the projection). The legacy Hugo
-archive reader (`internal/snapshot`) stays isolated during migration.
+archive reader (`internal/snapshot`) and the `export package|restore|validate`
+commands are retired (issue #459 / SNAP-10): `internal/snapshotv1` is the only
+packaging and validation path, and `snapshot validate|inspect|restore|project`
+are the only offline operations on an artifact.
 
 ## Artifact layout and limits
 

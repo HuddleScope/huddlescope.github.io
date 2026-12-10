@@ -11,6 +11,10 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"github.com/HuddleScope/huddlescope.github.io/internal/application"
+	"github.com/HuddleScope/huddlescope.github.io/internal/config"
+	"github.com/HuddleScope/huddlescope.github.io/internal/domain"
+	"github.com/HuddleScope/huddlescope.github.io/internal/runner"
 	"github.com/HuddleScope/huddlescope.github.io/internal/snapshotregistry"
 	"github.com/HuddleScope/huddlescope.github.io/internal/snapshotv1"
 )
@@ -34,7 +38,8 @@ func NewSnapshotCommand() *cobra.Command {
 }
 
 func newSnapshotValidateCmd() *cobra.Command {
-	return &cobra.Command{
+	var admission bool
+	cmd := &cobra.Command{
 		Use:   "validate <artifact.tar.gz>",
 		Short: "Validate a JSON snapshot artifact (fail closed)",
 		Args:  cobra.ExactArgs(1),
@@ -43,11 +48,96 @@ func newSnapshotValidateCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
+			if admission {
+				if err := revalidateArtifactAdmission(cmd, args[0]); err != nil {
+					return err
+				}
+			}
 			out, _ := json.MarshalIndent(manifest, "", "  ")
 			_, _ = fmt.Fprintf(cmd.OutOrStdout(), "valid: %s\n%s\n", args[0], out)
 			return nil
 		},
 	}
+	cmd.Flags().BoolVar(&admission, "admission", false,
+		"re-check the committed state against the current admission gate (offline; reads the config files only)")
+	return cmd
+}
+
+// revalidateArtifactAdmission fails when the committed state holds an item
+// the current admission gate does not admit (issue #337; ported to the v1
+// artifact with the retirement of `export validate --admission`, issue
+// #459). It is offline: only the config files are read.
+func revalidateArtifactAdmission(cmd *cobra.Command, artifact string) error {
+	cfg, err := loadConfigFromFlags(cmd, NewDeps())("", config.Overrides{})
+	if err != nil {
+		return NewExitError(1, fmt.Errorf("load config: %w", err))
+	}
+	classifier, err := cfg.RelevanceClassifier()
+	if err != nil {
+		return NewExitError(1, fmt.Errorf("build relevance classifier: %w", err))
+	}
+	if classifier == nil {
+		return NewExitError(1, fmt.Errorf("--admission: no NFL relevance ruleset loaded (%s)", cfg.RelevanceFile))
+	}
+	state, err := snapshotv1.ReadState(artifact)
+	if err != nil {
+		return NewExitError(1, fmt.Errorf("read snapshot: %w", err))
+	}
+	now, err := time.Parse(time.RFC3339, state.Generation.GeneratedAt)
+	if err != nil {
+		return NewExitError(1, fmt.Errorf("generation timestamp: %w", err))
+	}
+	teamRegistry, err := cfg.TeamRegistry()
+	if err != nil {
+		return NewExitError(1, fmt.Errorf("team registry: %w", err))
+	}
+	scorer, err := runner.ExportScorer(cfg, domain.NewScorer(), func(format string, a ...any) {})
+	if err != nil {
+		return NewExitError(1, fmt.Errorf("scorer: %w", err))
+	}
+	app := application.New(
+		application.WithScorer(scorer),
+		application.WithCompetitionRegistry(cfg.Competitions),
+		application.WithRegistry(cfg.SourceRegistry()),
+		application.WithTopicExtractor(cfg.TopicExtractor(teamRegistry)),
+		application.WithTeamRegistry(teamRegistry),
+	)
+	snap, err := app.RestoreSiteSnapshot(state, now)
+	if err != nil {
+		return NewExitError(1, fmt.Errorf("restore snapshot: %w", err))
+	}
+	registry := cfg.SourceRegistry()
+	violations := domain.RevalidateSnapshotAdmission(snap, classifier, func(id string) (domain.AdmissionPolicy, bool) {
+		src, ok := registry.Get(id)
+		if !ok {
+			return domain.AdmissionStrict, false
+		}
+		return src.EffectiveAdmission(), true
+	})
+	// Image rights (issue #322): an artifact made before a publisher's
+	// permission was revoked must not republish its photographs.
+	imageViolations := domain.ImageDeliveryViolations(snap, func(id string) (domain.ImagePolicy, bool) {
+		src, ok := registry.Get(id)
+		if !ok {
+			return domain.ImagePolicy{}, false
+		}
+		return src.Images, true
+	})
+	if len(violations) == 0 && len(imageViolations) == 0 {
+		return nil
+	}
+	w := cmd.ErrOrStderr()
+	for _, v := range violations {
+		_, _ = fmt.Fprintf(w, "not admitted (%s, ruleset %s): %s %s %s [%s]\n",
+			v.Decision, classifier.Version(), v.Kind, v.SourceID, v.URL, strings.Join(v.Reasons, " "))
+	}
+	for _, v := range imageViolations {
+		_, _ = fmt.Fprintf(w, "image no longer permitted: story %s source %s delivery %s\n", v.StoryID, v.SourceID, v.Delivery)
+	}
+	if len(violations) == 0 {
+		return NewExitError(1, fmt.Errorf("snapshot holds %d image(s) their publisher's current policy does not permit; do not restore it", len(imageViolations)))
+	}
+	return NewExitError(1, fmt.Errorf("snapshot holds %d item(s) the current admission gate does not admit; do not restore it", len(violations)))
 }
 
 func newSnapshotInspectCmd() *cobra.Command {

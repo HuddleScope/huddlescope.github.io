@@ -54,9 +54,16 @@ func (a *Application) buildJSONState(ctx context.Context, snap domain.Snapshot, 
 			return st, fmt.Errorf("json snapshot: duplicate source id %q", src.ID)
 		}
 		sourceSet[src.ID] = true
-		st.Sources.Sources = append(st.Sources.Sources, snapshotcontract.Source{
+		entry := snapshotcontract.Source{
 			ID: src.ID, Name: src.Name, Publication: src.Publication, URL: src.URL,
-		})
+		}
+		// The logo metadata the feed last declared travels with the source
+		// (issue #407): the published site may only show it when the source's
+		// policy allows it, which is decided at projection time.
+		if h, ok := a.sourceHealth[src.ID]; ok && h.Logo != nil {
+			entry.Logo = &snapshotcontract.SourceLogo{URL: h.Logo.URL, Width: h.Logo.Width, Height: h.Logo.Height}
+		}
+		st.Sources.Sources = append(st.Sources.Sources, entry)
 	}
 	sort.Slice(st.Sources.Sources, func(i, j int) bool { return st.Sources.Sources[i].ID < st.Sources.Sources[j].ID })
 
@@ -254,7 +261,8 @@ func (a *Application) buildJSONState(ctx context.Context, snap domain.Snapshot, 
 		}
 		row := snapshotcontract.FeedHealth{SourceID: state.SourceID, Status: "ok", LastError: state.LastError}
 		if state.LastError != "" || state.ConsecutiveFailures > 0 {
-			row.Status = "failing"
+			// The schema/snapshot/v1 feed-health enum is ok|stale|error|disabled.
+			row.Status = "error"
 		}
 		if ts := state.LastSuccessAt; ts != nil {
 			row.LastFetchAt = ts.UTC().Format(time.RFC3339)

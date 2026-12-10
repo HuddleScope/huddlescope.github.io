@@ -465,8 +465,8 @@ jobs:
 
   # Issue #150 / BRAND-07: what the public site looks like, not only whether
   # Hugo compiles. Builds the deterministic visual fixture
-  # (web/fixtures/visual) through the production path (export package ->
-  # scripts/site-build.sh, pinned Hugo, build marker = this commit), then:
+  # (web/fixtures/visual) through the production path (committed v1 artifact
+  # -> scripts/site-build.sh, pinned Hugo, build marker = this commit), then:
   #   - release integrity: every page carries this commit's build marker and
   #     every referenced asset resolves and matches its fingerprint/SRI;
   #   - the public smoke check (scripts/live-smoke.sh) against a local copy,

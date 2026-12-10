@@ -1,7 +1,80 @@
 {
-  "version": "1",
+  "version": "2",
   "generatedAt": "2026-11-20T12:00:00Z",
   "stories": [
+    {
+      "id": "visual-long-headline",
+      "title": "Report: Chiefs and All-Pro quarterback agree to record-breaking five-year, $310 million contract extension that includes a no-trade clause, $250 million guaranteed and an option year — the richest deal in NFL history",
+      "summary": "The extension, first reported by multiple outlets on Wednesday night, runs through the 2033 season and resets the quarterback market. Full terms: https://www.nfl.com/news/visual-chiefs-extension-full-contract-terms-guarantees-and-incentives-explained",
+      "firstPublishedAt": "2026-11-19T22:00:00Z",
+      "lastPublishedAt": "2026-11-20T08:00:00Z",
+      "score": 90.1,
+      "evidenceLevel": "reported",
+      "evidenceLevelCSS": "reported",
+      "evidenceReasons": [
+        "copies_collapsed",
+        "explicit_corroboration",
+        "hedged_attribution",
+        "report_prefix",
+        "unknown_origin"
+      ],
+      "evidenceRuleset": "3",
+      "evidenceClaims": [
+        {
+          "claim": "signing",
+          "state": "corroborated",
+          "reports": 1,
+          "origins": 0,
+          "reasons": [
+            "explicit_corroboration",
+            "unknown_origin"
+          ]
+        },
+        {
+          "claim": "trade",
+          "state": "corroborated",
+          "reports": 1,
+          "origins": 0,
+          "reasons": [
+            "explicit_corroboration",
+            "unknown_origin"
+          ]
+        }
+      ],
+      "evidenceReports": 1,
+      "evidenceOrigins": 1,
+      "publishers": [
+        {
+          "id": "nfl-com",
+          "name": "NFL.com",
+          "url": "https://www.nfl.com/news/visual-chiefs-extension"
+        },
+        {
+          "id": "the-kansas-city-regional-football-newsletter-and-podcast-network",
+          "name": "kcfootballnetwork.test",
+          "url": "https://kcfootballnetwork.test/2026/11/19/chiefs-quarterback-extension-record-breaking-contract-full-terms-and-analysis"
+        }
+      ],
+      "teams": [
+        "kansas-city-chiefs"
+      ],
+      "people": [
+        {
+          "slug": "visual-quarterback",
+          "name": "Jordan Example"
+        }
+      ],
+      "tags": [
+        {
+          "slug": "contracts",
+          "name": "Contracts"
+        }
+      ],
+      "storyPath": "/stories/report-chiefs-and-all-pro-quarterback-agree-to-record-breaking-five-year-310-million-contract-extension-that-includes-a-no-trade-clause-250-million-guaranteed-and-an-option-year-the-richest-deal-in/",
+      "leagues": [
+        "nfl"
+      ]
+    },
     {
       "id": "visual-multi-source-trade",
       "title": "Cowboys acquire Pro Bowl edge rusher in deadline trade with Jaguars",
@@ -11,7 +84,30 @@
       "score": 94.2,
       "evidenceLevel": "confirmed",
       "evidenceLevelCSS": "confirmed",
+      "evidenceReasons": [
+        "copies_collapsed",
+        "no_evidence_signal"
+      ],
+      "evidenceRuleset": "3",
+      "evidenceClaims": [
+        {
+          "claim": "trade",
+          "state": "unknown",
+          "reports": 1,
+          "origins": 0,
+          "reasons": [
+            "no_evidence_signal"
+          ]
+        }
+      ],
+      "evidenceReports": 1,
+      "evidenceOrigins": 1,
       "publishers": [
+        {
+          "id": "cbs-nfl",
+          "name": "cbssports.com",
+          "url": "https://www.cbssports.com/nfl/news/visual-cowboys-trade/"
+        },
         {
           "id": "espn-nfl",
           "name": "ESPN",
@@ -23,28 +119,29 @@
           "url": "https://www.nfl.com/news/visual-cowboys-trade"
         },
         {
-          "id": "cbs-nfl",
-          "name": "CBS Sports",
-          "url": "https://www.cbssports.com/nfl/news/visual-cowboys-trade/"
+          "id": "official-dal",
+          "name": "dallascowboys.com",
+          "url": "https://www.dallascowboys.com/news/visual-trade"
+        },
+        {
+          "id": "pft",
+          "name": "nbcsports.com",
+          "url": "https://www.nbcsports.com/nfl/profootballtalk/visual-cowboys-trade"
         },
         {
           "id": "yahoo-nfl",
           "name": "Yahoo Sports",
           "url": "https://sports.yahoo.com/nfl/visual-cowboys-trade"
-        },
-        {
-          "id": "pft",
-          "name": "ProFootballTalk",
-          "url": "https://www.nbcsports.com/nfl/profootballtalk/visual-cowboys-trade"
-        },
-        {
-          "id": "official-dal",
-          "name": "Dallas Cowboys",
-          "url": "https://www.dallascowboys.com/news/visual-trade"
         }
       ],
       "teams": [
-        "cowboys"
+        "dallas-cowboys"
+      ],
+      "tags": [
+        {
+          "slug": "trades",
+          "name": "Trades"
+        }
       ],
       "image": {
         "url": "https://a.espncdn.com/photo/2026/1120/visual-cowboys-trade.jpg",
@@ -84,36 +181,7 @@
           }
         ]
       },
-      "storyPath": "/stories/visual-multi-source-trade/",
-      "leagues": [
-        "nfl"
-      ]
-    },
-    {
-      "id": "visual-long-headline",
-      "title": "Report: Chiefs and All-Pro quarterback agree to record-breaking five-year, $310 million contract extension that includes a no-trade clause, $250 million guaranteed and an option year — the richest deal in NFL history",
-      "summary": "The extension, first reported by multiple outlets on Wednesday night, runs through the 2033 season and resets the quarterback market. Full terms: https://www.nfl.com/news/visual-chiefs-extension-full-contract-terms-guarantees-and-incentives-explained",
-      "firstPublishedAt": "2026-11-19T22:00:00Z",
-      "lastPublishedAt": "2026-11-20T08:00:00Z",
-      "score": 90.1,
-      "evidenceLevel": "reported",
-      "evidenceLevelCSS": "reported",
-      "publishers": [
-        {
-          "id": "regional-network",
-          "name": "The Kansas City Regional Football Newsletter and Podcast Network",
-          "url": "https://kcfootballnetwork.test/2026/11/19/chiefs-quarterback-extension-record-breaking-contract-full-terms-and-analysis"
-        },
-        {
-          "id": "nfl-com",
-          "name": "NFL.com",
-          "url": "https://www.nfl.com/news/visual-chiefs-extension"
-        }
-      ],
-      "teams": [
-        "chiefs"
-      ],
-      "storyPath": "/stories/visual-long-headline/",
+      "storyPath": "/stories/cowboys-acquire-pro-bowl-edge-rusher-in-deadline-trade-with-jaguars/",
       "leagues": [
         "nfl"
       ]
@@ -127,15 +195,32 @@
       "score": 61.5,
       "evidenceLevel": "confirmed",
       "evidenceLevelCSS": "confirmed",
+      "evidenceReasons": [
+        "no_evidence_signal"
+      ],
+      "evidenceRuleset": "3",
+      "evidenceClaims": [
+        {
+          "claim": "signing",
+          "state": "unknown",
+          "reports": 1,
+          "origins": 0,
+          "reasons": [
+            "no_evidence_signal"
+          ]
+        }
+      ],
+      "evidenceReports": 1,
+      "evidenceOrigins": 1,
       "publishers": [
         {
           "id": "official-sf",
-          "name": "San Francisco 49ers",
+          "name": "49ers.com",
           "url": "https://www.49ers.com/news/visual-kicker"
         }
       ],
       "teams": [
-        "49ers"
+        "san-francisco-49ers"
       ],
       "image": {
         "url": "https://static.clubs.nfl.com/image/upload/49ers/visual-kicker.jpg",
@@ -168,7 +253,7 @@
           }
         ]
       },
-      "storyPath": "/stories/visual-short-story/",
+      "storyPath": "/stories/49ers-sign-kicker/",
       "leagues": [
         "nfl"
       ]
@@ -177,39 +262,1011 @@
   "latest": [
     {
       "source_id": "espn-nfl",
-      "source_name": "ESPN",
-      "title": "Week 12 injury report: every team's status for Sunday",
-      "url": "https://www.espn.com/nfl/story/_/id/visual-latest-1",
-      "published_at": "2026-11-20T11:00:00Z"
+      "source_name": "espn.com",
+      "title": "Cowboys acquire Pro Bowl edge rusher in deadline trade with Jaguars",
+      "url": "https://www.espn.com/nfl/story/_/id/visual-1",
+      "published_at": "2026-11-20T09:30:00Z"
     },
     {
-      "source_id": "cbs-nfl",
-      "source_name": "CBS Sports",
-      "title": "Power rankings: the NFC East flips after the deadline",
-      "url": "https://www.cbssports.com/nfl/news/visual-latest-2/",
-      "published_at": "2026-11-20T10:30:00Z"
+      "source_id": "the-kansas-city-regional-football-newsletter-and-podcast-network",
+      "source_name": "kcfootballnetwork.test",
+      "title": "Report: Chiefs and All-Pro quarterback agree to record-breaking five-year, $310 million contract extension that includes a no-trade clause, $250 million guaranteed and an option year — the richest deal in NFL history",
+      "url": "https://kcfootballnetwork.test/2026/11/19/chiefs-quarterback-extension-record-breaking-contract-full-terms-and-analysis",
+      "published_at": "2026-11-20T08:00:00Z"
     },
     {
-      "source_id": "nfl-com",
-      "source_name": "NFL.com",
-      "title": "Chiefs extension by the numbers",
-      "url": "https://www.nfl.com/news/visual-latest-3",
-      "published_at": "2026-11-20T10:00:00Z"
+      "source_id": "official-sf",
+      "source_name": "49ers.com",
+      "title": "49ers sign kicker",
+      "url": "https://www.49ers.com/news/visual-kicker",
+      "published_at": "2026-11-20T07:15:00Z"
     }
   ],
   "teams": [
     {
-      "slug": "49ers",
-      "name": "San Francisco 49ers",
-      "short_name": "49ers",
-      "abbreviation": "SF",
+      "slug": "abilene-christian-wildcats",
+      "name": "Abilene Christian Wildcats",
+      "short_name": "Wildcats",
+      "abbreviation": "ACU",
+      "league": "ncaa-fcs",
+      "conference": "uac"
+    },
+    {
+      "slug": "air-force-falcons",
+      "name": "Air Force Falcons",
+      "short_name": "Falcons",
+      "abbreviation": "AF",
+      "league": "ncaa-fbs",
+      "conference": "mountain-west"
+    },
+    {
+      "slug": "akron-zips",
+      "name": "Akron Zips",
+      "short_name": "Zips",
+      "abbreviation": "AKR",
+      "league": "ncaa-fbs",
+      "conference": "mac"
+    },
+    {
+      "slug": "alabama-a-m-bulldogs",
+      "name": "Alabama A\u0026M Bulldogs",
+      "short_name": "Bulldogs",
+      "abbreviation": "AAMU",
+      "league": "ncaa-fcs",
+      "conference": "swac"
+    },
+    {
+      "slug": "alabama-crimson-tide",
+      "name": "Alabama Crimson Tide",
+      "short_name": "Crimson Tide",
+      "abbreviation": "ALA",
+      "league": "ncaa-fbs",
+      "conference": "sec"
+    },
+    {
+      "slug": "alabama-state-hornets",
+      "name": "Alabama State Hornets",
+      "short_name": "Hornets",
+      "abbreviation": "ALST",
+      "league": "ncaa-fcs",
+      "conference": "swac"
+    },
+    {
+      "slug": "alcorn-state-braves",
+      "name": "Alcorn State Braves",
+      "short_name": "Braves",
+      "abbreviation": "ALCN",
+      "league": "ncaa-fcs",
+      "conference": "swac"
+    },
+    {
+      "slug": "app-state-mountaineers",
+      "name": "App State Mountaineers",
+      "short_name": "Mountaineers",
+      "abbreviation": "APP",
+      "league": "ncaa-fbs",
+      "conference": "sun-belt"
+    },
+    {
+      "slug": "arizona-cardinals",
+      "name": "Arizona Cardinals",
+      "short_name": "Cardinals",
+      "abbreviation": "ARI",
       "division": "nfc west",
       "league": "nfl",
       "conference": "nfc",
       "divisionId": "nfc-west"
     },
     {
-      "slug": "chiefs",
+      "slug": "arizona-state-sun-devils",
+      "name": "Arizona State Sun Devils",
+      "short_name": "Sun Devils",
+      "abbreviation": "ASU",
+      "league": "ncaa-fbs",
+      "conference": "big-12"
+    },
+    {
+      "slug": "arizona-wildcats",
+      "name": "Arizona Wildcats",
+      "short_name": "Wildcats",
+      "abbreviation": "ARIZ",
+      "league": "ncaa-fbs",
+      "conference": "big-12"
+    },
+    {
+      "slug": "arkansas-pine-bluff-golden-lions",
+      "name": "Arkansas-Pine Bluff Golden Lions",
+      "short_name": "Golden Lions",
+      "abbreviation": "UAPB",
+      "league": "ncaa-fcs",
+      "conference": "swac"
+    },
+    {
+      "slug": "arkansas-razorbacks",
+      "name": "Arkansas Razorbacks",
+      "short_name": "Razorbacks",
+      "abbreviation": "ARK",
+      "league": "ncaa-fbs",
+      "conference": "sec"
+    },
+    {
+      "slug": "arkansas-state-red-wolves",
+      "name": "Arkansas State Red Wolves",
+      "short_name": "Red Wolves",
+      "abbreviation": "ARST",
+      "league": "ncaa-fbs",
+      "conference": "sun-belt"
+    },
+    {
+      "slug": "army-black-knights",
+      "name": "Army Black Knights",
+      "short_name": "Black Knights",
+      "abbreviation": "ARMY",
+      "league": "ncaa-fbs",
+      "conference": "american"
+    },
+    {
+      "slug": "atlanta-falcons",
+      "name": "Atlanta Falcons",
+      "short_name": "Falcons",
+      "abbreviation": "ATL",
+      "division": "nfc south",
+      "league": "nfl",
+      "conference": "nfc",
+      "divisionId": "nfc-south"
+    },
+    {
+      "slug": "auburn-tigers",
+      "name": "Auburn Tigers",
+      "short_name": "Tigers",
+      "abbreviation": "AUB",
+      "league": "ncaa-fbs",
+      "conference": "sec"
+    },
+    {
+      "slug": "austin-peay-governors",
+      "name": "Austin Peay Governors",
+      "short_name": "Governors",
+      "abbreviation": "APSU",
+      "league": "ncaa-fcs",
+      "conference": "uac"
+    },
+    {
+      "slug": "ball-state-cardinals",
+      "name": "Ball State Cardinals",
+      "short_name": "Cardinals",
+      "abbreviation": "BALL",
+      "league": "ncaa-fbs",
+      "conference": "mac"
+    },
+    {
+      "slug": "baltimore-ravens",
+      "name": "Baltimore Ravens",
+      "short_name": "Ravens",
+      "abbreviation": "BAL",
+      "division": "afc north",
+      "league": "nfl",
+      "conference": "afc",
+      "divisionId": "afc-north"
+    },
+    {
+      "slug": "baylor-bears",
+      "name": "Baylor Bears",
+      "short_name": "Bears",
+      "abbreviation": "BAY",
+      "league": "ncaa-fbs",
+      "conference": "big-12"
+    },
+    {
+      "slug": "bc-lions",
+      "name": "BC Lions",
+      "short_name": "Lions",
+      "abbreviation": "BC",
+      "division": "West Division",
+      "league": "cfl",
+      "conference": "west"
+    },
+    {
+      "slug": "bethune-cookman-wildcats",
+      "name": "Bethune-Cookman Wildcats",
+      "short_name": "Wildcats",
+      "abbreviation": "BCU",
+      "league": "ncaa-fcs",
+      "conference": "swac"
+    },
+    {
+      "slug": "boise-state-broncos",
+      "name": "Boise State Broncos",
+      "short_name": "Broncos",
+      "abbreviation": "BSU",
+      "league": "ncaa-fbs",
+      "conference": "pac-12"
+    },
+    {
+      "slug": "boston-college-eagles",
+      "name": "Boston College Eagles",
+      "short_name": "Eagles",
+      "abbreviation": "BOSCOL",
+      "league": "ncaa-fbs",
+      "conference": "acc"
+    },
+    {
+      "slug": "bowling-green-falcons",
+      "name": "Bowling Green Falcons",
+      "short_name": "Falcons",
+      "abbreviation": "BGSU",
+      "league": "ncaa-fbs",
+      "conference": "mac"
+    },
+    {
+      "slug": "brown-bears",
+      "name": "Brown Bears",
+      "short_name": "Bears",
+      "abbreviation": "BRWN",
+      "league": "ncaa-fcs",
+      "conference": "ivy-league"
+    },
+    {
+      "slug": "bryant-bulldogs",
+      "name": "Bryant Bulldogs",
+      "short_name": "Bulldogs",
+      "abbreviation": "BRY",
+      "league": "ncaa-fcs",
+      "conference": "caa"
+    },
+    {
+      "slug": "bucknell-bison",
+      "name": "Bucknell Bison",
+      "short_name": "Bison",
+      "abbreviation": "BUCK",
+      "league": "ncaa-fcs",
+      "conference": "patriot"
+    },
+    {
+      "slug": "buffalo-bills",
+      "name": "Buffalo Bills",
+      "short_name": "Bills",
+      "abbreviation": "BUF",
+      "division": "afc east",
+      "league": "nfl",
+      "conference": "afc",
+      "divisionId": "afc-east"
+    },
+    {
+      "slug": "buffalo-bulls",
+      "name": "Buffalo Bulls",
+      "short_name": "Bulls",
+      "abbreviation": "UBUF",
+      "league": "ncaa-fbs",
+      "conference": "mac"
+    },
+    {
+      "slug": "butler-bulldogs",
+      "name": "Butler Bulldogs",
+      "short_name": "Bulldogs",
+      "abbreviation": "BUTL",
+      "league": "ncaa-fcs",
+      "conference": "pioneer"
+    },
+    {
+      "slug": "byu-cougars",
+      "name": "BYU Cougars",
+      "short_name": "Cougars",
+      "abbreviation": "BYU",
+      "league": "ncaa-fbs",
+      "conference": "big-12"
+    },
+    {
+      "slug": "cal-poly-mustangs",
+      "name": "Cal Poly Mustangs",
+      "short_name": "Mustangs",
+      "abbreviation": "CPOLY",
+      "league": "ncaa-fcs",
+      "conference": "big-sky"
+    },
+    {
+      "slug": "calgary-stampeders",
+      "name": "Calgary Stampeders",
+      "short_name": "Stampeders",
+      "abbreviation": "CGY",
+      "division": "West Division",
+      "league": "cfl",
+      "conference": "west"
+    },
+    {
+      "slug": "california-golden-bears",
+      "name": "California Golden Bears",
+      "short_name": "Golden Bears",
+      "abbreviation": "CAL",
+      "league": "ncaa-fbs",
+      "conference": "acc"
+    },
+    {
+      "slug": "campbell-fighting-camels",
+      "name": "Campbell Fighting Camels",
+      "short_name": "Fighting Camels",
+      "abbreviation": "CAMU",
+      "league": "ncaa-fcs",
+      "conference": "caa"
+    },
+    {
+      "slug": "carolina-panthers",
+      "name": "Carolina Panthers",
+      "short_name": "Panthers",
+      "abbreviation": "CAR",
+      "division": "nfc south",
+      "league": "nfl",
+      "conference": "nfc",
+      "divisionId": "nfc-south"
+    },
+    {
+      "slug": "central-arkansas-bears",
+      "name": "Central Arkansas Bears",
+      "short_name": "Bears",
+      "abbreviation": "UCA",
+      "league": "ncaa-fcs",
+      "conference": "uac"
+    },
+    {
+      "slug": "central-connecticut-blue-devils",
+      "name": "Central Connecticut Blue Devils",
+      "short_name": "Blue Devils",
+      "abbreviation": "CCSU",
+      "league": "ncaa-fcs",
+      "conference": "nec"
+    },
+    {
+      "slug": "central-michigan-chippewas",
+      "name": "Central Michigan Chippewas",
+      "short_name": "Chippewas",
+      "abbreviation": "CMU",
+      "league": "ncaa-fbs",
+      "conference": "mac"
+    },
+    {
+      "slug": "charleston-southern-buccaneers",
+      "name": "Charleston Southern Buccaneers",
+      "short_name": "Buccaneers",
+      "abbreviation": "CHSO",
+      "league": "ncaa-fcs",
+      "conference": "ovc"
+    },
+    {
+      "slug": "charlotte-49ers",
+      "name": "Charlotte 49ers",
+      "short_name": "49ers",
+      "abbreviation": "CLT",
+      "league": "ncaa-fbs",
+      "conference": "american"
+    },
+    {
+      "slug": "chattanooga-mocs",
+      "name": "Chattanooga Mocs",
+      "short_name": "Mocs",
+      "abbreviation": "CHA",
+      "league": "ncaa-fcs",
+      "conference": "socon"
+    },
+    {
+      "slug": "chicago-bears",
+      "name": "Chicago Bears",
+      "short_name": "Bears",
+      "abbreviation": "CHI",
+      "division": "nfc north",
+      "league": "nfl",
+      "conference": "nfc",
+      "divisionId": "nfc-north"
+    },
+    {
+      "slug": "chicago-state-cougars",
+      "name": "Chicago State Cougars",
+      "short_name": "Cougars",
+      "abbreviation": "CHIST",
+      "league": "ncaa-fcs",
+      "conference": "independent"
+    },
+    {
+      "slug": "cincinnati-bearcats",
+      "name": "Cincinnati Bearcats",
+      "short_name": "Bearcats",
+      "abbreviation": "CINCY",
+      "league": "ncaa-fbs",
+      "conference": "big-12"
+    },
+    {
+      "slug": "cincinnati-bengals",
+      "name": "Cincinnati Bengals",
+      "short_name": "Bengals",
+      "abbreviation": "CIN",
+      "division": "afc north",
+      "league": "nfl",
+      "conference": "afc",
+      "divisionId": "afc-north"
+    },
+    {
+      "slug": "clemson-tigers",
+      "name": "Clemson Tigers",
+      "short_name": "Tigers",
+      "abbreviation": "CLEM",
+      "league": "ncaa-fbs",
+      "conference": "acc"
+    },
+    {
+      "slug": "cleveland-browns",
+      "name": "Cleveland Browns",
+      "short_name": "Browns",
+      "abbreviation": "CLE",
+      "division": "afc north",
+      "league": "nfl",
+      "conference": "afc",
+      "divisionId": "afc-north"
+    },
+    {
+      "slug": "coastal-carolina-chanticleers",
+      "name": "Coastal Carolina Chanticleers",
+      "short_name": "Chanticleers",
+      "abbreviation": "CCU",
+      "league": "ncaa-fbs",
+      "conference": "sun-belt"
+    },
+    {
+      "slug": "colgate-raiders",
+      "name": "Colgate Raiders",
+      "short_name": "Raiders",
+      "abbreviation": "COLG",
+      "league": "ncaa-fcs",
+      "conference": "patriot"
+    },
+    {
+      "slug": "colorado-buffaloes",
+      "name": "Colorado Buffaloes",
+      "short_name": "Buffaloes",
+      "abbreviation": "COLO",
+      "league": "ncaa-fbs",
+      "conference": "big-12"
+    },
+    {
+      "slug": "colorado-stampede",
+      "name": "Colorado Stampede",
+      "short_name": "Stampede",
+      "abbreviation": "COS",
+      "league": "ufl"
+    },
+    {
+      "slug": "colorado-state-rams",
+      "name": "Colorado State Rams",
+      "short_name": "Rams",
+      "abbreviation": "CSU",
+      "league": "ncaa-fbs",
+      "conference": "pac-12"
+    },
+    {
+      "slug": "columbia-lions",
+      "name": "Columbia Lions",
+      "short_name": "Lions",
+      "abbreviation": "COLU",
+      "league": "ncaa-fcs",
+      "conference": "ivy-league"
+    },
+    {
+      "slug": "columbus-aviators",
+      "name": "Columbus Aviators",
+      "short_name": "Aviators",
+      "abbreviation": "CLB",
+      "league": "ufl"
+    },
+    {
+      "slug": "cornell-big-red",
+      "name": "Cornell Big Red",
+      "short_name": "Big Red",
+      "abbreviation": "CORN",
+      "league": "ncaa-fcs",
+      "conference": "ivy-league"
+    },
+    {
+      "slug": "dallas-cowboys",
+      "name": "Dallas Cowboys",
+      "short_name": "Cowboys",
+      "abbreviation": "DAL",
+      "division": "nfc east",
+      "league": "nfl",
+      "conference": "nfc",
+      "divisionId": "nfc-east"
+    },
+    {
+      "slug": "dallas-renegades",
+      "name": "Dallas Renegades",
+      "short_name": "Renegades",
+      "abbreviation": "DALR",
+      "league": "ufl"
+    },
+    {
+      "slug": "dartmouth-big-green",
+      "name": "Dartmouth Big Green",
+      "short_name": "Big Green",
+      "abbreviation": "DART",
+      "league": "ncaa-fcs",
+      "conference": "ivy-league"
+    },
+    {
+      "slug": "davidson-wildcats",
+      "name": "Davidson Wildcats",
+      "short_name": "Wildcats",
+      "abbreviation": "DAVC",
+      "league": "ncaa-fcs",
+      "conference": "pioneer"
+    },
+    {
+      "slug": "dayton-flyers",
+      "name": "Dayton Flyers",
+      "short_name": "Flyers",
+      "abbreviation": "DAYT",
+      "league": "ncaa-fcs",
+      "conference": "pioneer"
+    },
+    {
+      "slug": "dc-defenders",
+      "name": "DC Defenders",
+      "short_name": "Defenders",
+      "abbreviation": "DCD",
+      "league": "ufl"
+    },
+    {
+      "slug": "delaware-blue-hens",
+      "name": "Delaware Blue Hens",
+      "short_name": "Blue Hens",
+      "abbreviation": "DEL",
+      "league": "ncaa-fbs",
+      "conference": "cusa"
+    },
+    {
+      "slug": "delaware-state-hornets",
+      "name": "Delaware State Hornets",
+      "short_name": "Hornets",
+      "abbreviation": "DSU",
+      "league": "ncaa-fcs",
+      "conference": "meac"
+    },
+    {
+      "slug": "denver-broncos",
+      "name": "Denver Broncos",
+      "short_name": "Broncos",
+      "abbreviation": "DEN",
+      "division": "afc west",
+      "league": "nfl",
+      "conference": "afc",
+      "divisionId": "afc-west"
+    },
+    {
+      "slug": "detroit-lions",
+      "name": "Detroit Lions",
+      "short_name": "Lions",
+      "abbreviation": "DET",
+      "division": "nfc north",
+      "league": "nfl",
+      "conference": "nfc",
+      "divisionId": "nfc-north"
+    },
+    {
+      "slug": "drake-bulldogs",
+      "name": "Drake Bulldogs",
+      "short_name": "Bulldogs",
+      "abbreviation": "DRKE",
+      "league": "ncaa-fcs",
+      "conference": "pioneer"
+    },
+    {
+      "slug": "duke-blue-devils",
+      "name": "Duke Blue Devils",
+      "short_name": "Blue Devils",
+      "abbreviation": "DUKE",
+      "league": "ncaa-fbs",
+      "conference": "acc"
+    },
+    {
+      "slug": "duquesne-dukes",
+      "name": "Duquesne Dukes",
+      "short_name": "Dukes",
+      "abbreviation": "DUQ",
+      "league": "ncaa-fcs",
+      "conference": "nec"
+    },
+    {
+      "slug": "east-carolina-pirates",
+      "name": "East Carolina Pirates",
+      "short_name": "Pirates",
+      "abbreviation": "ECU",
+      "league": "ncaa-fbs",
+      "conference": "american"
+    },
+    {
+      "slug": "east-tennessee-state-buccaneers",
+      "name": "East Tennessee State Buccaneers",
+      "short_name": "Buccaneers",
+      "abbreviation": "ETSU",
+      "league": "ncaa-fcs",
+      "conference": "socon"
+    },
+    {
+      "slug": "east-texas-a-m-lions",
+      "name": "East Texas A\u0026M Lions",
+      "short_name": "Lions",
+      "abbreviation": "ETAM",
+      "league": "ncaa-fcs",
+      "conference": "southland"
+    },
+    {
+      "slug": "eastern-illinois-panthers",
+      "name": "Eastern Illinois Panthers",
+      "short_name": "Panthers",
+      "abbreviation": "EIU",
+      "league": "ncaa-fcs",
+      "conference": "ovc"
+    },
+    {
+      "slug": "eastern-kentucky-colonels",
+      "name": "Eastern Kentucky Colonels",
+      "short_name": "Colonels",
+      "abbreviation": "EKU",
+      "league": "ncaa-fcs",
+      "conference": "uac"
+    },
+    {
+      "slug": "eastern-michigan-eagles",
+      "name": "Eastern Michigan Eagles",
+      "short_name": "Eagles",
+      "abbreviation": "EMU",
+      "league": "ncaa-fbs",
+      "conference": "mac"
+    },
+    {
+      "slug": "eastern-washington-eagles",
+      "name": "Eastern Washington Eagles",
+      "short_name": "Eagles",
+      "abbreviation": "EWU",
+      "league": "ncaa-fcs",
+      "conference": "big-sky"
+    },
+    {
+      "slug": "edmonton-elks",
+      "name": "Edmonton Elks",
+      "short_name": "Elks",
+      "abbreviation": "EDM",
+      "division": "West Division",
+      "league": "cfl",
+      "conference": "west"
+    },
+    {
+      "slug": "elon-phoenix",
+      "name": "Elon Phoenix",
+      "short_name": "Phoenix",
+      "abbreviation": "ELON",
+      "league": "ncaa-fcs",
+      "conference": "caa"
+    },
+    {
+      "slug": "fiu-panthers",
+      "name": "FIU Panthers",
+      "short_name": "Panthers",
+      "abbreviation": "FIU",
+      "league": "ncaa-fbs",
+      "conference": "cusa"
+    },
+    {
+      "slug": "florida-a-m-rattlers",
+      "name": "Florida A\u0026M Rattlers",
+      "short_name": "Rattlers",
+      "abbreviation": "FAMU",
+      "league": "ncaa-fcs",
+      "conference": "swac"
+    },
+    {
+      "slug": "florida-atlantic-owls",
+      "name": "Florida Atlantic Owls",
+      "short_name": "Owls",
+      "abbreviation": "FAU",
+      "league": "ncaa-fbs",
+      "conference": "american"
+    },
+    {
+      "slug": "florida-gators",
+      "name": "Florida Gators",
+      "short_name": "Gators",
+      "abbreviation": "FLA",
+      "league": "ncaa-fbs",
+      "conference": "sec"
+    },
+    {
+      "slug": "florida-state-seminoles",
+      "name": "Florida State Seminoles",
+      "short_name": "Seminoles",
+      "abbreviation": "FSU",
+      "league": "ncaa-fbs",
+      "conference": "acc"
+    },
+    {
+      "slug": "fordham-rams",
+      "name": "Fordham Rams",
+      "short_name": "Rams",
+      "abbreviation": "FORD",
+      "league": "ncaa-fcs",
+      "conference": "patriot"
+    },
+    {
+      "slug": "fresno-state-bulldogs",
+      "name": "Fresno State Bulldogs",
+      "short_name": "Bulldogs",
+      "abbreviation": "FRES",
+      "league": "ncaa-fbs",
+      "conference": "pac-12"
+    },
+    {
+      "slug": "furman-paladins",
+      "name": "Furman Paladins",
+      "short_name": "Paladins",
+      "abbreviation": "FURM",
+      "league": "ncaa-fcs",
+      "conference": "socon"
+    },
+    {
+      "slug": "gardner-webb-runnin-bulldogs",
+      "name": "Gardner-Webb Runnin' Bulldogs",
+      "short_name": "Runnin' Bulldogs",
+      "abbreviation": "GWEB",
+      "league": "ncaa-fcs",
+      "conference": "ovc"
+    },
+    {
+      "slug": "georgetown-hoyas",
+      "name": "Georgetown Hoyas",
+      "short_name": "Hoyas",
+      "abbreviation": "GTWN",
+      "league": "ncaa-fcs",
+      "conference": "patriot"
+    },
+    {
+      "slug": "georgia-bulldogs",
+      "name": "Georgia Bulldogs",
+      "short_name": "Bulldogs",
+      "abbreviation": "UGA",
+      "league": "ncaa-fbs",
+      "conference": "sec"
+    },
+    {
+      "slug": "georgia-southern-eagles",
+      "name": "Georgia Southern Eagles",
+      "short_name": "Eagles",
+      "abbreviation": "GASO",
+      "league": "ncaa-fbs",
+      "conference": "sun-belt"
+    },
+    {
+      "slug": "georgia-state-panthers",
+      "name": "Georgia State Panthers",
+      "short_name": "Panthers",
+      "abbreviation": "GAST",
+      "league": "ncaa-fbs",
+      "conference": "sun-belt"
+    },
+    {
+      "slug": "georgia-tech-yellow-jackets",
+      "name": "Georgia Tech Yellow Jackets",
+      "short_name": "Yellow Jackets",
+      "abbreviation": "GT",
+      "league": "ncaa-fbs",
+      "conference": "acc"
+    },
+    {
+      "slug": "grambling-state-tigers",
+      "name": "Grambling State Tigers",
+      "short_name": "Tigers",
+      "abbreviation": "GRAM",
+      "league": "ncaa-fcs",
+      "conference": "swac"
+    },
+    {
+      "slug": "green-bay-packers",
+      "name": "Green Bay Packers",
+      "short_name": "Packers",
+      "abbreviation": "GB",
+      "division": "nfc north",
+      "league": "nfl",
+      "conference": "nfc",
+      "divisionId": "nfc-north"
+    },
+    {
+      "slug": "hamilton-tiger-cats",
+      "name": "Hamilton Tiger-Cats",
+      "short_name": "Tiger-Cats",
+      "abbreviation": "HAM",
+      "division": "East Division",
+      "league": "cfl",
+      "conference": "east"
+    },
+    {
+      "slug": "hampton-pirates",
+      "name": "Hampton Pirates",
+      "short_name": "Pirates",
+      "abbreviation": "HAMP",
+      "league": "ncaa-fcs",
+      "conference": "caa"
+    },
+    {
+      "slug": "harvard-crimson",
+      "name": "Harvard Crimson",
+      "short_name": "Crimson",
+      "abbreviation": "HARV",
+      "league": "ncaa-fcs",
+      "conference": "ivy-league"
+    },
+    {
+      "slug": "hawaii-rainbow-warriors",
+      "name": "Hawaii Rainbow Warriors",
+      "short_name": "Rainbow Warriors",
+      "abbreviation": "HAW",
+      "league": "ncaa-fbs",
+      "conference": "mountain-west"
+    },
+    {
+      "slug": "holy-cross-crusaders",
+      "name": "Holy Cross Crusaders",
+      "short_name": "Crusaders",
+      "abbreviation": "HCRS",
+      "league": "ncaa-fcs",
+      "conference": "patriot"
+    },
+    {
+      "slug": "houston-christian-huskies",
+      "name": "Houston Christian Huskies",
+      "short_name": "Huskies",
+      "abbreviation": "HCU",
+      "league": "ncaa-fcs",
+      "conference": "southland"
+    },
+    {
+      "slug": "houston-cougars",
+      "name": "Houston Cougars",
+      "short_name": "Cougars",
+      "abbreviation": "UHOU",
+      "league": "ncaa-fbs",
+      "conference": "big-12"
+    },
+    {
+      "slug": "houston-texans",
+      "name": "Houston Texans",
+      "short_name": "Texans",
+      "abbreviation": "HOU",
+      "division": "afc south",
+      "league": "nfl",
+      "conference": "afc",
+      "divisionId": "afc-south"
+    },
+    {
+      "slug": "howard-bison",
+      "name": "Howard Bison",
+      "short_name": "Bison",
+      "abbreviation": "HOWU",
+      "league": "ncaa-fcs",
+      "conference": "meac"
+    },
+    {
+      "slug": "idaho-state-bengals",
+      "name": "Idaho State Bengals",
+      "short_name": "Bengals",
+      "abbreviation": "IDST",
+      "league": "ncaa-fcs",
+      "conference": "big-sky"
+    },
+    {
+      "slug": "idaho-vandals",
+      "name": "Idaho Vandals",
+      "short_name": "Vandals",
+      "abbreviation": "IDHO",
+      "league": "ncaa-fcs",
+      "conference": "big-sky"
+    },
+    {
+      "slug": "illinois-fighting-illini",
+      "name": "Illinois Fighting Illini",
+      "short_name": "Fighting Illini",
+      "abbreviation": "ILL",
+      "league": "ncaa-fbs",
+      "conference": "big-ten"
+    },
+    {
+      "slug": "illinois-state-redbirds",
+      "name": "Illinois State Redbirds",
+      "short_name": "Redbirds",
+      "abbreviation": "ILST",
+      "league": "ncaa-fcs",
+      "conference": "mvfc"
+    },
+    {
+      "slug": "incarnate-word-cardinals",
+      "name": "Incarnate Word Cardinals",
+      "short_name": "Cardinals",
+      "abbreviation": "UIW",
+      "league": "ncaa-fcs",
+      "conference": "southland"
+    },
+    {
+      "slug": "indiana-hoosiers",
+      "name": "Indiana Hoosiers",
+      "short_name": "Hoosiers",
+      "abbreviation": "IU",
+      "league": "ncaa-fbs",
+      "conference": "big-ten"
+    },
+    {
+      "slug": "indiana-state-sycamores",
+      "name": "Indiana State Sycamores",
+      "short_name": "Sycamores",
+      "abbreviation": "INST",
+      "league": "ncaa-fcs",
+      "conference": "mvfc"
+    },
+    {
+      "slug": "indianapolis-colts",
+      "name": "Indianapolis Colts",
+      "short_name": "Colts",
+      "abbreviation": "IND",
+      "division": "afc south",
+      "league": "nfl",
+      "conference": "afc",
+      "divisionId": "afc-south"
+    },
+    {
+      "slug": "iowa-hawkeyes",
+      "name": "Iowa Hawkeyes",
+      "short_name": "Hawkeyes",
+      "abbreviation": "IOWA",
+      "league": "ncaa-fbs",
+      "conference": "big-ten"
+    },
+    {
+      "slug": "iowa-state-cyclones",
+      "name": "Iowa State Cyclones",
+      "short_name": "Cyclones",
+      "abbreviation": "ISU",
+      "league": "ncaa-fbs",
+      "conference": "big-12"
+    },
+    {
+      "slug": "jackson-state-tigers",
+      "name": "Jackson State Tigers",
+      "short_name": "Tigers",
+      "abbreviation": "JSU",
+      "league": "ncaa-fcs",
+      "conference": "swac"
+    },
+    {
+      "slug": "jacksonville-jaguars",
+      "name": "Jacksonville Jaguars",
+      "short_name": "Jaguars",
+      "abbreviation": "JAX",
+      "division": "afc south",
+      "league": "nfl",
+      "conference": "afc",
+      "divisionId": "afc-south"
+    },
+    {
+      "slug": "jacksonville-state-gamecocks",
+      "name": "Jacksonville State Gamecocks",
+      "short_name": "Gamecocks",
+      "abbreviation": "JXST",
+      "league": "ncaa-fbs",
+      "conference": "cusa"
+    },
+    {
+      "slug": "james-madison-dukes",
+      "name": "James Madison Dukes",
+      "short_name": "Dukes",
+      "abbreviation": "JMU",
+      "league": "ncaa-fbs",
+      "conference": "sun-belt"
+    },
+    {
+      "slug": "kansas-city-chiefs",
       "name": "Kansas City Chiefs",
       "short_name": "Chiefs",
       "abbreviation": "KC",
@@ -219,14 +1276,1589 @@
       "divisionId": "afc-west"
     },
     {
-      "slug": "cowboys",
-      "name": "Dallas Cowboys",
+      "slug": "kansas-jayhawks",
+      "name": "Kansas Jayhawks",
+      "short_name": "Jayhawks",
+      "abbreviation": "KU",
+      "league": "ncaa-fbs",
+      "conference": "big-12"
+    },
+    {
+      "slug": "kansas-state-wildcats",
+      "name": "Kansas State Wildcats",
+      "short_name": "Wildcats",
+      "abbreviation": "KSU",
+      "league": "ncaa-fbs",
+      "conference": "big-12"
+    },
+    {
+      "slug": "kennesaw-state-owls",
+      "name": "Kennesaw State Owls",
+      "short_name": "Owls",
+      "abbreviation": "KENN",
+      "league": "ncaa-fbs",
+      "conference": "cusa"
+    },
+    {
+      "slug": "kent-state-golden-flashes",
+      "name": "Kent State Golden Flashes",
+      "short_name": "Golden Flashes",
+      "abbreviation": "KENT",
+      "league": "ncaa-fbs",
+      "conference": "mac"
+    },
+    {
+      "slug": "kentucky-wildcats",
+      "name": "Kentucky Wildcats",
+      "short_name": "Wildcats",
+      "abbreviation": "UK",
+      "league": "ncaa-fbs",
+      "conference": "sec"
+    },
+    {
+      "slug": "lafayette-leopards",
+      "name": "Lafayette Leopards",
+      "short_name": "Leopards",
+      "abbreviation": "LAF",
+      "league": "ncaa-fcs",
+      "conference": "patriot"
+    },
+    {
+      "slug": "lamar-cardinals",
+      "name": "Lamar Cardinals",
+      "short_name": "Cardinals",
+      "abbreviation": "LAM",
+      "league": "ncaa-fcs",
+      "conference": "southland"
+    },
+    {
+      "slug": "las-vegas-raiders",
+      "name": "Las Vegas Raiders",
+      "short_name": "Raiders",
+      "abbreviation": "LV",
+      "division": "afc west",
+      "league": "nfl",
+      "conference": "afc",
+      "divisionId": "afc-west"
+    },
+    {
+      "slug": "lehigh-mountain-hawks",
+      "name": "Lehigh Mountain Hawks",
+      "short_name": "Mountain Hawks",
+      "abbreviation": "LEH",
+      "league": "ncaa-fcs",
+      "conference": "patriot"
+    },
+    {
+      "slug": "liberty-flames",
+      "name": "Liberty Flames",
+      "short_name": "Flames",
+      "abbreviation": "LIB",
+      "league": "ncaa-fbs",
+      "conference": "cusa"
+    },
+    {
+      "slug": "lindenwood-lions",
+      "name": "Lindenwood Lions",
+      "short_name": "Lions",
+      "abbreviation": "LIND",
+      "league": "ncaa-fcs",
+      "conference": "ovc"
+    },
+    {
+      "slug": "liu-sharks",
+      "name": "LIU Sharks",
+      "short_name": "Sharks",
+      "abbreviation": "LIU",
+      "league": "ncaa-fcs",
+      "conference": "nec"
+    },
+    {
+      "slug": "los-angeles-chargers",
+      "name": "Los Angeles Chargers",
+      "short_name": "Chargers",
+      "abbreviation": "LAC",
+      "division": "afc west",
+      "league": "nfl",
+      "conference": "afc",
+      "divisionId": "afc-west"
+    },
+    {
+      "slug": "los-angeles-rams",
+      "name": "Los Angeles Rams",
+      "short_name": "Rams",
+      "abbreviation": "LAR",
+      "division": "nfc west",
+      "league": "nfl",
+      "conference": "nfc",
+      "divisionId": "nfc-west"
+    },
+    {
+      "slug": "louisiana-ragin-cajuns",
+      "name": "Louisiana Ragin' Cajuns",
+      "short_name": "Ragin' Cajuns",
+      "abbreviation": "ULL",
+      "league": "ncaa-fbs",
+      "conference": "sun-belt"
+    },
+    {
+      "slug": "louisiana-tech-bulldogs",
+      "name": "Louisiana Tech Bulldogs",
+      "short_name": "Bulldogs",
+      "abbreviation": "LATECH",
+      "league": "ncaa-fbs",
+      "conference": "sun-belt"
+    },
+    {
+      "slug": "louisville-cardinals",
+      "name": "Louisville Cardinals",
+      "short_name": "Cardinals",
+      "abbreviation": "LOU",
+      "league": "ncaa-fbs",
+      "conference": "acc"
+    },
+    {
+      "slug": "louisville-kings",
+      "name": "Louisville Kings",
+      "short_name": "Kings",
+      "abbreviation": "LOUK",
+      "league": "ufl"
+    },
+    {
+      "slug": "lsu-tigers",
+      "name": "LSU Tigers",
+      "short_name": "Tigers",
+      "abbreviation": "LSU",
+      "league": "ncaa-fbs",
+      "conference": "sec"
+    },
+    {
+      "slug": "maine-black-bears",
+      "name": "Maine Black Bears",
+      "short_name": "Black Bears",
+      "abbreviation": "UME",
+      "league": "ncaa-fcs",
+      "conference": "caa"
+    },
+    {
+      "slug": "marist-red-foxes",
+      "name": "Marist Red Foxes",
+      "short_name": "Red Foxes",
+      "abbreviation": "MRST",
+      "league": "ncaa-fcs",
+      "conference": "pioneer"
+    },
+    {
+      "slug": "marshall-thundering-herd",
+      "name": "Marshall Thundering Herd",
+      "short_name": "Thundering Herd",
+      "abbreviation": "MRSH",
+      "league": "ncaa-fbs",
+      "conference": "sun-belt"
+    },
+    {
+      "slug": "maryland-terrapins",
+      "name": "Maryland Terrapins",
+      "short_name": "Terrapins",
+      "abbreviation": "MD",
+      "league": "ncaa-fbs",
+      "conference": "big-ten"
+    },
+    {
+      "slug": "mcneese-cowboys",
+      "name": "McNeese Cowboys",
       "short_name": "Cowboys",
-      "abbreviation": "DAL",
+      "abbreviation": "MCN",
+      "league": "ncaa-fcs",
+      "conference": "southland"
+    },
+    {
+      "slug": "memphis-tigers",
+      "name": "Memphis Tigers",
+      "short_name": "Tigers",
+      "abbreviation": "MEM",
+      "league": "ncaa-fbs",
+      "conference": "american"
+    },
+    {
+      "slug": "mercer-bears",
+      "name": "Mercer Bears",
+      "short_name": "Bears",
+      "abbreviation": "MERC",
+      "league": "ncaa-fcs",
+      "conference": "socon"
+    },
+    {
+      "slug": "mercyhurst-lakers",
+      "name": "Mercyhurst Lakers",
+      "short_name": "Lakers",
+      "abbreviation": "MHU",
+      "league": "ncaa-fcs",
+      "conference": "nec"
+    },
+    {
+      "slug": "merrimack-warriors",
+      "name": "Merrimack Warriors",
+      "short_name": "Warriors",
+      "abbreviation": "MRMK",
+      "league": "ncaa-fcs",
+      "conference": "independent"
+    },
+    {
+      "slug": "miami-dolphins",
+      "name": "Miami Dolphins",
+      "short_name": "Dolphins",
+      "abbreviation": "MIA",
+      "division": "afc east",
+      "league": "nfl",
+      "conference": "afc",
+      "divisionId": "afc-east"
+    },
+    {
+      "slug": "miami-hurricanes",
+      "name": "Miami Hurricanes",
+      "short_name": "Hurricanes",
+      "abbreviation": "MIAMI",
+      "league": "ncaa-fbs",
+      "conference": "acc"
+    },
+    {
+      "slug": "miami-oh-redhawks",
+      "name": "Miami (OH) RedHawks",
+      "short_name": "RedHawks",
+      "abbreviation": "MIAOH",
+      "league": "ncaa-fbs",
+      "conference": "mac"
+    },
+    {
+      "slug": "michigan-state-spartans",
+      "name": "Michigan State Spartans",
+      "short_name": "Spartans",
+      "abbreviation": "MSU",
+      "league": "ncaa-fbs",
+      "conference": "big-ten"
+    },
+    {
+      "slug": "michigan-wolverines",
+      "name": "Michigan Wolverines",
+      "short_name": "Wolverines",
+      "abbreviation": "MICH",
+      "league": "ncaa-fbs",
+      "conference": "big-ten"
+    },
+    {
+      "slug": "middle-tennessee-blue-raiders",
+      "name": "Middle Tennessee Blue Raiders",
+      "short_name": "Blue Raiders",
+      "abbreviation": "MTSU",
+      "league": "ncaa-fbs",
+      "conference": "cusa"
+    },
+    {
+      "slug": "minnesota-golden-gophers",
+      "name": "Minnesota Golden Gophers",
+      "short_name": "Golden Gophers",
+      "abbreviation": "MINN",
+      "league": "ncaa-fbs",
+      "conference": "big-ten"
+    },
+    {
+      "slug": "minnesota-vikings",
+      "name": "Minnesota Vikings",
+      "short_name": "Vikings",
+      "abbreviation": "MIN",
+      "division": "nfc north",
+      "league": "nfl",
+      "conference": "nfc",
+      "divisionId": "nfc-north"
+    },
+    {
+      "slug": "mississippi-state-bulldogs",
+      "name": "Mississippi State Bulldogs",
+      "short_name": "Bulldogs",
+      "abbreviation": "MSST",
+      "league": "ncaa-fbs",
+      "conference": "sec"
+    },
+    {
+      "slug": "mississippi-valley-state-delta-devils",
+      "name": "Mississippi Valley State Delta Devils",
+      "short_name": "Delta Devils",
+      "abbreviation": "MVSU",
+      "league": "ncaa-fcs",
+      "conference": "swac"
+    },
+    {
+      "slug": "missouri-state-bears",
+      "name": "Missouri State Bears",
+      "short_name": "Bears",
+      "abbreviation": "MOST",
+      "league": "ncaa-fbs",
+      "conference": "cusa"
+    },
+    {
+      "slug": "missouri-tigers",
+      "name": "Missouri Tigers",
+      "short_name": "Tigers",
+      "abbreviation": "MIZ",
+      "league": "ncaa-fbs",
+      "conference": "sec"
+    },
+    {
+      "slug": "monmouth-hawks",
+      "name": "Monmouth Hawks",
+      "short_name": "Hawks",
+      "abbreviation": "MONM",
+      "league": "ncaa-fcs",
+      "conference": "caa"
+    },
+    {
+      "slug": "montana-grizzlies",
+      "name": "Montana Grizzlies",
+      "short_name": "Grizzlies",
+      "abbreviation": "MONT",
+      "league": "ncaa-fcs",
+      "conference": "big-sky"
+    },
+    {
+      "slug": "montana-state-bobcats",
+      "name": "Montana State Bobcats",
+      "short_name": "Bobcats",
+      "abbreviation": "MTST",
+      "league": "ncaa-fcs",
+      "conference": "big-sky"
+    },
+    {
+      "slug": "montreal-alouettes",
+      "name": "Montreal Alouettes",
+      "short_name": "Alouettes",
+      "abbreviation": "MTL",
+      "division": "East Division",
+      "league": "cfl",
+      "conference": "east"
+    },
+    {
+      "slug": "morehead-state-eagles",
+      "name": "Morehead State Eagles",
+      "short_name": "Eagles",
+      "abbreviation": "MORH",
+      "league": "ncaa-fcs",
+      "conference": "pioneer"
+    },
+    {
+      "slug": "morgan-state-bears",
+      "name": "Morgan State Bears",
+      "short_name": "Bears",
+      "abbreviation": "MORG",
+      "league": "ncaa-fcs",
+      "conference": "meac"
+    },
+    {
+      "slug": "murray-state-racers",
+      "name": "Murray State Racers",
+      "short_name": "Racers",
+      "abbreviation": "MUR",
+      "league": "ncaa-fcs",
+      "conference": "mvfc"
+    },
+    {
+      "slug": "navy-midshipmen",
+      "name": "Navy Midshipmen",
+      "short_name": "Midshipmen",
+      "abbreviation": "NAVY",
+      "league": "ncaa-fbs",
+      "conference": "american"
+    },
+    {
+      "slug": "nc-state-wolfpack",
+      "name": "NC State Wolfpack",
+      "short_name": "Wolfpack",
+      "abbreviation": "NCST",
+      "league": "ncaa-fbs",
+      "conference": "acc"
+    },
+    {
+      "slug": "nebraska-cornhuskers",
+      "name": "Nebraska Cornhuskers",
+      "short_name": "Cornhuskers",
+      "abbreviation": "NEB",
+      "league": "ncaa-fbs",
+      "conference": "big-ten"
+    },
+    {
+      "slug": "nevada-wolf-pack",
+      "name": "Nevada Wolf Pack",
+      "short_name": "Wolf Pack",
+      "abbreviation": "NEV",
+      "league": "ncaa-fbs",
+      "conference": "mountain-west"
+    },
+    {
+      "slug": "new-england-patriots",
+      "name": "New England Patriots",
+      "short_name": "Patriots",
+      "abbreviation": "NE",
+      "division": "afc east",
+      "league": "nfl",
+      "conference": "afc",
+      "divisionId": "afc-east"
+    },
+    {
+      "slug": "new-hampshire-wildcats",
+      "name": "New Hampshire Wildcats",
+      "short_name": "Wildcats",
+      "abbreviation": "UNH",
+      "league": "ncaa-fcs",
+      "conference": "caa"
+    },
+    {
+      "slug": "new-mexico-lobos",
+      "name": "New Mexico Lobos",
+      "short_name": "Lobos",
+      "abbreviation": "UNM",
+      "league": "ncaa-fbs",
+      "conference": "mountain-west"
+    },
+    {
+      "slug": "new-mexico-state-aggies",
+      "name": "New Mexico State Aggies",
+      "short_name": "Aggies",
+      "abbreviation": "NMSU",
+      "league": "ncaa-fbs",
+      "conference": "cusa"
+    },
+    {
+      "slug": "new-orleans-saints",
+      "name": "New Orleans Saints",
+      "short_name": "Saints",
+      "abbreviation": "NO",
+      "division": "nfc south",
+      "league": "nfl",
+      "conference": "nfc",
+      "divisionId": "nfc-south"
+    },
+    {
+      "slug": "new-york-giants",
+      "name": "New York Giants",
+      "short_name": "Giants",
+      "abbreviation": "NYG",
       "division": "nfc east",
       "league": "nfl",
       "conference": "nfc",
       "divisionId": "nfc-east"
+    },
+    {
+      "slug": "new-york-jets",
+      "name": "New York Jets",
+      "short_name": "Jets",
+      "abbreviation": "NYJ",
+      "division": "afc east",
+      "league": "nfl",
+      "conference": "afc",
+      "divisionId": "afc-east"
+    },
+    {
+      "slug": "nicholls-colonels",
+      "name": "Nicholls Colonels",
+      "short_name": "Colonels",
+      "abbreviation": "NICH",
+      "league": "ncaa-fcs",
+      "conference": "southland"
+    },
+    {
+      "slug": "norfolk-state-spartans",
+      "name": "Norfolk State Spartans",
+      "short_name": "Spartans",
+      "abbreviation": "NORF",
+      "league": "ncaa-fcs",
+      "conference": "meac"
+    },
+    {
+      "slug": "north-alabama-lions",
+      "name": "North Alabama Lions",
+      "short_name": "Lions",
+      "abbreviation": "UNA",
+      "league": "ncaa-fcs",
+      "conference": "uac"
+    },
+    {
+      "slug": "north-carolina-a-t-aggies",
+      "name": "North Carolina A\u0026T Aggies",
+      "short_name": "Aggies",
+      "abbreviation": "NCAT",
+      "league": "ncaa-fcs",
+      "conference": "caa"
+    },
+    {
+      "slug": "north-carolina-central-eagles",
+      "name": "North Carolina Central Eagles",
+      "short_name": "Eagles",
+      "abbreviation": "NCCU",
+      "league": "ncaa-fcs",
+      "conference": "meac"
+    },
+    {
+      "slug": "north-carolina-tar-heels",
+      "name": "North Carolina Tar Heels",
+      "short_name": "Tar Heels",
+      "abbreviation": "UNC",
+      "league": "ncaa-fbs",
+      "conference": "acc"
+    },
+    {
+      "slug": "north-dakota-fighting-hawks",
+      "name": "North Dakota Fighting Hawks",
+      "short_name": "Fighting Hawks",
+      "abbreviation": "UND",
+      "league": "ncaa-fcs",
+      "conference": "mvfc"
+    },
+    {
+      "slug": "north-dakota-state-bison",
+      "name": "North Dakota State Bison",
+      "short_name": "Bison",
+      "abbreviation": "NDSU",
+      "league": "ncaa-fbs",
+      "conference": "mountain-west"
+    },
+    {
+      "slug": "north-texas-mean-green",
+      "name": "North Texas Mean Green",
+      "short_name": "Mean Green",
+      "abbreviation": "UNT",
+      "league": "ncaa-fbs",
+      "conference": "american"
+    },
+    {
+      "slug": "northern-arizona-lumberjacks",
+      "name": "Northern Arizona Lumberjacks",
+      "short_name": "Lumberjacks",
+      "abbreviation": "NAU",
+      "league": "ncaa-fcs",
+      "conference": "big-sky"
+    },
+    {
+      "slug": "northern-colorado-bears",
+      "name": "Northern Colorado Bears",
+      "short_name": "Bears",
+      "abbreviation": "UNCO",
+      "league": "ncaa-fcs",
+      "conference": "big-sky"
+    },
+    {
+      "slug": "northern-illinois-huskies",
+      "name": "Northern Illinois Huskies",
+      "short_name": "Huskies",
+      "abbreviation": "NIU",
+      "league": "ncaa-fbs",
+      "conference": "mountain-west"
+    },
+    {
+      "slug": "northern-iowa-panthers",
+      "name": "Northern Iowa Panthers",
+      "short_name": "Panthers",
+      "abbreviation": "UNI",
+      "league": "ncaa-fcs",
+      "conference": "mvfc"
+    },
+    {
+      "slug": "northwestern-state-demons",
+      "name": "Northwestern State Demons",
+      "short_name": "Demons",
+      "abbreviation": "NWST",
+      "league": "ncaa-fcs",
+      "conference": "southland"
+    },
+    {
+      "slug": "northwestern-wildcats",
+      "name": "Northwestern Wildcats",
+      "short_name": "Wildcats",
+      "abbreviation": "NU",
+      "league": "ncaa-fbs",
+      "conference": "big-ten"
+    },
+    {
+      "slug": "notre-dame-fighting-irish",
+      "name": "Notre Dame Fighting Irish",
+      "short_name": "Fighting Irish",
+      "abbreviation": "ND",
+      "league": "ncaa-fbs",
+      "conference": "independent"
+    },
+    {
+      "slug": "ohio-bobcats",
+      "name": "Ohio Bobcats",
+      "short_name": "Bobcats",
+      "abbreviation": "OHIO",
+      "league": "ncaa-fbs",
+      "conference": "mac"
+    },
+    {
+      "slug": "ohio-state-buckeyes",
+      "name": "Ohio State Buckeyes",
+      "short_name": "Buckeyes",
+      "abbreviation": "OSU",
+      "league": "ncaa-fbs",
+      "conference": "big-ten"
+    },
+    {
+      "slug": "oklahoma-sooners",
+      "name": "Oklahoma Sooners",
+      "short_name": "Sooners",
+      "abbreviation": "OU",
+      "league": "ncaa-fbs",
+      "conference": "sec"
+    },
+    {
+      "slug": "oklahoma-state-cowboys",
+      "name": "Oklahoma State Cowboys",
+      "short_name": "Cowboys",
+      "abbreviation": "OKST",
+      "league": "ncaa-fbs",
+      "conference": "big-12"
+    },
+    {
+      "slug": "old-dominion-monarchs",
+      "name": "Old Dominion Monarchs",
+      "short_name": "Monarchs",
+      "abbreviation": "ODU",
+      "league": "ncaa-fbs",
+      "conference": "sun-belt"
+    },
+    {
+      "slug": "ole-miss-rebels",
+      "name": "Ole Miss Rebels",
+      "short_name": "Rebels",
+      "abbreviation": "MISS",
+      "league": "ncaa-fbs",
+      "conference": "sec"
+    },
+    {
+      "slug": "oregon-ducks",
+      "name": "Oregon Ducks",
+      "short_name": "Ducks",
+      "abbreviation": "ORE",
+      "league": "ncaa-fbs",
+      "conference": "big-ten"
+    },
+    {
+      "slug": "oregon-state-beavers",
+      "name": "Oregon State Beavers",
+      "short_name": "Beavers",
+      "abbreviation": "ORST",
+      "league": "ncaa-fbs",
+      "conference": "pac-12"
+    },
+    {
+      "slug": "orlando-storm",
+      "name": "Orlando Storm",
+      "short_name": "Storm",
+      "abbreviation": "ORLS",
+      "league": "ufl"
+    },
+    {
+      "slug": "ottawa-redblacks",
+      "name": "Ottawa Redblacks",
+      "short_name": "Redblacks",
+      "abbreviation": "OTT",
+      "division": "East Division",
+      "league": "cfl",
+      "conference": "east"
+    },
+    {
+      "slug": "penn-quakers",
+      "name": "Penn Quakers",
+      "short_name": "Quakers",
+      "abbreviation": "PENN",
+      "league": "ncaa-fcs",
+      "conference": "ivy-league"
+    },
+    {
+      "slug": "penn-state-nittany-lions",
+      "name": "Penn State Nittany Lions",
+      "short_name": "Nittany Lions",
+      "abbreviation": "PSU",
+      "league": "ncaa-fbs",
+      "conference": "big-ten"
+    },
+    {
+      "slug": "philadelphia-eagles",
+      "name": "Philadelphia Eagles",
+      "short_name": "Eagles",
+      "abbreviation": "PHI",
+      "division": "nfc east",
+      "league": "nfl",
+      "conference": "nfc",
+      "divisionId": "nfc-east"
+    },
+    {
+      "slug": "pittsburgh-panthers",
+      "name": "Pittsburgh Panthers",
+      "short_name": "Panthers",
+      "abbreviation": "PITT",
+      "league": "ncaa-fbs",
+      "conference": "acc"
+    },
+    {
+      "slug": "pittsburgh-steelers",
+      "name": "Pittsburgh Steelers",
+      "short_name": "Steelers",
+      "abbreviation": "PIT",
+      "division": "afc north",
+      "league": "nfl",
+      "conference": "afc",
+      "divisionId": "afc-north"
+    },
+    {
+      "slug": "portland-state-vikings",
+      "name": "Portland State Vikings",
+      "short_name": "Vikings",
+      "abbreviation": "PDXST",
+      "league": "ncaa-fcs",
+      "conference": "big-sky"
+    },
+    {
+      "slug": "prairie-view-a-m-panthers",
+      "name": "Prairie View A\u0026M Panthers",
+      "short_name": "Panthers",
+      "abbreviation": "PVAM",
+      "league": "ncaa-fcs",
+      "conference": "swac"
+    },
+    {
+      "slug": "presbyterian-blue-hose",
+      "name": "Presbyterian Blue Hose",
+      "short_name": "Blue Hose",
+      "abbreviation": "PRESB",
+      "league": "ncaa-fcs",
+      "conference": "pioneer"
+    },
+    {
+      "slug": "princeton-tigers",
+      "name": "Princeton Tigers",
+      "short_name": "Tigers",
+      "abbreviation": "PRIN",
+      "league": "ncaa-fcs",
+      "conference": "ivy-league"
+    },
+    {
+      "slug": "purdue-boilermakers",
+      "name": "Purdue Boilermakers",
+      "short_name": "Boilermakers",
+      "abbreviation": "PUR",
+      "league": "ncaa-fbs",
+      "conference": "big-ten"
+    },
+    {
+      "slug": "rhode-island-breakers",
+      "name": "Rhode Island Breakers",
+      "short_name": "Breakers",
+      "abbreviation": "RIBK",
+      "league": "ufl"
+    },
+    {
+      "slug": "rhode-island-rams",
+      "name": "Rhode Island Rams",
+      "short_name": "Rams",
+      "abbreviation": "URI",
+      "league": "ncaa-fcs",
+      "conference": "caa"
+    },
+    {
+      "slug": "rice-owls",
+      "name": "Rice Owls",
+      "short_name": "Owls",
+      "abbreviation": "RICE",
+      "league": "ncaa-fbs",
+      "conference": "american"
+    },
+    {
+      "slug": "richmond-spiders",
+      "name": "Richmond Spiders",
+      "short_name": "Spiders",
+      "abbreviation": "RICH",
+      "league": "ncaa-fcs",
+      "conference": "patriot"
+    },
+    {
+      "slug": "robert-morris-colonials",
+      "name": "Robert Morris Colonials",
+      "short_name": "Colonials",
+      "abbreviation": "RMU",
+      "league": "ncaa-fcs",
+      "conference": "nec"
+    },
+    {
+      "slug": "rutgers-scarlet-knights",
+      "name": "Rutgers Scarlet Knights",
+      "short_name": "Scarlet Knights",
+      "abbreviation": "RUTG",
+      "league": "ncaa-fbs",
+      "conference": "big-ten"
+    },
+    {
+      "slug": "sacramento-state-hornets",
+      "name": "Sacramento State Hornets",
+      "short_name": "Hornets",
+      "abbreviation": "SAC",
+      "league": "ncaa-fbs",
+      "conference": "mac"
+    },
+    {
+      "slug": "sacred-heart-pioneers",
+      "name": "Sacred Heart Pioneers",
+      "short_name": "Pioneers",
+      "abbreviation": "SHU",
+      "league": "ncaa-fcs",
+      "conference": "caa"
+    },
+    {
+      "slug": "saint-francis-red-flash",
+      "name": "Saint Francis Red Flash",
+      "short_name": "Red Flash",
+      "abbreviation": "SFPA",
+      "league": "ncaa-fcs",
+      "conference": "nec"
+    },
+    {
+      "slug": "sam-houston-bearkats",
+      "name": "Sam Houston Bearkats",
+      "short_name": "Bearkats",
+      "abbreviation": "SHSU",
+      "league": "ncaa-fbs",
+      "conference": "cusa"
+    },
+    {
+      "slug": "samford-bulldogs",
+      "name": "Samford Bulldogs",
+      "short_name": "Bulldogs",
+      "abbreviation": "SAMF",
+      "league": "ncaa-fcs",
+      "conference": "socon"
+    },
+    {
+      "slug": "san-diego-state-aztecs",
+      "name": "San Diego State Aztecs",
+      "short_name": "Aztecs",
+      "abbreviation": "SDSU",
+      "league": "ncaa-fbs",
+      "conference": "pac-12"
+    },
+    {
+      "slug": "san-diego-toreros",
+      "name": "San Diego Toreros",
+      "short_name": "Toreros",
+      "abbreviation": "SDTO",
+      "league": "ncaa-fcs",
+      "conference": "pioneer"
+    },
+    {
+      "slug": "san-francisco-49ers",
+      "name": "San Francisco 49ers",
+      "short_name": "49ers",
+      "abbreviation": "SF",
+      "division": "nfc west",
+      "league": "nfl",
+      "conference": "nfc",
+      "divisionId": "nfc-west"
+    },
+    {
+      "slug": "san-jose-state-spartans",
+      "name": "San Jose State Spartans",
+      "short_name": "Spartans",
+      "abbreviation": "SJSU",
+      "league": "ncaa-fbs",
+      "conference": "mountain-west"
+    },
+    {
+      "slug": "saskatchewan-roughriders",
+      "name": "Saskatchewan Roughriders",
+      "short_name": "Roughriders",
+      "abbreviation": "SSK",
+      "division": "West Division",
+      "league": "cfl",
+      "conference": "west"
+    },
+    {
+      "slug": "seattle-seahawks",
+      "name": "Seattle Seahawks",
+      "short_name": "Seahawks",
+      "abbreviation": "SEA",
+      "division": "nfc west",
+      "league": "nfl",
+      "conference": "nfc",
+      "divisionId": "nfc-west"
+    },
+    {
+      "slug": "smu-mustangs",
+      "name": "SMU Mustangs",
+      "short_name": "Mustangs",
+      "abbreviation": "SMU",
+      "league": "ncaa-fbs",
+      "conference": "acc"
+    },
+    {
+      "slug": "south-alabama-jaguars",
+      "name": "South Alabama Jaguars",
+      "short_name": "Jaguars",
+      "abbreviation": "SOAL",
+      "league": "ncaa-fbs",
+      "conference": "sun-belt"
+    },
+    {
+      "slug": "south-carolina-gamecocks",
+      "name": "South Carolina Gamecocks",
+      "short_name": "Gamecocks",
+      "abbreviation": "SC",
+      "league": "ncaa-fbs",
+      "conference": "sec"
+    },
+    {
+      "slug": "south-carolina-state-bulldogs",
+      "name": "South Carolina State Bulldogs",
+      "short_name": "Bulldogs",
+      "abbreviation": "SCST",
+      "league": "ncaa-fcs",
+      "conference": "meac"
+    },
+    {
+      "slug": "south-dakota-coyotes",
+      "name": "South Dakota Coyotes",
+      "short_name": "Coyotes",
+      "abbreviation": "SDAK",
+      "league": "ncaa-fcs",
+      "conference": "mvfc"
+    },
+    {
+      "slug": "south-dakota-state-jackrabbits",
+      "name": "South Dakota State Jackrabbits",
+      "short_name": "Jackrabbits",
+      "abbreviation": "SDST",
+      "league": "ncaa-fcs",
+      "conference": "mvfc"
+    },
+    {
+      "slug": "south-florida-bulls",
+      "name": "South Florida Bulls",
+      "short_name": "Bulls",
+      "abbreviation": "USF",
+      "league": "ncaa-fbs",
+      "conference": "american"
+    },
+    {
+      "slug": "southeast-missouri-state-redhawks",
+      "name": "Southeast Missouri State Redhawks",
+      "short_name": "Redhawks",
+      "abbreviation": "SEMO",
+      "league": "ncaa-fcs",
+      "conference": "ovc"
+    },
+    {
+      "slug": "southeastern-louisiana-lions",
+      "name": "Southeastern Louisiana Lions",
+      "short_name": "Lions",
+      "abbreviation": "SELA",
+      "league": "ncaa-fcs",
+      "conference": "southland"
+    },
+    {
+      "slug": "southern-illinois-salukis",
+      "name": "Southern Illinois Salukis",
+      "short_name": "Salukis",
+      "abbreviation": "SIU",
+      "league": "ncaa-fcs",
+      "conference": "mvfc"
+    },
+    {
+      "slug": "southern-jaguars",
+      "name": "Southern Jaguars",
+      "short_name": "Jaguars",
+      "abbreviation": "SOU",
+      "league": "ncaa-fcs",
+      "conference": "swac"
+    },
+    {
+      "slug": "southern-miss-golden-eagles",
+      "name": "Southern Miss Golden Eagles",
+      "short_name": "Golden Eagles",
+      "abbreviation": "USM",
+      "league": "ncaa-fbs",
+      "conference": "sun-belt"
+    },
+    {
+      "slug": "southern-utah-thunderbirds",
+      "name": "Southern Utah Thunderbirds",
+      "short_name": "Thunderbirds",
+      "abbreviation": "SUU",
+      "league": "ncaa-fcs",
+      "conference": "big-sky"
+    },
+    {
+      "slug": "st-louis-battlehawks",
+      "name": "St. Louis Battlehawks",
+      "short_name": "Battlehawks",
+      "abbreviation": "STLB",
+      "league": "ufl"
+    },
+    {
+      "slug": "st-thomas-tommies",
+      "name": "St. Thomas Tommies",
+      "short_name": "Tommies",
+      "abbreviation": "STMN",
+      "league": "ncaa-fcs",
+      "conference": "pioneer"
+    },
+    {
+      "slug": "stanford-cardinal",
+      "name": "Stanford Cardinal",
+      "short_name": "Cardinal",
+      "abbreviation": "STAN",
+      "league": "ncaa-fbs",
+      "conference": "acc"
+    },
+    {
+      "slug": "stephen-f-austin-lumberjacks",
+      "name": "Stephen F. Austin Lumberjacks",
+      "short_name": "Lumberjacks",
+      "abbreviation": "SFA",
+      "league": "ncaa-fcs",
+      "conference": "southland"
+    },
+    {
+      "slug": "stetson-hatters",
+      "name": "Stetson Hatters",
+      "short_name": "Hatters",
+      "abbreviation": "STET",
+      "league": "ncaa-fcs",
+      "conference": "pioneer"
+    },
+    {
+      "slug": "stonehill-skyhawks",
+      "name": "Stonehill Skyhawks",
+      "short_name": "Skyhawks",
+      "abbreviation": "STON",
+      "league": "ncaa-fcs",
+      "conference": "nec"
+    },
+    {
+      "slug": "stony-brook-seawolves",
+      "name": "Stony Brook Seawolves",
+      "short_name": "Seawolves",
+      "abbreviation": "STBK",
+      "league": "ncaa-fcs",
+      "conference": "caa"
+    },
+    {
+      "slug": "syracuse-orange",
+      "name": "Syracuse Orange",
+      "short_name": "Orange",
+      "abbreviation": "SYR",
+      "league": "ncaa-fbs",
+      "conference": "acc"
+    },
+    {
+      "slug": "tampa-bay-buccaneers",
+      "name": "Tampa Bay Buccaneers",
+      "short_name": "Buccaneers",
+      "abbreviation": "TB",
+      "division": "nfc south",
+      "league": "nfl",
+      "conference": "nfc",
+      "divisionId": "nfc-south"
+    },
+    {
+      "slug": "tarleton-state-texans",
+      "name": "Tarleton State Texans",
+      "short_name": "Texans",
+      "abbreviation": "TARL",
+      "league": "ncaa-fcs",
+      "conference": "uac"
+    },
+    {
+      "slug": "tcu-horned-frogs",
+      "name": "TCU Horned Frogs",
+      "short_name": "Horned Frogs",
+      "abbreviation": "TCU",
+      "league": "ncaa-fbs",
+      "conference": "big-12"
+    },
+    {
+      "slug": "temple-owls",
+      "name": "Temple Owls",
+      "short_name": "Owls",
+      "abbreviation": "TEM",
+      "league": "ncaa-fbs",
+      "conference": "american"
+    },
+    {
+      "slug": "tennessee-state-tigers",
+      "name": "Tennessee State Tigers",
+      "short_name": "Tigers",
+      "abbreviation": "TNST",
+      "league": "ncaa-fcs",
+      "conference": "ovc"
+    },
+    {
+      "slug": "tennessee-tech-golden-eagles",
+      "name": "Tennessee Tech Golden Eagles",
+      "short_name": "Golden Eagles",
+      "abbreviation": "TNTC",
+      "league": "ncaa-fcs",
+      "conference": "socon"
+    },
+    {
+      "slug": "tennessee-titans",
+      "name": "Tennessee Titans",
+      "short_name": "Titans",
+      "abbreviation": "TEN",
+      "division": "afc south",
+      "league": "nfl",
+      "conference": "afc",
+      "divisionId": "afc-south"
+    },
+    {
+      "slug": "tennessee-volunteers",
+      "name": "Tennessee Volunteers",
+      "short_name": "Volunteers",
+      "abbreviation": "TENN",
+      "league": "ncaa-fbs",
+      "conference": "sec"
+    },
+    {
+      "slug": "texas-a-m-aggies",
+      "name": "Texas A\u0026M Aggies",
+      "short_name": "Aggies",
+      "abbreviation": "TAMU",
+      "league": "ncaa-fbs",
+      "conference": "sec"
+    },
+    {
+      "slug": "texas-longhorns",
+      "name": "Texas Longhorns",
+      "short_name": "Longhorns",
+      "abbreviation": "TEX",
+      "league": "ncaa-fbs",
+      "conference": "sec"
+    },
+    {
+      "slug": "texas-southern-tigers",
+      "name": "Texas Southern Tigers",
+      "short_name": "Tigers",
+      "abbreviation": "TXSO",
+      "league": "ncaa-fcs",
+      "conference": "swac"
+    },
+    {
+      "slug": "texas-state-bobcats",
+      "name": "Texas State Bobcats",
+      "short_name": "Bobcats",
+      "abbreviation": "TXST",
+      "league": "ncaa-fbs",
+      "conference": "pac-12"
+    },
+    {
+      "slug": "texas-tech-red-raiders",
+      "name": "Texas Tech Red Raiders",
+      "short_name": "Red Raiders",
+      "abbreviation": "TTU",
+      "league": "ncaa-fbs",
+      "conference": "big-12"
+    },
+    {
+      "slug": "the-citadel-bulldogs",
+      "name": "The Citadel Bulldogs",
+      "short_name": "Bulldogs",
+      "abbreviation": "CITA",
+      "league": "ncaa-fcs",
+      "conference": "socon"
+    },
+    {
+      "slug": "toledo-rockets",
+      "name": "Toledo Rockets",
+      "short_name": "Rockets",
+      "abbreviation": "TOL",
+      "league": "ncaa-fbs",
+      "conference": "mac"
+    },
+    {
+      "slug": "toronto-argonauts",
+      "name": "Toronto Argonauts",
+      "short_name": "Argonauts",
+      "abbreviation": "TOR",
+      "division": "East Division",
+      "league": "cfl",
+      "conference": "east"
+    },
+    {
+      "slug": "towson-tigers",
+      "name": "Towson Tigers",
+      "short_name": "Tigers",
+      "abbreviation": "TOWS",
+      "league": "ncaa-fcs",
+      "conference": "caa"
+    },
+    {
+      "slug": "troy-trojans",
+      "name": "Troy Trojans",
+      "short_name": "Trojans",
+      "abbreviation": "TROY",
+      "league": "ncaa-fbs",
+      "conference": "sun-belt"
+    },
+    {
+      "slug": "tulane-green-wave",
+      "name": "Tulane Green Wave",
+      "short_name": "Green Wave",
+      "abbreviation": "TULN",
+      "league": "ncaa-fbs",
+      "conference": "american"
+    },
+    {
+      "slug": "tulsa-golden-hurricane",
+      "name": "Tulsa Golden Hurricane",
+      "short_name": "Golden Hurricane",
+      "abbreviation": "TLSA",
+      "league": "ncaa-fbs",
+      "conference": "american"
+    },
+    {
+      "slug": "uab-blazers",
+      "name": "UAB Blazers",
+      "short_name": "Blazers",
+      "abbreviation": "UAB",
+      "league": "ncaa-fbs",
+      "conference": "american"
+    },
+    {
+      "slug": "ualbany-great-danes",
+      "name": "UAlbany Great Danes",
+      "short_name": "Great Danes",
+      "abbreviation": "UALB",
+      "league": "ncaa-fcs",
+      "conference": "caa"
+    },
+    {
+      "slug": "uc-davis-aggies",
+      "name": "UC Davis Aggies",
+      "short_name": "Aggies",
+      "abbreviation": "UCD",
+      "league": "ncaa-fcs",
+      "conference": "big-sky"
+    },
+    {
+      "slug": "ucf-knights",
+      "name": "UCF Knights",
+      "short_name": "Knights",
+      "abbreviation": "UCF",
+      "league": "ncaa-fbs",
+      "conference": "big-12"
+    },
+    {
+      "slug": "ucla-bruins",
+      "name": "UCLA Bruins",
+      "short_name": "Bruins",
+      "abbreviation": "UCLA",
+      "league": "ncaa-fbs",
+      "conference": "big-ten"
+    },
+    {
+      "slug": "uconn-huskies",
+      "name": "UConn Huskies",
+      "short_name": "Huskies",
+      "abbreviation": "CONN",
+      "league": "ncaa-fbs",
+      "conference": "independent"
+    },
+    {
+      "slug": "ul-monroe-warhawks",
+      "name": "UL Monroe Warhawks",
+      "short_name": "Warhawks",
+      "abbreviation": "ULM",
+      "league": "ncaa-fbs",
+      "conference": "sun-belt"
+    },
+    {
+      "slug": "umass-minutemen",
+      "name": "UMass Minutemen",
+      "short_name": "Minutemen",
+      "abbreviation": "UMASS",
+      "league": "ncaa-fbs",
+      "conference": "mac"
+    },
+    {
+      "slug": "unlv-rebels",
+      "name": "UNLV Rebels",
+      "short_name": "Rebels",
+      "abbreviation": "UNLV",
+      "league": "ncaa-fbs",
+      "conference": "mountain-west"
+    },
+    {
+      "slug": "usc-trojans",
+      "name": "USC Trojans",
+      "short_name": "Trojans",
+      "abbreviation": "USC",
+      "league": "ncaa-fbs",
+      "conference": "big-ten"
+    },
+    {
+      "slug": "ut-martin-skyhawks",
+      "name": "UT Martin Skyhawks",
+      "short_name": "Skyhawks",
+      "abbreviation": "UTM",
+      "league": "ncaa-fcs",
+      "conference": "ovc"
+    },
+    {
+      "slug": "utah-state-aggies",
+      "name": "Utah State Aggies",
+      "short_name": "Aggies",
+      "abbreviation": "USU",
+      "league": "ncaa-fbs",
+      "conference": "pac-12"
+    },
+    {
+      "slug": "utah-tech-trailblazers",
+      "name": "Utah Tech Trailblazers",
+      "short_name": "Trailblazers",
+      "abbreviation": "UTU",
+      "league": "ncaa-fcs",
+      "conference": "big-sky"
+    },
+    {
+      "slug": "utah-utes",
+      "name": "Utah Utes",
+      "short_name": "Utes",
+      "abbreviation": "UTAH",
+      "league": "ncaa-fbs",
+      "conference": "big-12"
+    },
+    {
+      "slug": "utep-miners",
+      "name": "UTEP Miners",
+      "short_name": "Miners",
+      "abbreviation": "UTEP",
+      "league": "ncaa-fbs",
+      "conference": "mountain-west"
+    },
+    {
+      "slug": "utrgv-vaqueros",
+      "name": "UTRGV Vaqueros",
+      "short_name": "Vaqueros",
+      "abbreviation": "UTRGV",
+      "league": "ncaa-fcs",
+      "conference": "southland"
+    },
+    {
+      "slug": "utsa-roadrunners",
+      "name": "UTSA Roadrunners",
+      "short_name": "Roadrunners",
+      "abbreviation": "UTSA",
+      "league": "ncaa-fbs",
+      "conference": "american"
+    },
+    {
+      "slug": "valparaiso-beacons",
+      "name": "Valparaiso Beacons",
+      "short_name": "Beacons",
+      "abbreviation": "VALPO",
+      "league": "ncaa-fcs",
+      "conference": "pioneer"
+    },
+    {
+      "slug": "vanderbilt-commodores",
+      "name": "Vanderbilt Commodores",
+      "short_name": "Commodores",
+      "abbreviation": "VAN",
+      "league": "ncaa-fbs",
+      "conference": "sec"
+    },
+    {
+      "slug": "villanova-wildcats",
+      "name": "Villanova Wildcats",
+      "short_name": "Wildcats",
+      "abbreviation": "NOVA",
+      "league": "ncaa-fcs",
+      "conference": "patriot"
+    },
+    {
+      "slug": "virginia-cavaliers",
+      "name": "Virginia Cavaliers",
+      "short_name": "Cavaliers",
+      "abbreviation": "UVA",
+      "league": "ncaa-fbs",
+      "conference": "acc"
+    },
+    {
+      "slug": "virginia-tech-hokies",
+      "name": "Virginia Tech Hokies",
+      "short_name": "Hokies",
+      "abbreviation": "VT",
+      "league": "ncaa-fbs",
+      "conference": "acc"
+    },
+    {
+      "slug": "vmi-keydets",
+      "name": "VMI Keydets",
+      "short_name": "Keydets",
+      "abbreviation": "VMI",
+      "league": "ncaa-fcs",
+      "conference": "socon"
+    },
+    {
+      "slug": "wagner-seahawks",
+      "name": "Wagner Seahawks",
+      "short_name": "Seahawks",
+      "abbreviation": "WAGN",
+      "league": "ncaa-fcs",
+      "conference": "nec"
+    },
+    {
+      "slug": "wake-forest-demon-deacons",
+      "name": "Wake Forest Demon Deacons",
+      "short_name": "Demon Deacons",
+      "abbreviation": "WAKE",
+      "league": "ncaa-fbs",
+      "conference": "acc"
+    },
+    {
+      "slug": "washington-commanders",
+      "name": "Washington Commanders",
+      "short_name": "Commanders",
+      "abbreviation": "WSH",
+      "division": "nfc east",
+      "league": "nfl",
+      "conference": "nfc",
+      "divisionId": "nfc-east"
+    },
+    {
+      "slug": "washington-huskies",
+      "name": "Washington Huskies",
+      "short_name": "Huskies",
+      "abbreviation": "WASH",
+      "league": "ncaa-fbs",
+      "conference": "big-ten"
+    },
+    {
+      "slug": "washington-state-cougars",
+      "name": "Washington State Cougars",
+      "short_name": "Cougars",
+      "abbreviation": "WSU",
+      "league": "ncaa-fbs",
+      "conference": "pac-12"
+    },
+    {
+      "slug": "weber-state-wildcats",
+      "name": "Weber State Wildcats",
+      "short_name": "Wildcats",
+      "abbreviation": "WEBR",
+      "league": "ncaa-fcs",
+      "conference": "big-sky"
+    },
+    {
+      "slug": "west-georgia-wolves",
+      "name": "West Georgia Wolves",
+      "short_name": "Wolves",
+      "abbreviation": "UWG",
+      "league": "ncaa-fcs",
+      "conference": "uac"
+    },
+    {
+      "slug": "west-virginia-mountaineers",
+      "name": "West Virginia Mountaineers",
+      "short_name": "Mountaineers",
+      "abbreviation": "WVU",
+      "league": "ncaa-fbs",
+      "conference": "big-12"
+    },
+    {
+      "slug": "western-carolina-catamounts",
+      "name": "Western Carolina Catamounts",
+      "short_name": "Catamounts",
+      "abbreviation": "WCU",
+      "league": "ncaa-fcs",
+      "conference": "socon"
+    },
+    {
+      "slug": "western-illinois-leathernecks",
+      "name": "Western Illinois Leathernecks",
+      "short_name": "Leathernecks",
+      "abbreviation": "WIU",
+      "league": "ncaa-fcs",
+      "conference": "ovc"
+    },
+    {
+      "slug": "western-kentucky-hilltoppers",
+      "name": "Western Kentucky Hilltoppers",
+      "short_name": "Hilltoppers",
+      "abbreviation": "WKU",
+      "league": "ncaa-fbs",
+      "conference": "cusa"
+    },
+    {
+      "slug": "western-michigan-broncos",
+      "name": "Western Michigan Broncos",
+      "short_name": "Broncos",
+      "abbreviation": "WMU",
+      "league": "ncaa-fbs",
+      "conference": "mac"
+    },
+    {
+      "slug": "william-mary-tribe",
+      "name": "William \u0026 Mary Tribe",
+      "short_name": "Tribe",
+      "abbreviation": "WMRY",
+      "league": "ncaa-fcs",
+      "conference": "patriot"
+    },
+    {
+      "slug": "winnipeg-blue-bombers",
+      "name": "Winnipeg Blue Bombers",
+      "short_name": "Blue Bombers",
+      "abbreviation": "WPG",
+      "division": "West Division",
+      "league": "cfl",
+      "conference": "west"
+    },
+    {
+      "slug": "wisconsin-badgers",
+      "name": "Wisconsin Badgers",
+      "short_name": "Badgers",
+      "abbreviation": "WIS",
+      "league": "ncaa-fbs",
+      "conference": "big-ten"
+    },
+    {
+      "slug": "wofford-terriers",
+      "name": "Wofford Terriers",
+      "short_name": "Terriers",
+      "abbreviation": "WOF",
+      "league": "ncaa-fcs",
+      "conference": "socon"
+    },
+    {
+      "slug": "wyoming-cowboys",
+      "name": "Wyoming Cowboys",
+      "short_name": "Cowboys",
+      "abbreviation": "WYO",
+      "league": "ncaa-fbs",
+      "conference": "mountain-west"
+    },
+    {
+      "slug": "yale-bulldogs",
+      "name": "Yale Bulldogs",
+      "short_name": "Bulldogs",
+      "abbreviation": "YALE",
+      "league": "ncaa-fcs",
+      "conference": "ivy-league"
+    },
+    {
+      "slug": "youngstown-state-penguins",
+      "name": "Youngstown State Penguins",
+      "short_name": "Penguins",
+      "abbreviation": "YSU",
+      "league": "ncaa-fcs",
+      "conference": "mvfc"
     }
   ],
   "people": [
@@ -248,31 +2880,31 @@
   "tagCloud": [
     {
       "kind": "team",
-      "slug": "cowboys",
+      "slug": "san-francisco-49ers",
+      "name": "49ers",
+      "stories": 1,
+      "weight": 2
+    },
+    {
+      "kind": "team",
+      "slug": "kansas-city-chiefs",
+      "name": "Chiefs",
+      "stories": 1,
+      "weight": 3
+    },
+    {
+      "kind": "team",
+      "slug": "dallas-cowboys",
       "name": "Cowboys",
       "stories": 1,
       "weight": 4
-    },
-    {
-      "kind": "topic",
-      "slug": "trades",
-      "name": "Trades",
-      "stories": 1,
-      "weight": 3
-    },
-    {
-      "kind": "topic",
-      "slug": "contracts",
-      "name": "Contracts",
-      "stories": 1,
-      "weight": 3
     },
     {
       "kind": "person",
       "slug": "visual-quarterback",
       "name": "Jordan Example",
       "stories": 1,
-      "weight": 2
+      "weight": 5
     }
   ],
   "leagues": [
@@ -287,23 +2919,23 @@
         {
           "source_id": "espn-nfl",
           "source_name": "ESPN",
-          "title": "Week 12 injury report: every team's status for Sunday",
-          "url": "https://www.espn.com/nfl/story/_/id/visual-latest-1",
-          "published_at": "2026-11-20T11:00:00Z"
+          "title": "Cowboys acquire Pro Bowl edge rusher in deadline trade with Jaguars",
+          "url": "https://www.espn.com/nfl/story/_/id/visual-1",
+          "published_at": "2026-11-20T09:30:00Z"
         },
         {
-          "source_id": "cbs-nfl",
-          "source_name": "CBS Sports",
-          "title": "Power rankings: the NFC East flips after the deadline",
-          "url": "https://www.cbssports.com/nfl/news/visual-latest-2/",
-          "published_at": "2026-11-20T10:30:00Z"
+          "source_id": "the-kansas-city-regional-football-newsletter-and-podcast-network",
+          "source_name": "kcfootballnetwork.test",
+          "title": "Report: Chiefs and All-Pro quarterback agree to record-breaking five-year, $310 million contract extension that includes a no-trade clause, $250 million guaranteed and an option year — the richest deal in NFL history",
+          "url": "https://kcfootballnetwork.test/2026/11/19/chiefs-quarterback-extension-record-breaking-contract-full-terms-and-analysis",
+          "published_at": "2026-11-20T08:00:00Z"
         },
         {
-          "source_id": "nfl-com",
-          "source_name": "NFL.com",
-          "title": "Chiefs extension by the numbers",
-          "url": "https://www.nfl.com/news/visual-latest-3",
-          "published_at": "2026-11-20T10:00:00Z"
+          "source_id": "official-sf",
+          "source_name": "49ers.com",
+          "title": "49ers sign kicker",
+          "url": "https://www.49ers.com/news/visual-kicker",
+          "published_at": "2026-11-20T07:15:00Z"
         }
       ]
     }
@@ -323,7 +2955,8 @@
       "inSeason": true,
       "state": "active",
       "stories": 3,
-      "teams": 3,
+      "teams": 32,
+      "lastPublishedAt": "2026-11-20T09:30:00Z",
       "conferences": [
         {
           "id": "afc",
@@ -372,7 +3005,22 @@
           ]
         }
       ],
-      "lastPublishedAt": "2026-11-20T11:00:00Z"
+      "people": [
+        {
+          "slug": "visual-quarterback",
+          "name": "Jordan Example"
+        }
+      ],
+      "tags": [
+        {
+          "slug": "contracts",
+          "name": "Contracts"
+        },
+        {
+          "slug": "trades",
+          "name": "Trades"
+        }
+      ]
     },
     {
       "id": "cfl",
@@ -380,15 +3028,25 @@
       "shortName": "CFL",
       "kind": "league",
       "path": "/cfl/",
-      "section": false,
+      "section": true,
       "leagues": [
         "cfl"
       ],
-      "active": false,
+      "active": true,
       "inSeason": true,
-      "state": "disabled",
+      "state": "quiet",
       "stories": 0,
-      "teams": 0
+      "teams": 9,
+      "conferences": [
+        {
+          "id": "east",
+          "name": "East Division"
+        },
+        {
+          "id": "west",
+          "name": "West Division"
+        }
+      ]
     },
     {
       "id": "ncaa",
@@ -396,16 +3054,16 @@
       "shortName": "NCAA",
       "kind": "grouping",
       "path": "/ncaa/",
-      "section": false,
+      "section": true,
       "leagues": [
         "ncaa-fbs",
         "ncaa-fcs"
       ],
-      "active": false,
+      "active": true,
       "inSeason": true,
-      "state": "disabled",
+      "state": "quiet",
       "stories": 0,
-      "teams": 0
+      "teams": 265
     },
     {
       "id": "ncaa-fbs",
@@ -414,15 +3072,61 @@
       "kind": "league",
       "parent": "ncaa",
       "path": "/ncaa/fbs/",
-      "section": false,
+      "section": true,
       "leagues": [
         "ncaa-fbs"
       ],
-      "active": false,
+      "active": true,
       "inSeason": true,
-      "state": "disabled",
+      "state": "quiet",
       "stories": 0,
-      "teams": 0
+      "teams": 138,
+      "conferences": [
+        {
+          "id": "acc",
+          "name": "Atlantic Coast Conference"
+        },
+        {
+          "id": "american",
+          "name": "American Conference"
+        },
+        {
+          "id": "big-12",
+          "name": "Big 12 Conference"
+        },
+        {
+          "id": "big-ten",
+          "name": "Big Ten Conference"
+        },
+        {
+          "id": "cusa",
+          "name": "Conference USA"
+        },
+        {
+          "id": "mac",
+          "name": "Mid-American Conference"
+        },
+        {
+          "id": "mountain-west",
+          "name": "Mountain West Conference"
+        },
+        {
+          "id": "pac-12",
+          "name": "Pac-12 Conference"
+        },
+        {
+          "id": "sec",
+          "name": "Southeastern Conference"
+        },
+        {
+          "id": "sun-belt",
+          "name": "Sun Belt Conference"
+        },
+        {
+          "id": "independent",
+          "name": "FBS Independents"
+        }
+      ]
     },
     {
       "id": "ncaa-fcs",
@@ -431,33 +3135,160 @@
       "kind": "league",
       "parent": "ncaa",
       "path": "/ncaa/fcs/",
-      "section": false,
+      "section": true,
       "leagues": [
         "ncaa-fcs"
       ],
-      "active": false,
+      "active": true,
       "inSeason": true,
-      "state": "disabled",
+      "state": "quiet",
       "stories": 0,
-      "teams": 0
+      "teams": 127,
+      "conferences": [
+        {
+          "id": "big-sky",
+          "name": "Big Sky Conference"
+        },
+        {
+          "id": "caa",
+          "name": "Coastal Athletic Association Football"
+        },
+        {
+          "id": "ivy-league",
+          "name": "The Ivy League"
+        },
+        {
+          "id": "meac",
+          "name": "Mid-Eastern Athletic Conference"
+        },
+        {
+          "id": "mvfc",
+          "name": "Missouri Valley Football Conference"
+        },
+        {
+          "id": "nec",
+          "name": "Northeast Conference"
+        },
+        {
+          "id": "ovc",
+          "name": "Ohio Valley Conference"
+        },
+        {
+          "id": "patriot",
+          "name": "Patriot League"
+        },
+        {
+          "id": "pioneer",
+          "name": "Pioneer Football League"
+        },
+        {
+          "id": "socon",
+          "name": "Southern Conference"
+        },
+        {
+          "id": "southland",
+          "name": "Southland Conference"
+        },
+        {
+          "id": "swac",
+          "name": "Southwestern Athletic Conference"
+        },
+        {
+          "id": "uac",
+          "name": "United Athletic Conference"
+        },
+        {
+          "id": "independent",
+          "name": "FCS Independents"
+        }
+      ]
+    },
+    {
+      "id": "ufl",
+      "name": "United Football League",
+      "shortName": "UFL",
+      "kind": "league",
+      "path": "/ufl/",
+      "section": true,
+      "leagues": [
+        "ufl"
+      ],
+      "active": true,
+      "inSeason": false,
+      "state": "off-season",
+      "stories": 0,
+      "teams": 8
     }
   ],
   "storyPages": [
     {
-      "storyId": "visual-multi-source-trade",
-      "slug": "visual-multi-source-trade",
-      "firstSeenAt": "2026-11-19T15:00:00Z",
-      "title": "Cowboys acquire Pro Bowl edge rusher in deadline trade with Jaguars",
-      "description": "Dallas sends a 2027 second-round pick and a reserve linebacker to Jacksonville for the two-time Pro Bowl pass rusher, reshaping the NFC East race.",
-      "canonical": "/stories/visual-multi-source-trade/",
+      "storyId": "visual-long-headline",
+      "slug": "report-chiefs-and-all-pro-quarterback-agree-to-record-breaking-five-year-310-million-contract-extension-that-includes-a-no-trade-clause-250-million-guaranteed-and-an-option-year-the-richest-deal-in",
+      "pageKey": "report: chiefs and all-pro quarterback agree to record-breaking five-year, $310 million contract extension that includes a no-trade clause, $250 million guaranteed and an option year — the richest deal in nfl history|the-kansas-city-regional-football-newsletter-and-podcast-network|2026-11-19T22:00:00Z",
+      "firstSeenAt": "2026-11-20T12:00:00Z",
+      "title": "Report: Chiefs and All-Pro quarterback agree to record-breaking five-year, $310 million contract extension that includes a no-trade clause, $250 million guaranteed and an option year — the richest deal in NFL history",
+      "description": "report: chiefs and all-pro quarterback agree to record-breaking five-year, $310 million contract extension that includes a no-trade clause, $250 million guaranteed and an option year — the richest deal in nfl history",
+      "canonical": "/stories/report-chiefs-and-all-pro-quarterback-agree-to-record-breaking-five-year-310-million-contract-extension-that-includes-a-no-trade-clause-250-million-guaranteed-and-an-option-year-the-richest-deal-in/",
       "teams": [
-        "cowboys"
+        "kansas-city-chiefs"
+      ],
+      "leagues": [
+        "nfl"
+      ],
+      "people": [
+        "visual-quarterback"
+      ],
+      "tags": [
+        "contracts"
+      ],
+      "evidence": "reported",
+      "evidenceReasons": [
+        "copies_collapsed",
+        "explicit_corroboration",
+        "hedged_attribution",
+        "report_prefix",
+        "unknown_origin"
+      ],
+      "firstPublishedAt": "2026-11-19T22:00:00Z",
+      "lastPublishedAt": "2026-11-20T08:00:00Z",
+      "articles": [
+        {
+          "sourceId": "the-kansas-city-regional-football-newsletter-and-podcast-network",
+          "sourceName": "kcfootballnetwork.test",
+          "url": "https://kcfootballnetwork.test/2026/11/19/chiefs-quarterback-extension-record-breaking-contract-full-terms-and-analysis",
+          "title": "Report: Chiefs and All-Pro quarterback agree to record-breaking five-year, $310 million contract extension that includes a no-trade clause, $250 million guaranteed and an option year — the richest deal in NFL history",
+          "publishedAt": "2026-11-19T22:00:00Z"
+        },
+        {
+          "sourceId": "nfl-com",
+          "sourceName": "NFL.com",
+          "url": "https://www.nfl.com/news/visual-chiefs-extension",
+          "title": "Report: Chiefs and All-Pro quarterback agree to record-breaking five-year, $310 million contract extension that includes a no-trade clause, $250 million guaranteed and an option year — the richest deal in NFL history",
+          "publishedAt": "2026-11-19T22:00:00Z"
+        }
+      ]
+    },
+    {
+      "storyId": "visual-multi-source-trade",
+      "slug": "cowboys-acquire-pro-bowl-edge-rusher-in-deadline-trade-with-jaguars",
+      "pageKey": "cowboys acquire pro bowl edge rusher in deadline trade with jaguars|yahoo-nfl|2026-11-19T15:00:00Z",
+      "firstSeenAt": "2026-11-20T12:00:00Z",
+      "title": "Cowboys acquire Pro Bowl edge rusher in deadline trade with Jaguars",
+      "description": "cowboys acquire pro bowl edge rusher in deadline trade with jaguars",
+      "canonical": "/stories/cowboys-acquire-pro-bowl-edge-rusher-in-deadline-trade-with-jaguars/",
+      "teams": [
+        "dallas-cowboys"
       ],
       "leagues": [
         "nfl"
       ],
       "tags": [
         "trades"
+      ],
+      "evidence": "confirmed",
+      "evidenceReasons": [
+        "copies_collapsed",
+        "no_evidence_signal"
       ],
       "firstPublishedAt": "2026-11-19T15:00:00Z",
       "lastPublishedAt": "2026-11-20T09:30:00Z",
@@ -516,7 +3347,7 @@
         },
         {
           "sourceId": "cbs-nfl",
-          "sourceName": "CBS Sports",
+          "sourceName": "cbssports.com",
           "url": "https://www.cbssports.com/nfl/news/visual-cowboys-trade/",
           "title": "Cowboys acquire Pro Bowl edge rusher in deadline trade with Jaguars",
           "publishedAt": "2026-11-19T15:00:00Z"
@@ -530,74 +3361,37 @@
         },
         {
           "sourceId": "pft",
-          "sourceName": "ProFootballTalk",
+          "sourceName": "nbcsports.com",
           "url": "https://www.nbcsports.com/nfl/profootballtalk/visual-cowboys-trade",
           "title": "Cowboys acquire Pro Bowl edge rusher in deadline trade with Jaguars",
           "publishedAt": "2026-11-19T15:00:00Z"
         },
         {
           "sourceId": "official-dal",
-          "sourceName": "Dallas Cowboys",
+          "sourceName": "dallascowboys.com",
           "url": "https://www.dallascowboys.com/news/visual-trade",
           "title": "Cowboys acquire Pro Bowl edge rusher in deadline trade with Jaguars",
           "publishedAt": "2026-11-19T15:00:00Z"
         }
-      ],
-      "source": "multi",
-      "pageKey": "visual-multi-source-trade"
-    },
-    {
-      "storyId": "visual-long-headline",
-      "slug": "visual-long-headline",
-      "firstSeenAt": "2026-11-19T22:00:00Z",
-      "title": "Report: Chiefs and All-Pro quarterback agree to record-breaking five-year, $310 million contract extension that includes a no-trade clause, $250 million guaranteed and an option year — the richest deal in NFL history",
-      "description": "The extension, first reported by multiple outlets on Wednesday night, runs through the 2033 season and resets the quarterback market. Full terms: https://www.nfl.com/news/visual-chiefs-extension-full-contract-terms-guarantees-and-incentives-explained",
-      "canonical": "/stories/visual-long-headline/",
-      "teams": [
-        "chiefs"
-      ],
-      "leagues": [
-        "nfl"
-      ],
-      "people": [
-        "visual-quarterback"
-      ],
-      "tags": [
-        "contracts"
-      ],
-      "firstPublishedAt": "2026-11-19T22:00:00Z",
-      "lastPublishedAt": "2026-11-20T08:00:00Z",
-      "articles": [
-        {
-          "sourceId": "the-kansas-city-regional-football-newsletter-and-podcast-network",
-          "sourceName": "The Kansas City Regional Football Newsletter and Podcast Network",
-          "url": "https://kcfootballnetwork.test/2026/11/19/chiefs-quarterback-extension-record-breaking-contract-full-terms-and-analysis",
-          "title": "Report: Chiefs and All-Pro quarterback agree to record-breaking five-year, $310 million contract extension that includes a no-trade clause, $250 million guaranteed and an option year — the richest deal in NFL history",
-          "publishedAt": "2026-11-19T22:00:00Z"
-        },
-        {
-          "sourceId": "nfl-com",
-          "sourceName": "NFL.com",
-          "url": "https://www.nfl.com/news/visual-chiefs-extension",
-          "title": "Report: Chiefs and All-Pro quarterback agree to record-breaking five-year, $310 million contract extension that includes a no-trade clause, $250 million guaranteed and an option year — the richest deal in NFL history",
-          "publishedAt": "2026-11-19T22:00:00Z"
-        }
-      ],
-      "source": "multi",
-      "pageKey": "visual-long-headline"
+      ]
     },
     {
       "storyId": "visual-short-story",
-      "slug": "visual-short-story",
-      "firstSeenAt": "2026-11-20T07:15:00Z",
+      "slug": "49ers-sign-kicker",
+      "pageKey": "49ers sign kicker|official-sf|2026-11-20T07:15:00Z",
+      "firstSeenAt": "2026-11-20T12:00:00Z",
       "title": "49ers sign kicker",
-      "description": "San Francisco adds depth on special teams.",
-      "canonical": "/stories/visual-short-story/",
+      "description": "49ers sign kicker",
+      "canonical": "/stories/49ers-sign-kicker/",
       "teams": [
-        "49ers"
+        "san-francisco-49ers"
       ],
       "leagues": [
         "nfl"
+      ],
+      "evidence": "confirmed",
+      "evidenceReasons": [
+        "no_evidence_signal"
       ],
       "firstPublishedAt": "2026-11-20T07:15:00Z",
       "lastPublishedAt": "2026-11-20T07:15:00Z",
@@ -635,14 +3429,12 @@
       "articles": [
         {
           "sourceId": "official-sf",
-          "sourceName": "San Francisco 49ers",
+          "sourceName": "49ers.com",
           "url": "https://www.49ers.com/news/visual-kicker",
           "title": "49ers sign kicker",
           "publishedAt": "2026-11-20T07:15:00Z"
         }
-      ],
-      "source": "San Francisco 49ers",
-      "pageKey": "visual-short-story"
+      ]
     }
   ]
 }

@@ -242,7 +242,8 @@ not a manifest in Turso.
 ### Layers of protection
 
 1. **Artifact validation** (`snapshot validate`, in both `supervisor` and
-   `publish`): checksums, schema, path safety and secret lookalikes. See [versioned-json-snapshots.md](versioned-json-snapshots.md).
+   `publish`): checksums, schema, path safety, demo markers and secret
+   lookalikes. See [versioned-json-snapshots.md](versioned-json-snapshots.md).
 2. **Pinned fetch** (`snapshot fetch --expected-sha256`): the `publish` job
    renders exactly the bytes `snapshot resolve` selected, never a mutable tag.
 3. **Publish gate** against the binding, comparing the candidate's data-as-of,
@@ -288,7 +289,7 @@ not a manifest in Turso.
 | Older candidate (late or queued run) | Gate `deny` and pre-deploy re-check | No deploy |
 | Identical data and revision | Gate `skip-identical` | No redundant Pages write |
 | Skeleton render (valid JSON, no cards) | `verify-html` | Job fails, last-good preserved |
-| Demo-marker leak | Workflow grep, `verify-html` | Job fails, last-good preserved |
+| Demo-marker leak | Artifact validation, workflow grep, `verify-html` | Job fails, last-good preserved |
 | Corrupt binding record | Gate fails closed | Job fails, last-good preserved |
 | Binding put fails after deploy | Next run re-deploys and records | Site is live; binding catches up |
 
@@ -873,9 +874,12 @@ retention is isolated to retention.yml).
 When a source permits copying its images (issue #322), the archive also holds
 the prepared variants under `media/<sha256 prefix>.jpg|png`, each checksummed
 in the manifest. Validation fails on a variant that is missing, unreferenced,
-renamed or malformed. **It does not re-check the images against the
-publisher's current policy** (the legacy `export validate --admission` did),
-so recovering to an artifact from before a revocation republishes the
+renamed or malformed. Structural validation **does not re-check the images
+against the publisher's current policy**; `snapshot validate --admission`
+does (the v1 port of the retired `export validate --admission`, issue #459):
+it fails closed on items the current admission gate does not admit and on
+variants a publisher's current policy no longer permits. Recovering to an
+artifact from before a revocation without `--admission` republishes the
 revoked photographs. See
 [image-policy.md](image-policy.md#revoking-a-permission).
 
@@ -1232,7 +1236,7 @@ one load):
 | `ingest run` (primary, backup, `--force`, `--leagues`) | **0** | Fetches, admits and upserts the new/changed entries, then persists the source health and the run outcome. It never reads the catalogue, clusters or ranks; the old in-process homepage was discarded (log publisher) and is gone. A skipped run (fresh, locked) does no story work at all. |
 | `export run` | **1** | One coherent read of the content window at one as-of. The snapshot, the league/team/tag/people projections, trends and the story pages are built from that single result; the story pages reuse the snapshot's corrected groups (only for the same as-of) and are written once. |
 | `export run --dry-run` | **1** | The preview build only. |
-| `export package`, `export validate`, `export restore`, `publish gate`, `publish verify-html`, `publish manifest`, code-only deploys | **0** | They work from the validated artifact and manifest; they never open the story repository. |
+| `snapshot validate`, `snapshot inspect`, `snapshot restore`, `snapshot project`, `publish gate`, `publish verify-html`, `publish manifest`, code-only deploys | **0** | They work from the validated artifact and manifest; they never open the story repository. |
 
 Justified exceptions: the zero-over-N diagnostic of an empty export runs the
 `storage window` count query (cold path, only when the export is empty), and

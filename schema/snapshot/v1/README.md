@@ -42,6 +42,13 @@ timestamp validity.
   second story.
 - **Counts**: `manifest.counts` must equal the dataset lengths; an empty
   snapshot carries `emptyReason`.
+- **Source logos are optional**: a `sources[]` entry may carry `logo` — an
+  https `url` plus its declared `width`/`height` (positive integers) —
+  checked at build and validate time with the same candidate rules the
+  ingestion gate applies (issue #407, delivered with #459). The feed-health
+  `status` enum stays frozen at `ok`, `stale`, `error`, `disabled`: adding an
+  enum value is not an additive change under ADR §5, so health rendering
+  decisions live on the projection side.
 - **Ordering** (verified by the contract test): `articles`, `stories`,
   `teams`, `sources`, `people` and feed-health rows are sorted by their key;
   `rankings` carry a contiguous `rank` from 1.

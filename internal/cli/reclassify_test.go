@@ -17,6 +17,8 @@ import (
 	"github.com/HuddleScope/huddlescope.github.io/internal/application"
 	"github.com/HuddleScope/huddlescope.github.io/internal/config"
 	"github.com/HuddleScope/huddlescope.github.io/internal/domain"
+	"github.com/HuddleScope/huddlescope.github.io/internal/fixturegen"
+	"github.com/HuddleScope/huddlescope.github.io/internal/snapshotv1"
 )
 
 const (
@@ -222,6 +224,15 @@ func writeAdmissionWorkspace(t *testing.T, sourceID, title, url string) string {
 			Publishers: []domain.PublisherRef{{ID: sourceID, Name: "PFN", URL: url}}}},
 		Latest: []domain.SnapshotArticle{{SourceID: sourceID, SourceName: "PFN", Title: title, URL: url, PublishedAt: "2026-12-02T10:00:00Z"}},
 		Teams:  []domain.SnapshotTeam{{Slug: "atlanta-falcons", Name: "Atlanta Falcons", ShortName: "Falcons", Abbreviation: "ATL"}},
+		// The v1 synthesis reads the article listing from the story page
+		// projection (issue #456), so the workspace carries it like a real
+		// homepage.json does.
+		StoryPages: []domain.SnapshotStoryPage{{
+			StoryID: "s1", Slug: "s1", Title: title, Canonical: "/stories/s1/",
+			Articles: []domain.SnapshotPublisherArticle{{
+				SourceID: sourceID, SourceName: "PFN", Title: title, URL: url, PublishedAt: "2026-12-02T10:00:00Z",
+			}},
+		}},
 	}
 	data, err := json.Marshal(snap)
 	require.NoError(t, err)
@@ -229,8 +240,8 @@ func writeAdmissionWorkspace(t *testing.T, sourceID, title, url string) string {
 	return dataDir
 }
 
-func TestExportValidate_AdmissionRejectsContaminatedArtifact(t *testing.T) {
-	_, d := reclassifyEnv(t)
+func TestSnapshotValidate_AdmissionRejectsContaminatedArtifact(t *testing.T) {
+	_, _ = reclassifyEnv(t)
 	for _, tc := range []struct {
 		name, title, url string
 		wantErr          bool
@@ -240,22 +251,25 @@ func TestExportValidate_AdmissionRejectsContaminatedArtifact(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			dataDir := writeAdmissionWorkspace(t, "pfn", tc.title, tc.url)
-			out := filepath.Join(t.TempDir(), "snap")
-			require.NoError(t, runPackageForTest(t, dataDir, out))
+			artifact := filepath.Join(t.TempDir(), "snap.tar.gz")
+			state, err := fixturegen.FromProjection(dataDir, "", fixturegen.Options{})
+			require.NoError(t, err)
+			_, err = snapshotv1.Build(state, artifact)
+			require.NoError(t, err)
 
-			// Without --admission the archive is structurally valid.
-			plain := NewExportValidateCommand(d)
+			// Without --admission the artifact is structurally valid.
+			plain := newSnapshotValidateCmd()
 			plain.SetOut(&strings.Builder{})
 			plain.SetErr(&strings.Builder{})
-			plain.SetArgs([]string{"--artifact", out + ".tar.gz"})
+			plain.SetArgs([]string{artifact})
 			require.NoError(t, plain.Execute())
 
 			var stderr strings.Builder
-			cmd := NewExportValidateCommand(d)
+			cmd := newSnapshotValidateCmd()
 			cmd.SetOut(&strings.Builder{})
 			cmd.SetErr(&stderr)
-			cmd.SetArgs([]string{"--artifact", out + ".tar.gz", "--admission"})
-			err := cmd.Execute()
+			cmd.SetArgs([]string{artifact, "--admission"})
+			err = cmd.Execute()
 			if !tc.wantErr {
 				require.NoError(t, err, stderr.String())
 				return

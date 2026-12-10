@@ -53,7 +53,7 @@ secrets. Feeds are fixtures; the E2E serves them from `127.0.0.1`.
 | `TestEvidenceGolden_Pipeline` | same | per case, fetch → admission → persistence → grouping → evidence and team resolution → scoring → snapshot → story pages. The test ingests on the production schedule and lookback (30 minutes after each publication, 24h). It checks the exact story members, evidence state, reason codes, claims, report and origin counts, and teams on the homepage, story page and team listings. It also checks the evidence score multiplier exactly (published score ÷ the same export with neutral multipliers), the stored set, and that a replayed fetch changes nothing |
 | `TestEvidenceGolden_ShuffledAndReprinted` | same | the same outcomes for three shuffled feed orders per case. Reprints are part of the incident case |
 | `TestEvidenceGolden_LegacyRowsUpgrade` | same | the incident stored as the pre-EVID pipeline stored it (no byline, no admission record, the opponents as teams) exports exactly the same stories |
-| `TestBinaryEvidenceGolden_ShoughIncident` | `internal/e2e/evidence_golden_test.go` | the real binary runs ingest and export twice (identical homepage), then `export package` and `export validate --admission` (the restore gate). `export audit` runs against the pre-EVID published state (one rumor label and two team links removed, story pages agree). `export restore` and a Hugo build follow. In the rendered HTML, the Saints page lists the injury, the Bengals page lists the game but not the injury, the Packers page does not list it, and every card of it says *Reported* |
+| `TestBinaryEvidenceGolden_ShoughIncident` | `internal/e2e/evidence_golden_test.go` | the real binary runs ingest and export twice (identical homepage), then `export audit` against the pre-EVID published state (one rumor label and two team links removed, story pages agree) and a Hugo build from the committed projection documents. The artifact gate (build, `snapshot validate --admission`, re-projection) runs on a league-registered workspace in the SNAP-09 parity e2e, because this workspace carries no league registry on purpose. In the rendered HTML, the Saints page lists the injury, the Bengals page lists the game but not the injury, the Packers page does not list it, and every card of it says *Reported* |
 | `cluster eval --gate` | `internal/clustereval/testdata/corpus.json` (`evid05-shough-incident`) | the incident in the labelled clustering corpus |
 | Unit tests | `internal/domain/evidence_test.go`, `group_evidence_test.go`, `snapshot_admission_test.go`, `snapshot_audit_test.go` | the rule fixes below |
 
@@ -78,7 +78,7 @@ without it (the same rule as the reported-leak E2E, #338).
   phrase.
 - **"Shuts down rumors" was a rumor.** `shut down` / `shuts down` now rebut
   a rumor. The production review found two such false labels.
-- **A valid snapshot could not be restored.** `export validate --admission`
+- **A valid snapshot could not be restored.** The restore gate (`export validate --admission`, retired with the Markdown-era archive; now `snapshot validate --admission`)
   checked a latest article from its title and URL only. FOX 8's "Report:
   Shough out indefinitely with shoulder injury" names no team, so ingest had
   admitted it on its summary, but the restore gate refused the snapshot. A
