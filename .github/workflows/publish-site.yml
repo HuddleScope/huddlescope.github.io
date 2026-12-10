@@ -753,7 +753,7 @@ jobs:
           fi
           ./dist/huddlescope snapshot binding put \
             --digest "$SNAPSHOT_DIGEST" \
-            --generation-id "$GENERATION_ID" \
+            --generation "$GENERATION_ID" \
             --data-as-of "$DATA_AS_OF" \
             --source-commit "$SOURCE_SHA" \
             --run-id "${{ github.run_id }}" \
