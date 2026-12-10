@@ -1813,3 +1813,25 @@ func TestConfig_WorkingSetLimits(t *testing.T) {
 		t.Errorf("MaxBytes = %d; a malformed value must keep the default", cfg.WorkingSetLimits.MaxBytes)
 	}
 }
+
+// Offline loading (snapshot project, issue #457): production skips only the
+// storage backend and credential requirements.
+func TestLoadWith_OfflineSkipsProductionStorageRequirements(t *testing.T) {
+	t.Setenv("HSC_ENV", "production")
+	t.Setenv("HSC_STORAGE_BACKEND", "")
+	t.Setenv("TURSO_DATABASE_URL", "")
+	t.Setenv("TURSO_AUTH_TOKEN", "")
+	t.Chdir("../..")
+
+	if _, err := LoadWith("", Overrides{}); err == nil || !strings.Contains(err.Error(), "TURSO_DATABASE_URL") {
+		t.Fatalf("online production load without credentials: err = %v, want the Turso requirement", err)
+	}
+	if _, err := LoadWith("", Overrides{Offline: true}); err != nil {
+		t.Fatalf("offline production load: %v", err)
+	}
+
+	t.Setenv("HSC_ENV", "staging")
+	if _, err := LoadWith("", Overrides{Offline: true}); err == nil {
+		t.Fatal("offline load must still validate the rest of the config (invalid HSC_ENV accepted)")
+	}
+}
