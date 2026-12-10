@@ -42,6 +42,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -725,6 +726,25 @@ func validateMembers(members []member, _ snapshotcontract.Manifest) (snapshotcon
 	}
 	if err := unique("sources", sourceIDs...); err != nil {
 		return snapshotcontract.Manifest{}, err
+	}
+	// Logo references carry the same bounded checks as any other image the
+	// pipeline stores: absolute https URL, DNS host, bounded dimensions.
+	for _, s := range sources.Sources {
+		if s.Logo == nil {
+			continue
+		}
+		width, height := "", ""
+		if s.Logo.Width > 0 {
+			width = strconv.Itoa(s.Logo.Width)
+		}
+		if s.Logo.Height > 0 {
+			height = strconv.Itoa(s.Logo.Height)
+		}
+		if _, reject := domain.CheckLogoCandidate(domain.LogoCandidate{
+			URL: s.Logo.URL, Provenance: domain.LogoFromRSSImage, Width: width, Height: height,
+		}, ""); reject != "" {
+			return snapshotcontract.Manifest{}, fmt.Errorf("%w: source %s logo: %s", ErrInvalid, s.ID, reject)
+		}
 	}
 	competitionIDs := make([]string, 0, len(competitions.Competitions))
 	for _, c := range competitions.Competitions {

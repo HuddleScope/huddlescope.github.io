@@ -422,7 +422,16 @@
       "source": "WBNS",
       "sourceURL": "https://www.wbns.com/sports/pro-bowl-format-changes",
       "publication": "WBNS Sports",
-      "pageKey": "pro-bowl-2025-format"
+      "pageKey": "pro-bowl-2025-format",
+      "articles": [
+        {
+          "sourceId": "wbns",
+          "sourceName": "WBNS",
+          "url": "https://www.wbns.com/sports/pro-bowl-format-changes",
+          "title": "Pro Bowl Game 2025 format changes",
+          "publishedAt": "2024-03-11T09:00:00Z"
+        }
+      ]
     },
     {
       "storyId": "preseason-week-1-overview",
@@ -436,7 +445,16 @@
       "source": "ESPN",
       "sourceURL": "https://www.espn.com/nfl/story/_/id/40000002",
       "publication": "ESPN NFL",
-      "pageKey": "preseason-week-1-overview"
+      "pageKey": "preseason-week-1-overview",
+      "articles": [
+        {
+          "sourceId": "espn-nfl",
+          "sourceName": "ESPN",
+          "url": "https://www.espn.com/nfl/story/_/id/40000003",
+          "title": "2024 NFL preseason Week 1 outlook",
+          "publishedAt": "2024-03-12T09:00:00Z"
+        }
+      ]
     },
     {
       "storyId": "2023-draft-mock",

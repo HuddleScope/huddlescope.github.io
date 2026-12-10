@@ -1,14 +1,14 @@
 {
   "version": "1",
-  "generatedAt": "2026-11-16T17:00:00Z",
+  "generatedAt": "2026-11-20T12:00:00Z",
   "health_available": true,
   "summary": {
     "publishers": 5,
     "feeds": 9,
     "enabled": 7,
     "disabled": 2,
-    "healthy": 3,
-    "no_updates": 1,
+    "healthy": 0,
+    "no_updates": 4,
     "failed": 1,
     "not_checked": 2,
     "leagues": {
@@ -27,6 +27,11 @@
       "leagues": [
         "nfl"
       ],
+      "logo": {
+        "url": "https://logos.synthetic-news.test/espn.png",
+        "width": 144,
+        "height": 40
+      },
       "items": [
         {
           "id": "espn-nfl",
@@ -39,25 +44,20 @@
             "nfl"
           ],
           "scope": "dedicated",
-          "health": {
-            "status": "healthy",
-            "diagnosis": "healthy",
-            "last_checked": "2026-11-16T16:55:00Z",
-            "last_succeeded": "2026-11-16T16:55:00Z",
-            "stale": false
-          },
           "logo": {
             "url": "https://logos.synthetic-news.test/espn.png",
             "width": 144,
             "height": 40
+          },
+          "health": {
+            "status": "no_updates",
+            "diagnosis": "quiet",
+            "last_checked": "2026-11-20T11:30:00Z",
+            "last_succeeded": "2026-11-20T11:30:00Z",
+            "stale": false
           }
         }
-      ],
-      "logo": {
-        "url": "https://logos.synthetic-news.test/espn.png",
-        "width": 144,
-        "height": 40
-      }
+      ]
     },
     {
       "id": "nfl-com",
@@ -80,10 +80,10 @@
           ],
           "scope": "dedicated",
           "health": {
-            "status": "healthy",
-            "diagnosis": "healthy",
-            "last_checked": "2026-11-16T16:55:00Z",
-            "last_succeeded": "2026-11-16T16:55:00Z",
+            "status": "no_updates",
+            "diagnosis": "quiet",
+            "last_checked": "2026-11-20T11:40:00Z",
+            "last_succeeded": "2026-11-20T11:40:00Z",
             "stale": false
           }
         }
@@ -101,18 +101,19 @@
         {
           "id": "test-not-checked",
           "name": "Test Not Checked Feed",
+          "url_withheld": true,
           "enabled": true,
           "category": "draft",
           "language": "en",
           "leagues": [
             "cfl"
           ],
+          "scope": "dedicated",
           "health": {
             "status": "not_checked",
             "diagnosis": "unknown",
             "stale": false
-          },
-          "url_withheld": true
+          }
         }
       ]
     },
@@ -137,11 +138,10 @@
           "leagues": [
             "nfl"
           ],
+          "scope": "dedicated",
           "health": {
             "status": "disabled",
             "diagnosis": "disabled",
-            "last_checked": "2026-10-01T10:00:00Z",
-            "last_succeeded": "2026-10-01T10:00:00Z",
             "stale": false
           }
         },
@@ -160,9 +160,8 @@
           "health": {
             "status": "failed",
             "diagnosis": "outage",
-            "last_checked": "2026-11-16T16:55:00Z",
-            "last_succeeded": "2026-11-14T10:00:00Z",
-            "stale": true
+            "last_checked": "2026-11-16T17:00:00Z",
+            "stale": false
           }
         },
         {
@@ -177,10 +176,10 @@
           ],
           "scope": "dedicated",
           "health": {
-            "status": "healthy",
-            "diagnosis": "healthy",
-            "last_checked": "2026-11-16T16:55:00Z",
-            "last_succeeded": "2026-11-16T16:55:00Z",
+            "status": "no_updates",
+            "diagnosis": "quiet",
+            "last_checked": "2026-11-20T11:50:00Z",
+            "last_succeeded": "2026-11-20T11:50:00Z",
             "stale": false
           }
         },
@@ -194,6 +193,7 @@
           "leagues": [
             "cfl"
           ],
+          "scope": "dedicated",
           "health": {
             "status": "disabled",
             "diagnosis": "disabled",
@@ -244,9 +244,8 @@
           "scope": "dedicated",
           "health": {
             "status": "no_updates",
-            "diagnosis": "healthy",
-            "last_checked": "2026-11-16T16:55:00Z",
-            "last_succeeded": "2026-11-16T16:55:00Z",
+            "diagnosis": "quiet",
+            "last_checked": "2026-11-16T17:00:00Z",
             "stale": false
           }
         }

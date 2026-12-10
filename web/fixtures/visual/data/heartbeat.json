@@ -1,0 +1,11 @@
+{
+  "version": "1",
+  "status": "partial",
+  "run_id": "synthetic-run-001",
+  "attempted_at": "2026-11-20T12:00:00Z",
+  "sources_checked": 6,
+  "sources_failed": 1,
+  "errors": [
+    "test-error"
+  ]
+}

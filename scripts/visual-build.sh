@@ -5,14 +5,15 @@
 # Usage:
 #   scripts/visual-build.sh [--out <dir>] [--build <marker>]
 #
-# Packages the committed visual fixture (web/fixtures/visual: short, long and
-# multi-source stories with their storyPages projection, prepared photo
-# variants (issue #323), no demo markers) into a site-snapshot archive with
-# `huddlescope export package` and renders it with scripts/site-build.sh, the
-# same validate -> restore -> clean Hugo build -> verify-html path that
-# publish-site.yml uses in production. The build marker
-# (<meta name="huddlescope-build">) is set the same way production sets it,
-# through HUGO_PARAMS_BUILD.
+# Builds the committed visual fixture artifact (web/fixtures/visual/
+# snapshot.tar.gz: short, long and multi-source stories with their committed
+# state and prepared photo variants (issue #323), no demo markers) with
+# scripts/site-build.sh, the same validate -> project -> clean Hugo build ->
+# verify-html path that publish-site.yml uses in production. Since issue
+# #459 / SNAP-10 the artifact is committed and generated through the real
+# ingest contract (internal/fixturegen), never packaged at build time. The
+# build marker (<meta name="huddlescope-build">) is set the same way
+# production sets it, through HUGO_PARAMS_BUILD.
 #
 # The output (default: dist/visual-site) is what the Playwright suite in
 # tests/visual serves and screenshots. Nothing under web/ is written.
@@ -28,8 +29,6 @@ OUT="dist/visual-site"
 # A fixed marker keeps the screenshots byte-stable; CI passes the commit SHA.
 BUILD="visual-fixture"
 FIXTURE="web/fixtures/visual"
-# Fixed so the rendered freshness label never depends on the build time.
-LAST_INGEST="2026-11-20T12:00:00Z"
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -46,19 +45,16 @@ if [[ ! -x "$HUDDLESCOPE" ]]; then
   make build >/dev/null
 fi
 
-WORK="$(mktemp -d "${TMPDIR:-/tmp}/huddlescope-visual-build.XXXXXX")"
-trap 'rm -rf "$WORK"' EXIT
+SNAPSHOT="$FIXTURE/snapshot.tar.gz"
+[[ -f "$SNAPSHOT" ]] || { echo "ERROR: visual-build: missing fixture artifact $SNAPSHOT" >&2; exit 1; }
 
-"$HUDDLESCOPE" export package \
-  --data-dir "$FIXTURE/data" \
-  --media-dir "$FIXTURE/media" \
-  --out "$WORK/visual-snapshot" \
-  --last-ingest "$LAST_INGEST" \
-  --source-commit "$BUILD" \
-  --output json > /dev/null
+# The visual fixture ships its own source directory (issue #459 / SNAP-10):
+# the projection re-creates sources.json from configuration, so the fixture
+# points the projection at its curated directory instead of conf/sources/.
+export HSC_SOURCES_FILE="${HSC_SOURCES_FILE:-$PWD/$FIXTURE/sources.yaml}"
 
 HUGO_PARAMS_BUILD="$BUILD" bash scripts/site-build.sh \
-  --snapshot "$WORK/visual-snapshot.tar.gz" \
+  --snapshot "$SNAPSHOT" \
   --out "$OUT"
 
 echo "Visual-test site built into $OUT (build marker: $BUILD)"

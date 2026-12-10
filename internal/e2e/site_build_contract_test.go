@@ -143,7 +143,7 @@ func TestSiteBuildContract_FixtureTestIsIsolated(t *testing.T) {
 func TestSiteBuildContract_ProductionScriptHasNoFallback(t *testing.T) {
 	t.Parallel()
 	code := shellCode(readScript(t, "site-build.sh"))
-	for _, want := range []string{"--snapshot is required", "export validate", "export restore", "site_workspace_prepare", "publish verify-html", "--cleanDestinationDir"} {
+	for _, want := range []string{"--snapshot is required", "snapshot validate", "snapshot project", "site_workspace_prepare", "publish verify-html", "--cleanDestinationDir"} {
 		if !strings.Contains(code, want) {
 			t.Errorf("site-build.sh must contain %q", want)
 		}

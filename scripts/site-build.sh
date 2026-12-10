@@ -5,20 +5,21 @@
 # Usage:
 #   scripts/site-build.sh --snapshot <snapshot.tar.gz> [--out <dir>] [--web-dir <dir>]
 #
-# The only input data is one snapshot archive: either the v1 JSON-only
-# snapshot (schema/snapshot/v1, issue #457 / SNAP-08) produced by
-# `huddlescope export run --json-artifact`, or the legacy site-snapshot
-# archive produced by `huddlescope export package` (issue #249). The kind is
-# detected from the manifest content (v1 manifests carry "generationId").
+# The only input data is one v1 JSON-only snapshot artifact (schema/snapshot/
+# v1, issue #457 / SNAP-08) produced by `huddlescope export run
+# --json-artifact`. Since issue #459 / SNAP-10 the Markdown-era site-snapshot
+# archive (`export package` / `export restore`) is retired: there is one
+# packaging contract, one validation path and one producer.
 # The build:
 #   1. requires --snapshot and fails if it is missing or does not pass
-#      `export validate` (schema, checksums, secrets, demo/fixture markers).
+#      `snapshot validate` (schema, checksums, references, demo markers).
 #      There is no fallback: never to web/fixtures, never to whatever is
 #      already in web/data or web/content/stories;
-#   2. restores the snapshot into a fresh, throwaway copy of the Hugo source
-#      (scripts/lib/site-workspace.sh), so story/team pages from an older
-#      export or build cannot survive unless they are in this snapshot; the
-#      snapshot's prepared image variants (issue #322) go to static/media;
+#   2. re-projects the artifact into a fresh, throwaway copy of the Hugo
+#      source (scripts/lib/site-workspace.sh) with `snapshot project`, so
+#      data or pages from an older export or build cannot survive unless
+#      they are in this artifact; the artifact's prepared image variants
+#      (issue #322) go to static/media;
 #   3. deletes the output directory and renders Hugo into it (clean build);
 #   4. checks the rendered site: story cards and freshness match the snapshot
 #      and no demo/fixture marker leaked (`publish verify-html`), one page per
@@ -95,24 +96,10 @@ fi
 [[ -f "$SNAPSHOT" ]] || die "snapshot archive not found: $SNAPSHOT"
 [[ -x "$HUDDLESCOPE" ]] || die "huddlescope CLI not found at $HUDDLESCOPE (run make build or set HUDDLESCOPE)"
 
-# 1. Validate (hard failure before anything is written). Both archive kinds
-# carry a manifest.json member, so the kind is decided by the manifest
-# content: a v1 JSON snapshot manifest carries "generationId", the legacy
-# site-snapshot manifest carries "snapshotId".
-V1=false
-MANIFEST_TEXT=$(tar -xzOf "$SNAPSHOT" manifest.json 2>/dev/null || true)
-if grep -q '"generationId"' <<<"$MANIFEST_TEXT"; then
-  V1=true
-fi
-echo "Validating snapshot $SNAPSHOT (v1 JSON snapshot: $V1)..."
-if [[ "$V1" == true ]]; then
-  if ! "$HUDDLESCOPE" snapshot validate "$SNAPSHOT"; then
-    die "snapshot $SNAPSHOT failed validation; refusing to build"
-  fi
-else
-  if ! "$HUDDLESCOPE" export validate --artifact "$SNAPSHOT"; then
-    die "snapshot $SNAPSHOT failed validation; refusing to build"
-  fi
+# 1. Validate (hard failure before anything is written).
+echo "Validating snapshot $SNAPSHOT..."
+if ! "$HUDDLESCOPE" snapshot validate "$SNAPSHOT"; then
+  die "snapshot $SNAPSHOT failed validation; refusing to build"
 fi
 
 # 2. Fresh workspace with only this snapshot's data and story pages.
@@ -123,14 +110,10 @@ site_workspace_prepare "$WEB_DIR" "$WS"
 # (or remove) any Markdown file in the workspace content tree: the .md set is
 # exactly the static set the site revision carries.
 MD_BEFORE=$(cd "$WS" && find content -name '*.md' -type f 2>/dev/null | sort)
-if [[ "$V1" == true ]]; then
-  # Read-only consumer path (issue #457 / SNAP-08): re-project the committed
-  # state into the site data files and place the content-addressed media.
-  "$HUDDLESCOPE" snapshot project "$SNAPSHOT" --data-dir "$WS/data" --media-dir "$WS/static/media"
-else
-  "$HUDDLESCOPE" export restore --artifact "$SNAPSHOT" --data-dir "$WS/data" --media-dir "$WS/static/media" --force
-fi
-[[ -f "$WS/data/homepage.json" ]] || die "restored snapshot has no data/homepage.json"
+# Read-only consumer path (issue #457 / SNAP-08): re-project the committed
+# state into the site data files and place the content-addressed media.
+"$HUDDLESCOPE" snapshot project "$SNAPSHOT" --data-dir "$WS/data" --media-dir "$WS/static/media"
+[[ -f "$WS/data/homepage.json" ]] || die "projected snapshot has no data/homepage.json"
 
 MD_AFTER=$(cd "$WS" && find content -name '*.md' -type f 2>/dev/null | sort)
 if [[ "$MD_BEFORE" != "$MD_AFTER" ]]; then
