@@ -439,3 +439,32 @@ func TestNewGHCRValidation(t *testing.T) {
 		t.Fatalf("client = %+v", c)
 	}
 }
+
+// A refused token exchange reports what GHCR said (its error code and
+// message) so an operator can tell a missing scope from a package
+// permission, and never echoes the credentials (publish-site run
+// 48583967559 only said "403 Forbidden").
+func TestBearerTokenErrorCarriesRegistryReason(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusForbidden)
+		_, _ = w.Write([]byte(`{"errors":[{"code":"DENIED","message":"permission_denied: write_package"}]}`))
+	}))
+	defer server.Close()
+	u, _ := url.Parse(server.URL)
+	c := &GHCR{scheme: "http", host: u.Host, name: "huddlescope/site-snapshot", user: "someone", token: "s3cr3t-pat", http: server.Client()}
+
+	_, err := c.bearerToken(context.Background())
+	if err == nil {
+		t.Fatal("refused token exchange returned no error")
+	}
+	msg := err.Error()
+	for _, want := range []string{"403", "DENIED", "permission_denied: write_package", "huddlescope/site-snapshot"} {
+		if !strings.Contains(msg, want) {
+			t.Errorf("error %q lacks %q", msg, want)
+		}
+	}
+	if strings.Contains(msg, "s3cr3t-pat") {
+		t.Fatalf("error leaks the token: %q", msg)
+	}
+}

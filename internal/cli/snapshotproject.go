@@ -209,7 +209,7 @@ func feedStatusFromCommitted(status string) (domain.FeedStatus, error) {
 		return domain.FeedStatusHealthy, nil
 	case "stale":
 		return domain.FeedStatusNoUpdates, nil
-	case "error":
+	case "error", snapshotcontract.LegacyFeedStatusFailing:
 		return domain.FeedStatusFailed, nil
 	case "disabled":
 		return domain.FeedStatusDisabled, nil
