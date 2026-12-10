@@ -208,8 +208,8 @@ If critical issues are discovered after release:
 1. Revert the PR or commit on main and push. A green CI on `main` publishes
    the revert (`workflow_run`).
 2. Or redeploy a known-good snapshot without touching Turso:
-   `gh workflow run publish-site.yml -R HuddleScope/huddlescope.github.io --ref main -f restore_artifact=site-snapshot-<id>`
-   (artifacts are kept for 7 days; see `docs/ops-runbook.md` → "Snapshot recovery").
+   `gh workflow run publish-site.yml -R HuddleScope/huddlescope.github.io --ref main -f snapshot_digest=sha256:<digest>`
+   (the GHCR package keeps 14 days, Actions artifacts 7; see `docs/ops-runbook.md` → "Snapshot recovery").
 3. News data is not in Git, so there is no `web/data` commit to restore.
 4. Update GitHub release with rollback note.
 

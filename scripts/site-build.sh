@@ -3,10 +3,14 @@
 # (issue #251 / PUB-05).
 #
 # Usage:
-#   scripts/site-build.sh --snapshot <site-snapshot.tar.gz> [--out <dir>] [--web-dir <dir>]
+#   scripts/site-build.sh --snapshot <snapshot.tar.gz> [--out <dir>] [--web-dir <dir>]
 #
-# The only input data is the site-snapshot archive produced by
-# `huddlescope export package` (issue #249). The build:
+# The only input data is one snapshot archive: either the v1 JSON-only
+# snapshot (schema/snapshot/v1, issue #457 / SNAP-08) produced by
+# `huddlescope export run --json-artifact`, or the legacy site-snapshot
+# archive produced by `huddlescope export package` (issue #249). The kind is
+# detected from the manifest content (v1 manifests carry "generationId").
+# The build:
 #   1. requires --snapshot and fails if it is missing or does not pass
 #      `export validate` (schema, checksums, secrets, demo/fixture markers).
 #      There is no fallback: never to web/fixtures, never to whatever is
@@ -91,16 +95,36 @@ fi
 [[ -f "$SNAPSHOT" ]] || die "snapshot archive not found: $SNAPSHOT"
 [[ -x "$HUDDLESCOPE" ]] || die "huddlescope CLI not found at $HUDDLESCOPE (run make build or set HUDDLESCOPE)"
 
-# 1. Validate (hard failure before anything is written).
-echo "Validating snapshot $SNAPSHOT..."
-if ! "$HUDDLESCOPE" export validate --artifact "$SNAPSHOT"; then
-  die "snapshot $SNAPSHOT failed validation; refusing to build"
+# 1. Validate (hard failure before anything is written). Both archive kinds
+# carry a manifest.json member, so the kind is decided by the manifest
+# content: a v1 JSON snapshot manifest carries "generationId", the legacy
+# site-snapshot manifest carries "snapshotId".
+V1=false
+MANIFEST_TEXT=$(tar -xzOf "$SNAPSHOT" manifest.json 2>/dev/null || true)
+if grep -q '"generationId"' <<<"$MANIFEST_TEXT"; then
+  V1=true
+fi
+echo "Validating snapshot $SNAPSHOT (v1 JSON snapshot: $V1)..."
+if [[ "$V1" == true ]]; then
+  if ! "$HUDDLESCOPE" snapshot validate "$SNAPSHOT"; then
+    die "snapshot $SNAPSHOT failed validation; refusing to build"
+  fi
+else
+  if ! "$HUDDLESCOPE" export validate --artifact "$SNAPSHOT"; then
+    die "snapshot $SNAPSHOT failed validation; refusing to build"
+  fi
 fi
 
 # 2. Fresh workspace with only this snapshot's data and story pages.
 WS="$WORK/web"
 site_workspace_prepare "$WEB_DIR" "$WS"
-"$HUDDLESCOPE" export restore --artifact "$SNAPSHOT" --data-dir "$WS/data" --media-dir "$WS/static/media" --force
+if [[ "$V1" == true ]]; then
+  # Read-only consumer path (issue #457 / SNAP-08): re-project the committed
+  # state into the site data files and place the content-addressed media.
+  "$HUDDLESCOPE" snapshot project "$SNAPSHOT" --data-dir "$WS/data" --media-dir "$WS/static/media"
+else
+  "$HUDDLESCOPE" export restore --artifact "$SNAPSHOT" --data-dir "$WS/data" --media-dir "$WS/static/media" --force
+fi
 [[ -f "$WS/data/homepage.json" ]] || die "restored snapshot has no data/homepage.json"
 
 # 3. Clean build into the output directory.

@@ -53,32 +53,35 @@ func stepRuns(t *testing.T, wf map[any]any, jobID string) []string {
 	return runs
 }
 
-// TestSiteBuildContract_PublishUsesValidatedSnapshot: the publish-site build
-// job renders through `make site-build` from the snapshot archive (or the
-// restored artifact), never runs the fixture test, and never builds web/ in
-// place with `make site`.
+// TestSiteBuildContract_PublishUsesValidatedSnapshot (issue #457 /
+// SNAP-08): the read-only consumer job renders through `make site-build`
+// from the pinned, validated v1 snapshot archive, stamps the deployed SHA,
+// never runs the fixture test, and never builds web/ in place with `make site`.
 func TestSiteBuildContract_PublishUsesValidatedSnapshot(t *testing.T) {
 	t.Parallel()
 	wf := loadWorkflow(t, filepath.Join(workflowsDir, "publish-site.yml"))
 
-	step := findStepByID(t, wf, "build", "make-site")
+	step := findStepByID(t, wf, "publish", "make-site")
 	run, _ := step["run"].(string)
 	if !strings.Contains(run, "make site-build SNAPSHOT=") {
 		t.Errorf("production build must run `make site-build SNAPSHOT=...`, got:\n%s", run)
 	}
-	if !strings.Contains(run, "dist/site-snapshot.tar.gz") {
-		t.Error("production build must use the packaged and validated dist/site-snapshot.tar.gz")
+	if !strings.Contains(run, "dist/snapshot.tar.gz") {
+		t.Error("production build must use the pinned and validated dist/snapshot.tar.gz")
+	}
+	if !strings.Contains(run, "snapshot validate") {
+		t.Error("production build must re-validate the pinned artifact before rendering")
 	}
 	env, _ := step["env"].(map[string]any)
-	if v, _ := env["RESTORED_SNAPSHOT"].(string); !strings.Contains(v, "steps.restore-artifact.outputs.artifact_path") {
-		t.Error("manual recovery must build from the restored artifact")
+	if v, _ := env["HUGO_PARAMS_BUILD"].(string); !strings.Contains(v, "needs.resolve.outputs.sha") {
+		t.Error("the build must stamp the trusted revision (HUGO_PARAMS_BUILD)")
 	}
 	if _, soft := step["continue-on-error"]; soft {
 		t.Error("the production build must fail closed (no continue-on-error)")
 	}
 
 	inPlace := regexp.MustCompile(`make site(\s|$)`)
-	for _, r := range stepRuns(t, wf, "build") {
+	for _, r := range stepRuns(t, wf, "publish") {
 		if strings.Contains(r, "site-test.sh") {
 			t.Error("publish-site.yml must not run the fixture test in the production workspace")
 		}

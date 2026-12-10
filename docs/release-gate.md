@@ -130,25 +130,28 @@ When posting evidence to GitHub issue #110, include:
 | Pages upload failure | Go tests (publish-decision table) | Actions log shows `upload-pages-artifact` failure, deploy skipped |
 | Empty export | Go tests (publish-decision table), G4 | Homepage shows labeled empty state, `generatedAt` truthful |
 
-## publish-site.yml step graph (current, issue #253)
+## publish-site.yml step graph (current, issue #457 / SNAP-08)
 
 ```
 resolve job: trusted-event guard (cron/manual dispatch on main, or a green CI push to main) → pin main HEAD SHA → publish intent
-build job (no job-level permissions, no Git mutation):
+supervisor job (privileged: the only job with Turso credentials; packages: write):
   checkout pinned SHA → setup-go → build CLI
-  → [restore_artifact only] download + restore snapshot workspace (DB steps skipped)
   → **Decide whether backup ingest should run** (ingest should-run --stale-after 75m; fail closed on DB error)
   → **Run backup ingest (when stale or forced)** (ingest run --mode backup [--force]; lease enforced)
-  → **Export snapshot to Hugo data** (export run; always runs)
-  → **Package / Validate / Upload site-snapshot artifact** (export package + export validate; 7-day retention)
-  → **Load deployed manifest from store** (publish manifest get, Turso)
-  → **Publish gate** (publish gate --require-manifest --source-commit <sha>; allow / deny / skip-identical / superseded)
-  → set up pinned Hugo → **Build Hugo site from the validated snapshot** (make site-build)
-  → **Verify no demo markers** → **Verify Hugo build artifacts** → **Verify rendered HTML against candidate**
-  → binding manifest + diagnostic artifacts → configure-pages → upload-pages-artifact (when the gate allows)
-deploy job (pages: write, id-token: write; github-pages environment):
-  download + load the snapshot artifact → **Re-check freshness before deploy** (re-read manifest, re-run gate)
-  → deploy-pages → **Record deployed manifest in store** (publish manifest put; no git) → **Verify live site serves this release** (scripts/live-smoke.sh: build marker = deployed SHA, header/hero, assets; retries with backoff, fails the run; see docs/visual-testing.md)
+  → **Export + build the v1 JSON snapshot artifact** (export run --json-artifact; always runs)
+  → **snapshot validate** → **snapshot publish** to GHCR (immutable generation tags) → upload snapshot-<runId>
+deploy-less consumer job `publish` (NO Turso credentials; packages: read):
+  checkout pinned SHA → setup-go → build CLI
+  → **snapshot resolve** (newest compatible, non-expired committed generation; pinned digest + archive sha256)
+  → **snapshot fetch --expected-sha256** (download exactly the pinned bytes)
+  → **snapshot inspect** (generation id, data-as-of)
+  → **Publish gate vs the durable deploy-binding** (older data denied; identical data + newer site commit allowed; identical + same commit skips; unreadable binding fails closed)
+  → set up pinned Hugo → **snapshot validate + make site-build** (re-projects the committed state into a clean workspace; no storage)
+  → **Verify no demo markers** → **Verify rendered HTML against a fresh projection**
+  → binding manifest artifact → configure-pages → upload-pages-artifact (when the gate allows)
+deploy job (pages: write, id-token: write, packages: write; github-pages environment):
+  **Re-check the durable binding immediately before deploy** (same gate; skip a candidate superseded since the build)
+  → deploy-pages → **Record the last-deployed binding** (snapshot binding put: monotonic, write-verified; a failed put does not undo the deploy, the next run re-deploys and records) → **Verify live site serves this release** (scripts/live-smoke.sh: build marker = deployed SHA, header/hero, assets; retries with backoff, fails the run; see docs/visual-testing.md)
 ```
 
 ### force_ingest input (issue #163 / AC-6)

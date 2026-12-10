@@ -21,6 +21,8 @@
           "teamIds":{"type":"array","items":{"type":"string"},"uniqueItems":true},
           "entityIds":{"type":"array","items":{"type":"string"},"uniqueItems":true},
           "evidence":{"enum":["rumor","reported","corroborated","confirmed","unknown"]},
+          "status":{"enum":["active","archived","closed"]},
+          "aliases":{"type":"array","items":{"type":"string","pattern":"^[0-9a-z][0-9a-z-]*$"},"uniqueItems":true},
           "correctedAt":{"type":"string","pattern":"^(19|20)\\d\\d-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])T([01]\\d|2[0-3]):[0-5]\\d:([0-5]\\d|60)(\\.\\d+)?Z$"},
           "image":{"type":"object","additionalProperties":false,
             "required":["url","attribution","sourceId","sourceName","articleUrl","provenance"],

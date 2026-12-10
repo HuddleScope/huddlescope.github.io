@@ -174,6 +174,17 @@ HSC_GHCR_USER=bot HSC_GHCR_TOKEN=*** ./dist/huddlescope snapshot publish dist/sn
 # Show what the registry resolves to (never the mutable tag).
 ./dist/huddlescope snapshot resolve
 
+# Download exactly the resolved bytes, pinned to the verified digest.
+./dist/huddlescope snapshot fetch sha256:<digest> --output dist/snapshot.tar.gz --expected-sha256 <sha>
+
+# Re-project a committed generation into the site data files (read-only).
+./dist/huddlescope snapshot project dist/snapshot.tar.gz --data-dir web/data --media-dir web/static/media
+
+# Read / record the durable last-deployed binding (monotonic put).
+./dist/huddlescope snapshot binding get
+./dist/huddlescope snapshot binding put --digest sha256:<digest> --generation-id <gen> \
+  --data-as-of <rfc3339> --source-commit <sha> --run-id <run>
+
 # Plan (default) and then apply the retention sweep.
 ./dist/huddlescope snapshot cleanup
 ./dist/huddlescope snapshot cleanup --apply

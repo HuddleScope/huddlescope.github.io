@@ -194,10 +194,12 @@ and topic listing:
   where the stored teams are still the ones the run wrote, then republish
   (step 4).
 - **A deployed site that must be reverted:** redeploy the previous
-  validated snapshot with `gh workflow run publish-site.yml --ref main -f
-  publish=true -f restore_artifact=site-snapshot-<snapshotId>` (see
-  [ops-runbook.md](ops-runbook.md)). The restore path re-runs `export
-  validate --admission`, so it cannot republish quarantined content.
+  committed snapshot with `gh workflow run publish-site.yml --ref main -f
+  publish=true -f snapshot_digest=sha256:<digest>` (see
+  [ops-runbook.md](ops-runbook.md)). The consumer path re-validates the pinned
+  artifact (`snapshot validate`, fail closed) and re-projects it with the
+  current conf, so quarantined content committed after that generation never
+  reappears.
 - **Rules:** evidence and team roles are derived, so reverting the
   `conf/evidence.yaml` or `conf/teams.yaml` change and republishing restores
   the previous labels. No database change is involved.

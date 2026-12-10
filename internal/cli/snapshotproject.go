@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"time"
 
 	"github.com/spf13/cobra"
@@ -25,6 +26,7 @@ import (
 // touched and no credential is read.
 func newSnapshotProjectCmd() *cobra.Command {
 	var dataDir string
+	var mediaDir string
 	var configPath string
 	cmd := &cobra.Command{
 		Use:   "project <artifact.tar.gz>",
@@ -79,14 +81,49 @@ func newSnapshotProjectCmd() *cobra.Command {
 			if err := writeSourceDirectory(cmd, cfg, dataDir, state, now); err != nil {
 				return err
 			}
-			_, _ = fmt.Fprintf(cmd.OutOrStdout(), "projected %d stories, %d pages -> %s\n",
-				len(snapshot.Stories), len(snapshot.StoryPages), dataDir)
+			if err := writeMedia(state, mediaDir); err != nil {
+				return fmt.Errorf("project: media: %w", err)
+			}
+			_, _ = fmt.Fprintf(cmd.OutOrStdout(), "projected %d stories, %d pages, %d media files -> %s\n",
+				len(snapshot.Stories), len(snapshot.StoryPages), len(state.Media), dataDir)
 			return nil
 		},
 	}
 	cmd.Flags().StringVar(&dataDir, "data-dir", "web/data", "Directory receiving the site data files")
+	cmd.Flags().StringVar(&mediaDir, "media-dir", "", "Directory receiving the content-addressed media members (empty: skip)")
 	cmd.Flags().StringVar(&configPath, "config", "", "Config file path (default: the usual discovery)")
 	return cmd
+}
+
+// mediaNameRe is the content-addressed media member name: a 32-hex digest
+// with a jpg/png extension, exactly the archive member layout (SNAP-08).
+var mediaNameRe = regexp.MustCompile(`^[0-9a-f]{32}\.(jpg|png)$`)
+
+// writeMedia writes the artifact's content-addressed media members into the
+// site workspace media directory so Hugo serves them under /media/. Media is
+// optional: a story whose image failed preparation carries none and the
+// template renders no photograph.
+func writeMedia(state snapshotv1.State, dir string) error {
+	if dir == "" {
+		return nil
+	}
+	if len(state.Media) == 0 {
+		return nil
+	}
+	if err := os.MkdirAll(dir, 0o750); err != nil {
+		return err
+	}
+	for path, data := range state.Media {
+		name := filepath.Base(path)
+		if !mediaNameRe.MatchString(name) {
+			return fmt.Errorf("unexpected media member %q", path)
+		}
+		// #nosec G306: prepared article photographs are public site assets
+		if err := os.WriteFile(filepath.Join(dir, name), data, 0o644); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // feedHealthFromState maps the committed feed-health document into the site's

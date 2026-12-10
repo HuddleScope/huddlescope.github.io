@@ -108,3 +108,26 @@ huddlescope snapshot restore  dist/snapshot.tar.gz --to restored/
 
 `validate` and `inspect` re-run every guard above; `restore` extracts the
 JSON members into a directory after validation passes.
+
+## Re-projecting a committed generation (SNAP-08)
+
+Publication's read-only consumer path (issue #457) turns a committed
+generation back into the site without touching storage:
+
+```sh
+huddlescope snapshot resolve                      # newest eligible committed generation (pinned digest)
+huddlescope snapshot fetch sha256:<digest> --output dist/snapshot.tar.gz --expected-sha256 <sha>
+huddlescope snapshot validate dist/snapshot.tar.gz
+huddlescope snapshot project dist/snapshot.tar.gz --data-dir web/data --media-dir web/static/media
+```
+
+`snapshot project` re-runs the producer's projection (same scoring engine,
+competition registry and source registry from the site revision's `conf/`)
+over the committed state, then lets the committed state win over anything
+recomputed: rank order, score, trend, evidence, coverage terms, summary,
+publishers, the story page's article listing, page status/aliases and the
+representative image with its prepared variants (`--media-dir` places the
+content-addressed members). It writes `homepage.json`, `feeds.json`,
+`heartbeat.json` and `sources.json` — the exact data files Hugo renders.
+`scripts/site-build.sh` detects a v1 artifact and drives this path end to
+end, including the rendered-site checks.

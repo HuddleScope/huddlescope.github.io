@@ -1,9 +1,12 @@
 package cli
 
 import (
+	"crypto/sha256"
 	"encoding/json"
 	"fmt"
 	"os"
+	"path/filepath"
+	"strings"
 	"time"
 
 	"github.com/spf13/cobra"
@@ -25,7 +28,7 @@ func NewSnapshotCommand() *cobra.Command {
 			"storage backend and no credentials: they read exactly one .tar.gz file.",
 	}
 	cmd.AddCommand(newSnapshotValidateCmd(), newSnapshotInspectCmd(), newSnapshotRestoreCmd(),
-		newSnapshotPublishCmd(), newSnapshotResolveCmd(), newSnapshotCleanupCmd(), newSnapshotBindingCmd(),
+		newSnapshotPublishCmd(), newSnapshotResolveCmd(), newSnapshotFetchCmd(), newSnapshotCleanupCmd(), newSnapshotBindingCmd(),
 		newSnapshotProjectCmd())
 	return cmd
 }
@@ -108,6 +111,53 @@ func snapshotRegistryClient(repoFlag string) (*snapshotregistry.GHCR, error) {
 		token = os.Getenv("GITHUB_TOKEN")
 	}
 	return snapshotregistry.NewGHCR(repo, user, token)
+}
+
+// newSnapshotFetchCmd downloads the artifact behind an immutable manifest
+// digest (issue #457 / SNAP-08): the publication consumer path pins resolve's
+// digest for the whole build and downloads exactly those bytes, never a
+// mutable tag.
+func newSnapshotFetchCmd() *cobra.Command {
+	var (
+		repoFlag string
+		output   string
+		expected string
+	)
+	cmd := &cobra.Command{
+		Use:   "fetch <digest>",
+		Short: "Download a snapshot artifact pinned to its verified OCI digest",
+		Long: "Pull the artifact behind an immutable manifest digest from the snapshot package, " +
+			"verify that the manifest hashes to the requested digest and (with --expected-sha256) " +
+			"that the archive checksum matches, and write the bytes to --output. The consumer path of " +
+			"publication downloads exactly the bytes `snapshot resolve` selected: never a mutable tag.",
+		Args: cobra.ExactArgs(1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			reg, err := snapshotRegistryClient(repoFlag)
+			if err != nil {
+				return err
+			}
+			blob, err := snapshotregistry.Pull(cmd.Context(), reg, args[0], expected)
+			if err != nil {
+				return err
+			}
+			path := output
+			if path == "" {
+				path = filepath.Join(".", "snapshot-"+strings.ReplaceAll(args[0], ":", "-")+".tar.gz")
+			}
+			// #nosec G306: the fetched artifact is a build input owned by the runner
+			if err := os.WriteFile(path, blob, 0o600); err != nil {
+				return err
+			}
+			sum := sha256.Sum256(blob)
+			_, _ = fmt.Fprintf(cmd.OutOrStdout(), "fetched %s -> %s (%d bytes, sha256 %x)\n",
+				args[0], path, len(blob), sum)
+			return nil
+		},
+	}
+	cmd.Flags().StringVar(&repoFlag, "repo", "", "Package reference (default $HSC_SNAPSHOT_REPO or "+snapshotregistry.DefaultRepo+")")
+	cmd.Flags().StringVar(&output, "output", "", "File to write the artifact into (default ./snapshot-<digest>.tar.gz)")
+	cmd.Flags().StringVar(&expected, "expected-sha256", "", "Refuse the artifact unless its sha256 matches")
+	return cmd
 }
 
 func newSnapshotPublishCmd() *cobra.Command {
