@@ -116,8 +116,10 @@ func TestUpsert_ImagesOnDedupePath(t *testing.T) {
 	if st, err := repo.Upsert(edited); err != nil || st != domain.UpsertUpdated {
 		t.Fatalf("dedupe image update: status=%v err=%v", st, err)
 	}
-	// The deduped row now carries the incoming copy (existing behaviour).
-	if got := listedImages(t, repo, edited.ID); len(got) != 1 || got[0].URL != edited.Images[0].URL {
+	// The deduped row now carries the incoming copy's images, under the
+	// row's stored story ID (issue #484: an update never adopts the copy's
+	// recomputed ID).
+	if got := listedImages(t, repo, story.ID); len(got) != 1 || got[0].URL != edited.Images[0].URL {
 		t.Fatalf("dedupe path images = %+v", got)
 	}
 	// Transient miss on the dedupe path keeps them.
@@ -125,7 +127,7 @@ func TestUpsert_ImagesOnDedupePath(t *testing.T) {
 	if st, _ := repo.Upsert(edited); st != domain.UpsertUnchanged {
 		t.Errorf("dedupe transient miss status = %v, want unchanged", st)
 	}
-	if got := listedImages(t, repo, edited.ID); len(got) != 1 {
+	if got := listedImages(t, repo, story.ID); len(got) != 1 {
 		t.Fatalf("dedupe transient miss erased images: %+v", got)
 	}
 }
