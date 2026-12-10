@@ -42,7 +42,11 @@ func newSnapshotProjectCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			cfg, err := config.LoadWith(configPath, config.Overrides{})
+			// Offline: the projection reads one artifact and the site
+			// revision's conf/ files, never a storage backend, so the
+			// production storage and credential requirements do not apply
+			// (the publication `publish` job has neither, issue #457).
+			cfg, err := config.LoadWith(configPath, config.Overrides{Offline: true})
 			if err != nil {
 				return fmt.Errorf("project: config: %w", err)
 			}

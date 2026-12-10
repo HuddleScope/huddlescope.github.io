@@ -518,7 +518,11 @@ type Config struct {
 	// explicitly (environment or --config file), so it wins over the
 	// similarity_threshold of ClusteringFile.
 	similarityThresholdSet bool
-	People                 domain.PeopleConfig
+	// offline records that the loading command opens no storage backend
+	// (Overrides.Offline), so the production storage requirements do not
+	// apply to it.
+	offline bool
+	People  domain.PeopleConfig
 	// EntityEntries is the controlled roster/coaching entity registry
 	// (issue #32 / HS-032), from the registry section of conf/entities.yaml.
 	EntityEntries []domain.RegistryEntity
@@ -678,6 +682,12 @@ type Overrides struct {
 	TeamsFile   string
 	Timeout     time.Duration
 	LogLevel    string
+	// Offline marks a command that opens no storage backend and reads no
+	// credential (e.g. `snapshot project`, the read-only publication
+	// consumer of issue #457 / SNAP-08). Production validation then skips the
+	// storage backend and Turso credential requirements; every other check
+	// still applies.
+	Offline bool
 }
 
 // Load loads configuration from environment variables with optional file override.
@@ -995,6 +1005,7 @@ func (c *Config) loadFromEnv() {
 // the highest-precedence values and are applied after file+env so a flag always
 // wins. Zero-valued fields are ignored (they mean "not set on the command line").
 func (c *Config) applyOverrides(o Overrides) {
+	c.offline = o.Offline
 	if o.SourcesFile != "" {
 		c.SourcesFile = o.SourcesFile
 	}
@@ -2236,7 +2247,7 @@ func (c Config) Validate() error {
 	}
 
 	// Validate production constraints (A4: fail clearly on missing mandatory production config)
-	if c.Env == "production" {
+	if c.Env == "production" && !c.offline {
 		if c.StorageBackend == "" || c.StorageBackend == "memory" {
 			errs = append(errs, errors.New("production requires StorageBackend to be non-memory (turso or sqlite-file)"))
 		}
