@@ -2,24 +2,36 @@
 
 This document describes how to run the `huddlescope` binary on hosts that do
 not sit inside the huddlescope GitHub repository — specifically a VPS and a
-Raspberry Pi — using Turso as the shared store. GitHub Actions continues to
-run export (re-projecting the production snapshot into the workspace from
-Turso) and records the deployed manifest in Turso (`publish manifest put`).
-Since issue #247 the generated `web/data/*.json` files are **not committed** to
-Git; the live site is served from the Pages deploy, not from committed files.
+Raspberry Pi — using Turso as the shared store. GitHub Actions
+(`publish-site.yml`) runs the backup ingest when Turso is stale, exports a v1
+JSON snapshot to GHCR and renders the site from it (see the
+[runbook](ops-runbook.md#publication-architecture-at-a-glance)). Generated
+`web/data/*.json` files are **never committed** to Git.
 
 Issue: #158 (HS-PORT-02).
+
+## Contents
+
+- [Goals](#goals)
+- [Configuration precedence](#configuration-precedence)
+- [Key environment variables](#key-environment-variables)
+- [Path independence](#path-independence)
+- [VPS deployment](#vps-deployment)
+- [Raspberry Pi deployment](#raspberry-pi-deployment)
+- [GitHub Actions](#github-actions)
+- [Fail-fast diagnostics](#fail-fast-diagnostics)
+- [Security](#security)
+- [Cross-compile reference](#cross-compile-reference)
+- [Container deployment](#container-deployment)
 
 ## Goals
 
 - **VPS / Raspberry Pi**: ingest to Turso without writing to `web/data` or any
   repo path. The binary must work from any working directory with absolute
   paths.
-- **GitHub Actions**: run export to re-project the production snapshot into
-  the workspace (`web/data/heartbeat.json`, `web/data/feeds.json`,
-  `web/data/homepage.json`, `web/data/sources.json`), record the deployed manifest in Turso, and deploy
-  to Pages. These files are workspace-only (untracked/ignored) since issue
-  #247 — they are not committed.
+- **GitHub Actions**: export a v1 JSON snapshot, then re-project it into a
+  clean workspace (`web/data/*.json`) and deploy to Pages. These files are
+  workspace-only (untracked/ignored); they are never committed.
 - **Config precedence**: CLI flags > environment variables > `--config` file >
   defaults.
 - **Fail-fast**: missing mandatory production config (Turso URL/token,
@@ -120,7 +132,7 @@ working. Only an operator-set relative path is rejected.
    `conf/teams.yaml` to absolute locations
    (e.g., `/etc/huddlescope/`) and set `HSC_SOURCES_FILE` / `HSC_TEAMS_FILE`
    to absolute paths in the deploy env.
-5. Verify: `huddlescope config --check --config /etc/huddlescope/deploy.env`
+5. Verify: `huddlescope config check --config /etc/huddlescope/deploy.env`
 6. Run ingest: `huddlescope ingest run --config /etc/huddlescope/deploy.env`
 
 With `HSC_PUBLISH_SITE_DATA=auto` (the default) and `HSC_ENV=production`, the
@@ -146,7 +158,7 @@ Actions.
    sudo scripts/install-config.sh rpi /tmp/rpi.env
    ```
    This writes `/opt/huddlescope/huddlescope.env` with mode `0600`.
-4. Verify: `/opt/huddlescope/huddlescope config --check --config /opt/huddlescope/huddlescope.env`
+4. Verify: `/opt/huddlescope/huddlescope config check --config /opt/huddlescope/huddlescope.env`
 5. Run ingest: `/opt/huddlescope/huddlescope ingest run --config /opt/huddlescope/huddlescope.env`
 
 The RPi config uses absolute paths under `/opt/huddlescope/` and
@@ -155,19 +167,18 @@ The RPi config uses absolute paths under `/opt/huddlescope/` and
 
 ## GitHub Actions
 
-GitHub Actions (`publish-site.yml`) runs ingest (as backup, per issue #160)
-and export. It sets:
+The `supervisor` job of `publish-site.yml` runs the backup ingest (issue
+#160) and the export. It sets:
 
 - `HSC_ENV=production`
 - `HSC_STORAGE_BACKEND=turso`
 - `HSC_RUNNER_ORIGIN=github-backup`
-- **`HSC_PUBLISH_SITE_DATA=true`** (issue #158 / AC-5)
 
-The `HSC_PUBLISH_SITE_DATA=true` ensures the workspace
-`web/data/heartbeat.json` and `web/data/feeds.json` are written (untracked/
-ignored, not committed) before the Pages deploy. After a successful deploy the
-workflow records the deployed manifest in Turso via `publish manifest put`
-(no Git commit).
+The site data reaches Hugo through the v1 snapshot, not through workspace
+files of the ingest: the `publish` job re-projects the snapshot
+(`snapshot project`) into a clean workspace. After a successful deploy the
+`deploy` job records the deploy binding in GHCR (`snapshot binding put`).
+Nothing is committed to Git.
 
 ## Fail-fast diagnostics
 

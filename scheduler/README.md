@@ -2,6 +2,18 @@
 
 This Cloudflare Worker triggers GitHub Actions workflows on a 30-minute cadence for the HuddleScope repository.
 
+## Contents
+
+- [Architecture](#architecture)
+- [Installation & Deployment](#installation--deployment)
+- [Quotas and Limits (Cloudflare Workers Free)](#quotas-and-limits-cloudflare-workers-free)
+- [Publication dispatch semantics](#publication-dispatch-semantics)
+- [204 Accepted ≠ Completed](#204-accepted--completed)
+- [Operations runbook](#operations-runbook)
+- [Development](#development)
+- [Security](#security)
+- [License](#license)
+
 ## Architecture
 
 ```

@@ -17,6 +17,15 @@ Related: [nfl-admission-policy.md](nfl-admission-policy.md) (policies),
 [nfl-relevance-rollout.md](nfl-relevance-rollout.md) (shadow mode),
 [reclassify.md](reclassify.md) (stored records, quarantine, rollback).
 
+## Contents
+
+- [Diagnostic commands](#diagnostic-commands)
+- [Export invariant: no valid admission, no publication](#export-invariant-no-valid-admission-no-publication)
+- [Production rollout](#production-rollout)
+- [Disable a source](#disable-a-source)
+- [Safe re-enable](#safe-re-enable)
+- [Audit record, 2026-12-02 (ruleset 4)](#audit-record-2026-12-02-ruleset-4)
+
 ## Diagnostic commands
 
 None of these commands writes to the database, the site data or feed-health

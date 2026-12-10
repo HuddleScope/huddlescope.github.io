@@ -5,6 +5,15 @@ feed is derived from the same build that produces the HTML — one snapshot
 in, feeds and pages out — with no extra deployment step, no Turso access
 and no external service involved.
 
+## Contents
+
+- [Routes](#routes)
+- [Item selection, ordering and identity](#item-selection-ordering-and-identity)
+- [Validation in CI (RSS-OUT-05, issue #445)](#validation-in-ci-rss-out-05-issue-445)
+- [Performance baseline and budgets](#performance-baseline-and-budgets)
+- [Retention](#retention)
+- [Troubleshooting](#troubleshooting)
+
 ## Routes
 
 A feed exists exactly where the site represents a coverage scope, and the

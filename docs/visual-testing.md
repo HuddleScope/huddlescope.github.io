@@ -16,6 +16,18 @@ page served after a new deploy (build marker mismatch or missing), a stale
 fingerprinted stylesheet, new CSS bytes under an old fingerprint and a page
 without the approved hero.
 
+## Contents
+
+- [Fixture site](#fixture-site)
+- [Running locally](#running-locally)
+- [Updating screenshot baselines](#updating-screenshot-baselines)
+- [Accessibility checks](#accessibility-checks)
+- [Story photographs: performance and accessibility budgets](#story-photographs-performance-and-accessibility-budgets)
+- [Public smoke check after a deploy](#public-smoke-check-after-a-deploy)
+- [Stale pages and caching: troubleshooting](#stale-pages-and-caching-troubleshooting)
+- [Team directory search and filters](#team-directory-search-and-filters)
+- [Publisher directory (issue #409 / UX-08)](#publisher-directory-issue-409--ux-08)
+
 ## Fixture site
 
 `web/fixtures/visual/` holds fixed data with a short headline, a long
@@ -138,7 +150,7 @@ broken frame, every photograph the site serves (`/media/...`) answers with an
 image, embedded publisher photographs are `https` (they are not fetched, so a
 publisher outage never fails a release) and every credit links to its
 original article over `https`. A homepage without photographs passes. When the budget runs out the run **fails**: a deploy that is not
-live is not a successful release. The deployed manifest is recorded before
+live is not a successful release. The deploy binding is recorded before
 this step, so re-running the job after Pages catches up only repeats the
 check.
 

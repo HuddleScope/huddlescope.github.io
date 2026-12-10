@@ -2,6 +2,16 @@
 
 HuddleScope is a non-commercial, independent news aggregator for NFL-related content. This document describes our editorial boundaries, copyright approach, and operational practices.
 
+## Contents
+
+- [What we publish](#what-we-publish)
+- [RSS availability is not blanket permission](#rss-availability-is-not-blanket-permission)
+- [Rate limiting and etiquette](#rate-limiting-and-etiquette)
+- [Data deletion and opt-out requests](#data-deletion-and-opt-out-requests)
+- [Feed disable procedure](#feed-disable-procedure)
+- [Operational notes](#operational-notes)
+- [Known limitations](#known-limitations)
+
 ## What we publish
 
 We do not republish full copyrighted articles or unlicensed images. Our publishing model is deliberately limited to ensure fair use and respect for source publishers.

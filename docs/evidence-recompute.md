@@ -17,8 +17,8 @@ articles.
 | Article and story evidence (state, reasons, claims, origins) | none | derived on every export (`group_evidence.go`) | re-export |
 | Story clusters and editorial corrections | clusters: none; correction rules: Turso | clusters are derived; correction rules are persisted editorial input | re-export (rules are applied unchanged) |
 | Scores and ranking | none | derived on every export | re-export |
-| `homepage.json`, story pages, team, person and tag listings | Pages deployment, `site-snapshot-<id>` artifacts | derived on every export | re-export and publish |
-| Deployed manifest (last-known-good) | Turso | persisted by the deploy job only | unchanged; the publish gate compares against it |
+| `homepage.json`, story pages, team, person and tag listings | Pages deployment, v1 snapshot artifacts in GHCR | derived on every export | re-export and publish |
+| Deploy binding (last-known-good) | GHCR snapshot package | persisted by the deploy job only | unchanged; the publish gate compares against it |
 | Quarantine | Turso `admission_quarantine` | persisted | unchanged; a recompute never lifts one |
 
 Evidence is not persisted, so it needs **no migration**: the next export
@@ -88,23 +88,23 @@ written. No manual Turso edit is ever needed.
 
 ### 3. Audit the recomputed export before publishing (read-only)
 
-Get the deployed snapshot: the `site-snapshot-<snapshotId>` artifact named by
-the deployed manifest.
+Get the deployed snapshot: the v1 artifact named by the deploy binding,
+re-projected into a baseline `homepage.json`. This needs no database.
 
 ```bash
-huddlescope publish manifest get --output deployed.json
-gh run download --repo HuddleScope/huddlescope.github.io \
-  -n "site-snapshot-$(jq -r .snapshotId deployed.json)" -D baseline/
+DIGEST=$(huddlescope snapshot binding get | jq -r .snapshotDigest)
+huddlescope snapshot fetch "$DIGEST" --output baseline.tar.gz
+huddlescope snapshot project baseline.tar.gz --data-dir baseline/
 ```
 
 Export a candidate into a scratch directory, never into the committed
 `web/` tree, and compare:
 
 ```bash
-huddlescope export run --data-dir candidate/data --content-dir candidate/stories
+huddlescope export run --data-dir candidate/data
 huddlescope export audit \
-  --baseline baseline/site-snapshot.tar.gz \
-  --candidate candidate/data/homepage.json --candidate-content candidate/stories \
+  --baseline baseline/homepage.json \
+  --candidate candidate/data/homepage.json \
   --since 336h \
   --check-url https://www.cbssports.com/nfl/news/breaking-saints-qb-tyler-shough-out-indefinitely-due-to-ac-joint-injury/ \
   --expect-evidence reported,corroborated,confirmed --expect-teams new-orleans-saints
@@ -117,8 +117,8 @@ The audit reads two documents and writes nothing. It reports:
   (`evidence_transitions`, e.g. `unverified->reported`);
 - story clusters that split or merge (`cluster_changes`), and stories that
   disappear or appear (`removed`, `added`);
-- with `--candidate-content`, every candidate homepage story whose story page
-  is missing or disagrees on teams (the team listings) or evidence
+- every candidate homepage story whose story page (carried in the snapshot
+  since SNAP-07) is missing or disagrees on teams (the team listings) or evidence
   (`page_mismatches`);
 - for each side of a story, its members (source IDs and article URLs), score,
   evidence reasons, claims and distinct reports and origins; the `review`
@@ -145,9 +145,9 @@ gh workflow run publish-site.yml --ref main -f publish=true
 ```
 
 There is no other publication path: no data commits, no second pipeline.
-The workflow exports from Turso, packages and validates the snapshot, runs
-the publish gate against the deployed manifest, builds Hugo, verifies the
-HTML and only then deploys. Homepage, story pages and team, person and tag
+The workflow exports from Turso into a v1 snapshot, publishes it to GHCR,
+runs the publish gate against the deploy binding, builds Hugo from the
+snapshot, verifies the HTML and only then deploys. Homepage, story pages and team, person and tag
 listings come from the same export, so they change together.
 
 ### 5. Verify the live site

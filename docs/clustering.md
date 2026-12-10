@@ -4,6 +4,15 @@ Issue #268 (NEWS-07). Clustering groups articles from different feeds into
 *stories*. Its tuning is chosen by measurement against a labelled corpus of
 real articles, not by trial and error.
 
+## Contents
+
+- [The algorithm](#the-algorithm)
+- [Configuration: `conf/clustering.yaml`](#configuration-confclusteringyaml)
+- [The labelled corpus](#the-labelled-corpus)
+- [Measurements](#measurements)
+- [Re-measuring](#re-measuring)
+- [Stability](#stability)
+
 ## The algorithm
 
 `domain.Clusterer` (`internal/domain/clustering.go`) processes articles

@@ -6,6 +6,14 @@ logo is recorded and shown, and how the metadata is stored. Showing logos
 in the source directory is UX-07; this page describes what that projection
 can rely on.
 
+## Contents
+
+- [Principles](#principles)
+- [Where logos are read](#where-logos-are-read)
+- [The `logo:` policy](#the-logo-policy)
+- [Storage](#storage)
+- [Diagnostics](#diagnostics)
+
 ## Principles
 
 - **The feed's own declaration only.** A logo comes from feed-level

@@ -1,5 +1,8 @@
 # SNAP-09 resource report (issue #458)
 
+> **Measurement record.** Figures were measured for SNAP-09 (issue #458) and
+> are not updated automatically; re-measure before relying on them.
+
 This report records the measured resource consumption of the snapshot
 pipeline (ingestion, generation commit, artifact publication and read-only
 re-projection) against the budgets DB-PERF sets for the production schedule
