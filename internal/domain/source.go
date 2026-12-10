@@ -397,6 +397,32 @@ func ComputeStoryID(title, source string, publishedAt time.Time) string {
 	return fmt.Sprintf("%s|%s|%s", normalizedTitle, sourceLower, publishedStr)
 }
 
+// untitledStoryIDPrefix marks the title part of a story ID derived from the
+// feed identity instead of a (missing) title (issue #484).
+const untitledStoryIDPrefix = "untitled:"
+
+// ComputeEntryStoryID is ComputeStoryID for a feed item: a titled item gets
+// exactly ComputeStoryID's ID. An item whose title normalizes to empty
+// (feeds publish titleless video items) would get the bare
+// "|source|published" ID, which any other titleless item of the source
+// published at the same second shares (issue #484), so its title part is the
+// item's feed identity instead — the GUID, else the canonical URL, the same
+// discriminator as DedupeKey — and distinct items never share an ID. With
+// neither a title, a GUID nor a URL it falls back to ComputeStoryID.
+func ComputeEntryStoryID(title, source, guid, url string, publishedAt time.Time) string {
+	if NormalizeTitle(title) != "" {
+		return ComputeStoryID(title, source, publishedAt)
+	}
+	identity := strings.TrimSpace(guid)
+	if identity == "" {
+		identity = CanonicalURLEntry(url)
+	}
+	if identity == "" {
+		return ComputeStoryID(title, source, publishedAt)
+	}
+	return ComputeStoryID(untitledStoryIDPrefix+identity, source, publishedAt)
+}
+
 // DedupeKey computes a stable deduplication key for a story.
 // Priority: normalized GUID (when non-empty and valid); otherwise normalized canonical URL.
 func DedupeKey(sourceID, guid, url string) string {
@@ -424,7 +450,7 @@ func (s Story) Canonicalize(entry FeedEntry) Story {
 	}
 
 	story := Story{
-		ID:           ComputeStoryID(entry.Title, entry.Source, entry.PublishedAt),
+		ID:           ComputeEntryStoryID(entry.Title, entry.Source, entry.GUID, entry.URL, entry.PublishedAt),
 		Title:        NormalizeTitle(entry.Title),
 		DisplayTitle: DisplayNormalizeTitle(entry.Title),
 		Source:       NormalizeSourceID(entry.Source),

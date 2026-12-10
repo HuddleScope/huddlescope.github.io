@@ -402,7 +402,7 @@ func TestCanonicalizeEmptySummary(t *testing.T) {
 				t.Errorf("Summary exceeds 1024 bytes: %d", len(story.Summary))
 			}
 			// Identity fields must not be affected by the fallback
-			if story.ID != ComputeStoryID(tt.entry.Title, tt.entry.Source, tt.entry.PublishedAt) {
+			if story.ID != ComputeEntryStoryID(tt.entry.Title, tt.entry.Source, tt.entry.GUID, tt.entry.URL, tt.entry.PublishedAt) {
 				t.Errorf("ID changed by summary fallback: %q", story.ID)
 			}
 			if story.DedupeKey != DedupeKey(tt.entry.Source, tt.entry.GUID, tt.entry.URL) {
