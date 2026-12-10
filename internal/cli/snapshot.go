@@ -20,12 +20,13 @@ func NewSnapshotCommand() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "snapshot",
 		Short: "Offline operations on JSON-only v1 snapshot artifacts",
-		Long: "Validate, inspect and restore the immutable, versioned, JSON-only\n" +
-			"snapshot artifact (schema/snapshot/v1). These operations need no storage\n" +
-			"backend and no credentials: they read exactly one .tar.gz file.",
+		Long: "Validate, inspect, restore and re-project the immutable, versioned,\n" +
+			"JSON-only snapshot artifact (schema/snapshot/v1). These operations need no\n" +
+			"storage backend and no credentials: they read exactly one .tar.gz file.",
 	}
 	cmd.AddCommand(newSnapshotValidateCmd(), newSnapshotInspectCmd(), newSnapshotRestoreCmd(),
-		newSnapshotPublishCmd(), newSnapshotResolveCmd(), newSnapshotCleanupCmd(), newSnapshotBindingCmd())
+		newSnapshotPublishCmd(), newSnapshotResolveCmd(), newSnapshotCleanupCmd(), newSnapshotBindingCmd(),
+		newSnapshotProjectCmd())
 	return cmd
 }
 

@@ -84,6 +84,14 @@ type Story struct {
 	// producer did (issue #457 / SNAP-08). It is optional: a story without an
 	// eligible image has no image field.
 	Image *StoryImage `json:"image,omitempty"`
+	// Status is the story page's publication status (issue #456): archived
+	// and closed pages reference stories outside the current window, so the
+	// status must travel with the state or the consumer would render them as
+	// active. Optional: absent means active.
+	Status string `json:"status,omitempty"`
+	// Aliases are the story page's alternative slugs (issue #345): the slugs
+	// that lost a collision and resolve to this page. Optional: no aliases.
+	Aliases []string `json:"aliases,omitempty"`
 }
 
 // StoryImage is the committed representative image of a story (issue #457 /

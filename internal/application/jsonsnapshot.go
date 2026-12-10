@@ -131,6 +131,13 @@ func (a *Application) buildJSONState(ctx context.Context, snap domain.Snapshot, 
 	// buildSnapshot just formed (PublisherRef.ID is a source id, never an
 	// article id), bounded to the stored articles.
 	var variantPaths []string
+	// The story page projection (issue #456) carries the page status and the
+	// alias slugs; both travel with the story row so a read-only consumer
+	// renders archived pages as archived (issue #457 / SNAP-08).
+	pagesByID := map[string]domain.SnapshotStoryPage{}
+	for _, page := range snap.StoryPages {
+		pagesByID[page.StoryID] = page
+	}
 	groupArticles := map[string][]string{}
 	for _, group := range a.builtGroups {
 		ids := make([]string, 0, len(group.Articles))
@@ -176,6 +183,12 @@ func (a *Application) buildJSONState(ctx context.Context, snap domain.Snapshot, 
 			FirstPublishedAt: card.FirstPublishedAt, LastPublishedAt: card.LastPublishedAt,
 			ArticleIDs: articleIDs, CompetitionID: card.PrimaryLeague(),
 			TeamIDs: card.Teams, EntityIDs: entityIDs, Evidence: evidence,
+		}
+		if page, ok := pagesByID[card.ID]; ok {
+			if page.Status != "" && page.Status != "active" {
+				contractStory.Status = page.Status
+			}
+			contractStory.Aliases = page.Aliases
 		}
 		// The representative image travels with the state (issue #457 /
 		// SNAP-08): publication renders exactly what the producer decided,
