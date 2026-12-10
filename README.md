@@ -552,6 +552,14 @@ versioned, JSON-only snapshot artifact (SNAP-05, #454): a deterministic
 checksums and fail-closed validation, plus offline `snapshot validate /
 inspect / restore` operations. See
 [docs/versioned-json-snapshots.md](docs/versioned-json-snapshots.md).
+That artifact is distributed through a registry-backed publisher (SNAP-06,
+#455): immutable generation/revision tags plus the OCI digest, the exact
+archive SHA-256, created/expiry timestamps and the schema identity are
+carried in the manifest annotations of `ghcr.io/huddlescope/site-snapshot`;
+consumers resolve the highest eligible committed generation from trusted
+producer metadata — never from a mutable tag — and a 14-day application-level
+retention sweep prunes the package (dry-run by default). See
+[docs/snapshot-registry.md](docs/snapshot-registry.md).
 The static site is one all-football homepage plus one section per
 competition (`/nfl/`, `/cfl/`, `/ncaa/fbs/`, ...) with its stories, teams
 and conferences, built from the snapshot; the publish gate keeps an
