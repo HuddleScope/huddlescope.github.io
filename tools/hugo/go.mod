@@ -4,7 +4,7 @@ go 1.27.4
 
 tool github.com/gohugoio/hugo
 
-require github.com/gohugoio/hugo v0.171.1
+require github.com/gohugoio/hugo v0.171.2
 
 require (
 	cel.dev/expr v0.25.2 // indirect
