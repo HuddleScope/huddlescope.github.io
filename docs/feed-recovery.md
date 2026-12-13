@@ -152,12 +152,56 @@ huddlescope ingest sources --config <prod.env> --output json \
 
 | Checked (UTC) | Source | Origin(s) seen | Attempts | Failure rate | Last status / reason | Last new items | `nfl_gate` (acc/rej/amb) | Notes |
 | --- | --- | --- | ---: | ---: | --- | --- | --- | --- |
-| _pending first scheduled runs after merge_ | `espn-nfl` | | | | | | n/a | |
-| _pending first scheduled runs after merge_ | `awfulannouncing` | | | | | | | |
+| 2026-12-13 16:10 | `awfulannouncing` | `github-backup` only | 20 (window) | 0 % | healthy, HTTP 200 | Dec 13 14:00 | 8 / 6 / 1 | Exit criteria met; **recovered** (see verdict). Gate shares match the 2026-12-02 shadow report (8 / 6 / 1). New AA items reach the homepage (e.g. “Terron Armstead joins ESPN”, Dec 13 14:00) and an AA story is clustered with three other publishers on one story page (“Western Michigan hires Brian Kelly”, 4 sources) — dedup holds. |
+| 2026-12-13 16:10 | `espn-nfl` | `github-backup` only | 20 (window) | 95 % | `backing_off`, `html_page` (HTTP 202) | Dec 12 00:00 | 23 / 0 / 0 | **Not recovered — rolled back.** Failed 8 consecutive attempts from Dec 12 02:05; ESPN answers the ingestion client with an HTML page where XML is expected (“failed to detect feed type”). Rollback recorded below. |
 
-**Verdict:** pending. Issue #330 is closed only after this ledger shows the
-exit criteria met, or after the feeds are rolled back and recorded as not
-recovered.
+**Origin coverage.** Throughout the observation window (Dec 2–13) every
+recorded ingest run came from `github-backup` (the `publish-site.yml`
+supervisor, effectively every ~2 h because it runs when the last success is
+older than 75 m). The primary Pi/VPS origin ran no ingest in this window, so
+exit criterion 2 is met for the backup origin only; the primary is recorded
+as *never fetched*, not as success. Restore or replace the primary before
+counting wave-2 evidence.
+
+**No regression vs. baseline.** At the 2026-12-13 check the configured
+registry held 100 sources: 76 `healthy`, 6 `quiet`, 17 `disabled`,
+1 `backing_off` (`espn-nfl` before its rollback). Runs stayed `ok`/`partial`
+(the `espn-nfl` failures made their runs `partial`, never `failed` — the
+isolation rule held), `publish-site.yml` stayed green hourly and publication
+kept deploying (9,208 stories live at the Dec 13 15:00 build).
+
+**Verdict (2026-12-13): wave 1 concluded.** `awfulannouncing` is
+**recovered**: it met every exit criterion observed from the one origin that
+ran ingest, with the gate and deduplication intact. `espn-nfl` is
+**not recovered** and was rolled back the same day: after ten working days
+ESPN began returning HTTP 202 with an HTML page to the ingestion client
+(`html_page`, 8 consecutive failures, 95 % window failure rate, then
+backoff). Per this document's rules a failed feed is rolled back and
+recorded, never retried through another route. `conf/sources/nfl.yaml` now
+holds it `enabled: false`, `verification: restricted`,
+`acceptable_use: restricted`; its display licence is unchanged and
+re-enabling needs new evidence and a changed disposition (see
+[Reassessing a disabled feed](#reassessing-a-disabled-feed)). Issue #330
+closes with this verdict: one feed recovered, one rolled back, no forced
+success.
+
+### Rollback record: `espn-nfl` (2026-12-13)
+
+- Action: `enabled: false`, `verification: confirmed_xml` → `restricted`,
+  `acceptable_use: allowed` → `restricted` in `conf/sources/nfl.yaml`. The
+  entry and its `id` are preserved; already-ingested ESPN stories stay
+  published at their URLs and age out through retention.
+- Evidence: shared-DB `source_health` (20 attempts, 95 % failure, 8
+  consecutive, `backoff_until` set) plus `publish-site.yml` backup-run logs
+  showing `source espn-nfl: failed to parse feed: failed to detect feed
+  type` from Dec 12 02:05 through Dec 13 00:03 UTC, and the live
+  `/status/feeds/` page showing the feed `Failed` with last success Dec 12
+  00:00 UTC.
+- Why `restricted`: an HTML interstitial where the publisher's own RSS FAQ
+  lists the feed is the publisher refusing automated access (bot protection),
+  not a retired URL. The denial is not retried and no other identity or route
+  is used. If ESPN reopens automated access, reassess per the procedure above;
+  until then the feed stays listed and disabled.
 
 ## Later waves (not enabled)
 
@@ -168,6 +212,7 @@ recovered.
 | 3 | `frontofficesports` | Terms review. Highest withheld share, so it goes last of the gated publishers ([rollout](nfl-relevance-rollout.md)). |
 | 4 | PFF team feeds | Review PFF's terms. Decide on team attribution, since team feeds carry league-wide articles ([audit](feed-access-audit.md#pff-team-feeds)). Enable one team first. |
 | – | `fox-nfl`, `nfl-com`, `nfl-com-boxscore`, `reddit-r-nfl`, `the-athletic-nfl` | `restricted`: stay disabled until the publisher grants written permission or publishes an open feed. |
+| – | `espn-nfl` | `restricted` since the 2026-12-13 rollback: ESPN answers the ingestion client with HTTP 202 + HTML (`html_page`). Re-enable only after a fresh audit and a successful reassessment probe. |
 | – | `usa-today-nfl` | `restricted` (HTTP 402) from the tested environment, policy unknown. Stays disabled. |
 | – | `espn-fantasy`, `the-score` | `retired`: no official replacement feed exists. |
 

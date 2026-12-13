@@ -15,19 +15,27 @@ sources:
     priority: 10
     acceptable_use: allowed
 
-  # Re-enabled 2026-12-02 by RSS-ACCESS-05 (#330), wave 1. Evidence, rollback
-  # and the production observation ledger: docs/feed-recovery.md.
+  # Wave 1 of RSS-ACCESS-05 (#330): enabled 2026-12-02, rolled back
+  # 2026-12-13 after the production observation. The feed worked for ten
+  # days (last success 2026-12-12T00:00Z), then ESPN's edge began answering
+  # the ingestion client with HTTP 202 and an HTML page instead of XML
+  # (reason html_page, "failed to detect feed type"): 8 consecutive failed
+  # attempts, 95% failure rate over the 20-attempt window, then backing_off.
+  # An HTML interstitial is the publisher refusing automated access, so the
+  # disposition is restricted and it is never retried through another route.
+  # The display licence is unchanged; re-enable only with new evidence and a
+  # changed disposition (docs/feed-recovery.md, "Reassessing a disabled feed").
   - id: espn-nfl
     name: ESPN — NFL
     publication: ESPN
     url: https://www.espn.com/espn/rss/nfl/news
     category: national
-    enabled: true
-    verification: confirmed_xml
+    enabled: false
+    verification: restricted
     admission: nfl_dedicated
     admission_reason: ESPN NFL news section feed (/rss/nfl/); the publisher scopes it to the NFL
     priority: 1
-    acceptable_use: allowed
+    acceptable_use: restricted
     poll_interval: 1h
     license: "ESPN RSS terms: display feed content unmodified (headline, summary, URL), link to espn.com, no advertising in ESPN RSS content"
 
@@ -147,7 +155,9 @@ sources:
     license: Headline, summary and link to the publisher only; full articles stay on the publisher site
     acceptable_use: allowed
 
-  # Enabled 2026-12-02 by RSS-ACCESS-05 (#330), wave 1; see docs/feed-recovery.md.
+  # Enabled 2026-12-02 by RSS-ACCESS-05 (#330), wave 1; recovered 2026-12-13
+  # after the production observation ledger met the exit criteria
+  # (docs/feed-recovery.md).
   # Also covers ncaa since ML-10 (#315): college football media stories are
   # kept when classified FBS (FBS wave 1, docs/ncaa-fbs-coverage.md).
   - id: awfulannouncing
