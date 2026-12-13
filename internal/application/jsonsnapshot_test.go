@@ -126,6 +126,46 @@ func TestBuildJSONStateProjection(t *testing.T) {
 	}
 }
 
+// A source rolled back (enabled: false) still has stored stories inside the
+// export window; the projection must keep publishing them under their
+// configured source instead of failing the whole export (RSS-ACCESS-05
+// rollback of espn-nfl broke every Publish site run). Disabled sources no
+// story references stay out of the contract.
+func TestBuildJSONStateKeepsArticlesFromDisabledSources(t *testing.T) {
+	registry, err := domain.NewFeedRegistry(
+		domain.FeedSource{
+			ID: "espn-nfl", Name: "ESPN NFL", Publication: "ESPN",
+			URL: "https://www.espn.com/nfl/rss", Enabled: false,
+		},
+		domain.FeedSource{
+			ID: "nfl-com", Name: "NFL.com", Publication: "NFL",
+			URL: "https://www.nfl.com/rss", Enabled: true,
+		},
+		domain.FeedSource{
+			ID: "old-feed", Name: "Old feed", Publication: "Old",
+			URL: "https://old.example/rss", Enabled: false,
+		},
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	app := &Application{registry: registry, lastBuiltStories: jsonTestStories()}
+	st, err := app.buildJSONState(context.Background(), jsonTestSnapshot(), jsonTestNow)
+	if err != nil {
+		t.Fatalf("buildJSONState: %v", err)
+	}
+	var ids []string
+	for _, s := range st.Sources.Sources {
+		ids = append(ids, s.ID)
+	}
+	if len(ids) != 2 || ids[0] != "espn-nfl" || ids[1] != "nfl-com" {
+		t.Fatalf("sources = %v, want [espn-nfl nfl-com]", ids)
+	}
+	if len(st.Articles.Articles) != 1 || st.Articles.Articles[0].SourceID != "espn-nfl" {
+		t.Fatalf("articles = %+v", st.Articles.Articles)
+	}
+}
+
 func TestBuildJSONStateFailsClosed(t *testing.T) {
 	cases := map[string]func(a *Application, snap *domain.Snapshot){
 		"missing registry": func(a *Application, _ *domain.Snapshot) {
