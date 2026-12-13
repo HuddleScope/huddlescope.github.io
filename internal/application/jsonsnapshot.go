@@ -42,11 +42,22 @@ func (a *Application) buildJSONState(ctx context.Context, snap domain.Snapshot, 
 
 	// Sources: the configured feed registry. Articles may only reference
 	// configured sources (source rights come from the registry entries).
+	// The enabled sources are listed, plus any disabled source a stored
+	// story still references: a rolled-back feed keeps stories inside the
+	// export window, and like sourceNameResolver they resolve against every
+	// configured source. A source absent from the registry still fails closed.
 	sourceSet := map[string]bool{}
 	if a.registry == nil {
 		return st, fmt.Errorf("json snapshot: feed registry not configured")
 	}
-	for _, src := range a.registry.Enabled() {
+	referenced := map[string]bool{}
+	for _, story := range a.lastBuiltStories {
+		referenced[story.Source] = true
+	}
+	for _, src := range a.registry.All() {
+		if !src.Enabled && !referenced[src.ID] {
+			continue
+		}
 		if src.ID == "" || src.URL == "" || src.Name == "" {
 			return st, fmt.Errorf("json snapshot: source %q lacks id/name/url", src.ID)
 		}
