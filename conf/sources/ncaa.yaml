@@ -347,3 +347,134 @@ sources:
     poll_interval: 1h
     acceptable_use: unknown
     license: "ESPN RSS terms: display feed content unmodified (headline, summary, URL), link to espn.com, no advertising in ESPN RSS content"
+
+  # Candidate, not enabled. GBMWolverine is a supporter-run Michigan
+  # Wolverines fan site (news, rumors and analysis). 2026-12-14:
+  # https://gbmwolverine.com/feed answered HTTP 200 application/xml,
+  # parseable RSS, 78 items, newest 2026-12-13 (healthy). It is a fan site,
+  # not an official or permissively licensed news source. robots.txt and the
+  # site terms of use have not been reviewed yet, so permission is
+  # undocumented: acceptable_use stays unknown and the source stays disabled
+  # until the RSS-ACCESS-05 review confirms it (docs/feed-access-audit.md).
+  - id: gbmwolverine
+    name: GBMWolverine
+    publication: GBMWolverine
+    url: https://gbmwolverine.com/feed
+    category: national
+    enabled: false
+    verification: confirmed_xml
+    admission: strict
+    scope: mixed
+    leagues: [ncaa]
+    priority: 30
+    poll_interval: 1h
+    acceptable_use: unknown
+
+  # Candidate, not enabled. TideFans is a long-running Alabama Crimson Tide
+  # fan forum; this is the feed of its news section. 2026-12-14:
+  # https://news.tidefans.com/feed/ answered HTTP 200 application/rss+xml,
+  # parseable RSS, 10 items, newest 2026-12-10. The main www.tidefans.com/feed
+  # and the vBulletin external.php feed both returned 404. It is a fan forum,
+  # not an official or permissively licensed news source. robots.txt and the
+  # site terms of use have not been reviewed yet, so permission is
+  # undocumented: acceptable_use stays unknown and the source stays disabled
+  # until the RSS-ACCESS-05 review confirms it (docs/feed-access-audit.md).
+  - id: tidefans
+    name: TideFans
+    publication: TideFans
+    url: https://news.tidefans.com/feed/
+    category: national
+    enabled: false
+    verification: confirmed_xml
+    admission: strict
+    scope: mixed
+    leagues: [ncaa]
+    priority: 30
+    poll_interval: 1h
+    acceptable_use: unknown
+
+  # Candidate, not enabled. Dawn of the Dawg is a Georgia Bulldogs fan blog.
+  # 2026-12-14: https://dawnofthedawg.com/feed answered HTTP 200
+  # application/xml, parseable RSS, 83 items, newest 2026-12-13 (healthy). It
+  # is a fan site, not an official or permissively licensed news source.
+  # robots.txt and the site terms of use have not been reviewed yet, so
+  # permission is undocumented: acceptable_use stays unknown and the source
+  # stays disabled until the RSS-ACCESS-05 review confirms it
+  # (docs/feed-access-audit.md).
+  - id: dawnofthedawg
+    name: Dawn of the Dawg
+    publication: Dawn of the Dawg
+    url: https://dawnofthedawg.com/feed
+    category: national
+    enabled: false
+    verification: confirmed_xml
+    admission: strict
+    scope: mixed
+    leagues: [ncaa]
+    priority: 30
+    poll_interval: 1h
+    acceptable_use: unknown
+
+  # Candidate, not enabled. Hook'em Headlines is a Texas Longhorns fan blog.
+  # 2026-12-14: https://hookemheadlines.com/feed answered HTTP 200
+  # application/xml, parseable RSS, 78 items, newest 2026-12-13. It is a fan
+  # site, not an official or permissively licensed news source. robots.txt and
+  # the site terms of use have not been reviewed yet, so permission is
+  # undocumented: acceptable_use stays unknown and the source stays disabled
+  # until the RSS-ACCESS-05 review confirms it (docs/feed-access-audit.md).
+  - id: hookemheadlines
+    name: Hook'em Headlines
+    publication: Hook'em Headlines
+    url: https://hookemheadlines.com/feed
+    category: national
+    enabled: false
+    verification: confirmed_xml
+    admission: strict
+    scope: mixed
+    leagues: [ncaa]
+    priority: 30
+    poll_interval: 1h
+    acceptable_use: unknown
+
+  # Candidate, not enabled. Austin Horns Fan is a Texas Longhorns fan blog.
+  # 2026-12-14: https://austinhornsfan.com/feed/ answered HTTP 200
+  # application/rss+xml, parseable RSS, 10 items, newest 2026-12-11. It is a
+  # fan site, not an official or permissively licensed news source. robots.txt
+  # and the site terms of use have not been reviewed yet, so permission is
+  # undocumented: acceptable_use stays unknown and the source stays disabled
+  # until the RSS-ACCESS-05 review confirms it (docs/feed-access-audit.md).
+  - id: austinhornsfan
+    name: Austin Horns Fan
+    publication: Austin Horns Fan
+    url: https://austinhornsfan.com/feed/
+    category: national
+    enabled: false
+    verification: confirmed_xml
+    admission: strict
+    scope: mixed
+    leagues: [ncaa]
+    priority: 30
+    poll_interval: 1h
+    acceptable_use: unknown
+
+  # Candidate, not enabled. Orangebloods is a Texas Longhorns fan and
+  # recruiting site. 2026-12-14: https://www.orangebloods.com/feed/ answered
+  # HTTP 200 application/rss+xml, parseable RSS, 10 items, newest 2026-12-13
+  # (healthy). It is a fan site, not an official or permissively licensed news
+  # source. robots.txt and the site terms of use have not been reviewed yet, so
+  # permission is undocumented: acceptable_use stays unknown and the source
+  # stays disabled until the RSS-ACCESS-05 review confirms it
+  # (docs/feed-access-audit.md).
+  - id: orangebloods
+    name: Orangebloods
+    publication: Orangebloods
+    url: https://www.orangebloods.com/feed/
+    category: national
+    enabled: false
+    verification: confirmed_xml
+    admission: strict
+    scope: mixed
+    leagues: [ncaa]
+    priority: 30
+    poll_interval: 1h
+    acceptable_use: unknown
