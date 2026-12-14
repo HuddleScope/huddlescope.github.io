@@ -387,12 +387,16 @@ request per URL, and at least 4 s between requests to the same host.
 ### NFL is the one league with team feeds
 
 All 32 official feeds (`official-*`) are enabled. Dedicated third-party coverage
-reaches **18 of 32** clubs: 11 SB Nation team blogs and 15 PFF team feeds
-(overlapping). The **14 clubs without a dedicated source** are ARI, ATL, CAR,
-DEN, HOU, IND, JAX, LV, MIN, NE, PHI, SEA, TB and TEN. SB Nation publishes a
-blog for all 32 clubs, but its publisher's (PMC) terms have been flagged for
-review since 2026-08-21 ([ncaa-fbs-coverage.md](ncaa-fbs-coverage.md)), so the
-14-club gap is bounded by that review rather than by feed availability.
+reached **18 of 32** clubs (11 SB Nation team blogs and 15 PFF team feeds,
+overlapping), leaving 14 clubs — ARI, ATL, CAR, DEN, HOU, IND, JAX, LV, MIN,
+NE, PHI, SEA, TB and TEN — without one. That gap **closed on 2026-12-14**:
+PFF's directory publishes all 32 team feeds and the repository had registered
+only 15, so the remaining 17 were probed (HTTP 200 XML, 25 items each, newest
+same-day, channel title matched to the club) and registered enabled, matching
+the 15 already in place. PFF is an allowed publisher — its robots.txt disallows
+only partner, API, account and login paths — so no new terms question arises.
+All 32 clubs now have dedicated coverage, and the SB Nation PMC review
+(2026-08-21, [ncaa-fbs-coverage.md](ncaa-fbs-coverage.md)) no longer bounds it.
 
 ### NCAA dedicated coverage
 
@@ -414,9 +418,12 @@ Reddit listing of non-SB-Nation independent blogs. SB Nation is the largest and
 the only network covering every gap club, but it sits under the PMC terms
 review the repository has deferred ([ncaa-fbs-coverage.md](ncaa-fbs-coverage.md)),
 and the search did not surface an active independent club blog with a
-permissively-licensed feed. **No new team-dedicated source was registered.**
-The NFL 14-club gap stays bounded by that review; the NCAA club gap by the
-network and SIDEARM structure.
+permissively-licensed feed, so no new *independent* source was registered.
+The NFL gap closed a different way the same day: the repository's own audit
+had left 17 of PFF's 32 team feeds untested, probing confirmed all 17, and
+they were registered enabled (see the NFL section above) — closing the
+14-club gap without touching SB Nation. The NCAA club gap stays bounded by
+the network and SIDEARM structure.
 
 ## Procedure for repeat audits and new sources (CFL, NCAA)
 

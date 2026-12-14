@@ -1315,11 +1315,15 @@ sources:
     priority: 110
     acceptable_use: allowed
 
-  # === PFF Team Feeds (Evaluation Phase) ===
+  # === PFF Team Feeds ===
   #
-  # These feeds have been partially validated in #174.
-  # See this file for the list of tested feeds (15 out of 32).
-  # Remaining 17 feeds not yet tested.
+  # PFF publishes 32 per-team feeds (directory: https://www.pff.com/pff-rss).
+  # All 32 are registered: 15 validated in #174 and enabled 2026-12-08
+  # (#412, FEEDS-12); the remaining 17 were probed and enabled 2026-12-14
+  # (HTTP 200 XML, 25 items each, newest same-day, channel <title> matched
+  # to the club), closing the 14-club dedicated gap (ARI, ATL, CAR, DEN,
+  # HOU, IND, JAX, LV, MIN, NE, PHI, SEA, TB, TEN) and adding PFF coverage
+  # for BAL, BUF and WSH, which previously had only SB Nation.
   #
   # Enabled 2026-12-08 (issue #412, FEEDS-12): every feed was probed with
   # the default HuddleScope identity (HTTP 200 XML, RSS 2.0, ~25 items each,
@@ -1329,8 +1333,8 @@ sources:
   #
   # Team ID mapping (PFF uses internal IDs, not team abbreviations): the
   # order is NOT alphabetical (e.g. 17 = Miami, 23 = Las Vegas, 26 = LA
-  # Rams, 27 = LA Chargers). All 15 mappings below were re-verified against
-  # the raw channel <title> on 2026-12-08 (issue #412); previously corrected
+  # Rams, 27 = LA Chargers). All mappings were re-verified against the raw
+  # channel <title> on 2026-12-08 (#412) and 2026-12-14; previously corrected
   # on 2026-12-02; see docs/feed-access-audit.md (issue #327).
 
   - id: pff-mia-team
@@ -1521,6 +1525,227 @@ sources:
     url: https://www.pff.com/feed/teams/28
     category: national
     team: SF
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: PFF per-team NFL feed
+    priority: 150
+    acceptable_use: allowed
+
+  - id: pff-ari-team
+    name: PFF Arizona Cardinals Team Feed
+    publication: Pro Football Focus
+    url: https://www.pff.com/feed/teams/1
+    category: national
+    team: ARI
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: PFF per-team NFL feed
+    priority: 150
+    acceptable_use: allowed
+
+  - id: pff-atl-team
+    name: PFF Atlanta Falcons Team Feed
+    publication: Pro Football Focus
+    url: https://www.pff.com/feed/teams/2
+    category: national
+    team: ATL
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: PFF per-team NFL feed
+    priority: 150
+    acceptable_use: allowed
+
+  - id: pff-bal-team
+    name: PFF Baltimore Ravens Team Feed
+    publication: Pro Football Focus
+    url: https://www.pff.com/feed/teams/3
+    category: national
+    team: BAL
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: PFF per-team NFL feed
+    priority: 150
+    acceptable_use: allowed
+
+  - id: pff-buf-team
+    name: PFF Buffalo Bills Team Feed
+    publication: Pro Football Focus
+    url: https://www.pff.com/feed/teams/4
+    category: national
+    team: BUF
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: PFF per-team NFL feed
+    priority: 150
+    acceptable_use: allowed
+
+  - id: pff-car-team
+    name: PFF Carolina Panthers Team Feed
+    publication: Pro Football Focus
+    url: https://www.pff.com/feed/teams/5
+    category: national
+    team: CAR
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: PFF per-team NFL feed
+    priority: 150
+    acceptable_use: allowed
+
+  - id: pff-den-team
+    name: PFF Denver Broncos Team Feed
+    publication: Pro Football Focus
+    url: https://www.pff.com/feed/teams/10
+    category: national
+    team: DEN
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: PFF per-team NFL feed
+    priority: 150
+    acceptable_use: allowed
+
+  - id: pff-hou-team
+    name: PFF Houston Texans Team Feed
+    publication: Pro Football Focus
+    url: https://www.pff.com/feed/teams/13
+    category: national
+    team: HOU
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: PFF per-team NFL feed
+    priority: 150
+    acceptable_use: allowed
+
+  - id: pff-ind-team
+    name: PFF Indianapolis Colts Team Feed
+    publication: Pro Football Focus
+    url: https://www.pff.com/feed/teams/14
+    category: national
+    team: IND
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: PFF per-team NFL feed
+    priority: 150
+    acceptable_use: allowed
+
+  - id: pff-jax-team
+    name: PFF Jacksonville Jaguars Team Feed
+    publication: Pro Football Focus
+    url: https://www.pff.com/feed/teams/15
+    category: national
+    team: JAX
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: PFF per-team NFL feed
+    priority: 150
+    acceptable_use: allowed
+
+  - id: pff-min-team
+    name: PFF Minnesota Vikings Team Feed
+    publication: Pro Football Focus
+    url: https://www.pff.com/feed/teams/18
+    category: national
+    team: MIN
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: PFF per-team NFL feed
+    priority: 150
+    acceptable_use: allowed
+
+  - id: pff-ne-team
+    name: PFF New England Patriots Team Feed
+    publication: Pro Football Focus
+    url: https://www.pff.com/feed/teams/19
+    category: national
+    team: NE
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: PFF per-team NFL feed
+    priority: 150
+    acceptable_use: allowed
+
+  - id: pff-lv-team
+    name: PFF Las Vegas Raiders Team Feed
+    publication: Pro Football Focus
+    url: https://www.pff.com/feed/teams/23
+    category: national
+    team: LV
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: PFF per-team NFL feed
+    priority: 150
+    acceptable_use: allowed
+
+  - id: pff-phi-team
+    name: PFF Philadelphia Eagles Team Feed
+    publication: Pro Football Focus
+    url: https://www.pff.com/feed/teams/24
+    category: national
+    team: PHI
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: PFF per-team NFL feed
+    priority: 150
+    acceptable_use: allowed
+
+  - id: pff-sea-team
+    name: PFF Seattle Seahawks Team Feed
+    publication: Pro Football Focus
+    url: https://www.pff.com/feed/teams/29
+    category: national
+    team: SEA
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: PFF per-team NFL feed
+    priority: 150
+    acceptable_use: allowed
+
+  - id: pff-tb-team
+    name: PFF Tampa Bay Buccaneers Team Feed
+    publication: Pro Football Focus
+    url: https://www.pff.com/feed/teams/30
+    category: national
+    team: TB
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: PFF per-team NFL feed
+    priority: 150
+    acceptable_use: allowed
+
+  - id: pff-ten-team
+    name: PFF Tennessee Titans Team Feed
+    publication: Pro Football Focus
+    url: https://www.pff.com/feed/teams/31
+    category: national
+    team: TEN
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: PFF per-team NFL feed
+    priority: 150
+    acceptable_use: allowed
+
+  - id: pff-wsh-team
+    name: PFF Washington Commanders Team Feed
+    publication: Pro Football Focus
+    url: https://www.pff.com/feed/teams/32
+    category: national
+    team: WSH
     enabled: true
     verification: confirmed_xml
     admission: team_dedicated
