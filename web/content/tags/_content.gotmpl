@@ -3,11 +3,10 @@
   `tags` index, which the export builds from the dynamically extracted
   entities; nothing is listed in templates.
 
-  Issue #443 (RSS-OUT-03): a topic is a coverage scope, so the term page
-  opts in to the RSS output (the site default chain is HTML only). Terms
-  that are only recognised inside a story but absent from the snapshot
-  index never get a page here — and therefore no feed — because Hugo's
-  auto-created term pages for them keep the HTML-only default output.
+  Issue #506: a topic page has no RSS feed. The site publishes feeds only
+  for the site as a whole, leagues, conferences/divisions and teams, so
+  the term page keeps the HTML-only default output (this reverts the
+  topic feeds of issue #443).
 */}}
 {{ with hugo.Data.homepage }}
   {{ range .tags }}
@@ -15,7 +14,6 @@
       "kind" "term"
       "path" .slug
       "title" .name
-      "outputs" (slice "html" "rss")
       "params" (dict "description" (printf "%s on HuddleScope: the latest coverage under this topic, gathered from across the leagues and credited to the original publishers." .name))
     }}
     {{ $.AddPage $page }}

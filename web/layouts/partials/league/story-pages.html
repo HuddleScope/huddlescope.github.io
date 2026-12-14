@@ -1,0 +1,10 @@
+{{- /* A league section's story archive (issue #313, issue #506): every story
+   page whose `leagues` front matter names a league of the section, newest
+   first. Called with
+     partialCached "league/story-pages.html" <competition leagues> <competition id>
+   so the filter and sort run once per section and build, not once per
+   paginator page (Hugo executes a list template for every pager page). */ -}}
+{{- $pages := slice }}
+{{- with site.GetPage "/stories" }}{{ $pages = where .Pages "Params.leagues" "intersect" $ }}{{ end }}
+{{- with $pages }}{{ $pages = sort . "Params.lastPublished" "desc" }}{{ end }}
+{{- return $pages }}

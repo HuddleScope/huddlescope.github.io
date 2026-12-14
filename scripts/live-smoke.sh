@@ -29,8 +29,9 @@
 #   5. the published homepage feed (issue #445 / RSS-OUT-05): /index.xml is
 #      served, parses as RSS 2.0 with exactly one channel, an absolute
 #      channel link and unique item GUIDs. Issue #481: so do representative
-#      scope feeds — the first league, conference, team, person and topic
-#      feed listed by the deployed /rss/ subscription directory (a kind the
+#      scope feeds — the first league, conference, division and team feed
+#      listed by the deployed /rss/ subscription directory (issue #506: the
+#      site publishes no person, topic or story-archive feeds) (a kind the
 #      site does not publish is skipped; at least one scope feed must be
 #      listed). A bounded, parsed-XML check only: the full scope/coverage
 #      validation runs in CI against the fixture build
@@ -169,7 +170,7 @@ check_feeds() {
   # prefix so a subpath deployment resolves them against URL too.
   local prefix
   prefix=$(sed -E 's#^https?://[^/]+##' <<<"$URL")
-  for kind in league conference team person topic; do
+  for kind in league conference division team; do
     feed_path=$(grep -oE 'class="rss-feed-link" href="[^"]*index\.xml"' "$dir" \
       | sed 's/.*href="//; s/"$//' \
       | sed "s#^${prefix}##; s#^/##" \
@@ -177,9 +178,8 @@ check_feeds() {
           $0 == "index.xml" || $0 ~ /(^|\/)stories\/index\.xml$/ { next }
           k == "team" && $0 ~ /\/teams\/[^\/]+\/index\.xml$/ { print; exit }
           k == "conference" && $0 ~ /\/conferences\/[^\/]+\/index\.xml$/ { print; exit }
-          k == "person" && $0 ~ /^people\/[^\/]+\/index\.xml$/ { print; exit }
-          k == "topic" && $0 ~ /^tags\/[^\/]+\/index\.xml$/ { print; exit }
-          k == "league" && $0 !~ /\/(teams|conferences|divisions)\// && $0 !~ /^(people|tags)\// { print; exit }')
+          k == "division" && $0 ~ /\/divisions\/[^\/]+\/index\.xml$/ { print; exit }
+          k == "league" && $0 !~ /\/(teams|conferences|divisions)\// { print; exit }')
     [[ -n "$feed_path" ]] || continue
     items=$(check_feed "$feed_path") || { echo "$items"; return 1; }
     total=$((total + items))

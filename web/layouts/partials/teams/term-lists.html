@@ -1,0 +1,39 @@
+{{- /* A team page's story lists (issue #266 / NEWS-05, issue #313, issue
+   #506). Called with
+     partial "teams/term-lists.html" (dict "page" . "slug" <slug> "league" <league> "rankedN" <n>)
+   Hugo executes a term template for every pager page, so this never scans
+   the whole snapshot: the team's snapshot stories come from the shared,
+   once-per-build team story index (teams/story-index.html). It is not
+   cached per team on purpose: Hugo's partial cache is one site-wide LRU of
+   1,000 entries, and a key per team would compete with the shared indexes
+   (docs/rss-publication.md). Returns a dict:
+
+     ranked  the snapshot stories that list this team, by score (at most
+             rankedN), restricted to the team's league (stories without
+             league data kept, for single-league snapshots)
+     total   the number of the team's story pages in its league
+     recent  the team's story pages in its league, newest first, minus the
+             ranked ones so a page never repeats a story */ -}}
+{{- $page := .page }}
+{{- $slug := .slug }}
+{{- $league := .league }}
+{{- $leaguePages := $page.Pages }}
+{{- with $league }}
+  {{- $leaguePages = union (where $leaguePages "Params.leagues" "intersect" (slice .)) (where $leaguePages "Params.leagues" "==" nil) }}
+{{- end }}
+{{- $ranked := slice }}
+{{- $rankedLinks := slice }}
+{{- if gt .rankedN 0 }}
+  {{- $teamStories := slice }}
+  {{- range index (partialCached "teams/story-index.html" . "team-story-index") $slug | default slice }}
+    {{- if or (not $league) (not .leagues) (in .leagues $league) }}{{ $teamStories = $teamStories | append . }}{{ end }}
+  {{- end }}
+  {{- $ranked = first .rankedN (sort $teamStories "score" "desc") }}
+  {{- range $ranked }}
+    {{- with (partial "story-link.html" .).page }}{{ $rankedLinks = $rankedLinks | append .RelPermalink }}{{ end }}
+  {{- end }}
+{{- end }}
+{{- $recent := $leaguePages }}
+{{- with $rankedLinks }}{{ $recent = where $recent "RelPermalink" "not in" . }}{{ end }}
+{{- with $recent }}{{ $recent = sort . "Params.lastPublished" "desc" }}{{ end }}
+{{- return dict "ranked" $ranked "total" (len $leaguePages) "recent" $recent }}

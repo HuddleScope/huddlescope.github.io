@@ -131,10 +131,14 @@ grep -qE "[0-9]+ feed\(s\) with [0-9]+ item\(s\)" <<<"$out" || fail "feed: the s
 pass "published feed: served and parsed"
 
 # Issue #481: representative scope feeds from the /rss/ directory are
-# checked too — the fixture publishes league, conference, team, person and
-# topic feeds, and each one is fetched and parsed.
-for kind in league conference team person topic; do
+# checked too — the fixture publishes league, conference, division and team
+# feeds, and each one is fetched and parsed. Issue #506: the site publishes
+# no person or topic feeds, so none is ever checked.
+for kind in league conference division team; do
   grep -q "home .*$kind" <<<"$out" || fail "scope feeds: the $kind feed must be checked: $out"
+done
+for kind in person topic; do
+  if grep -q "home .*$kind" <<<"$out"; then fail "scope feeds: no $kind feed is published (issue #506): $out"; fi
 done
 pass "scope feeds: one feed of each published scope kind checked"
 

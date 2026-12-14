@@ -5,12 +5,13 @@
        the feeds and no second catalog exists. The same output-format
        registry drives the <link rel="alternate"> autodiscovery tags
        (partials/head.html) and the coverage-page links
-       (partials/rss-link.html). Plain links only: everything works
+       (partials/rss-link.html). Feeds exist for the whole site, leagues,
+       conferences, divisions and teams only (issue #506). Plain links only: everything works
        without JavaScript; the copy buttons are progressive enhancement
        (assets/js/rss-copy.js). */}}
   {{- $idx := partialCached "league/index.html" "league-index" }}
   {{- $seen := newScratch }}
-  {{- $groups := slice "All of HuddleScope" "Competitions" "Conferences" "Divisions" "Teams" "People" "Topics" }}
+  {{- $groups := slice "All of HuddleScope" "Competitions" "Conferences" "Divisions" "Teams" }}
   {{- $rows := newScratch }}
   {{- range $groups }}{{ $rows.Set . slice }}{{ end }}
   {{- range site.Pages }}
@@ -27,23 +28,13 @@
         {{- $group := "" }}{{- $label := "" }}{{- $note := "" }}{{- $url := "" }}{{- $urlLabel := "" }}{{- $key := "" }}
         {{- if $p.IsHome }}
           {{- $group = index $groups 0 }}{{- $label = "Everything on HuddleScope" }}{{- $note = "Every current story across all leagues, newest first." }}{{- $url = $p.RelPermalink }}{{- $urlLabel = "Homepage" }}{{- $key = $label }}
-        {{- else if and (eq $p.Kind "section") (eq $p.Section "stories") }}
-          {{- $group = index $groups 0 }}{{- $label = "All stories" }}{{- $note = "The full story archive, newest first." }}{{- $url = $p.RelPermalink }}{{- $urlLabel = "Story archive" }}{{- $key = $label }}
-        {{- else if eq $p.Kind "term" }}
-          {{- if eq $p.Section "teams" }}
-            {{- $group = index $groups 4 }}
-            {{- $lk := "" }}{{- with $p.Params.league }}{{- with index $idx.byID . }}{{- $lk = .name }}{{- end }}{{- end }}
-            {{- $label = $p.Title }}{{- with $lk }}{{- $label = printf "%s (%s)" $label . }}{{- end }}
-            {{- $note = "The stories mentioning this team." }}
-            {{- $url = $p.RelPermalink }}{{- $urlLabel = "Team page" }}
-            {{- $key = printf "%s\x1f%s" $lk $p.Title }}
-          {{- else if eq $p.Section "people" }}
-            {{- $group = index $groups 5 }}{{- $label = $p.Title }}{{- $note = "The stories mentioning this person." }}
-            {{- $url = $p.RelPermalink }}{{- $urlLabel = "Person page" }}{{- $key = $label }}
-          {{- else if eq $p.Section "tags" }}
-            {{- $group = index $groups 6 }}{{- $label = $p.Title }}{{- $note = "The stories under this topic." }}
-            {{- $url = $p.RelPermalink }}{{- $urlLabel = "Topic page" }}{{- $key = $label }}
-          {{- end }}
+        {{- else if and (eq $p.Kind "term") (eq $p.Section "teams") }}
+          {{- $group = index $groups 4 }}
+          {{- $lk := "" }}{{- with $p.Params.league }}{{- with index $idx.byID . }}{{- $lk = .name }}{{- end }}{{- end }}
+          {{- $label = $p.Title }}{{- with $lk }}{{- $label = printf "%s (%s)" $label . }}{{- end }}
+          {{- $note = "The stories mentioning this team." }}
+          {{- $url = $p.RelPermalink }}{{- $urlLabel = "Team page" }}
+          {{- $key = printf "%s\x1f%s" $lk $p.Title }}
         {{- else if and (eq $p.Kind "section") $p.Params.division }}
           {{- $group = index $groups 3 }}{{- $c := index $idx.byID ($p.Params.competition | default "") }}
           {{- $label = printf "%s · %s" ($c.shortName | default $c.name | default ($p.Params.competition | default "")) $p.Title }}
@@ -60,11 +51,7 @@
         {{- else if and (eq $p.Kind "section") $p.Params.competition }}
           {{- $group = index $groups 1 }}{{- $c := index $idx.byID $p.Params.competition }}
           {{- $name := $c.shortName | default $c.name }}
-          {{- if eq $p.Layout "stories" }}
-            {{- $label = printf "%s stories" $name }}{{- $note = "Every current story of this league." }}
-          {{- else }}
-            {{- $label = $name }}{{- $note = "This league's top and latest stories." }}
-          {{- end }}
+          {{- $label = $name }}{{- $note = "This league's top and latest stories." }}
           {{- $url = $p.RelPermalink }}{{- $urlLabel = printf "%s page" $name }}
           {{- $key = $label }}
         {{- end }}

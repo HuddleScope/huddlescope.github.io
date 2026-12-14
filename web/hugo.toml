@@ -33,13 +33,13 @@ hasCJKLanguage = false
   date = ["date", "lastPublished", "firstPublished"]
   publishDate = ["publishDate", "firstSeen", "date"]
 
-# Output formats (issue #442 / RSS-OUT-02): an RSS feed exists only where
-# the site represents a coverage scope. The home page and the story archive
-# keep their feeds; every other list page opts in per page (the league
-# overview, story archive and conference pages set `outputs` in their
-# content adapter, team term pages in content/teams/_content.gotmpl, and
-# person and topic term pages in content/people/_content.gotmpl and
-# content/tags/_content.gotmpl, issue #443). The same output-format
+# Output formats (issue #442 / RSS-OUT-02, issue #506): RSS feeds exist only
+# for the site as a whole (the home page), leagues, conferences/divisions
+# and teams. Every list page other than the home page opts in per page (the
+# league overview, conference and division pages set `outputs` in
+# content/_content.gotmpl, team term pages in content/teams/_content.gotmpl).
+# The story archives (/stories/, <league>/stories/), people and topics have
+# no feed. The same output-format
 # registry drives the <link rel="alternate"> autodiscovery tags
 # (partials/head.html), the coverage-page links (partials/rss-link.html)
 # and the /rss/ subscription directory (layouts/rss/list.html, issue #444).
