@@ -193,13 +193,19 @@ type SnapshotStoryPage struct {
 // SnapshotPublisherArticle is the metadata-only representation of one source
 // article of a story page (issue #456). It intentionally omits article body
 // text: the site links to and credits the original publishers, it never
-// reproduces their reporting.
+// reproduces their reporting. The one sanctioned exception is Excerpt (issue
+// #512): the short, sanitized, word-boundary-truncated description the
+// publisher's own feed carried — never the article body.
 type SnapshotPublisherArticle struct {
 	SourceID    string `json:"sourceId"`
 	SourceName  string `json:"sourceName"`
 	URL         string `json:"url"`
 	Title       string `json:"title"`
 	PublishedAt string `json:"publishedAt"`
+	// Excerpt is the article's short attributed excerpt (issue #512), empty
+	// when the feed carried no usable description (missing-field
+	// compatibility: pages without excerpts render without the section).
+	Excerpt string `json:"excerpt,omitempty"`
 }
 
 // PrimaryLeague returns the league the story is mainly about, or "".
@@ -548,6 +554,7 @@ func buildStories(stories []Story, clusters []StoryGroup, scorer *Scorer, now ti
 				URL:         art.URL,
 				Title:       art.Title,
 				PublishedAt: art.PublishedAt.UTC().Format(time.RFC3339),
+				Excerpt:     art.Excerpt,
 			})
 		}
 		storyPages = append(storyPages, page)
@@ -889,6 +896,13 @@ func (s Snapshot) validateStoryPages() error {
 		for j, art := range page.Articles {
 			if art.URL == "" {
 				return fmt.Errorf("story page %d (%s) article %d has empty URL", i, page.StoryID, j)
+			}
+			// The excerpt is the publisher's feed description, truncated at
+			// build time (issue #512); an over-long one means body content
+			// leaked through, the same failure mode the story summary guard
+			// catches.
+			if n := len([]rune(art.Excerpt)); n > maxExcerptRunes+20 {
+				return fmt.Errorf("story page %d (%s) article %d excerpt too long (%d runes); likely contains body content", i, page.StoryID, j, n)
 			}
 		}
 	}

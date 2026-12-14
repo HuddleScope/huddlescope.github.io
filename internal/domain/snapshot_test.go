@@ -1235,6 +1235,64 @@ func TestBuildSnapshot_StoryPagesProjection(t *testing.T) {
 	}
 }
 
+// TestBuildSnapshot_StoryPagesExcerpt (issue #512): the projection carries
+// each article's short attributed excerpt — the sanitized feed description —
+// and stays compatible with snapshots whose feeds carried no description
+// (the excerpt key is omitted, the page renders without the section).
+func TestBuildSnapshot_StoryPagesExcerpt(t *testing.T) {
+	registry := NewTeamRegistry()
+	scorer := NewScorer()
+	resolver := NewStaticSourceResolver(map[string]string{"test": "Test"})
+	now := time.Date(2024, 1, 15, 12, 0, 0, 0, time.UTC)
+	at := func(s string) time.Time {
+		v, err := time.Parse(time.RFC3339, s)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return v
+	}
+
+	arts := []Article{
+		{ID: "a1", SourceID: "test", Title: "Story A", Summary: "<p>Chiefs agreed a&nbsp;deal.</p>", URL: "http://example.com/a1", PublishedAt: "2024-01-01T10:00:00Z"},
+		{ID: "a2", SourceID: "test", Title: "Story A update", URL: "http://example.com/a2", PublishedAt: "2024-01-01T11:00:00Z"},
+	}
+	groups := []StoryGroup{
+		{ID: "g1", Headline: "Story A", Articles: arts,
+			FirstPublishedAt: at("2024-01-01T10:00:00Z"), LastPublishedAt: at("2024-01-01T11:00:00Z")},
+	}
+	stories := []Story{
+		{ID: "g1", Title: "Story A", Source: "test", URL: "http://example.com/a1", PublishedAt: at("2024-01-01T10:00:00Z")},
+	}
+
+	snap, err := BuildSnapshot(stories, groups, scorer, now, resolver, registry, 10)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := snap.Validate(); err != nil {
+		t.Fatalf("snapshot with excerpts invalid: %v", err)
+	}
+	if len(snap.StoryPages) != 1 || len(snap.StoryPages[0].Articles) != 2 {
+		t.Fatalf("unexpected projection: %+v", snap.StoryPages)
+	}
+	// Chronological listing: the first article carries the sanitized
+	// description, the second (no description) stays empty.
+	first, second := snap.StoryPages[0].Articles[0], snap.StoryPages[0].Articles[1]
+	if first.Excerpt != "Chiefs agreed a deal." {
+		t.Errorf("first article excerpt = %q, want %q", first.Excerpt, "Chiefs agreed a deal.")
+	}
+	if second.Excerpt != "" {
+		t.Errorf("missing description must stay empty, got %q", second.Excerpt)
+	}
+	// Missing-field compatibility: the empty excerpt marshals to no key.
+	b, err := json.Marshal(snap.StoryPages[0].Articles)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Count(string(b), "\"excerpt\"") != 1 {
+		t.Errorf("excerpt keys in projection JSON = %d, want 1: %s", strings.Count(string(b), "\"excerpt\""), b)
+	}
+}
+
 func TestSnapshotValidate_StoryPages(t *testing.T) {
 	base := Snapshot{
 		Version:    SnapshotVersion,
@@ -1269,6 +1327,11 @@ func TestSnapshotValidate_StoryPages(t *testing.T) {
 		func(s *Snapshot) {
 			s.StoryPages[0].Articles = []SnapshotPublisherArticle{{SourceID: "x", Title: "T"}}
 		},
+		func(s *Snapshot) {
+			// An over-long excerpt means body content leaked through the
+			// build-time truncation (issue #512).
+			s.StoryPages[0].Articles = []SnapshotPublisherArticle{{SourceID: "x", Title: "T", URL: "http://x/", Excerpt: strings.Repeat("e", maxExcerptRunes+21)}}
+		},
 	}
 	for i, mutate := range bad {
 		s := base
@@ -1276,6 +1339,18 @@ func TestSnapshotValidate_StoryPages(t *testing.T) {
 		if err := s.Validate(); err == nil {
 			t.Errorf("case %d: want error", i)
 		}
+	}
+	// An excerpt at the build-time limit is legitimate. Fresh literal: the
+	// mutation loop above shares the underlying page array with base.
+	ok := Snapshot{
+		Version:    SnapshotVersion,
+		Stories:    []SnapshotStory{{ID: "s1", Title: "T", Summary: "S", EvidenceLevel: EvidenceReported, EvidenceLevelCSS: "reported"}},
+		Latest:     []SnapshotArticle{},
+		Teams:      []SnapshotTeam{},
+		StoryPages: []SnapshotStoryPage{{StoryID: "s1", Slug: "t", PageKey: "k", Title: "T", Canonical: "/stories/t/", Articles: []SnapshotPublisherArticle{{SourceID: "x", Title: "T", URL: "http://x/", Excerpt: strings.Repeat("e", maxExcerptRunes)}}}},
+	}
+	if err := ok.Validate(); err != nil {
+		t.Errorf("excerpt at the limit rejected: %v", err)
 	}
 }
 

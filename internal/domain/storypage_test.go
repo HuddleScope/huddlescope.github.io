@@ -697,3 +697,142 @@ func TestComputeStorySlugFromHeadlineKeepsShortSlugs(t *testing.T) {
 		t.Errorf("slug within limit must be unchanged: got %q want %q", got, want)
 	}
 }
+
+// TestArticleExcerpt (issue #512): the excerpt is the publisher's own feed
+// description, sanitized to plain text, whitespace-normalized, skipping
+// empty or headline-only text and truncating at a word boundary to
+// maxExcerptRunes runes (ellipsis included). It never carries body text.
+func TestArticleExcerpt(t *testing.T) {
+	tests := []struct {
+		name    string
+		title   string
+		summary string
+		want    string
+	}{
+		{
+			name:    "plain RSS description",
+			title:   "Chiefs agree record deal",
+			summary: "The Chiefs agreed a deal worth up to $310 million.",
+			want:    "The Chiefs agreed a deal worth up to $310 million.",
+		},
+		{
+			name:    "Atom summary markup stripped",
+			title:   "Headline",
+			summary: "<p>The team agreed a&nbsp;deal.</p>",
+			want:    "The team agreed a deal.",
+		},
+		{
+			name:    "script and style content dropped",
+			title:   "Headline",
+			summary: "<script>alert('x')</script><style>body{color:red}</style>Real text remains.",
+			want:    "Real text remains.",
+		},
+		{
+			name:    "iframe and noscript content dropped",
+			title:   "Headline",
+			summary: "<iframe src=\"https://example.com/embed\">embed</iframe><noscript>nojs</noscript>After markup.",
+			want:    "After markup.",
+		},
+		{
+			name:    "named and numeric entities decoded",
+			title:   "Headline",
+			summary: "Tom &amp; Jerry &#8212; go&lt; home &gt;away",
+			want:    "Tom & Jerry — go< home >away",
+		},
+		{
+			name:    "missing description",
+			title:   "Headline",
+			summary: "",
+			want:    "",
+		},
+		{
+			name:    "whitespace-only description",
+			title:   "Headline",
+			summary: "   \t\n  ",
+			want:    "",
+		},
+		{
+			name:    "markup-only description",
+			title:   "Headline",
+			summary: "<p></p><br/><div> </div>",
+			want:    "",
+		},
+		{
+			name:    "headline-only text skipped",
+			title:   "Chiefs sign kicker",
+			summary: "Chiefs sign kicker",
+			want:    "",
+		},
+		{
+			name:    "headline-only text case and punctuation insensitive",
+			title:   "Chiefs sign kicker",
+			summary: "  chiefs sign kicker.  ",
+			want:    "",
+		},
+		{
+			name:    "whitespace normalized",
+			title:   "Headline",
+			summary: "  The\n\tChiefs   agreed\ra\ndeal.  ",
+			want:    "The Chiefs agreed a deal.",
+		},
+		{
+			name:    "exactly at the limit untouched",
+			title:   "Headline",
+			summary: strings.Repeat("x", maxExcerptRunes),
+			want:    strings.Repeat("x", maxExcerptRunes),
+		},
+		{
+			name:    "over the limit hard-cut when no word boundary",
+			title:   "Headline",
+			summary: strings.Repeat("x", maxExcerptRunes+1),
+			want:    strings.Repeat("x", maxExcerptRunes-1) + "\u2026",
+		},
+		{
+			name:    "truncated at a word boundary",
+			title:   "Headline",
+			summary: strings.Repeat("word ", 60),
+			want:    strings.Repeat("word ", 55) + "word" + "\u2026",
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got := articleExcerpt(Article{Title: tt.title, Summary: tt.summary})
+			if got != tt.want {
+				t.Errorf("articleExcerpt() = %q, want %q", got, tt.want)
+			}
+			if got != "" && len([]rune(got)) > maxExcerptRunes {
+				t.Errorf("excerpt exceeds %d runes: %d", maxExcerptRunes, len([]rune(got)))
+			}
+		})
+	}
+}
+
+// TestPublisherArticleListCarriesExcerpt (issue #512): the shared listing
+// carries each article's excerpt; a missing description stays empty (the
+// page then renders without the excerpt section).
+func TestPublisherArticleListCarriesExcerpt(t *testing.T) {
+	articles := []Article{
+		{ID: "a1", SourceID: "espn-nfl", Title: "First", Summary: "<p>First summary.</p>", URL: "https://espn.com/1", PublishedAt: "2024-01-01T10:00:00Z"},
+		{ID: "a2", SourceID: "nfl-com", Title: "Second", URL: "https://nfl.com/2", PublishedAt: "2024-01-01T11:00:00Z"},
+		{ID: "a3", SourceID: "cbs-nfl", Title: "No URL", Summary: "Skipped article.", PublishedAt: "2024-01-01T12:00:00Z"},
+	}
+	resolver := NewStaticSourceResolver(map[string]string{
+		"espn-nfl": "ESPN",
+		"nfl-com":  "NFL.com",
+		"cbs-nfl":  "CBS Sports",
+	})
+	group := NewStoryGroup(articles[0])
+	group.AddArticle(articles[1])
+	group.AddArticle(articles[2])
+
+	list := PublisherArticleList(group, resolver)
+	if len(list) != 2 {
+		t.Fatalf("listing = %d articles, want 2 (the URL-less article is skipped)", len(list))
+	}
+	if list[0].Excerpt != "First summary." {
+		t.Errorf("first article excerpt = %q, want %q", list[0].Excerpt, "First summary.")
+	}
+	if list[1].Excerpt != "" {
+		t.Errorf("missing description must stay empty, got %q", list[1].Excerpt)
+	}
+}

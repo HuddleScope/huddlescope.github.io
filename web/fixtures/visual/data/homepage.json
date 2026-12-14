@@ -3257,14 +3257,16 @@
           "sourceName": "kcfootballnetwork.test",
           "url": "https://kcfootballnetwork.test/2026/11/19/chiefs-quarterback-extension-record-breaking-contract-full-terms-and-analysis",
           "title": "Report: Chiefs and All-Pro quarterback agree to record-breaking five-year, $310 million contract extension that includes a no-trade clause, $250 million guaranteed and an option year — the richest deal in NFL history",
-          "publishedAt": "2026-11-19T22:00:00Z"
+          "publishedAt": "2026-11-19T22:00:00Z",
+          "excerpt": "The extension, first reported by multiple outlets on Wednesday night, runs through the 2033 season and resets the quarterback market. Full terms: https://www.nfl.com/news/visual-chiefs-extension-full-contract-terms-guarantees-and-incentives-explained"
         },
         {
           "sourceId": "nfl-com",
           "sourceName": "NFL.com",
           "url": "https://www.nfl.com/news/visual-chiefs-extension",
           "title": "Report: Chiefs and All-Pro quarterback agree to record-breaking five-year, $310 million contract extension that includes a no-trade clause, $250 million guaranteed and an option year — the richest deal in NFL history",
-          "publishedAt": "2026-11-19T22:00:00Z"
+          "publishedAt": "2026-11-19T22:00:00Z",
+          "excerpt": "The extension, first reported by multiple outlets on Wednesday night, runs through the 2033 season and resets the quarterback market. Full terms: https://www.nfl.com/news/visual-chiefs-extension-full-contract-terms-guarantees-and-incentives-explained"
         }
       ]
     },
@@ -3336,42 +3338,48 @@
           "sourceName": "ESPN",
           "url": "https://www.espn.com/nfl/story/_/id/visual-1",
           "title": "Cowboys acquire Pro Bowl edge rusher in deadline trade with Jaguars",
-          "publishedAt": "2026-11-19T15:00:00Z"
+          "publishedAt": "2026-11-19T15:00:00Z",
+          "excerpt": "Dallas sends a 2027 second-round pick and a reserve linebacker to Jacksonville for the two-time Pro Bowl pass rusher, reshaping the NFC East race."
         },
         {
           "sourceId": "nfl-com",
           "sourceName": "NFL.com",
           "url": "https://www.nfl.com/news/visual-cowboys-trade",
           "title": "Cowboys acquire Pro Bowl edge rusher in deadline trade with Jaguars",
-          "publishedAt": "2026-11-19T15:00:00Z"
+          "publishedAt": "2026-11-19T15:00:00Z",
+          "excerpt": "Dallas sends a 2027 second-round pick and a reserve linebacker to Jacksonville for the two-time Pro Bowl pass rusher, reshaping the NFC East race."
         },
         {
           "sourceId": "cbs-nfl",
           "sourceName": "cbssports.com",
           "url": "https://www.cbssports.com/nfl/news/visual-cowboys-trade/",
           "title": "Cowboys acquire Pro Bowl edge rusher in deadline trade with Jaguars",
-          "publishedAt": "2026-11-19T15:00:00Z"
+          "publishedAt": "2026-11-19T15:00:00Z",
+          "excerpt": "Dallas sends a 2027 second-round pick and a reserve linebacker to Jacksonville for the two-time Pro Bowl pass rusher, reshaping the NFC East race."
         },
         {
           "sourceId": "yahoo-nfl",
           "sourceName": "Yahoo Sports",
           "url": "https://sports.yahoo.com/nfl/visual-cowboys-trade",
           "title": "Cowboys acquire Pro Bowl edge rusher in deadline trade with Jaguars",
-          "publishedAt": "2026-11-19T15:00:00Z"
+          "publishedAt": "2026-11-19T15:00:00Z",
+          "excerpt": "Dallas sends a 2027 second-round pick and a reserve linebacker to Jacksonville for the two-time Pro Bowl pass rusher, reshaping the NFC East race."
         },
         {
           "sourceId": "pft",
           "sourceName": "nbcsports.com",
           "url": "https://www.nbcsports.com/nfl/profootballtalk/visual-cowboys-trade",
           "title": "Cowboys acquire Pro Bowl edge rusher in deadline trade with Jaguars",
-          "publishedAt": "2026-11-19T15:00:00Z"
+          "publishedAt": "2026-11-19T15:00:00Z",
+          "excerpt": "Dallas sends a 2027 second-round pick and a reserve linebacker to Jacksonville for the two-time Pro Bowl pass rusher, reshaping the NFC East race."
         },
         {
           "sourceId": "official-dal",
           "sourceName": "dallascowboys.com",
           "url": "https://www.dallascowboys.com/news/visual-trade",
           "title": "Cowboys acquire Pro Bowl edge rusher in deadline trade with Jaguars",
-          "publishedAt": "2026-11-19T15:00:00Z"
+          "publishedAt": "2026-11-19T15:00:00Z",
+          "excerpt": "Dallas sends a 2027 second-round pick and a reserve linebacker to Jacksonville for the two-time Pro Bowl pass rusher, reshaping the NFC East race."
         }
       ]
     },
@@ -3432,7 +3440,8 @@
           "sourceName": "49ers.com",
           "url": "https://www.49ers.com/news/visual-kicker",
           "title": "49ers sign kicker",
-          "publishedAt": "2026-11-20T07:15:00Z"
+          "publishedAt": "2026-11-20T07:15:00Z",
+          "excerpt": "San Francisco adds depth on special teams."
         }
       ]
     }
