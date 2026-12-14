@@ -16,7 +16,14 @@ Usage:
   rss-validate.py membership SITE_DIR [--limit N]
   rss-validate.py report SITE_DIR [--limit N]
 
-check      validates every index.xml under SITE_DIR structurally.
+check      validates every index.xml under SITE_DIR structurally. An item
+           link is the story's identity in URL form (issue #511): a
+           multi-publisher story links this site's story page — absolute,
+           trailing slash, resolving to a rendered page — and a
+           single-publisher story links the original article, any absolute
+           http(s) URL. GUIDs, never links, are the join key of the
+           membership check, because a single-publisher item's link has no
+           story slug in it.
 membership compares feed membership to the HTML coverage set per scope.
 report     prints a JSON performance report: feed count, total bytes,
            largest feed (the publication budget baseline, #445).
@@ -161,15 +168,23 @@ def cmd_check(site, limit):
             ilink = item.find("link")
             if ilink is None or not (ilink.text or "").strip():
                 fail(problems, f"{where}: <link> missing or empty")
-            elif not is_absolute_url(ilink.text) or not ilink.text.endswith("/"):
-                fail(problems, f"{where}: item link is not an absolute page URL: {ilink.text}")
+            elif not is_absolute_url(ilink.text):
+                fail(problems, f"{where}: item link is not an absolute URL: {ilink.text}")
             elif prefix and ilink.text.startswith(prefix):
-                # No broken advertised link: the link must resolve to a
-                # rendered page of this build (after the base path).
-                target = os.path.join(site, ilink.text[len(prefix):].strip("/") or "index")
-                if not os.path.isfile(os.path.join(target, "index.html")) \
-                        and not os.path.isfile(target):
-                    fail(problems, f"{where}: item link does not resolve to a page: {ilink.text}")
+                # This site's own link (issue #511: the story page of a
+                # multi-publisher story): it must be a page URL — trailing
+                # slash — and resolve to a rendered page of this build
+                # (after the base path). A single-publisher story's item
+                # link is the original article instead: any absolute
+                # http(s) URL, checked above and never here.
+                if not ilink.text.endswith("/"):
+                    fail(problems, f"{where}: site item link is not an absolute page URL: {ilink.text}")
+                else:
+                    # No broken advertised link.
+                    target = os.path.join(site, ilink.text[len(prefix):].strip("/") or "index")
+                    if not os.path.isfile(os.path.join(target, "index.html")) \
+                            and not os.path.isfile(target):
+                        fail(problems, f"{where}: item link does not resolve to a page: {ilink.text}")
             desc = item.find("description")
             if desc is None or not (desc.text or "").strip():
                 fail(problems, f"{where}: <description> missing or empty")
@@ -192,11 +207,6 @@ def read_page(path):
         return open(path, encoding="utf-8").read()
     except OSError:
         return ""
-
-
-def slug_from_url(url):
-    parts = [p for p in url.split("/") if p]
-    return parts[-1] if parts else ""
 
 
 def story_pages(site):
@@ -336,13 +346,19 @@ def collect_html_coverage(site):
     return coverage, universe
 
 
-def item_slugs(channel):
-    slugs = []
+def item_ids(channel):
+    """The item identities: the stable GUIDs. Issue #511 keys membership on
+    the GUID, never the link: a single-publisher item links the original
+    article, an external URL with no story slug in it, while the GUID is
+    the story identity everywhere. The checked snapshots keep the story
+    identity equal to its page slug (storyID == slug), the same key the
+    HTML coverage set is built from."""
+    ids = []
     for item in channel.findall("item"):
-        link = item.find("link")
-        if link is not None and link.text:
-            slugs.append(slug_from_url(link.text))
-    return slugs
+        guid = item.find("guid")
+        if guid is not None and guid.text:
+            ids.append(guid.text.strip())
+    return ids
 
 
 def cmd_membership(site, limit):
@@ -360,7 +376,7 @@ def cmd_membership(site, limit):
         root, channel = parse_feed(site, path, problems)
         if root is None:
             continue
-        actual = item_slugs(channel)
+        actual = item_ids(channel)
         expected = coverage.get(scope, set())
         covered.add(scope)
         actual_set = set(actual)

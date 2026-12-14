@@ -7,9 +7,15 @@
     narrow this slice with native `where` filters instead of rebuilding it
     per feed.
   - items:    story Path -> item record (rss/item.html: identity, dates,
-    sort key), computed once per story for every feed that carries it.
-  - latest:   the item records of the whole universe, ordered and capped
-    at the RSS limit — the home feed.
+    sort key, publisher-aware link), computed once per story for every
+    feed that carries it. Issue #511: the universe is deduplicated by
+    stable story identity before anything else — a story the projection
+    carries on more than one page is one item, the last projection entry
+    owning the identity exactly like the content adapter's slug rule —
+    and stories without a public article are never items.
+  - latest:   the deduplicated item records of the whole universe,
+    ordered and capped at the RSS limit — the home feed. The dedup runs
+    before the cap, so a duplicated identity never consumes two slots.
   - limit:    the configured RSS item cap (services.rss.limit, default 50).
 
   Issue #481: the RSS-OUT-01 selector rebuilt the universe, a permalink
@@ -37,10 +43,20 @@
 {{- $skewEnd := 9223372036854775807 }}
 {{- with hugo.Data.homepage }}{{ with .generatedAt }}{{ $skewEnd = add (int ((time.AsTime .).UTC.Unix)) 86400 }}{{ end }}{{ end }}
 {{- $byPath := newScratch }}
+{{- /* Issue #511: one item per story. The last projection entry owns a
+       story identity (the adapter's slug-collision rule), and a story
+       without a public article is not a feed item at all; both happen
+       before the limit, so duplicates never consume two slots. */ -}}
+{{- $owner := newScratch }}
+{{- range $universe }}{{ $owner.Set (printf "owner:%s" (.Params.storyID | default .Params.slug)) .Path }}{{ end }}
 {{- $items := slice }}
 {{- range $universe }}
-  {{- $item := partial "rss/item.html" (dict "page" . "skewEnd" $skewEnd) }}
-  {{- $byPath.SetInMap "items" .Path $item }}
-  {{- $items = $items | append $item }}
+  {{- if eq ($owner.Get (printf "owner:%s" (.Params.storyID | default .Params.slug))) .Path }}
+    {{- $item := partial "rss/item.html" (dict "page" . "skewEnd" $skewEnd) }}
+    {{- if not $item.omit }}
+      {{- $byPath.SetInMap "items" .Path $item }}
+      {{- $items = $items | append $item }}
+    {{- end }}
+  {{- end }}
 {{- end }}
 {{- return dict "universe" $universe "items" ($byPath.Get "items" | default dict) "latest" (first $limit (sort $items "key")) "limit" $limit }}
