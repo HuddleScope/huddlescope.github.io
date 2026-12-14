@@ -403,6 +403,21 @@ club blogs exist for major programmes only; the staged sweep is tracked in
 [ncaa-fbs-coverage.md](ncaa-fbs-coverage.md) and
 [ncaa-fcs-coverage.md](ncaa-fcs-coverage.md).
 
+### Dedicated-site search for the NFL and NCAA gaps (2026-12-14)
+
+Following up on the two gaps above, a directory-level search looked for
+dedicated (non-official) club sites for the 14 NFL clubs without one and for
+NCAA programmes. It surfaced media **networks** rather than independent club
+blogs: SB Nation (a blog for every club), FanSided and 32BeatWriters (team
+networks), plus message boards (247Sports, collegesports-fans) and a years-old
+Reddit listing of non-SB-Nation independent blogs. SB Nation is the largest and
+the only network covering every gap club, but it sits under the PMC terms
+review the repository has deferred ([ncaa-fbs-coverage.md](ncaa-fbs-coverage.md)),
+and the search did not surface an active independent club blog with a
+permissively-licensed feed. **No new team-dedicated source was registered.**
+The NFL 14-club gap stays bounded by that review; the NCAA club gap by the
+network and SIDEARM structure.
+
 ## Procedure for repeat audits and new sources (CFL, NCAA)
 
 New-league onboarding (#314 CFL, #315 NCAA FBS, #316 NCAA FCS) uses the same
