@@ -257,3 +257,93 @@ sources:
     poll_interval: 1h
     acceptable_use: allowed
     license: "Advertised site feed (page autodiscovery, robots.txt allows /rss); only headline, sanitized summary and link are published"
+
+  # Candidate, not enabled. College football news, schedules and scores
+  # (FBS focus, other levels included, so mixed). 2026-12-14: HTTP 200
+  # text/xml, RSS 2.0, 10 items, newest same-day, all dated; article images
+  # are served from the site's own host. robots.txt disallows only
+  # /wp-admin/. No terms of use page could be located, so permission is
+  # undocumented: acceptable_use stays unknown and the source stays disabled
+  # until the terms are confirmed (docs/feed-access-audit.md).
+  - id: heartlandcollegesports
+    name: Heartland College Sports
+    publication: Heartland College Sports
+    url: https://www.heartlandcollegesports.com/feed/
+    category: national
+    enabled: false
+    verification: confirmed_xml
+    admission: strict
+    scope: mixed
+    leagues: [ncaa]
+    priority: 30
+    poll_interval: 1h
+    acceptable_use: unknown
+
+  # Candidate, not enabled. College football schedules, results and news
+  # (FBS focus, so mixed). 2026-12-14: HTTP 200 application/rss+xml, RSS
+  # 2.0, 10 items, newest 2 days old, all dated; the feed carries no
+  # article images. robots.txt places no restriction on the feed path. No
+  # terms of use page could be located, so permission is undocumented:
+  # acceptable_use stays unknown and the source stays disabled until the
+  # terms are confirmed (docs/feed-access-audit.md).
+  - id: fbschedules
+    name: FBSchedules
+    publication: FBSchedules
+    url: https://fbschedules.com/feed/
+    category: national
+    enabled: false
+    verification: confirmed_xml
+    admission: strict
+    scope: mixed
+    leagues: [ncaa]
+    priority: 30
+    poll_interval: 1h
+    acceptable_use: unknown
+
+  # Candidate, not enabled. The College Football Data blog (data, models
+  # and analysis). 2026-12-14: HTTP 200 application/rss+xml, RSS 2.0, 15
+  # items, newest 4 days old, all dated; the only image hosts in the feed
+  # are images.unsplash.com and the operator's own domain, not article
+  # photographs. robots.txt answers 404. The published terms (Rad Sports
+  # Analytics LLC) govern API access and API data only and exclude
+  # photographs and editorial content, so the blog's permission is
+  # undocumented: acceptable_use stays unknown and the source stays disabled
+  # until permission is documented (docs/feed-access-audit.md).
+  - id: collegefootballdata
+    name: College Football Data — Blog
+    publication: College Football Data
+    url: https://blog.collegefootballdata.com/rss/
+    category: national
+    enabled: false
+    verification: confirmed_xml
+    admission: strict
+    scope: mixed
+    leagues: [ncaa]
+    priority: 30
+    poll_interval: 1h
+    acceptable_use: unknown
+
+  # Candidate, not enabled. ESPN's college football section feed. 2026-12-14:
+  # HTTP 200 text/xml, RSS 2.0, 19 items, newest same-day, all dated. The
+  # paths probed for #315 on 2026-12-06 (/espn/rss/ncf/news and friends)
+  # 404; this hyphenated path answers. ESPN's edge answered the ingestion
+  # client with HTTP 202 plus an HTML interstitial in production before (the
+  # espn-nfl history in nfl.yaml, rolled back 2026-12-13), so this feed is
+  # monitored, not enabled: if the interstitial reappears the disposition is
+  # restricted and it is never retried through another route. The ESPN RSS
+  # terms recorded for espn-nfl apply and still need the RSS-ACCESS-05
+  # review (docs/feed-access-audit.md).
+  - id: espn-college-football
+    name: ESPN — College Football
+    publication: ESPN
+    url: https://www.espn.com/espn/rss/college-football/news
+    category: national
+    enabled: false
+    verification: confirmed_xml
+    admission: strict
+    scope: mixed
+    leagues: [ncaa]
+    priority: 30
+    poll_interval: 1h
+    acceptable_use: unknown
+    license: "ESPN RSS terms: display feed content unmodified (headline, summary, URL), link to espn.com, no advertising in ESPN RSS content"

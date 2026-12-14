@@ -304,6 +304,54 @@ source) plus raw channel-title reads. Outcomes:
 All probes: default identity, one request each, no retries, 2026-12-08.
 Dated notes with the same evidence are in `conf/sources/nfl.yaml`.
 
+## New candidates 2026-12-14 (CFL and NCAA gap search)
+
+A search for feeds the active leagues still lack (CFL above all, plus NCAA
+FBS/FCS and UFL) probed every candidate found through feed directories and
+search engines. Each candidate got one ingestion request (`rss.Validator`,
+the same code path `ingest sources check` uses, one request per candidate,
+developer workstation, default HuddleScope identity), then its `robots.txt`
+and terms of use were read. The six usable feeds below are registered
+**disabled** with `acceptable_use: unknown`: the feed works, but no terms
+document permission for feed reuse, so they wait for RSS-ACCESS-05 (#330)
+like every other undocumented source. **No `enabled` flag changed.**
+
+| Source | Tested URL | Status | Content type | Parsed | Newest item | Feed image hosts | robots.txt | Terms / RSS policy | Disposition |
+| --- | --- | --- | --- | ---: | --- | --- | --- | --- | --- |
+| `cflnewshub` | `https://cflnewshub.com/feed/` | 200 | `application/rss+xml` | 10 | 2026-12-13 | – | allows `/` | none found (privacy policy only) | Candidate, disabled: permission undocumented |
+| `cflpa` | `https://cflpa.com/feed` | 200 | `application/rss+xml` | 10 | 2026-12-10 | `cflpa.com` | allows, `Crawl-delay: 10` | app-oriented terms; redistribution needs explicit permission; the licensing page covers NIL and merchandising | Candidate, disabled: permission undocumented |
+| `heartlandcollegesports` | `https://www.heartlandcollegesports.com/feed/` | 200 | `text/xml` | 10 | 2026-12-14 | own host | disallows only `/wp-admin/` | none found | Candidate, disabled: permission undocumented |
+| `fbschedules` | `https://fbschedules.com/feed/` | 200 | `application/rss+xml` | 10 | 2026-12-12 | – | no feed restriction | none found | Candidate, disabled: permission undocumented |
+| `collegefootballdata` | `https://blog.collegefootballdata.com/rss/` | 200 | `application/rss+xml` | 15 | 2026-12-10 | Unsplash + operator host | 404 | `/terms` (Rad Sports Analytics LLC) governs API access and API data only; §8 excludes photographs and editorial content | Candidate, disabled: permission undocumented |
+| `espn-college-football` | `https://www.espn.com/espn/rss/college-football/news` | 200 | `text/xml` | 19 | 2026-12-14 | – | allowed | ESPN RSS terms (recorded for `espn-nfl`): display unmodified, link to espn.com, no advertising | Candidate, disabled: monitor the interstitial pattern |
+
+The ESPN college football note in [Procedure](#procedure-for-repeat-audits-and-new-sources-cfl-ncaa)
+records `/espn/rss/ncf/news` as a 404 (2026-12-06, #315); the hyphenated
+`/espn/rss/college-football/news` path answers with valid XML on 2026-12-14.
+ESPN's edge answered the ingestion client with HTTP 202 plus an HTML
+interstitial in production before (`espn-nfl`, enabled 2026-12-02, rolled
+back 2026-12-13 — [feed-recovery.md](feed-recovery.md)). An HTML interstitial
+is the publisher refusing automated access, so `espn-college-football` is
+monitored, not enabled, and if the interstitial reappears the disposition is
+`restricted` and it is never retried through another route.
+
+### Rejected on terms (feed works, permission refused)
+
+| Candidate | Tested URL | Finding | Disposition |
+| --- | --- | --- | --- |
+| ClutchPoints — NCAA Football | `https://clutchpoints.com/ncaa-football/feed` | 200, 75 items, newest 2026-12-14; terms forbid scraping/crawling and redistribution without written permission; robots.txt allows the feed path but blocks AI crawlers (GPTBot, ClaudeBot, CCBot, anthropic-ai) | Genuinely restricted; not registered |
+| The Athletic — College Football | `https://www.nytimes.com/athletic/rss/college-football/` | 200, 100 items, newest 2026-12-14 (the freshest feed found); NYT Terms of Service (effective 2026-01-20) §2.1 limit content to personal, non-commercial use, §2.3 forbids reproduction/distribution, and scraping and automated collection are banned | Genuinely restricted; not registered |
+
+### Not registered (no feed, stale, or out of scope)
+
+| Candidate | Finding (2026-12-14) |
+| --- | --- |
+| `cfl.ca/feed/rss/` | HTTP 404 — the league-feed conclusion of 2026-12-05 and 2026-12-08 holds |
+| 613sportsblog, `cflaa.ca`, `cfbnewsnow.com` | feeds answer but the newest items are 2023-05-25, 2025-10-12 and 2025-12-01 — stale |
+| `rivals.com`, `247sports.com` | no parseable feed (`parse_error` / HTML) |
+| `ufl.com`, `www.ufl.com` feed paths | TLS certificate mismatch on every path probed (the certificate is valid for `homepage.p02.wp.it.ufl.edu`) |
+| SportsBettingDime — College Football | fresh feed (20 items, newest 2026-12-12) but no public terms of use could be found and the editorial fit is low (betting affiliate) |
+
 ## Procedure for repeat audits and new sources (CFL, NCAA)
 
 New-league onboarding (#314 CFL, #315 NCAA FBS, #316 NCAA FCS) uses the same
