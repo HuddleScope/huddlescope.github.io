@@ -136,6 +136,15 @@ sources:
     max_entries: 200
     license: Headline, summary and link to the publisher only; full articles stay on the publisher site
     acceptable_use: allowed
+    images:
+      status: allowed
+      evidence: "The publisher delivers the article photograph in its public RSS
+        feed (rss_enclosure on gsp-image-cdn.wmsports.io, measured 2026-12-14 with `ingest sources check`). HuddleScope embeds
+        the publisher's own https URL unchanged and credits the article. Operator
+        decision 2026-12-14 (docs/image-policy.md)."
+      attribution: "Bleacher Report"
+      allowed_hosts: [gsp-image-cdn.wmsports.io]
+      delivery: remote
 
   - id: sportsillustrated
     name: Sports Illustrated — all sports
@@ -150,6 +159,15 @@ sources:
     max_entries: 100
     license: Headline, summary and link to the publisher only; full articles stay on the publisher site
     acceptable_use: allowed
+    images:
+      status: allowed
+      evidence: "The publisher delivers the article photograph in its public RSS
+        feed (media_thumbnail on images2.minutemediacdn.com, measured 2026-12-14 with `ingest sources check`). HuddleScope embeds
+        the publisher's own https URL unchanged and credits the article. Operator
+        decision 2026-12-14 (docs/image-policy.md)."
+      attribution: "Sports Illustrated"
+      allowed_hosts: [images2.minutemediacdn.com]
+      delivery: remote
 
   - id: frontofficesports
     name: Front Office Sports — all sports
@@ -164,6 +182,15 @@ sources:
     max_entries: 100
     license: Headline, summary and link to the publisher only; full articles stay on the publisher site
     acceptable_use: allowed
+    images:
+      status: allowed
+      evidence: "The publisher delivers the article photograph in its public RSS
+        feed (media_thumbnail on frontofficesports.com, measured 2026-12-14 with `ingest sources check`). HuddleScope embeds
+        the publisher's own https URL unchanged and credits the article. Operator
+        decision 2026-12-14 (docs/image-policy.md)."
+      attribution: "Front Office Sports"
+      allowed_hosts: [frontofficesports.com]
+      delivery: remote
 
   # Enabled 2026-12-02 by RSS-ACCESS-05 (#330), wave 1; recovered 2026-12-13
   # after the production observation ledger met the exit criteria
@@ -185,6 +212,15 @@ sources:
     max_entries: 100
     license: Headline, summary and link to the publisher only; full articles stay on the publisher site
     acceptable_use: allowed
+    images:
+      status: allowed
+      evidence: "The publisher delivers the article photograph in its public RSS
+        feed (media_content on cdn1.thecomeback.com, measured 2026-12-14 with `ingest sources check`). HuddleScope embeds
+        the publisher's own https URL unchanged and credits the article. Operator
+        decision 2026-12-14 (docs/image-policy.md)."
+      attribution: "Awful Announcing"
+      allowed_hosts: [cdn1.thecomeback.com]
+      delivery: remote
 
   # Re-probed 2026-12-08: 402 — the feed rejects non-browser clients
   # (bot check / paywall). Stays disabled (issue #412, FEEDS-12).
@@ -262,6 +298,15 @@ sources:
     admission: strict
     priority: 1
     acceptable_use: allowed
+    images:
+      status: allowed
+      evidence: "The publisher delivers the article photograph in its public RSS
+        feed (media_content on nbcsports.brightspotcdn.com, measured 2026-12-14 with `ingest sources check`). HuddleScope embeds
+        the publisher's own https URL unchanged and credits the article. Operator
+        decision 2026-12-14 (docs/image-policy.md)."
+      attribution: "ProFootballTalk"
+      allowed_hosts: [nbcsports.brightspotcdn.com]
+      delivery: remote
 
   - id: yahoo-sports-nfl
     name: Yahoo Sports NFL
@@ -292,6 +337,16 @@ sources:
     leagues: [nfl, ncaa]
     priority: 1
     acceptable_use: allowed
+    images:
+      status: allowed
+      evidence: "The publisher delivers the article photograph in its public RSS
+        feed (the first <img> of the item description on statico.profootballnetwork.com, measured 2026-12-14 with `ingest sources check`). HuddleScope embeds
+        the publisher's own https URL unchanged and credits the article. Operator
+        decision 2026-12-14 (docs/image-policy.md)."
+      attribution: "Pro Football Network"
+      allowed_hosts: [statico.profootballnetwork.com]
+      description_images: true
+      delivery: remote
     license: Headline, summary and link to the publisher only; full articles stay on the publisher site
 
   - id: pfrumors
@@ -342,6 +397,15 @@ sources:
     admission_reason: Official team site news feed
     priority: 100
     acceptable_use: allowed
+    images:
+      status: allowed
+      evidence: "The publisher delivers the article photograph in its public RSS
+        feed (media_content and rss_enclosure on static.clubs.nfl.com, measured 2026-12-14 with `ingest sources check`). HuddleScope embeds
+        the publisher's own https URL unchanged and credits the article. Operator
+        decision 2026-12-14 (docs/image-policy.md)."
+      attribution: "Atlanta Falcons"
+      allowed_hosts: [static.clubs.nfl.com]
+      delivery: remote
 
   - id: official-atl
     name: Atlanta Falcons (official)
@@ -355,6 +419,15 @@ sources:
     admission_reason: Official team site news feed
     priority: 100
     acceptable_use: allowed
+    images:
+      status: allowed
+      evidence: "The publisher delivers the article photograph in its public RSS
+        feed (media_content and rss_enclosure on static.clubs.nfl.com, measured 2026-12-14 with `ingest sources check`). HuddleScope embeds
+        the publisher's own https URL unchanged and credits the article. Operator
+        decision 2026-12-14 (docs/image-policy.md)."
+      attribution: "Baltimore Ravens"
+      allowed_hosts: [static.clubs.nfl.com]
+      delivery: remote
 
   - id: official-bal
     name: Baltimore Ravens (official)
@@ -368,6 +441,15 @@ sources:
     admission_reason: Official team site news feed
     priority: 100
     acceptable_use: allowed
+    images:
+      status: allowed
+      evidence: "The publisher delivers the article photograph in its public RSS
+        feed (media_content and rss_enclosure on static.clubs.nfl.com, measured 2026-12-14 with `ingest sources check`). HuddleScope embeds
+        the publisher's own https URL unchanged and credits the article. Operator
+        decision 2026-12-14 (docs/image-policy.md)."
+      attribution: "Buffalo Bills"
+      allowed_hosts: [static.clubs.nfl.com]
+      delivery: remote
 
   - id: official-buf
     name: Buffalo Bills (official)
@@ -381,6 +463,15 @@ sources:
     admission_reason: Official team site news feed
     priority: 100
     acceptable_use: allowed
+    images:
+      status: allowed
+      evidence: "The publisher delivers the article photograph in its public RSS
+        feed (media_content and rss_enclosure on static.clubs.nfl.com, measured 2026-12-14 with `ingest sources check`). HuddleScope embeds
+        the publisher's own https URL unchanged and credits the article. Operator
+        decision 2026-12-14 (docs/image-policy.md)."
+      attribution: "Carolina Panthers"
+      allowed_hosts: [static.clubs.nfl.com]
+      delivery: remote
 
   - id: official-car
     name: Carolina Panthers (official)
@@ -394,6 +485,15 @@ sources:
     admission_reason: Official team site news feed
     priority: 100
     acceptable_use: allowed
+    images:
+      status: allowed
+      evidence: "The publisher delivers the article photograph in its public RSS
+        feed (media_content and rss_enclosure on static.clubs.nfl.com, measured 2026-12-14 with `ingest sources check`). HuddleScope embeds
+        the publisher's own https URL unchanged and credits the article. Operator
+        decision 2026-12-14 (docs/image-policy.md)."
+      attribution: "Chicago Bears"
+      allowed_hosts: [static.clubs.nfl.com]
+      delivery: remote
 
   - id: official-chi
     name: Chicago Bears (official)
@@ -407,6 +507,15 @@ sources:
     admission_reason: Official team site news feed
     priority: 100
     acceptable_use: allowed
+    images:
+      status: allowed
+      evidence: "The publisher delivers the article photograph in its public RSS
+        feed (media_content and rss_enclosure on static.clubs.nfl.com, measured 2026-12-14 with `ingest sources check`). HuddleScope embeds
+        the publisher's own https URL unchanged and credits the article. Operator
+        decision 2026-12-14 (docs/image-policy.md)."
+      attribution: "Cincinnati Bengals"
+      allowed_hosts: [static.clubs.nfl.com]
+      delivery: remote
 
   - id: official-cin
     name: Cincinnati Bengals (official)
@@ -420,6 +529,15 @@ sources:
     admission_reason: Official team site news feed
     priority: 100
     acceptable_use: allowed
+    images:
+      status: allowed
+      evidence: "The publisher delivers the article photograph in its public RSS
+        feed (media_content and rss_enclosure on static.clubs.nfl.com, measured 2026-12-14 with `ingest sources check`). HuddleScope embeds
+        the publisher's own https URL unchanged and credits the article. Operator
+        decision 2026-12-14 (docs/image-policy.md)."
+      attribution: "Cleveland Browns"
+      allowed_hosts: [static.clubs.nfl.com]
+      delivery: remote
 
   - id: official-cle
     name: Cleveland Browns (official)
@@ -433,6 +551,15 @@ sources:
     admission_reason: Official team site news feed
     priority: 100
     acceptable_use: allowed
+    images:
+      status: allowed
+      evidence: "The publisher delivers the article photograph in its public RSS
+        feed (media_content and rss_enclosure on static.clubs.nfl.com, measured 2026-12-14 with `ingest sources check`). HuddleScope embeds
+        the publisher's own https URL unchanged and credits the article. Operator
+        decision 2026-12-14 (docs/image-policy.md)."
+      attribution: "Dallas Cowboys"
+      allowed_hosts: [static.clubs.nfl.com]
+      delivery: remote
 
   - id: official-dal
     name: Dallas Cowboys (official)
@@ -446,6 +573,15 @@ sources:
     admission_reason: Official team site news feed
     priority: 100
     acceptable_use: allowed
+    images:
+      status: allowed
+      evidence: "The publisher delivers the article photograph in its public RSS
+        feed (media_content and rss_enclosure on static.clubs.nfl.com, measured 2026-12-14 with `ingest sources check`). HuddleScope embeds
+        the publisher's own https URL unchanged and credits the article. Operator
+        decision 2026-12-14 (docs/image-policy.md)."
+      attribution: "Denver Broncos"
+      allowed_hosts: [static.clubs.nfl.com]
+      delivery: remote
 
   - id: official-den
     name: Denver Broncos (official)
@@ -459,6 +595,15 @@ sources:
     admission_reason: Official team site news feed
     priority: 100
     acceptable_use: allowed
+    images:
+      status: allowed
+      evidence: "The publisher delivers the article photograph in its public RSS
+        feed (media_content and rss_enclosure on static.clubs.nfl.com, measured 2026-12-14 with `ingest sources check`). HuddleScope embeds
+        the publisher's own https URL unchanged and credits the article. Operator
+        decision 2026-12-14 (docs/image-policy.md)."
+      attribution: "Detroit Lions"
+      allowed_hosts: [static.clubs.nfl.com]
+      delivery: remote
 
   - id: official-det
     name: Detroit Lions (official)
@@ -472,6 +617,15 @@ sources:
     admission_reason: Official team site news feed
     priority: 100
     acceptable_use: allowed
+    images:
+      status: allowed
+      evidence: "The publisher delivers the article photograph in its public RSS
+        feed (media_content and rss_enclosure on static.clubs.nfl.com, measured 2026-12-14 with `ingest sources check`). HuddleScope embeds
+        the publisher's own https URL unchanged and credits the article. Operator
+        decision 2026-12-14 (docs/image-policy.md)."
+      attribution: "Green Bay Packers"
+      allowed_hosts: [static.clubs.nfl.com]
+      delivery: remote
 
   - id: official-gb
     name: Green Bay Packers (official)
@@ -485,6 +639,15 @@ sources:
     admission_reason: Official team site news feed
     priority: 100
     acceptable_use: allowed
+    images:
+      status: allowed
+      evidence: "The publisher delivers the article photograph in its public RSS
+        feed (media_content and rss_enclosure on static.clubs.nfl.com, measured 2026-12-14 with `ingest sources check`). HuddleScope embeds
+        the publisher's own https URL unchanged and credits the article. Operator
+        decision 2026-12-14 (docs/image-policy.md)."
+      attribution: "Houston Texans"
+      allowed_hosts: [static.clubs.nfl.com]
+      delivery: remote
 
   - id: official-hou
     name: Houston Texans (official)
@@ -498,6 +661,15 @@ sources:
     admission_reason: Official team site news feed
     priority: 100
     acceptable_use: allowed
+    images:
+      status: allowed
+      evidence: "The publisher delivers the article photograph in its public RSS
+        feed (media_content and rss_enclosure on static.clubs.nfl.com, measured 2026-12-14 with `ingest sources check`). HuddleScope embeds
+        the publisher's own https URL unchanged and credits the article. Operator
+        decision 2026-12-14 (docs/image-policy.md)."
+      attribution: "Indianapolis Colts"
+      allowed_hosts: [static.clubs.nfl.com]
+      delivery: remote
 
   - id: official-ind
     name: Indianapolis Colts (official)
@@ -511,6 +683,15 @@ sources:
     admission_reason: Official team site news feed
     priority: 100
     acceptable_use: allowed
+    images:
+      status: allowed
+      evidence: "The publisher delivers the article photograph in its public RSS
+        feed (media_content and rss_enclosure on static.clubs.nfl.com, measured 2026-12-14 with `ingest sources check`). HuddleScope embeds
+        the publisher's own https URL unchanged and credits the article. Operator
+        decision 2026-12-14 (docs/image-policy.md)."
+      attribution: "Jacksonville Jaguars"
+      allowed_hosts: [static.clubs.nfl.com]
+      delivery: remote
 
   - id: official-jax
     name: Jacksonville Jaguars (official)
@@ -524,6 +705,15 @@ sources:
     admission_reason: Official team site news feed
     priority: 100
     acceptable_use: allowed
+    images:
+      status: allowed
+      evidence: "The publisher delivers the article photograph in its public RSS
+        feed (media_content and rss_enclosure on static.clubs.nfl.com, measured 2026-12-14 with `ingest sources check`). HuddleScope embeds
+        the publisher's own https URL unchanged and credits the article. Operator
+        decision 2026-12-14 (docs/image-policy.md)."
+      attribution: "Kansas City Chiefs"
+      allowed_hosts: [static.clubs.nfl.com]
+      delivery: remote
 
   - id: official-kc
     name: Kansas City Chiefs (official)
@@ -560,6 +750,15 @@ sources:
     admission_reason: Official team site news feed
     priority: 100
     acceptable_use: allowed
+    images:
+      status: allowed
+      evidence: "The publisher delivers the article photograph in its public RSS
+        feed (media_content and rss_enclosure on static.clubs.nfl.com, measured 2026-12-14 with `ingest sources check`). HuddleScope embeds
+        the publisher's own https URL unchanged and credits the article. Operator
+        decision 2026-12-14 (docs/image-policy.md)."
+      attribution: "Los Angeles Rams"
+      allowed_hosts: [static.clubs.nfl.com]
+      delivery: remote
 
   - id: official-lar
     name: Los Angeles Rams (official)
@@ -573,6 +772,15 @@ sources:
     admission_reason: Official team site news feed
     priority: 100
     acceptable_use: allowed
+    images:
+      status: allowed
+      evidence: "The publisher delivers the article photograph in its public RSS
+        feed (media_content and rss_enclosure on static.clubs.nfl.com, measured 2026-12-14 with `ingest sources check`). HuddleScope embeds
+        the publisher's own https URL unchanged and credits the article. Operator
+        decision 2026-12-14 (docs/image-policy.md)."
+      attribution: "Las Vegas Raiders"
+      allowed_hosts: [static.clubs.nfl.com]
+      delivery: remote
 
   - id: official-lv
     name: Las Vegas Raiders (official)
@@ -586,6 +794,15 @@ sources:
     admission_reason: Official team site news feed
     priority: 100
     acceptable_use: allowed
+    images:
+      status: allowed
+      evidence: "The publisher delivers the article photograph in its public RSS
+        feed (media_content and rss_enclosure on static.clubs.nfl.com, measured 2026-12-14 with `ingest sources check`). HuddleScope embeds
+        the publisher's own https URL unchanged and credits the article. Operator
+        decision 2026-12-14 (docs/image-policy.md)."
+      attribution: "Miami Dolphins"
+      allowed_hosts: [static.clubs.nfl.com]
+      delivery: remote
 
   - id: official-mia
     name: Miami Dolphins (official)
@@ -599,6 +816,15 @@ sources:
     admission_reason: Official team site news feed
     priority: 100
     acceptable_use: allowed
+    images:
+      status: allowed
+      evidence: "The publisher delivers the article photograph in its public RSS
+        feed (media_content and rss_enclosure on static.clubs.nfl.com, measured 2026-12-14 with `ingest sources check`). HuddleScope embeds
+        the publisher's own https URL unchanged and credits the article. Operator
+        decision 2026-12-14 (docs/image-policy.md)."
+      attribution: "Minnesota Vikings"
+      allowed_hosts: [static.clubs.nfl.com]
+      delivery: remote
 
   - id: official-min
     name: Minnesota Vikings (official)
@@ -612,6 +838,15 @@ sources:
     admission_reason: Official team site news feed
     priority: 100
     acceptable_use: allowed
+    images:
+      status: allowed
+      evidence: "The publisher delivers the article photograph in its public RSS
+        feed (media_content and rss_enclosure on static.clubs.nfl.com, measured 2026-12-14 with `ingest sources check`). HuddleScope embeds
+        the publisher's own https URL unchanged and credits the article. Operator
+        decision 2026-12-14 (docs/image-policy.md)."
+      attribution: "New England Patriots"
+      allowed_hosts: [static.clubs.nfl.com]
+      delivery: remote
 
   - id: official-ne
     name: New England Patriots (official)
@@ -625,6 +860,15 @@ sources:
     admission_reason: Official team site news feed
     priority: 100
     acceptable_use: allowed
+    images:
+      status: allowed
+      evidence: "The publisher delivers the article photograph in its public RSS
+        feed (media_content and rss_enclosure on static.clubs.nfl.com, measured 2026-12-14 with `ingest sources check`). HuddleScope embeds
+        the publisher's own https URL unchanged and credits the article. Operator
+        decision 2026-12-14 (docs/image-policy.md)."
+      attribution: "New Orleans Saints"
+      allowed_hosts: [static.clubs.nfl.com]
+      delivery: remote
 
   - id: official-no
     name: New Orleans Saints (official)
@@ -638,6 +882,15 @@ sources:
     admission_reason: Official team site news feed
     priority: 100
     acceptable_use: allowed
+    images:
+      status: allowed
+      evidence: "The publisher delivers the article photograph in its public RSS
+        feed (media_content and rss_enclosure on static.clubs.nfl.com, measured 2026-12-14 with `ingest sources check`). HuddleScope embeds
+        the publisher's own https URL unchanged and credits the article. Operator
+        decision 2026-12-14 (docs/image-policy.md)."
+      attribution: "Pro Football Focus"
+      allowed_hosts: [static.clubs.nfl.com]
+      delivery: remote
 
   - id: pff
     name: Pro Football Focus
@@ -727,6 +980,15 @@ sources:
     admission_reason: Official team site news feed
     priority: 100
     acceptable_use: allowed
+    images:
+      status: allowed
+      evidence: "The publisher delivers the article photograph in its public RSS
+        feed (media_content and rss_enclosure on static.clubs.nfl.com, measured 2026-12-14 with `ingest sources check`). HuddleScope embeds
+        the publisher's own https URL unchanged and credits the article. Operator
+        decision 2026-12-14 (docs/image-policy.md)."
+      attribution: "New York Jets"
+      allowed_hosts: [static.clubs.nfl.com]
+      delivery: remote
 
   - id: official-nyj
     name: New York Jets (official)
@@ -740,6 +1002,15 @@ sources:
     admission_reason: Official team site news feed
     priority: 100
     acceptable_use: allowed
+    images:
+      status: allowed
+      evidence: "The publisher delivers the article photograph in its public RSS
+        feed (media_content and rss_enclosure on static.clubs.nfl.com, measured 2026-12-14 with `ingest sources check`). HuddleScope embeds
+        the publisher's own https URL unchanged and credits the article. Operator
+        decision 2026-12-14 (docs/image-policy.md)."
+      attribution: "Philadelphia Eagles"
+      allowed_hosts: [static.clubs.nfl.com]
+      delivery: remote
 
   - id: official-phi
     name: Philadelphia Eagles (official)
@@ -776,6 +1047,15 @@ sources:
     admission_reason: Official team site news feed
     priority: 100
     acceptable_use: allowed
+    images:
+      status: allowed
+      evidence: "The publisher delivers the article photograph in its public RSS
+        feed (media_content and rss_enclosure on static.clubs.nfl.com, measured 2026-12-14 with `ingest sources check`). HuddleScope embeds
+        the publisher's own https URL unchanged and credits the article. Operator
+        decision 2026-12-14 (docs/image-policy.md)."
+      attribution: "San Francisco 49ers"
+      allowed_hosts: [static.clubs.nfl.com]
+      delivery: remote
 
   - id: official-sf
     name: San Francisco 49ers (official)
@@ -789,6 +1069,15 @@ sources:
     admission_reason: Official team site news feed
     priority: 100
     acceptable_use: allowed
+    images:
+      status: allowed
+      evidence: "The publisher delivers the article photograph in its public RSS
+        feed (media_content and rss_enclosure on static.clubs.nfl.com, measured 2026-12-14 with `ingest sources check`). HuddleScope embeds
+        the publisher's own https URL unchanged and credits the article. Operator
+        decision 2026-12-14 (docs/image-policy.md)."
+      attribution: "Seattle Seahawks"
+      allowed_hosts: [static.clubs.nfl.com]
+      delivery: remote
 
   - id: official-sea
     name: Seattle Seahawks (official)
@@ -802,6 +1091,15 @@ sources:
     admission_reason: Official team site news feed
     priority: 100
     acceptable_use: allowed
+    images:
+      status: allowed
+      evidence: "The publisher delivers the article photograph in its public RSS
+        feed (media_content and rss_enclosure on static.clubs.nfl.com, measured 2026-12-14 with `ingest sources check`). HuddleScope embeds
+        the publisher's own https URL unchanged and credits the article. Operator
+        decision 2026-12-14 (docs/image-policy.md)."
+      attribution: "Tampa Bay Buccaneers"
+      allowed_hosts: [static.clubs.nfl.com]
+      delivery: remote
 
   - id: official-tb
     name: Tampa Bay Buccaneers (official)
@@ -815,6 +1113,15 @@ sources:
     admission_reason: Official team site news feed
     priority: 100
     acceptable_use: allowed
+    images:
+      status: allowed
+      evidence: "The publisher delivers the article photograph in its public RSS
+        feed (media_content and rss_enclosure on static.clubs.nfl.com, measured 2026-12-14 with `ingest sources check`). HuddleScope embeds
+        the publisher's own https URL unchanged and credits the article. Operator
+        decision 2026-12-14 (docs/image-policy.md)."
+      attribution: "Tennessee Titans"
+      allowed_hosts: [static.clubs.nfl.com]
+      delivery: remote
 
   - id: official-ten
     name: Tennessee Titans (official)
@@ -828,6 +1135,15 @@ sources:
     admission_reason: Official team site news feed
     priority: 100
     acceptable_use: allowed
+    images:
+      status: allowed
+      evidence: "The publisher delivers the article photograph in its public RSS
+        feed (media_content and rss_enclosure on static.clubs.nfl.com, measured 2026-12-14 with `ingest sources check`). HuddleScope embeds
+        the publisher's own https URL unchanged and credits the article. Operator
+        decision 2026-12-14 (docs/image-policy.md)."
+      attribution: "Washington Commanders"
+      allowed_hosts: [static.clubs.nfl.com]
+      delivery: remote
 
   # Re-enabled 2026-12-08 (issue #412, FEEDS-12): the 2026-12-02 probe found
   # the newest item stale (Nov 5), but the 2026-12-08 probe reports a valid
@@ -846,6 +1162,15 @@ sources:
     admission_reason: Official team site news feed
     priority: 100
     acceptable_use: allowed
+    images:
+      status: allowed
+      evidence: "The publisher delivers the article photograph in its public RSS
+        feed (media_content and rss_enclosure on static.clubs.nfl.com, measured 2026-12-14 with `ingest sources check`). HuddleScope embeds
+        the publisher's own https URL unchanged and credits the article. Operator
+        decision 2026-12-14 (docs/image-policy.md)."
+      attribution: "The Phinsider"
+      allowed_hosts: [static.clubs.nfl.com]
+      delivery: remote
 
   - id: thephinsider
     name: The Phinsider
