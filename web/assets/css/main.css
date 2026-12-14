@@ -1289,6 +1289,37 @@ main > .breadcrumbs + * {
   margin-bottom: var(--hs-space-2);
 }
 
+/* The original article link sits directly below the headline (issue #510):
+   prominent and keyboard-accessible, with the "View all N sources" anchor
+   beside it on multi-publisher stories. */
+.story-source-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--hs-space-1) var(--hs-space-5);
+  margin: var(--hs-space-3) 0 0;
+}
+
+.story-source-link {
+  color: var(--hs-teal-ink);
+  font-weight: 650;
+  line-height: 1.35;
+  text-decoration: none;
+}
+
+.story-source-link:hover {
+  text-decoration: underline;
+}
+
+.story-source-all {
+  color: var(--hs-muted);
+  font-size: var(--hs-text-sm);
+}
+
+.story-source-all:hover {
+  color: var(--hs-teal-ink);
+}
+
 .story-detail-meta {
   display: flex;
   flex-wrap: wrap;

@@ -1,0 +1,196 @@
+{
+  "version": "1",
+  "generatedAt": "2026-11-13T10:00:00Z",
+  "stories": [
+    {
+      "id": "phinsider-week-13",
+      "title": "5 Things I Think I Think About the Miami Dolphins After Week 13",
+      "summary": "A single outlet files two post-week takes on the Dolphins.",
+      "firstPublishedAt": "2025-12-01T08:00:00Z",
+      "lastPublishedAt": "2025-12-02T09:30:00Z",
+      "score": 80,
+      "evidenceLevel": "confirmed",
+      "publishers": [
+        {
+          "id": "phinsider",
+          "name": "The Phinsider",
+          "url": "https://www.phinsider.example.com/dolphins-week-13-five-things"
+        },
+        {
+          "id": "phinsider",
+          "name": "The Phinsider",
+          "url": "https://www.phinsider.example.com/dolphins-week-13-five-things-update"
+        }
+      ],
+      "teams": [],
+      "storyPath": "/stories/miami-dolphins-week-13/"
+    },
+    {
+      "id": "multi-publisher-example",
+      "title": "Three outlets track the example trade window",
+      "summary": "Three outlets report the same trade, one after another.",
+      "firstPublishedAt": "2025-12-03T10:00:00Z",
+      "lastPublishedAt": "2025-12-03T14:00:00Z",
+      "score": 75,
+      "evidenceLevel": "confirmed",
+      "publishers": [
+        {
+          "id": "the-athletic",
+          "name": "The Athletic",
+          "url": "https://www.theathletic.example.com/trade-window"
+        },
+        {
+          "id": "espn",
+          "name": "ESPN",
+          "url": "https://www.espn.example.com/nfl/trade-window"
+        },
+        {
+          "id": "nfl-com",
+          "name": "NFL.com",
+          "url": "https://www.nfl.example.com/news/trade-window"
+        }
+      ],
+      "teams": [],
+      "storyPath": "/stories/three-outlets-trade-window/"
+    }
+  ],
+  "latest": [
+    {
+      "source_id": "phinsider",
+      "source_name": "The Phinsider",
+      "title": "5 Things I Think I Think About the Miami Dolphins After Week 13",
+      "url": "https://www.phinsider.example.com/dolphins-week-13-five-things",
+      "published_at": "2025-12-01T08:00:00Z"
+    },
+    {
+      "source_id": "the-athletic",
+      "source_name": "The Athletic",
+      "title": "Inside the example trade window",
+      "url": "https://www.theathletic.example.com/trade-window",
+      "published_at": "2025-12-03T10:00:00Z"
+    }
+  ],
+  "teams": [
+    {
+      "slug": "49ers",
+      "name": "San Francisco 49ers",
+      "short_name": "49ers",
+      "abbreviation": "SF",
+      "division": "nfc west"
+    },
+    {
+      "slug": "chiefs",
+      "name": "Kansas City Chiefs",
+      "short_name": "Chiefs",
+      "abbreviation": "KC",
+      "division": "afc west"
+    },
+    {
+      "slug": "cowboys",
+      "name": "Dallas Cowboys",
+      "short_name": "Cowboys",
+      "abbreviation": "DAL",
+      "division": "nfc east"
+    }
+  ],
+  "people": [
+    {
+      "slug": "patrick-mahomes",
+      "name": "Patrick Mahomes"
+    }
+  ],
+  "tags": [
+    {
+      "slug": "free-agency",
+      "name": "Free agency"
+    }
+  ],
+  "tagCloud": [
+    {
+      "kind": "team",
+      "slug": "chiefs",
+      "name": "Chiefs",
+      "stories": 3,
+      "weight": 5
+    },
+    {
+      "kind": "topic",
+      "slug": "free-agency",
+      "name": "Free agency",
+      "stories": 2,
+      "weight": 4
+    },
+    {
+      "kind": "person",
+      "slug": "patrick-mahomes",
+      "name": "Patrick Mahomes",
+      "stories": 1,
+      "weight": 2
+    }
+  ],
+  "storyPages": [
+    {
+      "storyId": "phinsider-week-13",
+      "slug": "miami-dolphins-week-13",
+      "firstSeenAt": "2025-12-01T07:30:00Z",
+      "title": "5 Things I Think I Think About the Miami Dolphins After Week 13",
+      "description": "A single outlet files two post-week takes on the Dolphins.",
+      "canonical": "/stories/miami-dolphins-week-13/",
+      "firstPublishedAt": "2025-12-01T08:00:00Z",
+      "lastPublishedAt": "2025-12-02T09:30:00Z",
+      "articles": [
+        {
+          "sourceId": "phinsider",
+          "sourceName": "The Phinsider",
+          "url": "https://www.phinsider.example.com/dolphins-week-13-five-things",
+          "title": "5 Things I Think I Think About the Miami Dolphins After Week 13",
+          "publishedAt": "2025-12-01T08:00:00Z"
+        },
+        {
+          "sourceId": "phinsider",
+          "sourceName": "The Phinsider",
+          "url": "https://www.phinsider.example.com/dolphins-week-13-five-things-update",
+          "title": "Five things, part two: Dolphins lineups after Week 13",
+          "publishedAt": "2025-12-02T09:30:00Z"
+        }
+      ],
+      "source": "multi",
+      "pageKey": "phinsider-week-13"
+    },
+    {
+      "storyId": "multi-publisher-example",
+      "slug": "three-outlets-trade-window",
+      "firstSeenAt": "2025-12-03T09:45:00Z",
+      "title": "Three outlets track the example trade window",
+      "description": "Three outlets report the same trade, one after another.",
+      "canonical": "/stories/three-outlets-trade-window/",
+      "firstPublishedAt": "2025-12-03T10:00:00Z",
+      "lastPublishedAt": "2025-12-03T14:00:00Z",
+      "articles": [
+        {
+          "sourceId": "the-athletic",
+          "sourceName": "The Athletic",
+          "url": "https://www.theathletic.example.com/trade-window",
+          "title": "Inside the example trade window",
+          "publishedAt": "2025-12-03T10:00:00Z"
+        },
+        {
+          "sourceId": "espn",
+          "sourceName": "ESPN",
+          "url": "https://www.espn.example.com/nfl/trade-window",
+          "title": "Example trade window: every move",
+          "publishedAt": "2025-12-03T12:00:00Z"
+        },
+        {
+          "sourceId": "nfl-com",
+          "sourceName": "NFL.com",
+          "url": "https://www.nfl.example.com/news/trade-window",
+          "title": "The example trade window, tracked",
+          "publishedAt": "2025-12-03T14:00:00Z"
+        }
+      ],
+      "source": "multi",
+      "pageKey": "multi-publisher-example"
+    }
+  ]
+}
