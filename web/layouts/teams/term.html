@@ -21,29 +21,12 @@
        another league's team shares the name. */}}
   {{ $slug := path.Base .Path }}
   {{ $league := .Params.league | default "" }}
-  {{ $leaguePages := .Pages }}
-  {{ with $league }}
-    {{ $leaguePages = union (where $leaguePages "Params.leagues" "intersect" (slice .)) (where $leaguePages "Params.leagues" "==" nil) }}
-  {{ end }}
-  {{ $ranked := slice }}
-  {{ $rankedLinks := slice }}
-  {{ if gt $rankedN 0 }}
-    {{ with hugo.Data.homepage }}
-      {{ $teamStories := slice }}
-      {{ range .stories }}
-        {{ if and (in (.teams | default slice) $slug) (or (not $league) (not .leagues) (in .leagues $league)) }}{{ $teamStories = $teamStories | append . }}{{ end }}
-      {{ end }}
-      {{ $ranked = first $rankedN (sort $teamStories "score" "desc") }}
-      {{ range $ranked }}
-        {{ with (partial "story-link.html" .).page }}{{ $rankedLinks = $rankedLinks | append .RelPermalink }}{{ end }}
-      {{ end }}
-    {{ end }}
-  {{ end }}
-
-  {{ $total := len $leaguePages }}
-  {{ $recent := $leaguePages }}
-  {{ with $rankedLinks }}{{ $recent = where $recent "RelPermalink" "not in" . }}{{ end }}
-  {{ $pager := .Paginate (sort $recent "Params.lastPublished" "desc") $pageSize }}
+  {{/* Issue #506: the lists read the shared team story index, so a pager
+       page only touches this team's own stories. */}}
+  {{ $lists := partial "teams/term-lists.html" (dict "page" . "slug" $slug "league" $league "rankedN" $rankedN) }}
+  {{ $ranked := $lists.ranked }}
+  {{ $total := $lists.total }}
+  {{ $pager := .Paginate $lists.recent $pageSize }}
   {{ $name := .Params.shortName | default .Title }}
 
   {{/* Issue #410 (UX-09): the header places the team in its competition

@@ -30,14 +30,17 @@ registry drives:
 - the browsable subscription directory at `/rss/`
   (`layouts/rss/list.html`), built from the rendered pages themselves.
 
-Current routes (issue #441–#444): the home page, the story archive, each
-competition overview and story archive, each conference page, each
+Current routes (issues #441–#444, narrowed by #506): the home page (the
+general feed), each competition overview, each conference page, each
 division (RSS-only pages under `<conference>/divisions/<id>/` whose channel
-link is the division's anchor on its conference page), each team, person
-and topic term page. Directory pages (taxonomy and team/conference
-indexes), single story pages, paginated archive pages and suppressed
-competitions publish **no** feed at all — a directory link to a missing
-feed is a bug, never a zero-item feed.
+link is the division's anchor on its conference page) and each team term
+page. Nothing else publishes a feed: not the story archives (`/stories/`
+repeated the general feed and `<league>/stories/` the league feed), not
+person or topic term pages (removed in #506: about 1,800 feeds nobody
+subscribed to), not directory pages (taxonomy and team/conference
+indexes), single story pages, paginated archive pages or suppressed
+competitions. A directory link to a missing feed is a bug, never a
+zero-item feed.
 
 ## Item selection, ordering and identity
 
@@ -96,8 +99,8 @@ future-dated story, ancient story, duplicate titles and malicious
 characters must all behave. `scripts/site-build-test.sh` asserts
 consecutive builds leave no stale feed content. `scripts/live-smoke.sh`
 adds a bounded post-deploy check: `/index.xml` and the first league,
-conference, team, person and topic feed listed by the deployed `/rss/`
-directory (issue #481) are served and parse as RSS 2.0 with one channel,
+conference, division and team feed listed by the deployed `/rss/`
+directory (issues #481, #506) are served and parse as RSS 2.0 with one channel,
 an absolute link and unique GUIDs (its offline tests in
 `scripts/live-smoke-test.sh`).
 
@@ -126,9 +129,10 @@ coverage grows.
 
 ### Build cost (issue #481)
 
-The site publishes one feed per team, person and topic term — about 1,800
-feeds for a ~7k-story snapshot — so `rss/select.html` runs once per feed
-and must never redo whole-universe work there. RSS-OUT-01 did: every feed
+The site publishes one feed per scope — before issue #506 that included
+every person and topic term, about 1,800 feeds for a ~7k-story snapshot;
+now ~360 — so `rss/select.html` runs once per feed and must never redo
+whole-universe work there. RSS-OUT-01 did: every feed
 rebuilt the story universe, a permalink map (one `merge`, i.e. a full dict
 copy, per story) and every story's date parsing, which took the production
 Hugo build from 1m42s to 32m and then into the job timeout.
@@ -138,7 +142,7 @@ The rules that keep RSS a thin view:
 - **Once per build** (`rss/index.html`, a single `partialCached` key): the
   eligible universe, every story's item record (`rss/item.html`: GUID,
   dates, sort key) in a Path-keyed map, and the capped global list that
-  the home and `/stories/` feeds reuse as-is.
+  the home feed reuses as-is.
 - **Per feed**: term and other own-page feeds only look at their own
   pages; league, conference and division feeds narrow the shared universe
   with one native `where`. Each feed then sorts its own candidates only.
@@ -147,10 +151,22 @@ The rules that keep RSS a thin view:
   per-story keys evict the RSS and league indexes and rebuild them over
   and over, which is just as slow as not caching.
 - **No `merge` in loops**: fill maps through a Scratch (`SetInMap`).
+- **Paginated listings compute once, not per pager page** (issue #506).
+  Hugo executes a list or term template once per paginator page, so work
+  done before `.Paginate` repeats on every page: the `/stories/` archive
+  (~390 pages) rebuilt its score map and ordering each time, and every
+  team page scanned the whole snapshot. The archive order
+  (`partials/stories/archive-order.html`) and each league's story list
+  (`partials/league/story-pages.html`) are `partialCached` (one key per
+  archive), and team pages read their stories from one shared team story
+  index (`partials/teams/story-index.html`). Per-team results are
+  deliberately not cached: a key per team would compete with the shared
+  indexes in the 1,000-entry LRU.
 
 `scripts/site-test.sh` (#481 block) builds a scaled snapshot
-(`RSS481_STORIES`=1500 stories, `RSS481_PEOPLE`=300 person feeds, 334 feeds
-in total) and fails when `rss/item.html` runs more than once per story (the
+(`RSS481_STORIES`=1500 stories and `RSS481_PEOPLE`=300 person pages; 23
+feeds since issue #506, which also asserts that no person or topic feed is
+published) and fails when `rss/item.html` runs more than once per story (the
 index is being rebuilt or evicted) or the build exceeds
 `RSS481_MAX_SECONDS` (default 30s; about 3s now, over 30s with the
 RSS-OUT-01 templates).
@@ -171,6 +187,21 @@ The 71 s run is a ceiling: it was measured while the unfinished baseline
 build kept a core busy. The scaled-fixture row compares both template sets
 on identical input; the whole rendered site, feeds included, is
 byte-identical.
+
+Issue #506 measurement (production snapshot of 2026-12-13: 9,396 stories,
+run 49157667650; pinned Hugo 0.171.2):
+
+| | Before #506 | After #506 |
+| --- | --- | --- |
+| Hugo wall time, production CI | 447 s (`Total in 447513 ms`) | — |
+| Hugo wall time, local (Apple Silicon) | not finished after 10 min | 10 s |
+| 4,000-story subset, local | 25.9 s | 3.6 s |
+| Feeds / total bytes / largest | 2,186 / 14.0 MB / — | 358 / 3.5 MB / 42.9 KB |
+
+Against the CI build of the same snapshot, every kept feed and the sitemap
+are byte-identical; HTML pages differ only in whitespace or in the removed
+feed links (`<link rel="alternate">`, "RSS feed" links and the `/rss/`
+rows of the removed feeds).
 
 ## Retention
 

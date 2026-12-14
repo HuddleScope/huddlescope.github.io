@@ -1,8 +1,8 @@
 {{- /*
   Every list-kind RSS feed that opts in (issue #442 / RSS-OUT-02: the
   output chain is HTML only; scope pages set `outputs` in their content
-  adapter — league overviews, story archives, conference pages, team term
-  pages — plus the home page and /stories/): the canonical story pages in
+  adapter — league overviews, conference and division pages, team term
+  pages, issue #506 — plus the home page): the canonical story pages in
   the page's scope, newest first. Pages without eligible stories render a
   valid zero-item feed. Item selection, ordering and the feed contract
   live in partials/rss; this template only supplies the channel identity.

@@ -7,9 +7,7 @@
   {{ $idx := partialCached "league/index.html" "league-index" }}
   {{ $c := index $idx.byID .Params.competition }}
   {{ $label := $c.shortName | default $c.name }}
-  {{ $stories := site.GetPage "/stories" }}
-  {{ $pages := slice }}
-  {{ with $stories }}{{ $pages = where .Pages "Params.leagues" "intersect" $c.leagues }}{{ end }}
+  {{ $pages := partialCached "league/story-pages.html" $c.leagues $c.id }}
   {{ $pageSize := 24 }}{{ with site.Params.archive }}{{ if isset . "pagesize" }}{{ $pageSize = int .pagesize }}{{ end }}{{ end }}
 
   <section class="content-list" aria-labelledby="league-stories-heading" data-league="{{ $c.id }}">
@@ -18,12 +16,11 @@
       <h1 class="content-title" id="league-stories-heading">{{ .Title }}</h1>
       <p class="content-intro">Every current {{ $label }} story, newest first. Stories that concern several leagues appear in each of them.</p>
       {{ partial "league/state.html" (dict "c" $c "generatedAt" hugo.Data.homepage.generatedAt) }}
-      <p class="rss-feed-line">{{ partial "rss-link.html" . }}</p>
     </header>
     {{ partial "league/subnav.html" (dict "c" $c "page" .) }}
 
     {{ if $pages }}
-      {{ $pager := .Paginate (sort $pages "Params.lastPublished" "desc") $pageSize }}
+      {{ $pager := .Paginate $pages $pageSize }}
       <div class="page-block list-grid">
         {{ range $pager.Pages }}
           {{ partial "story.html" . }}

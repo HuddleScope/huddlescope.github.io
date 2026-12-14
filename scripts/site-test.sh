@@ -254,11 +254,11 @@ for page in tags/index.html tags/free-agency/index.html people/index.html people
     exit 1
   fi
 done
-# Issue #443 (RSS-OUT-03): people and topic term pages publish their scoped
-# RSS feeds (the full scoped-feed matrix is asserted in RSS-OUT-03 below).
+# Issue #506: people and topic term pages publish no RSS feed (the site
+# feeds are the general, league, conference/division and team feeds only).
 for feed in people/patrick-mahomes/index.xml tags/free-agency/index.xml; do
-  if [[ ! -f "$WEB_DIR/public/$feed" ]]; then
-    log "FAIL: missing person/topic RSS feed $feed (RSS-OUT-03)"
+  if [[ -e "$WEB_DIR/public/$feed" ]]; then
+    log "FAIL: person/topic RSS feed $feed must not exist (issue #506)"
     exit 1
   fi
 done
@@ -287,8 +287,7 @@ log "PASS: NEWS-04 people/topic pages, tag cloud and chips"
 # feed; directory and taxonomy pages have none at all (asserted below).
 rss441_fail() { log "FAIL: RSS-OUT-01: $*"; exit 1; }
 log "TEST: RSS-OUT-01 canonical story RSS feeds"
-for feed in index.xml stories/index.xml nfl/index.xml nfl/stories/index.xml \
-            nfl/teams/chiefs/index.xml; do
+for feed in index.xml nfl/index.xml nfl/teams/chiefs/index.xml; do
   [[ -f "$WEB_DIR/public/$feed" ]] || rss441_fail "missing feed $feed"
   grep -q '<rss version="2.0"' "$WEB_DIR/public/$feed" || rss441_fail "$feed is not RSS 2.0"
   grep -q '</rss>' "$WEB_DIR/public/$feed" || rss441_fail "$feed is truncated"
@@ -296,27 +295,24 @@ for feed in index.xml stories/index.xml nfl/index.xml nfl/stories/index.xml \
   if grep -q '<generator>Hugo</generator>' "$WEB_DIR/public/$feed"; then rss441_fail "$feed must not fall back to the internal Hugo template"; fi
 done
 
-# Items are canonical story pages only: every item link of the global and
-# story archive feeds is a /stories/ page, never an About/source/status page.
+# Items are canonical story pages only: every item link of the global feed
+# is a /stories/ page, never an About/source/status page.
 rss441_item_links() { awk '/<item>/{i=1} /<\/item>/{i=0} i' "$1" | grep -o '<link>[^<]*</link>'; }
-for feed in index.xml stories/index.xml; do
-  bad=$(rss441_item_links "$WEB_DIR/public/$feed" | grep -v '<link>https://huddlescope\.github\.io/stories/[a-z0-9-]*/</link>' || true)
-  [[ -z "$bad" ]] || rss441_fail "$feed has non-story items: $bad"
-done
+bad=$(rss441_item_links "$WEB_DIR/public/index.xml" | grep -v '<link>https://huddlescope\.github\.io/stories/[a-z0-9-]*/</link>' || true)
+[[ -z "$bad" ]] || rss441_fail "index.xml has non-story items: $bad"
 for story in top-free-agents-2024 pro-bowl-2025-format preseason-week-1-overview 2023-draft-mock; do
   grep -q "<link>https://huddlescope.github.io/stories/$story/</link>" "$WEB_DIR/public/index.xml" || rss441_fail "index.xml is missing the $story story"
-  grep -q "<link>https://huddlescope.github.io/stories/$story/</link>" "$WEB_DIR/public/stories/index.xml" || rss441_fail "stories/index.xml is missing the $story story"
 done
 
 # The configured RSS limit bounds every feed (web/hugo.toml: services.rss.limit = 50).
-for feed in index.xml stories/index.xml nfl/index.xml; do
+for feed in index.xml nfl/index.xml; do
   count=$(grep -c '<item>' "$WEB_DIR/public/$feed" || true)
   (( count <= 50 )) || rss441_fail "$feed exceeds the configured RSS limit ($count items)"
 done
 
 # Stable GUIDs from the durable story identity, identical across scopes,
 # never a URL, rank, timestamp or publisher URL.
-for feed in index.xml stories/index.xml nfl/index.xml nfl/teams/chiefs/index.xml; do
+for feed in index.xml nfl/index.xml nfl/teams/chiefs/index.xml; do
   grep -q '<guid isPermaLink="false">top-free-agents-2024</guid>' "$WEB_DIR/public/$feed" || rss441_fail "$feed must carry the stable story GUID for top-free-agents-2024"
 done
 if grep -q '<guid>http' "$WEB_DIR/public/index.xml"; then rss441_fail "GUIDs must not be URLs"; fi
@@ -336,15 +332,16 @@ pb=$(grep -n 'pro-bowl-2025-format/</link>' "$WEB_DIR/public/index.xml" | head -
 
 # Short descriptions with original publisher attribution and links; never
 # article bodies (the internal template embedded full page content).
-for feed in index.xml stories/index.xml; do
-  grep -q 'Coverage by &lt;a href=&#34;https://www\.espn\.com' "$WEB_DIR/public/$feed" || rss441_fail "$feed descriptions must link the original publishers"
-  if grep -q 'Story Timeline\|This page aggregates' "$WEB_DIR/public/$feed"; then rss441_fail "$feed must not reproduce article bodies"; fi
-done
+grep -q 'Coverage by &lt;a href=&#34;https://www\.espn\.com' "$WEB_DIR/public/index.xml" || rss441_fail "index.xml descriptions must link the original publishers"
+if grep -q 'Story Timeline\|This page aggregates' "$WEB_DIR/public/index.xml"; then rss441_fail "index.xml must not reproduce article bodies"; fi
 
 # Directory-only pages are not coverage scopes and carry no feed at all
-# (issue #442 / RSS-OUT-02; before that they were zero-item feeds).
-for feed in people/index.xml teams/index.xml tags/index.xml sources/index.xml nfl/teams/index.xml nfl/conferences/index.xml; do
-  [[ ! -e "$WEB_DIR/public/$feed" ]] || rss441_fail "directory feed $feed must not exist (RSS-OUT-02)"
+# (issue #442 / RSS-OUT-02; before that they were zero-item feeds), and the
+# story archives have none either (issue #506: /stories/ repeated the site
+# feed and <league>/stories/ the league feed).
+for feed in people/index.xml teams/index.xml tags/index.xml sources/index.xml nfl/teams/index.xml nfl/conferences/index.xml \
+            stories/index.xml nfl/stories/index.xml; do
+  [[ ! -e "$WEB_DIR/public/$feed" ]] || rss441_fail "feed $feed must not exist (RSS-OUT-02, issue #506)"
 done
 log "PASS: RSS-OUT-01 canonical story RSS feeds (scope, GUIDs, dates, attribution, limits, directory feeds removed)"
 
@@ -368,11 +365,9 @@ rss442_has() { rss442_guids "$1" | grep -qx "$2" || rss442_fail "the $3 feed is 
 rss442_lacks() { rss442_guids "$1" | grep -qx "$2" && rss442_fail "the $3 feed must not carry $2" || true; }
 rss442_count() { rss442_guids "$1" | grep -cx "$2" || true; }
 
-# Every rendered competition overview and story archive publishes a valid
-# feed, and so does every conference page.
-for feed in nfl/index.xml nfl/stories/index.xml cfl/index.xml cfl/stories/index.xml \
-            ncaa/index.xml ncaa/stories/index.xml ncaa/fbs/index.xml ncaa/fbs/stories/index.xml \
-            ncaa/fcs/index.xml ncaa/fcs/stories/index.xml \
+# Every rendered competition overview publishes a valid feed, and so does
+# every conference page. The story archives do not (issue #506).
+for feed in nfl/index.xml cfl/index.xml ncaa/index.xml ncaa/fbs/index.xml ncaa/fcs/index.xml \
             nfl/conferences/afc/index.xml nfl/conferences/nfc/index.xml \
             ncaa/fbs/conferences/sec/index.xml ncaa/fcs/conferences/big-sky/index.xml; do
   [[ -f "$RSS_OUT/$feed" ]] || rss442_fail "missing scope feed $feed"
@@ -380,8 +375,11 @@ for feed in nfl/index.xml nfl/stories/index.xml cfl/index.xml cfl/stories/index.
   grep -q '</rss>' "$RSS_OUT/$feed" || rss442_fail "$feed is truncated"
 done
 
-# Directory-only pages and suppressed competitions create no output at all.
+# Directory-only pages, story archives (issue #506) and suppressed
+# competitions create no output at all.
 for feed in teams/index.xml people/index.xml tags/index.xml sources/index.xml \
+            stories/index.xml nfl/stories/index.xml cfl/stories/index.xml ncaa/stories/index.xml \
+            ncaa/fbs/stories/index.xml ncaa/fcs/stories/index.xml \
             nfl/teams/index.xml nfl/conferences/index.xml cfl/teams/index.xml \
             nfl/conferences/afc/divisions/afc-north/index.xml nfl/conferences/afc/divisions/afc-south/index.xml \
             nfl/conferences/nfc/divisions/nfc-east/index.xml nfl/conferences/nfc/divisions/nfc-south/index.xml \
@@ -474,14 +472,13 @@ rss442_lacks "$RSS_LIM_WS/public/nfl/index.xml" rss-rank-15 nfl
 log "PASS: RSS-OUT-02 scoped competition/conference/division feeds (routes, parent union, scoping, division anchors, empty scopes, limit)"
 
 # Issue #443 (RSS-OUT-03): team RSS stays aligned with the HTML team pages
-# (multileague leakage), and person and topic term pages publish scoped
-# feeds with the same canonical story contract. cases/rss additionally
-# ships a story-less person and tag (valid empty feeds), a team of a
-# disabled competition (no page, no feed), and the block below builds a
-# story of an entity that is absent from the snapshot indexes (HTML-only
-# term page, never a feed).
+# (multileague leakage). Issue #506: person and topic term pages publish no
+# feed at all — listed in the snapshot indexes or not, with stories or
+# without. cases/rss additionally ships a story-less person and tag, a team
+# of a disabled competition (no page, no feed), and the block below builds
+# a story of an entity that is absent from the snapshot indexes.
 rss443_fail() { log "FAIL: RSS-OUT-03: $*"; exit 1; }
-log "TEST: RSS-OUT-03 team alignment + person/topic feeds"
+log "TEST: RSS-OUT-03 team alignment, no person/topic feeds"
 
 # Team feeds keep the HTML league scoping, including its deliberate legacy
 # fallback: the two same-named Lions (BC in the CFL, Detroit in the NFL)
@@ -500,37 +497,24 @@ rss442_lacks "$RSS_OUT/nfl/teams/detroit-lions/index.xml" league-case-grey-cup n
 # feeds at /teams/<slug>/ with the same GUID contract (asserted in HS-031
 # above); the shared story is in both feeds, stored once.
 
-# Canonical GUIDs match across team, league and entity feeds: the same
-# story carries the same stable GUID everywhere it appears.
+# Canonical GUIDs match across team and league feeds: the same story
+# carries the same stable GUID everywhere it appears.
 for feed in nfl/index.xml cfl/index.xml nfl/teams/detroit-lions/index.xml \
-            cfl/teams/bc-lions/index.xml tags/contracts/index.xml; do
+            cfl/teams/bc-lions/index.xml; do
   grep -q '<guid isPermaLink="false">league-case-lions-signing</guid>' "$RSS_OUT/$feed" || rss443_fail "$feed must carry the canonical story GUID for league-case-lions-signing"
 done
 
-# Person and topic term feeds: correct scope, once per feed, and the
-# entity channel identity comes from the term page.
-[[ -f "$RSS_OUT/people/kane-wommack/index.xml" ]] || rss443_fail "missing person feed"
-[[ -f "$RSS_OUT/tags/coaching-changes/index.xml" ]] || rss443_fail "missing topic feed"
-[[ -f "$RSS_OUT/tags/contracts/index.xml" ]] || rss443_fail "missing topic feed"
-rss442_has "$RSS_OUT/people/kane-wommack/index.xml" league-case-alabama-coach people/kane-wommack
-rss442_has "$RSS_OUT/tags/coaching-changes/index.xml" league-case-alabama-coach tags/coaching-changes
-rss442_has "$RSS_OUT/tags/contracts/index.xml" league-case-lions-signing tags/contracts
-rss442_has "$RSS_OUT/tags/contracts/index.xml" league-case-chiefs-extension tags/contracts
-rss442_lacks "$RSS_OUT/people/kane-wommack/index.xml" league-case-chiefs-extension people/kane-wommack
-for feed in people/kane-wommack/index.xml tags/coaching-changes/index.xml tags/contracts/index.xml; do
-  grep -q '<rss version="2.0"' "$RSS_OUT/$feed" || rss443_fail "$feed is not RSS 2.0"
-  grep -q '</rss>' "$RSS_OUT/$feed" || rss443_fail "$feed is truncated"
+# Person and topic term pages (with stories or without) render as HTML
+# but publish no feed and advertise none (issue #506).
+for term in people/kane-wommack tags/coaching-changes tags/contracts \
+            people/retired-coach-no-stories tags/no-current-stories; do
+  [[ -f "$RSS_OUT/$term/index.html" ]] || rss443_fail "missing term page $term"
+  [[ ! -e "$RSS_OUT/$term/index.xml" ]] || rss443_fail "$term must not publish a feed (issue #506)"
+  if grep -q 'application/rss+xml' "$RSS_OUT/$term/index.html"; then rss443_fail "$term must not advertise or link a feed (issue #506)"; fi
 done
-grep -q '<title>Contracts · HuddleScope</title>' "$RSS_OUT/tags/contracts/index.xml" || rss443_fail "the topic feed channel title must be the term name"
-grep -q '<link>https://huddlescope.github.io/people/kane-wommack/</link>' "$RSS_OUT/people/kane-wommack/index.xml" || rss443_fail "the person feed channel link must be the term page"
-
-# An entity without stories is a valid empty feed, never a missing file
-# and never an error page.
-for feed in people/retired-coach-no-stories/index.xml tags/no-current-stories/index.xml; do
-  [[ -f "$RSS_OUT/$feed" ]] || rss443_fail "missing empty-entity feed $feed"
-  count=$(grep -c '<item>' "$RSS_OUT/$feed" || true)
-  [[ $count -eq 0 ]] || rss443_fail "$feed must be a valid empty feed ($count items)"
-done
+if find "$RSS_OUT/people" "$RSS_OUT/tags" -name index.xml | grep -q .; then
+  rss443_fail "no person or topic feed may be published (issue #506)"
+fi
 
 # Negative scope: a team of a disabled competition (no section) has no
 # page and no feed anywhere, and an entity that is only recognised inside
@@ -553,15 +537,11 @@ jq '
 hugo -s "$RSS443_WS" >> "$LOG_FILE" 2>&1 || rss443_fail "the unlisted-entity snapshot must build"
 [[ ! -e "$RSS443_WS/public/people/unlisted-person/index.xml" ]] || rss443_fail "an unrecognised person term must never get a feed"
 [[ ! -e "$RSS443_WS/public/tags/unlisted-topic/index.xml" ]] || rss443_fail "an unrecognised topic term must never get a feed"
-# The main-sample entity feeds stay inside the configured limit and never
-# reproduce article bodies (the shared contract holds for them too).
+# Nor do the main-sample entities.
 for feed in people/patrick-mahomes/index.xml tags/free-agency/index.xml; do
-  count=$(grep -c '<item>' "$WEB_DIR/public/$feed" || true)
-  (( count <= 50 )) || rss443_fail "$feed exceeds the configured RSS limit ($count items)"
-  grep -q '<link>https://huddlescope.github.io/stories/top-free-agents-2024/</link>' "$WEB_DIR/public/$feed" || rss443_fail "$feed must carry its story with the canonical link"
-  if grep -q 'Story Timeline\|This page aggregates' "$WEB_DIR/public/$feed"; then rss443_fail "$feed must not reproduce article bodies"; fi
+  [[ ! -e "$WEB_DIR/public/$feed" ]] || rss443_fail "$feed must not exist (issue #506)"
 done
-log "PASS: RSS-OUT-03 team RSS alignment (multileague leakage) and person/topic feeds (scope, GUIDs, empty entities, no orphan feeds)"
+log "PASS: RSS-OUT-03 team RSS alignment (multileague leakage, GUIDs) and no person/topic feeds (issue #506)"
 
 # Issue #444 (RSS-OUT-04): RSS autodiscovery, the /rss/ subscription
 # directory and the reusable coverage-page RSS links. Checked against the
@@ -595,32 +575,41 @@ while IFS= read -r page; do
   done < <(grep -o 'class="rss-feed-link" href="[^"]*"' "$page" | sed 's/.*href="//; s/"$//' | sort -u)
 done < <(find "$RSS_OUT" -name index.html)
 (( feed_link_count > 0 )) || rss444_fail "no coverage page offers an RSS link"
-# Pages without a feed of their own advertise nothing and offer no link
-# (/stories/ is a coverage scope, checked by the site-wide scan above).
+# Pages without a feed of their own advertise nothing and offer no link,
+# including the story archives, people and topics (issue #506).
 for page in stories/league-case-chiefs-extension/index.html \
-  teams/index.html people/index.html tags/index.html sources/index.html rss/index.html; do
+  teams/index.html people/index.html tags/index.html sources/index.html rss/index.html \
+  stories/index.html nfl/stories/index.html people/kane-wommack/index.html tags/contracts/index.html; do
   [[ -f "$RSS_OUT/$page" ]] || rss444_fail "the directory test fixture must build $page"
   count=$(grep -c '<link rel="alternate" type="application/rss+xml"' "$RSS_OUT/$page" || true)
   (( count == 0 )) || rss444_fail "$page must not advertise a feed"
 done
-count=$(grep -c 'class="rss-feed-link"' "$RSS_OUT/stories/league-case-chiefs-extension/index.html" || true)
-(( count == 0 )) || rss444_fail "a single story page must not offer an RSS link"
-# The directory covers every supported rendered scope of the rss case.
+for page in stories/league-case-chiefs-extension/index.html stories/index.html nfl/stories/index.html \
+  people/kane-wommack/index.html tags/contracts/index.html; do
+  count=$(grep -c 'class="rss-feed-link"' "$RSS_OUT/$page" || true)
+  (( count == 0 )) || rss444_fail "$page must not offer an RSS link"
+done
+# The directory covers every supported rendered scope of the rss case: the
+# site, leagues, conferences, divisions and teams (issue #506).
 DIR="$RSS_OUT/rss/index.html"
-for feed in index.xml stories/index.xml nfl/index.xml nfl/stories/index.xml \
-  cfl/index.xml cfl/stories/index.xml ncaa/index.xml ncaa/fbs/index.xml ncaa/fcs/index.xml \
+for feed in index.xml nfl/index.xml \
+  cfl/index.xml ncaa/index.xml ncaa/fbs/index.xml ncaa/fcs/index.xml \
   cfl/conferences/east/index.xml ncaa/fbs/conferences/sec/index.xml \
   nfl/conferences/afc/divisions/afc-east/index.xml nfl/conferences/afc/divisions/afc-west/index.xml \
-  nfl/teams/chiefs/index.xml cfl/teams/bc-lions/index.xml ncaa/fcs/teams/montana/index.xml \
-  people/kane-wommack/index.xml tags/contracts/index.xml; do
+  nfl/teams/chiefs/index.xml cfl/teams/bc-lions/index.xml ncaa/fcs/teams/montana/index.xml; do
   [[ -f "$RSS_OUT/$feed" ]] || rss444_fail "the directory test fixture must publish $feed"
   grep -q "class=\"rss-feed-link\" href=\"/$feed\"" "$DIR" || rss444_fail "the directory must offer the $feed feed"
 done
 # Suppressed competitions and plain directories never enter the directory.
 if grep -q 'ufl\|ncaa-iii' "$DIR"; then rss444_fail "the directory must not list suppressed competitions"; fi
-for directory_feed in teams/index.xml people/index.xml tags/index.xml conferences/index.xml; do
+for directory_feed in teams/index.xml people/index.xml tags/index.xml conferences/index.xml \
+  stories/index.xml nfl/stories/index.xml cfl/stories/index.xml people/kane-wommack/index.xml tags/contracts/index.xml; do
   if grep -q "href=\"/$directory_feed\"" "$DIR"; then rss444_fail "the directory must not advertise $directory_feed"; fi
   [[ ! -e "$RSS_OUT/$directory_feed" ]] || rss444_fail "$directory_feed must not exist"
+done
+# Only the supported scope groups are listed (issue #506).
+for heading in People Topics; do
+  if grep -q "<h2>$heading</h2>" "$DIR"; then rss444_fail "the directory must not list a $heading group (issue #506)"; fi
 done
 # The instructions: a reader, the default limit, the credit contract and the
 # difference from /sources/ and /status/feeds/; no external dependency.
@@ -810,9 +799,9 @@ log "PASS: RSS-OUT-05 parsed-XML validation (structure, self URL, dates, cap, GU
 # Issue #481: RSS generation must not repeat whole-universe work per feed.
 # The tiny fixtures above hide O(feeds × stories) template work (RSS-OUT-01
 # took the production build from under 2 to over 30 minutes), so this
-# builds a scaled snapshot — RSS481_STORIES stories spread over
-# RSS481_PEOPLE person feeds plus topic, team and league feeds — and checks
-# the work done, not just the output:
+# builds a scaled snapshot — RSS481_STORIES stories spread over team and
+# league feeds and RSS481_PEOPLE person pages (HTML only: no person or topic
+# feeds since issue #506) — and checks the work done, not just the output:
 #   - rss/item.html (each story's identity, dates and sort key) runs exactly
 #     once per eligible story per build: it is only called while building
 #     the shared, partialCached rss/index.html, so any per-feed rebuild or
@@ -877,7 +866,12 @@ rss481_eligible=$((rss481_md + rss481_adapter))
 rss481_items=$(awk '$NF == "_partials/rss/item.html" { print $(NF-1) }' "$WORK_DIR/rss-scale-metrics.txt")
 rss481_feeds=$(find "$RSS_SCALE/public" -name index.xml | wc -l | tr -d ' ')
 log "#481 scale build: ${rss481_eligible} stories, ${rss481_feeds} feeds, ${rss481_secs}s, rss/item.html executions: ${rss481_items:-none}"
-[[ "$rss481_feeds" -ge "$RSS481_PEOPLE" ]] || rss481_fail "expected at least $RSS481_PEOPLE feeds, got $rss481_feeds"
+for feed in index.xml nfl/index.xml nfl/teams/chiefs/index.xml cfl/teams/bc-lions/index.xml; do
+  [[ -f "$RSS_SCALE/public/$feed" ]] || rss481_fail "the scaled build must publish $feed"
+done
+if find "$RSS_SCALE/public/people" "$RSS_SCALE/public/tags" -name index.xml | grep -q .; then
+  rss481_fail "the scaled build must publish no person or topic feed (issue #506)"
+fi
 [[ "$rss481_items" == "$rss481_eligible" ]] \
   || rss481_fail "rss/item.html ran ${rss481_items:-0} times for $rss481_eligible stories: the shared RSS index is rebuilt per feed or evicted"
 [[ "$rss481_secs" -le "${RSS481_MAX_SECONDS:-30}" ]] \

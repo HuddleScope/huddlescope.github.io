@@ -13,11 +13,10 @@
                                   of a grouping's child sections (issue #405)
     <path>conferences/<id>/       one conference: its teams and stories
 
-  RSS (issue #442 / RSS-OUT-02): a feed exists exactly where the site
-  represents a coverage scope, set per page through `outputs`:
+  RSS (issue #442 / RSS-OUT-02, issue #506): a feed exists exactly where
+  the site represents a coverage scope, set per page through `outputs`:
     <path>/index.xml              the competition overview feed; a grouping
                                   carries the union of its rendered children
-    <path>stories/index.xml      every story of the section
     <path>conferences/<id>/index.xml
                                   the conference's stories
     <path>conferences/<id>/divisions/<division id>/index.xml
@@ -25,7 +24,8 @@
                                   (no HTML), for every catalog division that
                                   has teams in the conference directory
   The teams/ and conferences/ directories are not coverage scopes and get
-  no feed.
+  no feed, and <path>stories/ has none either (issue #506): it carried the
+  same stories as the competition overview feed.
 
   Every page is a section page (never a regular page), so none of them is
   listed in the site feed or the story archive. Team pages themselves are
@@ -58,7 +58,7 @@
         "linkTitle" "Stories"
         "type" "league"
         "layout" "stories"
-        "outputs" (slice "html" "rss")
+        "outputs" (slice "html")
         "params" (dict "competition" .id "description" (printf "Every current %s story on HuddleScope, newest first." $label))
       ) }}
       {{ if gt .teams 0 }}

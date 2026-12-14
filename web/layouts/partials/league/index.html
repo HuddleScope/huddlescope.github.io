@@ -12,13 +12,17 @@
    and `enabled` false, so every template keeps its single-league output. */ -}}
 {{- $byID := dict }}
 {{- $sections := slice }}
-{{- $stories := dict }}
+{{- /* The story map is built through a Scratch (SetInMap writes in place)
+       rather than `merge`, which copies the whole dict on every call and
+       made this index quadratic in the number of stories (issue #506). */ -}}
+{{- $storyIdx := newScratch }}
+{{- $storyIdx.Set "stories" dict }}
 {{- with hugo.Data.homepage }}
   {{- range .competitions }}
     {{- $byID = merge $byID (dict .id .) }}
     {{- if .section }}{{ $sections = $sections | append . }}{{ end }}
   {{- end }}
-  {{- range .stories }}{{ $stories = merge $stories (dict .id .) }}{{ end }}
+  {{- range .stories }}{{ $storyIdx.SetInMap "stories" .id . }}{{ end }}
 {{- end }}
 {{- $top := slice }}
 {{- range $sections }}
@@ -26,4 +30,4 @@
   {{- with .parent }}{{ $parent = index $byID . }}{{ end }}
   {{- if not (and $parent $parent.section) }}{{ $top = $top | append . }}{{ end }}
 {{- end }}
-{{- return dict "byID" $byID "sections" $sections "top" $top "stories" $stories "enabled" (gt (len $sections) 0) }}
+{{- return dict "byID" $byID "sections" $sections "top" $top "stories" ($storyIdx.Get "stories") "enabled" (gt (len $sections) 0) }}

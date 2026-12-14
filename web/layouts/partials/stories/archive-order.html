@@ -1,0 +1,29 @@
+{{- /* Story archive order (issue #267 / NEWS-06, issue #506). Called with
+   partialCached "stories/archive-order.html" <pages> <variant> and returns
+   the archive's pages in display order: newest first by day; within the
+   same day, higher-scored stories first (scores from the homepage
+   snapshot, keyed by storyID). The pages are content-adapter pages without
+   a page date, so the order key is the projection's last publication time:
+   one deterministic composite sort (day, score).
+
+   Cost (issue #506): Hugo executes a list template once per paginator
+   page, so this ordering is computed once per build through partialCached
+   instead of once per archive page (which made the archive quadratic in
+   the number of stories). */ -}}
+{{- $s := newScratch }}
+{{- with hugo.Data.homepage }}
+  {{- range .stories }}{{ $s.SetInMap "scores" .id .score }}{{ end }}
+{{- end }}
+{{- $scores := $s.Get "scores" | default dict }}
+{{- $items := slice }}
+{{- range . }}
+  {{- $day := "" }}
+  {{- /* time.AsTime accepts the projection's RFC3339 strings and the
+         time.Time Hugo parses from legacy Markdown front matter alike. */ -}}
+  {{- with .Params.lastPublished }}{{ $t := time.AsTime . }}{{ if not $t.IsZero }}{{ $day = $t.Format "2006-01-02" }}{{ end }}{{ end }}
+  {{- $score := index $scores (.Params.storyID | default "") | default 0 }}
+  {{- $items = $items | append (dict "key" (printf "%s\x1f%09.2f" $day $score) "page" .) }}
+{{- end }}
+{{- $ordered := slice }}
+{{- range sort $items "key" "desc" }}{{ $ordered = $ordered | append .page }}{{ end }}
+{{- return $ordered }}

@@ -1,0 +1,20 @@
+{{- /* Team story index (issue #506). Called once per build with
+   partialCached "teams/story-index.html" . "team-story-index" and returns
+   a dict: team slug -> the homepage snapshot stories that list the team,
+   in snapshot order. Team pages read their own entry instead of scanning
+   every snapshot story (once per team and paginator page, which made team
+   pages quadratic in the number of stories). Built through a Scratch
+   (SetInMap writes in place) rather than `merge`, which copies the whole
+   dict on every call. */ -}}
+{{- $s := newScratch }}
+{{- $s.Set "idx" dict }}
+{{- with hugo.Data.homepage }}
+  {{- range .stories }}
+    {{- $story := . }}
+    {{- range .teams | default slice | uniq }}
+      {{- $list := index ($s.Get "idx") . | default slice }}
+      {{- $s.SetInMap "idx" . ($list | append $story) }}
+    {{- end }}
+  {{- end }}
+{{- end }}
+{{- return $s.Get "idx" }}
