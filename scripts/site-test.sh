@@ -1769,6 +1769,71 @@ grep -q '<a class="story-media-link" href="/stories/top-free-agents-2024/" tabin
 grep -q '<a class="story-media-link" href="https://www.wbns.com/sports/pro-bowl-format-changes" tabindex="-1" aria-hidden="true" aria-label="Pro Bowl Game 2025 format changes" rel="noopener nofollow"><img' "$IMG_HOME" || link_fail "a single-publisher photo must link to the article"
 log "PASS: HOME-LINK-01 multi-publisher stories open their story page (cards, by team, latest, coverage links, fallbacks, base path)"
 
+# Issue #510 (UX): the original article link directly below the story
+# headline. The source-link case (web/fixtures/cases/source-link) ships a
+# single-publisher story with two articles from it and a three-publisher
+# story. The link must sit between the H1 and the meta line, open the
+# representative (earliest) article — never a publisher directory — and a
+# multi-publisher story must also offer a "View all N sources" anchor to
+# the Coverage list, which keeps every article link, including several
+# articles from one publisher.
+s510_fail() { log "FAIL: issue #510: $*"; exit 1; }
+# pos510 FILE PATTERN: byte offset of the first match, empty when absent.
+pos510() { grep -bo -- "$2" "$1" | head -1 | cut -d: -f1; }
+S510_WS="$WORK_DIR/case-source-link"
+fixture_workspace "$S510_WS" source-link
+if ! hugo -s "$S510_WS" > "$WORK_DIR/source-link-build.log" 2>&1; then
+  cat "$WORK_DIR/source-link-build.log" >> "$LOG_FILE"
+  s510_fail "the source-link snapshot must build"
+fi
+
+# Single publisher with two articles: one Source link to the earliest
+# article, no "View all" anchor, both articles stay in Coverage.
+S510_SINGLE="$S510_WS/public/stories/miami-dolphins-week-13/index.html"
+[[ -f "$S510_SINGLE" ]] || s510_fail "the single-publisher story page is missing"
+S510_H1="$(pos510 "$S510_SINGLE" 'id="story-heading"')"
+S510_SRC="$(pos510 "$S510_SINGLE" 'class="story-source-link"')"
+S510_META="$(pos510 "$S510_SINGLE" 'class="story-detail-meta"')"
+[[ -n "$S510_H1" && -n "$S510_SRC" && -n "$S510_META" ]] || s510_fail "single-publisher page needs the H1, the source link and the meta line"
+(( S510_H1 < S510_SRC && S510_SRC < S510_META )) || s510_fail "the source link must sit between the H1 and the meta line"
+grep -q 'class="story-source-link" href="https://www.phinsider.example.com/dolphins-week-13-five-things"' "$S510_SINGLE" || s510_fail "the source link must open the earliest article"
+grep -q 'Source · The Phinsider' "$S510_SINGLE" || s510_fail "the source link must name the publisher"
+if grep -q 'class="story-source-all"' "$S510_SINGLE"; then s510_fail "a single publisher must not show the View all anchor"; fi
+S510_COV="$(grep -c 'class="coverage-headline"' "$S510_SINGLE")"
+[[ "$S510_COV" == 2 ]] || s510_fail "Coverage must keep both articles from the publisher (found $S510_COV)"
+
+# Three publishers: the representative (earliest) article plus the
+# "View all 3 sources" anchor to the Coverage heading.
+S510_MULTI="$S510_WS/public/stories/three-outlets-trade-window/index.html"
+[[ -f "$S510_MULTI" ]] || s510_fail "the multi-publisher story page is missing"
+S510_H1="$(pos510 "$S510_MULTI" 'id="story-heading"')"
+S510_SRC="$(pos510 "$S510_MULTI" 'class="story-source-link"')"
+S510_META="$(pos510 "$S510_MULTI" 'class="story-detail-meta"')"
+[[ -n "$S510_H1" && -n "$S510_SRC" && -n "$S510_META" ]] || s510_fail "multi-publisher page needs the H1, the source link and the meta line"
+(( S510_H1 < S510_SRC && S510_SRC < S510_META )) || s510_fail "the source link must sit between the H1 and the meta line"
+grep -q 'class="story-source-link" href="https://www.theathletic.example.com/trade-window"' "$S510_MULTI" || s510_fail "the source link must open the representative (earliest) article"
+grep -q 'class="story-source-all" href="#coverage-heading">View all 3 sources</a>' "$S510_MULTI" || s510_fail "the multi-publisher page needs the View all 3 sources anchor"
+S510_COV="$(grep -c 'class="coverage-headline"' "$S510_MULTI")"
+[[ "$S510_COV" == 3 ]] || s510_fail "Coverage must keep all three article links (found $S510_COV)"
+
+# The full sample: the legacy single-source page and the four-publisher
+# page render the link below the headline too.
+S510_LEGACY="$WEB_DIR/public/stories/pro-bowl-2025-format/index.html"
+grep -q 'class="story-source-link" href="https://www.wbns.com/sports/pro-bowl-format-changes"' "$S510_LEGACY" || s510_fail "the legacy single-source page must link its article"
+S510_FOUR="$WEB_DIR/public/stories/top-free-agents-2024/index.html"
+grep -q 'class="story-source-link" href="https://www.espn.com/nfl/story/_/id/40000001"' "$S510_FOUR" || s510_fail "the four-publisher page must link its earliest article"
+grep -q 'class="story-source-all" href="#coverage-heading">View all 4 sources</a>' "$S510_FOUR" || s510_fail "the four-publisher page needs the View all 4 sources anchor"
+
+# The destination is always the article, never the publisher directory: no
+# source link may point at a bare host root.
+for S510_PAGE in "$S510_SINGLE" "$S510_MULTI" "$S510_LEGACY" "$S510_FOUR"; do
+  if grep -o 'class="story-source-link" href="[^"]*"' "$S510_PAGE" | grep -qE 'href="https://[^/"]+/"?"'; then
+    s510_fail "the source link points at a publisher directory, not an article ($S510_PAGE)"
+  fi
+done
+
+log "PASS: issue #510 source link below the headline (single publisher with two articles, multi publisher, legacy page, article destinations)"
+
 # Issue #149 (BRAND-06): archive, story detail, sources, feed status and
 # About share the design system: breadcrumbs, one readable column, labelled
 # statuses and an accessible status table. Checked on the full sample build.

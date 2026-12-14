@@ -17,14 +17,19 @@ const storyPath = (id) => homepage.stories.find((s) => s.id === id)?.storyPath ?
 
 export const VIEWPORTS = [320, 375, 768, 1024, 1440];
 
-// The core flows: home, story (long headline and multi-source), sources,
-// About, feed status, the teams index and a team page (issue #31: ranked
-// stories and recent coverage). `screenshots` lists the widths captured as visual
-// baselines (every width for the two busiest templates).
+// The core flows: home, story (long headline, multi-source and
+// single-publisher), sources, About, feed status, the teams index and a
+// team page (issue #31: ranked stories and recent coverage). `screenshots`
+// lists the widths captured as visual baselines (every width for the two
+// busiest templates).
 export const PAGES = [
   { name: 'home', path: '/', screenshots: VIEWPORTS },
   { name: 'story-long-headline', path: storyPath('visual-long-headline'), screenshots: VIEWPORTS },
   { name: 'story-multi-source', path: storyPath('visual-multi-source-trade'), screenshots: [375, 1440] },
+  // Issue #510: the single-publisher story page carries the "Source ·
+  // <publisher>" link below the headline; it gets mobile and desktop
+  // baselines and the full accessibility checks of the PAGES loop.
+  { name: 'story-single-publisher', path: storyPath('visual-short-story'), screenshots: [375, 1440] },
   { name: 'sources', path: '/sources/', screenshots: [375, 1440] },
   { name: 'about', path: '/about/', screenshots: [375, 1440] },
   { name: 'feed-status', path: '/status/feeds/', screenshots: [375, 1440] },
