@@ -539,6 +539,18 @@ requests. "Items with images" counts items with at least one safe candidate
 before the policy is applied. Every source is currently `unknown`, so
 **0 images are eligible**. That is deliberate.
 
+> **Update 2026-12-14.** Six of the sources below were enabled with
+> `status: allowed` and `delivery: remote` (the publisher's own https URL is
+> embedded unchanged; no bytes are downloaded): `theguardian-nfl`,
+> `bbc-american-football`, `cbs-nfl`, `skysports-nfl`, `official-phi` and
+> `official-kc`. Operator decision: a publisher that attaches the article
+> photograph to its own public RSS feed permits HuddleScope to link (embed)
+> that URL; the policy records each source's feed evidence, hosts and
+> attribution in `conf/sources/nfl.yaml`. Re-measured the same day: 100% of
+> items eligible in all six feeds. `pfn` stays `unknown` (its images are
+> `description_img` only, an unreviewed opt-in) and `yardbarker-nfl` stays
+> `unknown` (plain `http` URLs, `unsafe_scheme`).
+
 | Source | Items | Items with images | Found in | Credit / licence | Notes |
 |---|---:|---:|---|---|---|
 | theguardian-nfl | 20 | 20 | `media_content` (several sizes) | `media:credit` on every image | `i.guim.co.uk` |

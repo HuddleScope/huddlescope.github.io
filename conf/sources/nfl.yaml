@@ -63,6 +63,16 @@ sources:
     admission_reason: CBS Sports NFL headlines section feed (/rss/headlines/nfl/)
     priority: 1
     acceptable_use: allowed
+    images:
+      status: allowed
+      evidence: "The publisher delivers the article photograph in its public RSS
+        feed (rss_enclosure on sportshub.cbsistatic.com on every item, measured
+        2026-12-14 with `ingest sources check`). HuddleScope embeds the
+        publisher's own https URL unchanged and credits the article. Operator
+        decision 2026-12-14 (docs/image-policy.md)."
+      attribution: "CBS Sports"
+      allowed_hosts: [sportshub.cbsistatic.com]
+      delivery: remote
 
   # Re-probed 2026-12-08: the feed is alive (30 NFL items, newest 1 day old)
   # but stays disabled: the partnerKey in the URL is a publisher-issued API
@@ -527,6 +537,16 @@ sources:
     admission_reason: Official team site news feed
     priority: 100
     acceptable_use: allowed
+    images:
+      status: allowed
+      evidence: "The publisher delivers the article photographs in its public RSS
+        feed (media:content and rss_enclosure on static.clubs.nfl.com, measured
+        2026-12-14 with `ingest sources check`). HuddleScope embeds the
+        publisher's own https URL unchanged and credits the article. Operator
+        decision 2026-12-14 (docs/image-policy.md)."
+      attribution: "Kansas City Chiefs"
+      allowed_hosts: [static.clubs.nfl.com]
+      delivery: remote
 
   - id: official-lac
     name: Los Angeles Chargers (official)
@@ -641,6 +661,16 @@ sources:
     admission_reason: The Guardian NFL section feed (/sport/nfl/rss)
     priority: 20
     acceptable_use: allowed
+    images:
+      status: allowed
+      evidence: "The publisher delivers the article photographs in its public RSS
+        feed (media:content on i.guim.co.uk, several sizes, on every item,
+        measured 2026-12-14 with `ingest sources check`). HuddleScope embeds
+        the publisher's own https URL unchanged and credits the article.
+        Operator decision 2026-12-14 (docs/image-policy.md)."
+      attribution: "The Guardian"
+      allowed_hosts: [i.guim.co.uk]
+      delivery: remote
 
   - id: skysports-nfl
     name: Sky Sports NFL
@@ -653,6 +683,16 @@ sources:
     admission_reason: Sky Sports NFL section feed (rss/12118, channel "NFL")
     priority: 20
     acceptable_use: allowed
+    images:
+      status: allowed
+      evidence: "The publisher delivers the article photograph in its public RSS
+        feed (rss_enclosure on the numbered e*.365dm.com edge hosts, measured
+        2026-12-14 with `ingest sources check`). HuddleScope embeds the
+        publisher's own https URL unchanged and credits the article. Operator
+        decision 2026-12-14 (docs/image-policy.md)."
+      attribution: "Sky Sports"
+      allowed_hosts: [".365dm.com"]
+      delivery: remote
 
   - id: bbc-american-football
     name: BBC American Football
@@ -664,6 +704,16 @@ sources:
     admission: strict
     priority: 20
     acceptable_use: allowed
+    images:
+      status: allowed
+      evidence: "The publisher delivers the article photograph in its public RSS
+        feed (media_thumbnail on ichef.bbci.co.uk on every item, measured
+        2026-12-14 with `ingest sources check`). HuddleScope embeds the
+        publisher's own https URL unchanged and credits the article. Operator
+        decision 2026-12-14 (docs/image-policy.md)."
+      attribution: "BBC Sport"
+      allowed_hosts: [ichef.bbci.co.uk]
+      delivery: remote
 
   - id: official-nyg
     name: New York Giants (official)
@@ -703,6 +753,16 @@ sources:
     admission_reason: Official team site news feed
     priority: 100
     acceptable_use: allowed
+    images:
+      status: allowed
+      evidence: "The publisher delivers the article photographs in its public RSS
+        feed (media:content and rss_enclosure on static.clubs.nfl.com, measured
+        2026-12-14 with `ingest sources check`). HuddleScope embeds the
+        publisher's own https URL unchanged and credits the article. Operator
+        decision 2026-12-14 (docs/image-policy.md)."
+      attribution: "Philadelphia Eagles"
+      allowed_hosts: [static.clubs.nfl.com]
+      delivery: remote
 
   - id: official-pit
     name: Pittsburgh Steelers (official)
