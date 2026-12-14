@@ -1320,6 +1320,22 @@ main > .breadcrumbs + * {
   color: var(--hs-teal-ink);
 }
 
+/* Issue #512: one short attributed excerpt of the publisher's own feed
+   description (RSS/Atom), below the source link and before Coverage. The
+   excerpt is plain text truncated at a word boundary; the attribution keeps
+   the publisher credited. No section at all when no article carries one. */
+.story-excerpt {
+  max-width: var(--hs-measure);
+  margin: var(--hs-space-4) 0 0;
+  color: var(--hs-text);
+  font-size: 1.0625rem;
+}
+
+.story-excerpt-source {
+  color: var(--hs-muted);
+  font-size: var(--hs-text-sm);
+}
+
 .story-detail-meta {
   display: flex;
   flex-wrap: wrap;

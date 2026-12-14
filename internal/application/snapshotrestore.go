@@ -175,9 +175,15 @@ func (a *Application) RestoreSiteSnapshot(st snapshotv1.State, generatedAt time.
 				SourceID: ad.SourceID,
 				// The page listing carries the same display name the story
 				// cards and the direct projection carry (issue #458 parity).
-				SourceName:  domain.PublisherDisplayName(a.sourceNameResolver(), ad.SourceID, ad.URL),
-				URL:         ad.URL,
-				Title:       ad.Title,
+				SourceName: domain.PublisherDisplayName(a.sourceNameResolver(), ad.SourceID, ad.URL),
+				URL:        ad.URL,
+				Title:      ad.Title,
+				// The excerpt of the article's own feed description (issue
+				// #512): the committed state carries the summary, the
+				// projection derives the excerpt exactly like the direct
+				// projection does. An article without a usable description
+				// carries no excerpt.
+				Excerpt:     domain.ArticleExcerpt(ad.Summary, ad.Title),
 				PublishedAt: ad.PublishedAt,
 			})
 		}

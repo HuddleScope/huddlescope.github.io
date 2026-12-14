@@ -1,10 +1,11 @@
 {{ define "main" }}
   {{/* Story detail (issues #281, #149): one readable column. HuddleScope
        shows the headline, dates and who reported it, then links to each
-       original article; it never reproduces article text. The internal
-       story key (storyID) stays in the front matter and is never shown.
-       Legacy single-source pages are rendered as a one-entry coverage
-       list. */}}
+       original article; it never reproduces article bodies — the one
+       exception is the short attributed excerpt of the publisher's own feed
+       description (issue #512). The internal story key (storyID) stays in
+       the front matter and is never shown. Legacy single-source pages are
+       rendered as a one-entry coverage list. */}}
   {{ $articles := .Params.articles | default slice }}
   {{ if and (not $articles) .Params.sourceURL }}
     {{ $articles = slice (dict "source" (.Params.publication | default .Params.source | default "Original source") "sourceURL" .Params.sourceURL "title" .Title "published" (cond .Date.IsZero "" (.Date.UTC.Format "2006-01-02T15:04:05Z07:00"))) }}
@@ -18,6 +19,16 @@
        publisher. */}}
   {{ $rep := dict }}
   {{ range $articles }}{{ if and (not $rep) .sourceURL }}{{ $rep = . }}{{ end }}{{ end }}
+  {{/* Issue #512: one short attributed excerpt, below the source link and
+       before Coverage. The representative article's excerpt wins; when it
+       carries none, the next eligible article in the chronological listing
+       provides it, with its own attribution. The excerpt is the
+       publisher's own feed description, sanitized and truncated at build
+       time — never the article body. No section at all when no article
+       carries one (missing-field compatibility). */}}
+  {{ $excerpt := "" }}
+  {{ $excerptSource := "" }}
+  {{ range $articles }}{{ if and (not $excerpt) .excerpt }}{{ $excerpt = .excerpt }}{{ $excerptSource = .source | default "Original source" }}{{ end }}{{ end }}
   {{ $first := .Params.firstPublished }}
   {{ if and (not $first) (not .Date.IsZero) }}{{ $first = .Date }}{{ end }}
   {{ $last := .Params.lastPublished | default $first }}
@@ -43,6 +54,9 @@
         <a class="story-source-link" href="{{ .sourceURL }}" rel="noopener nofollow">Source · {{ $pub }}<span class="visually-hidden"> (opens the original article)</span><span aria-hidden="true"> ↗</span></a>
         {{ with $names }}{{ if gt (len .) 1 }}<a class="story-source-all" href="#coverage-heading">View all {{ len . }} sources</a>{{ end }}{{ end }}
       </p>
+      {{ end }}
+      {{ with $excerpt }}
+      <p class="story-excerpt">{{ . }} <span class="story-excerpt-source">— {{ $excerptSource }}</span></p>
       {{ end }}
       {{ if not .Params.articles }}{{ with .Description }}<p class="content-intro">{{ . }}</p>{{ end }}{{ end }}
       <p class="story-detail-meta">

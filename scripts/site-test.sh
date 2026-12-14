@@ -1984,6 +1984,65 @@ done
 
 log "PASS: issue #510 source link below the headline (single publisher with two articles, multi publisher, legacy page, article destinations)"
 
+# Issue #512 (UX): a short attributed excerpt on story pages. The excerpt
+# is the publisher's own feed description (RSS/Atom), sanitized and
+# truncated at a word boundary at build time, shown once below the source
+# link and before Coverage: the representative article's excerpt wins, the
+# next eligible article provides it in the deterministic (chronological)
+# order with its own attribution, and a story without any usable
+# description renders no section at all (no empty section).
+s512_fail() { log "FAIL: issue #512: $*"; exit 1; }
+# pos512 FILE PATTERN: byte offset of the first match, empty when absent.
+pos512() { grep -bo -- "$2" "$1" | head -1 | cut -d: -f1; }
+PUB512="$WEB_DIR/public"
+
+# The representative article carries the excerpt: it sits below the source
+# line and before the Coverage section, attributed to its publisher, and a
+# page with four articles shows exactly one excerpt.
+S512_FOUR="$PUB512/stories/top-free-agents-2024/index.html"
+[[ -f "$S512_FOUR" ]] || s512_fail "the four-publisher story page is missing"
+S512_SRC="$(pos512 "$S512_FOUR" 'class="story-source-line"')"
+S512_EX="$(pos512 "$S512_FOUR" 'class="story-excerpt"')"
+S512_COV="$(pos512 "$S512_FOUR" '<h2 id="coverage-heading">')"
+[[ -n "$S512_SRC" && -n "$S512_EX" && -n "$S512_COV" ]] || s512_fail "four-publisher page needs the source line, the excerpt and Coverage"
+(( S512_SRC < S512_EX && S512_EX < S512_COV )) || s512_fail "the excerpt must sit below the source link and before Coverage"
+grep -q 'class="story-excerpt">Kansas City agreed a five-year deal' "$S512_FOUR" || s512_fail "the representative article's excerpt must render"
+grep -q 'class="story-excerpt-source">— ESPN</span>' "$S512_FOUR" || s512_fail "the excerpt must be attributed to its publisher"
+[[ "$(grep -o 'class="story-excerpt"' "$S512_FOUR" | wc -l | tr -d ' ')" == "1" ]] || s512_fail "the page must show exactly one excerpt"
+
+# Fallback: the representative (ESPN) carries no excerpt; the next eligible
+# article provides it in the deterministic order, with its own attribution
+# — and only that one.
+S512_MOCK="$PUB512/stories/2023-draft-mock/index.html"
+[[ -f "$S512_MOCK" ]] || s512_fail "the archived draft-mock story page is missing"
+grep -q 'class="story-excerpt">NBC' "$S512_MOCK" || s512_fail "the fallback excerpt must come from the next eligible article"
+grep -q 'class="story-excerpt-source">— NBC Sports</span>' "$S512_MOCK" || s512_fail "the fallback excerpt must carry its own publisher attribution"
+if grep -q 'big board has the edge rusher' "$S512_MOCK"; then s512_fail "only the first eligible article's excerpt may render"; fi
+
+# No usable description: no section at all (no empty section). The legacy
+# single-source page and the single-article legacy page are the cases.
+for S512_PAGE in "$PUB512/stories/pro-bowl-2025-format/index.html" "$PUB512/stories/preseason-week-1-overview/index.html"; do
+  if grep -q 'story-excerpt' "$S512_PAGE"; then s512_fail "$S512_PAGE must not render an excerpt section"; fi
+done
+
+# Missing-field compatibility: a snapshot whose articles carry no excerpt
+# key at all renders no excerpt section anywhere (the key is optional).
+S512_WS="$WORK_DIR/case-no-excerpt"
+fixture_workspace "$S512_WS"
+# The excerpt key is optional: legacy pages carry no articles at all, hence
+# the []? guards.
+if ! jq 'del(.storyPages[].articles[]?.excerpt)' "$S512_WS/data/homepage.json" > "$S512_WS/data/homepage.json.tmp" \
+  || ! mv "$S512_WS/data/homepage.json.tmp" "$S512_WS/data/homepage.json"; then
+  s512_fail "the no-excerpt fixture rewrite failed"
+fi
+if ! hugo -s "$S512_WS" > "$WORK_DIR/no-excerpt-build.log" 2>&1; then
+  cat "$WORK_DIR/no-excerpt-build.log" >> "$LOG_FILE"
+  s512_fail "the no-excerpt snapshot must build"
+fi
+if grep -rq 'story-excerpt' "$S512_WS/public/stories/"; then s512_fail "a snapshot without excerpts must render no excerpt section"; fi
+
+log "PASS: issue #512 attributed excerpt on story pages (representative article, deterministic fallback with its own attribution, no empty section, missing-field compatibility)"
+
 # Issue #149 (BRAND-06): archive, story detail, sources, feed status and
 # About share the design system: breadcrumbs, one readable column, labelled
 # statuses and an accessible status table. Checked on the full sample build.

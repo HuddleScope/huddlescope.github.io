@@ -383,7 +383,8 @@
           "sourceName": "ESPN",
           "url": "https://www.espn.com/nfl/story/_/id/40000001",
           "title": "Top free agents 2024: Every signing, trade",
-          "publishedAt": "2024-03-10T10:00:00Z"
+          "publishedAt": "2024-03-10T10:00:00Z",
+          "excerpt": "Kansas City agreed a five-year deal worth up to $150 million with $90 million guaranteed, ending weeks of speculation about the receiver's future."
         },
         {
           "sourceId": "nfl-com",
@@ -468,14 +469,16 @@
           "sourceName": "NBC Sports",
           "url": "https://www.nbcsports.com/nfl/draft-mock-2023",
           "title": "2023 NFL draft mock: Expert takes",
-          "publishedAt": "2023-04-21T11:30:00Z"
+          "publishedAt": "2023-04-21T11:30:00Z",
+          "excerpt": "NBC's analyst projects the Jaguars trading up for the Ohio State pass rusher, while the Cowboys move up to get their cornerback."
         },
         {
           "sourceId": "the-athletic",
           "sourceName": "The Athletic",
           "url": "https://theathletic.com/nfl/2023-draft-mock",
           "title": "2023 NFL draft mock: Full analysis",
-          "publishedAt": "2023-04-22T13:00:00Z"
+          "publishedAt": "2023-04-22T13:00:00Z",
+          "excerpt": "The big board has the edge rusher going third overall after a strong combine, with several teams willing to trade up for him."
         }
       ],
       "source": "multi",
