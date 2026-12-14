@@ -268,6 +268,7 @@ issues #393 and #317. Until they are recorded, the launch is not proven:
 ## Gaps and next steps
 
 - **Sources.** Registered by #392 ([Sources](#sources)). There is no official feed, and OurSports Central is malformed.
+- **No club-dedicated feeds.** Re-probed `theufl.com` on 2026-12-14 (11 league and team paths, all 404); the "no official feed" conclusion holds. Every UFL outlet found is league-level (`uflnewshub`, `uflblitz.com`, `pfnewsroom.com/ufl`) and the official team pages have no domains of their own, so no team-level source can be added for the UFL ([feed-access-audit.md](feed-access-audit.md#team-level-feed-search-2026-12-14)).
 
 ## Re-probe (2026-12-08, issue #412, FEEDS-12)
 

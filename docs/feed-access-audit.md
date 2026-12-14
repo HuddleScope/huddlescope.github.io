@@ -352,6 +352,79 @@ monitored, not enabled, and if the interstitial reappears the disposition is
 | `ufl.com`, `www.ufl.com` feed paths | TLS certificate mismatch on every path probed (the certificate is valid for `homepage.p02.wp.it.ufl.edu`) |
 | SportsBettingDime — College Football | fresh feed (20 items, newest 2026-12-12) but no public terms of use could be found and the editorial fit is low (betting affiliate) |
 
+## Team-level feed search (2026-12-14)
+
+A follow-up to the league-level search above: do the clubs themselves — official
+sites or dedicated fan blogs — publish feeds, for every team of the active
+leagues (314 teams in `conf/teams.yaml`: NFL 32, CFL 9, NCAA FBS 138, NCAA FCS
+127, UFL 8)? Probes used the repository validator with the default identity, one
+request per URL, and at least 4 s between requests to the same host.
+
+### Official club sites publish no feeds (re-confirmed 2026-12-14)
+
+- **CFL.** The nine club domains (`bclions.com`, `stampeders.com`, `goelks.com`,
+  `riderville.com`, `bluebombers.com`, `ticats.ca`, `argonauts.ca`,
+  `ottawaredblacks.com`, `montrealalouettes.com`) were re-probed across `/feed/`,
+  `/feed`, `/rss`, `/rss.xml`, `/news/rss` and `/rss/news`: **54/54 return 404**.
+  The 2026-12-05 and 2026-12-08 audits hold ([cfl-coverage.md](cfl-coverage.md));
+  the club platform still serves no RSS.
+- **UFL.** The official site `theufl.com` — which hosts every team page — was
+  re-probed across 11 league and team paths: **all 404**. The 2026-12-06 and
+  2026-12-08 audits hold ([ufl-coverage.md](ufl-coverage.md)). The separate
+  domain `ufl.com` carries the TLS mismatch recorded above; it is not the
+  official site and is not registered.
+
+### No dedicated team sites for CFL or UFL
+
+- **CFL.** The largest fan directories list only league-level outlets (Feedspot's
+  CFL blogs, refreshed 2026-11-17, are all league-level). `cflfan.com` carries
+  per-team categories but is league-level and has been inactive since 2026-06-05.
+  No active club-dedicated blog with a feed exists for any of the nine teams.
+- **UFL.** Every UFL outlet found is league-level (`uflnewshub`, `uflblitz.com`,
+  `pfnewsroom.com/ufl`); the official team pages have no domains of their own
+  ([ufl-coverage.md](ufl-coverage.md)). No club-dedicated feed exists.
+
+### NFL is the one league with team feeds
+
+All 32 official feeds (`official-*`) are enabled. Dedicated third-party coverage
+reached **18 of 32** clubs (11 SB Nation team blogs and 15 PFF team feeds,
+overlapping), leaving 14 clubs — ARI, ATL, CAR, DEN, HOU, IND, JAX, LV, MIN,
+NE, PHI, SEA, TB and TEN — without one. That gap **closed on 2026-12-14**:
+PFF's directory publishes all 32 team feeds and the repository had registered
+only 15, so the remaining 17 were probed (HTTP 200 XML, 25 items each, newest
+same-day, channel title matched to the club) and registered enabled, matching
+the 15 already in place. PFF is an allowed publisher — its robots.txt disallows
+only partner, API, account and login paths — so no new terms question arises.
+All 32 clubs now have dedicated coverage, and the SB Nation PMC review
+(2026-08-21, [ncaa-fbs-coverage.md](ncaa-fbs-coverage.md)) no longer bounds it.
+
+### NCAA dedicated coverage
+
+No NCAA club publishes a feed (documented 2026-12-08; the athletic sites are
+JavaScript-rendered and SIDEARM-restricted). The only dedicated networks are
+On3 (registered and enabled) and SB Nation (restricted, PMC terms). Independent
+club blogs exist for major programmes only; the staged sweep is tracked in
+[ncaa-fbs-coverage.md](ncaa-fbs-coverage.md) and
+[ncaa-fcs-coverage.md](ncaa-fcs-coverage.md).
+
+### Dedicated-site search for the NFL and NCAA gaps (2026-12-14)
+
+Following up on the two gaps above, a directory-level search looked for
+dedicated (non-official) club sites for the 14 NFL clubs without one and for
+NCAA programmes. It surfaced media **networks** rather than independent club
+blogs: SB Nation (a blog for every club), FanSided and 32BeatWriters (team
+networks), plus message boards (247Sports, collegesports-fans) and a years-old
+Reddit listing of non-SB-Nation independent blogs. SB Nation is the largest and
+the only network covering every gap club, but it sits under the PMC terms
+review the repository has deferred ([ncaa-fbs-coverage.md](ncaa-fbs-coverage.md)),
+and the search did not surface an active independent club blog with a
+permissively-licensed feed, so no new *independent* source was registered.
+The NFL gap closed a different way the same day: the repository's own audit
+had left 17 of PFF's 32 team feeds untested, probing confirmed all 17, and
+they were registered enabled (see the NFL section above) — closing the
+14-club gap without touching SB Nation. The NCAA club gap stays bounded by
+the network and SIDEARM structure.
+
 ## Procedure for repeat audits and new sources (CFL, NCAA)
 
 New-league onboarding (#314 CFL, #315 NCAA FBS, #316 NCAA FCS) uses the same
