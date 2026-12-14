@@ -119,3 +119,50 @@ sources:
     priority: 30
     acceptable_use: restricted
     license: "Terms forbid compiling extracts, even with a link"
+
+  # Candidate, not enabled. Independent CFL news site; also covers U Sports
+  # and CFL players in the NFL, so mixed. 2026-12-14: HTTP 200
+  # application/rss+xml, RSS 2.0, 10 items, newest 1 day old, all dated;
+  # the feed carries no article images. robots.txt allows the path. No terms
+  # of use page could be located (the site publishes a privacy policy
+  # only), so permission is undocumented: acceptable_use stays unknown and
+  # the source stays disabled until the terms are confirmed
+  # (docs/feed-access-audit.md).
+  - id: cflnewshub
+    name: CFL News Hub
+    publication: CFL News Hub
+    url: https://cflnewshub.com/feed/
+    category: national
+    enabled: false
+    verification: confirmed_xml
+    admission: strict
+    scope: mixed
+    leagues: [cfl]
+    language: en-CA
+    priority: 30
+    poll_interval: 1h
+    acceptable_use: unknown
+
+  # Candidate, not enabled. The CFL Players' Association news feed (union
+  # and labour news). 2026-12-14: HTTP 200 application/rss+xml, RSS 2.0, 10
+  # items, newest 4 days old, all dated; article images are served from
+  # cflpa.com. robots.txt allows the path with Crawl-delay: 10. The site's
+  # terms are app-oriented and ask for explicit permission to redistribute
+  # content (the licensing page covers NIL and merchandising, not feed
+  # reuse), so permission is undocumented: acceptable_use stays unknown and
+  # the source stays disabled until permission is documented
+  # (docs/feed-access-audit.md).
+  - id: cflpa
+    name: CFLPA
+    publication: CFLPA
+    url: https://cflpa.com/feed
+    category: national
+    enabled: false
+    verification: confirmed_xml
+    admission: strict
+    scope: mixed
+    leagues: [cfl]
+    language: en-CA
+    priority: 30
+    poll_interval: 1h
+    acceptable_use: unknown

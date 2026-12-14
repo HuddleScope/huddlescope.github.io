@@ -21,6 +21,7 @@ here is configuration. No CFL-specific code exists.
 - [Failure and off-season behaviour](#failure-and-off-season-behaviour)
 - [Live verification (2026-12-05)](#live-verification-2026-12-05)
 - [Re-probe (2026-12-08, issue #412, FEEDS-12)](#re-probe-2026-12-08-issue-412-feeds-12)
+- [New candidates (2026-12-14)](#new-candidates-2026-12-14)
 
 ## Team directory
 
@@ -183,3 +184,22 @@ This run proves the pipeline end to end. It is not a substitute for the deployme
   blocker), `radio-canada-football` (written permission required from
   distribution@radio-canada.ca), `journaldemontreal-alouettes` (terms forbid
   compiling extracts).
+
+## New candidates (2026-12-14)
+
+The CFL coverage-gap search probed two new independent candidates with the
+ingestion request (one request each) and registered both **disabled** with
+`acceptable_use: unknown` — the feeds work, but no terms document feed
+reuse. Full evidence, `robots.txt` and terms findings:
+[feed-access-audit.md](feed-access-audit.md#new-candidates-2026-12-14-cfl-and-ncaa-gap-search).
+
+| Source | Endpoint | HTTP / feed | Permission | Status |
+| --- | --- | --- | --- | --- |
+| `cflnewshub` | `https://cflnewshub.com/feed/` | 200 `application/rss+xml`, RSS 2.0, 10 items, all dated, newest 1 day old | No terms of use page found (privacy policy only). robots.txt allows the path. | Disabled, `acceptable_use: unknown` |
+| `cflpa` | `https://cflpa.com/feed` | 200 `application/rss+xml`, RSS 2.0, 10 items, all dated, newest 4 days old | App-oriented terms; redistribution needs explicit permission. robots.txt allows with `Crawl-delay: 10`. | Disabled, `acceptable_use: unknown` |
+
+This adds two candidates pending terms to the independent picture: 3DownNation
+is the only usable source today, Sportsnet is next once its terms are
+confirmed, and `cflnewshub` and `cflpa` join the queue once theirs are
+documented. No `enabled` flag changed; re-enablement belongs to
+RSS-ACCESS-05 (#330).

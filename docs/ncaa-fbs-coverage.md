@@ -22,6 +22,7 @@ gaps that remain, and how FBS is rolled out and rolled back. FCS was onboarded a
 - [Rollout and rollback](#rollout-and-rollback)
 - [Live verification (2026-12-06)](#live-verification-2026-12-06)
 - [Re-probe (2026-12-08, issue #412, FEEDS-12)](#re-probe-2026-12-08-issue-412-feeds-12)
+- [New candidates (2026-12-14)](#new-candidates-2026-12-14)
 
 ## Registry and provenance
 
@@ -240,3 +241,25 @@ This run proves the pipeline end to end. It does not replace a probe from the de
   `scripts/probe-feeds.sh <roster>` re-probes the team feed path patterns
   for any roster, so the search can be repeated from a network that reaches
   the athletic sites.
+
+## New candidates (2026-12-14)
+
+The NCAA coverage-gap search probed four new candidates with the ingestion
+request (one request each) and registered them **disabled**: three with
+`acceptable_use: unknown` because no terms document feed reuse, and ESPN's
+college football feed — gone on 2026-12-06 at the probed paths — as a
+monitored candidate, because the hyphenated path answers again but ESPN's
+edge answered the ingestion client with an HTML interstitial in production
+before (`espn-nfl`, [feed-recovery.md](feed-recovery.md)). Full evidence:
+[feed-access-audit.md](feed-access-audit.md#new-candidates-2026-12-14-cfl-and-ncaa-gap-search).
+
+| Source | Endpoint | HTTP / feed | Status |
+| --- | --- | --- | --- |
+| `heartlandcollegesports` | `https://www.heartlandcollegesports.com/feed/` | 200 `text/xml`, RSS 2.0, 10 items, newest same-day | Disabled, `acceptable_use: unknown` (no terms found) |
+| `fbschedules` | `https://fbschedules.com/feed/` | 200 `application/rss+xml`, RSS 2.0, 10 items, newest 2 days old | Disabled, `acceptable_use: unknown` (no terms found) |
+| `collegefootballdata` | `https://blog.collegefootballdata.com/rss/` | 200 `application/rss+xml`, RSS 2.0, 15 items, newest 4 days old | Disabled, `acceptable_use: unknown` (published terms cover API data only) |
+| `espn-college-football` | `https://www.espn.com/espn/rss/college-football/news` | 200 `text/xml`, RSS 2.0, 19 items, newest same-day | Disabled, monitored (interstitial risk) |
+
+The "Coverage against the goal" conclusion is unchanged: five usable
+independent publishers, official gap, ESPN monitored. No `enabled` flag
+changed; re-enablement belongs to RSS-ACCESS-05 (#330).
