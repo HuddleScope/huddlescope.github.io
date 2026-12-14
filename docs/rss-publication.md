@@ -49,7 +49,11 @@ the HTML listings: a feed never carries a story its scope pages do not
 list, and never misses one they do.
 
 - **Universe**: generated story pages of the `stories` section. Static
-  pages, section indexes and term directories are never items.
+  pages, section indexes and term directories are never items. A story
+  the projection carries on more than one page is one item — the last
+  projection entry owns the identity, the content adapter's slug rule —
+  and the dedup runs before the cap, so a duplicated identity never
+  consumes two slots (issue #511).
 - **Order**: newest valid *last* publication first, ties broken by the
   stable story ID ascending, so a metadata update never reorders or
   renames an item.
@@ -60,6 +64,16 @@ list, and never misses one they do.
   emitted as `<guid isPermaLink="false">`. A GUID is never a URL: the
   canonical route can move without breaking readers, and the same story
   keeps one identity across merges, corrections and title changes.
+- **Links** (issue #511): the item link is the story identity in URL
+  form, decided by the number of distinct public publishers. One
+  publisher links the representative original article directly — the
+  earliest publication, ties on the smallest URL, the domain's
+  `pickRepresentative` rule — even when that outlet has several
+  articles; two or more link the HuddleScope story page with the full
+  Coverage. A legacy single-source page links its source URL. A story
+  without a public http(s) article is never an item. The link never
+  feeds the GUID: an outlet joining or leaving a story changes the link
+  but not the identity.
 - **Dates**: `pubDate` is the first valid publication (never an update).
   A stamp more than 24 h ahead of the snapshot clock (the ingestion
   futureSkew window) is *withheld*, never fabricated: an item without a
@@ -84,11 +98,14 @@ python3 scripts/rss-validate.py report     web/public   # JSON performance repor
 - `check` — root/channel structure, required fields, absolute channel and
   item URLs, the `atom:link rel="self"` URL, RFC 822 dates, the item cap,
   exactly one unique non-URL `isPermaLink="false"` GUID per item, item
-  links that resolve to rendered pages, UTF-8.
+  links (story pages that resolve to rendered pages; original articles
+  for single-publisher stories), UTF-8.
 - `membership` — derives the eligible coverage set from the rendered HTML
   (story-page entity chips, team-page facts, conference division sections)
-  and compares it to every feed. Capped feeds must stay inside their
-  coverage set with withheld items last.
+  and compares it to every feed, joined on the stable GUID (a
+  single-publisher item's link is an article URL with no story slug in
+  it). Capped feeds must stay inside their coverage set with withheld
+  items last.
 - `report` — prints `{"feeds", "total_bytes", "max_bytes", "largest",
   "limit"}` as JSON.
 
@@ -223,6 +240,7 @@ subscriber's own.
 | `an item with a pubDate follows a withheld one` | A future-skew item leaked into the ordering — dates must be withheld, not fabricated. |
 | `GUID must not be a URL` / `duplicate GUID` | Item identity regressed; GUIDs are the stable story ID only. |
 | `item link does not resolve to a page` | A feed advertises a story page the build did not render. |
+| `item link is not an absolute URL` | An item link lost its `http(s)` scheme — the link is the story page or the original article, both absolute. |
 | `exceed the limit` | `[services.rss] limit` changed or the cap was bypassed. |
 
 The live smoke failure modes (`is not served`, `does not parse as XML`,

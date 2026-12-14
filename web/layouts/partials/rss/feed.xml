@@ -9,10 +9,13 @@
   feeds point at the conference directory anchor that represents them). lastBuildDate is the
   snapshot time (homepage.json generatedAt), never the wall clock.
 
-  Items link to the canonical HuddleScope story page (Permalink), carry a
-  stable GUID derived from the story identity, a short description with
-  the original publisher attribution and links, and never reproduce
-  article bodies or images.
+  Items are stories, never standalone articles (issue #511): a
+  single-publisher story links its representative original article
+  directly, a story with two or more publishers links the canonical
+  HuddleScope story page with the full Coverage. The GUID stays derived
+  from the story identity and is independent of the link, the description
+  keeps the original publisher attribution and links, and item bodies or
+  images are never reproduced.
 
   Escaping follows the Hugo internal RSS template: values are XML-escaped
   explicitly and marked safe so the HTML-template parser cannot mangle
@@ -39,7 +42,7 @@
     {{- if not $arts }}{{ with $p.Params.sourceURL }}{{ $arts = slice (dict "source" ($p.Params.publication | default $p.Params.source | default "the publisher") "sourceURL" .) }}{{ end }}{{ end }}
     <item>
       <title>{{ $p.Title | transform.XMLEscape | safeHTML }}</title>
-      <link>{{ $p.Permalink }}</link>
+      <link>{{ .link | default $p.Permalink }}</link>
       <guid isPermaLink="false">{{ .id | transform.XMLEscape | safeHTML }}</guid>
       {{- with .firstT }}{{ $t := (time.AsTime .).UTC }}
       <pubDate>{{ $t.Format "Mon, 02 Jan 2006 15:04:05 -0700" | safeHTML }}</pubDate>
