@@ -594,3 +594,13 @@ Findings:
   publisher terms recorded in `evidence:`. None has been recorded yet, so
   every source stays `unknown`. Enabling a source is a separate, reviewed
   change.
+
+> **Published example (2026-12-14).** The sources enabled by the update
+> above are live. Checking the production homepage on 2026-12-14, the story
+> cards with an eligible photograph render it with a credit that links to the
+> source article. Story pages present the same approved image as a detail
+> figure (see [Presentation](#presentation)). Permitted, disallowed and
+> broken images, and the mobile and desktop layouts, are exercised by the
+> unit tests and the visual suite (`tests/visual/media.spec.mjs`), which also
+> confirm a missing or blocked image leaves readable text with no broken icon
+> or empty frame.
