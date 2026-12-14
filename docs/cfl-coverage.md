@@ -184,6 +184,12 @@ This run proves the pipeline end to end. It is not a substitute for the deployme
   blocker), `radio-canada-football` (written permission required from
   distribution@radio-canada.ca), `journaldemontreal-alouettes` (terms forbid
   compiling extracts).
+- **Re-probed 2026-12-14:** the nine club domains were re-checked across six
+  feed paths (54 requests, at least 4 s apart per host): all 404, so the "no
+  official club feed" conclusion holds. No dedicated CFL team blog with a feed
+  exists either — the fan directories list only league-level outlets and
+  `cflfan.com` is league-level and stale since 2026-06-05
+  ([feed-access-audit.md](feed-access-audit.md#team-level-feed-search-2026-12-14)).
 
 ## New candidates (2026-12-14)
 
