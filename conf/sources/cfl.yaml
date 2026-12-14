@@ -38,6 +38,15 @@ sources:
     priority: 20
     poll_interval: 1h
     acceptable_use: allowed
+    images:
+      status: allowed
+      evidence: "The publisher delivers the article photograph in its public RSS
+        feed (media_content and rss_enclosure on 3downnation.com, measured 2026-12-14 with `ingest sources check`). HuddleScope embeds
+        the publisher's own https URL unchanged and credits the article. Operator
+        decision 2026-12-14 (docs/image-policy.md)."
+      attribution: "3DownNation"
+      allowed_hosts: [3downnation.com]
+      delivery: remote
     license: "Publicly advertised WordPress feed (homepage autodiscovery, robots.txt allows all); only headline, sanitized summary and link are published"
 
   # Staged, not enabled: publisher-scoped CFL section feed (every item is

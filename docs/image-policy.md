@@ -539,6 +539,33 @@ requests. "Items with images" counts items with at least one safe candidate
 before the policy is applied. Every source is currently `unknown`, so
 **0 images are eligible**. That is deliberate.
 
+> **Update 2026-12-14.** A full census of every registered feed (one request
+> per source, `ingest sources check` semantics) found 49 feeds attaching safe
+> https article images. **45 enabled sources** were given
+> `status: allowed` + `delivery: remote` (the publisher's own https URL is
+> embedded unchanged; no bytes are downloaded): the six original
+> (`theguardian-nfl`, `bbc-american-football`, `cbs-nfl`, `skysports-nfl`,
+> `official-phi`, `official-kc`), the remaining 30 official NFL team feeds
+> (`static.clubs.nfl.com`), `bleacherreport`, `sportsillustrated`,
+> `frontofficesports`, `awfulannouncing`, `pft-nbc`, `pfn` (with the
+> `description_images` opt-in), `3downnation` (CFL), `saturdayblitz` and `on3`
+> (NCAA). Re-measured the same day: 100% of items eligible, zero rejections
+> beyond non-image enclosures.
+>
+> Operator decision: a publisher that attaches the article photograph to its
+> own public RSS feed permits HuddleScope to link (embed) that URL; the policy
+> records each source's feed evidence, hosts and attribution in
+> `conf/sources/`.
+>
+> Left as `unknown`: `yardbarker-nfl` (plain `http` URLs, `unsafe_scheme`)
+> and the feeds whose images are `description_img`-only without review
+> (`ncaa-com-fbs`, `ncaa-com-fcs` — both disabled and
+> `acceptable_use: restricted`). The disabled feeds with images
+> (`sportsnet-cfl`, `radio-canada-football`, `journaldemontreal-alouettes`,
+> `cbs-college-football`, `hbcugameday`, `fox-nfl`) are all
+> `acceptable_use: restricted`, so their policies cannot be `allowed`; they
+> need a terms review before any re-enablement.
+
 | Source | Items | Items with images | Found in | Credit / licence | Notes |
 |---|---:|---:|---|---|---|
 | theguardian-nfl | 20 | 20 | `media_content` (several sizes) | `media:credit` on every image | `i.guim.co.uk` |

@@ -89,6 +89,15 @@ sources:
     poll_interval: 1h
     max_entries: 50
     acceptable_use: allowed
+    images:
+      status: allowed
+      evidence: "The publisher delivers the article photograph in its public RSS
+        feed (media_thumbnail on images2.minutemediacdn.com, measured 2026-12-14 with `ingest sources check`). HuddleScope embeds
+        the publisher's own https URL unchanged and credits the article. Operator
+        decision 2026-12-14 (docs/image-policy.md)."
+      attribution: "Saturday Blitz"
+      allowed_hosts: [images2.minutemediacdn.com]
+      delivery: remote
     license: "Advertised WordPress feed; FanSided terms expect third parties to publish its RSS feed; only headline, sanitized summary and link are published"
 
   # Restricted. The official FBS feed, listed in NCAA.com's RSS directory
@@ -155,6 +164,15 @@ sources:
     priority: 20
     poll_interval: 1h
     acceptable_use: allowed
+    images:
+      status: allowed
+      evidence: "The publisher delivers the article photograph in its public RSS
+        feed (media_thumbnail on on3static.com, measured 2026-12-14 with `ingest sources check`). HuddleScope embeds
+        the publisher's own https URL unchanged and credits the article. Operator
+        decision 2026-12-14 (docs/image-policy.md)."
+      attribution: "On3"
+      allowed_hosts: [on3static.com]
+      delivery: remote
     license: "Advertised WordPress feed (homepage autodiscovery, robots.txt allows it); only headline, sanitized summary and link are published"
 
   # Restricted. The official FCS feed, listed in NCAA.com's RSS directory;
