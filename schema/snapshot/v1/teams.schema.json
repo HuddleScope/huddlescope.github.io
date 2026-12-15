@@ -17,7 +17,8 @@
           "abbreviation":{"type":"string","minLength":1},
           "competitionId":{"type":"string","minLength":1},
           "conference":{"type":"string"},
-          "division":{"type":"string"}
+          "division":{"type":"string"},
+          "website":{"type":"string","pattern":"^https://"}
         }
       }
     }

@@ -51,6 +51,7 @@ through `HSC_TEAMS_FILE` or `--teams-file`. The default is this directory.
 | `abbreviation` | | Short code. It never repeats an NFL or CFL abbreviation |
 | `aliases` | | Alternative names that attribute the team: nicknames, qualified city names ("miami fl"), common misspellings. A bare city or school name only corroborates unless the league context is clear |
 | `other_sport_names` | | Names the same franchise uses in another sport ("new england revolution"), so a story about that team is not misattributed |
+| `website` | | The team's official website (an `https://` URL). Shown as an "Official site" link on the team's page; a team without one simply shows no link |
 
 ### Structure
 
@@ -85,3 +86,19 @@ through `HSC_TEAMS_FILE` or `--teams-file`. The default is this directory.
 3. Register the league's feeds in [`conf/sources/`](../sources/).
 4. Run `huddlescope config check`. A new competition is configuration, never a
    new fetch implementation.
+## Official websites
+
+Every team carries a `website:` URL (verified on 2026-12-15):
+
+- **NFL**: the club's official domain (spot-checked against live sites).
+- **CFL**: the club site linked from the [cfl.ca](https://cfl.ca/) footer.
+- **UFL**: the club page on [theufl.com](https://www.theufl.com/teams).
+- **NCAA**: the school's official athletics site, matched from the
+  [college-athletics-directory](https://github.com/chrissabato/college-athletics-directory)
+  dataset and individually confirmed where the dataset was stale or missing
+  (Liberty, LIU, Houston Christian, St. Thomas).
+
+The URLs are configuration, not fetched: they are carried through the
+snapshot (`teams.json` / `homepage.json`) and rendered as an "Official site"
+link on each team page. Keep them `https://` — the loader rejects anything
+else.

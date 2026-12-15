@@ -212,6 +212,7 @@ teams:
     name: Buffalo Bills
     short_name: Bills
     abbreviation: BUF
+    website: https://www.buffalobills.com
     aliases:
       - bills
       - buff bills
@@ -221,6 +222,7 @@ teams:
     name: Miami Dolphins
     short_name: Dolphins
     abbreviation: MIA
+    website: https://www.miamidolphins.com
     aliases:
       - miami dflns
       - miami dolphins
@@ -231,6 +233,7 @@ teams:
     name: New England Patriots
     short_name: Patriots
     abbreviation: NE
+    website: https://www.patriots.com
     aliases:
       - n e patriots
       - n epatriots
@@ -244,6 +247,7 @@ teams:
     name: New York Jets
     short_name: Jets
     abbreviation: NYJ
+    website: https://www.jets.com
     aliases:
       - ny jets
       - n y jets
@@ -258,6 +262,7 @@ teams:
     name: Baltimore Ravens
     short_name: Ravens
     abbreviation: BAL
+    website: https://www.ravens.com
     aliases:
       - balt ravs
       - balt ravens
@@ -268,6 +273,7 @@ teams:
     name: Cincinnati Bengals
     short_name: Bengals
     abbreviation: CIN
+    website: https://www.bengals.com
     aliases:
       - cincy bengals
       - cincinnati
@@ -282,6 +288,7 @@ teams:
     name: Cleveland Browns
     short_name: Browns
     abbreviation: CLE
+    website: https://www.clevelandbrowns.com
     aliases:
       - cle browns
       - cleveland
@@ -296,6 +303,7 @@ teams:
     name: Pittsburgh Steelers
     short_name: Steelers
     abbreviation: PIT
+    website: https://www.steelers.com
     aliases:
       - pittsburgh steelers
       - steelers
@@ -306,6 +314,7 @@ teams:
     name: Houston Texans
     short_name: Texans
     abbreviation: HOU
+    website: https://www.texans.com
     aliases:
       - hou texans
       - houston texans
@@ -316,6 +325,7 @@ teams:
     name: Indianapolis Colts
     short_name: Colts
     abbreviation: IND
+    website: https://www.colts.com
     aliases:
       - ind colts
       - indianapolis colts
@@ -326,6 +336,7 @@ teams:
     name: Jacksonville Jaguars
     short_name: Jaguars
     abbreviation: JAX
+    website: https://www.jaguars.com
     aliases:
       - jax jaguars
       - jacksonville jaguars
@@ -338,6 +349,7 @@ teams:
     name: Tennessee Titans
     short_name: Titans
     abbreviation: TEN
+    website: https://www.titans.com
     aliases:
       - ten titans
       - tennessee titans
@@ -349,6 +361,7 @@ teams:
     name: Denver Broncos
     short_name: Broncos
     abbreviation: DEN
+    website: https://www.broncos.com
     aliases:
       - den broncos
       - denver broncos
@@ -362,6 +375,7 @@ teams:
     name: Kansas City Chiefs
     short_name: Chiefs
     abbreviation: KC
+    website: https://www.chiefs.com
     aliases:
       - k c chiefs
       - kansascity chiefs
@@ -376,6 +390,7 @@ teams:
     name: Las Vegas Raiders
     short_name: Raiders
     abbreviation: LV
+    website: https://www.raiders.com
     aliases:
       - lv raiders
       - lasvegas raiders
@@ -390,6 +405,7 @@ teams:
     name: Los Angeles Chargers
     short_name: Chargers
     abbreviation: LAC
+    website: https://www.chargers.com
     aliases:
       - la chargers
       - losangeles chargers
@@ -402,6 +418,7 @@ teams:
     name: Dallas Cowboys
     short_name: Cowboys
     abbreviation: DAL
+    website: https://www.cowboys.com
     aliases:
       - dallas cowboys
       - cowboys
@@ -414,6 +431,7 @@ teams:
     name: New York Giants
     short_name: Giants
     abbreviation: NYG
+    website: https://www.giants.com
     aliases:
       - ny giants
       - n y giants
@@ -428,6 +446,7 @@ teams:
     name: Philadelphia Eagles
     short_name: Eagles
     abbreviation: PHI
+    website: https://www.eagles.com
     aliases:
       - philly eagles
       - philadelphia eagles
@@ -443,6 +462,7 @@ teams:
     name: Washington Commanders
     short_name: Commanders
     abbreviation: WSH
+    website: https://www.commanders.com
     aliases:
       - washington
       - wsh commanders
@@ -463,6 +483,7 @@ teams:
     name: Chicago Bears
     short_name: Bears
     abbreviation: CHI
+    website: https://www.chicagobears.com
     aliases:
       - chi bears
       - chicago bears
@@ -477,6 +498,7 @@ teams:
     name: Detroit Lions
     short_name: Lions
     abbreviation: DET
+    website: https://www.detroitlions.com
     aliases:
       - detroit lions
       - lions
@@ -489,6 +511,7 @@ teams:
     name: Green Bay Packers
     short_name: Packers
     abbreviation: GB
+    website: https://www.packers.com
     aliases:
       - gb packers
       - greenbay packers
@@ -502,6 +525,7 @@ teams:
     name: Minnesota Vikings
     short_name: Vikings
     abbreviation: MIN
+    website: https://www.vikings.com
     aliases:
       - min vikings
       - minnesota vikings
@@ -513,6 +537,7 @@ teams:
     name: Atlanta Falcons
     short_name: Falcons
     abbreviation: ATL
+    website: https://www.atlantafalcons.com
     aliases:
       - atl falcons
       - atlanta falcons
@@ -526,6 +551,7 @@ teams:
     name: Carolina Panthers
     short_name: Panthers
     abbreviation: CAR
+    website: https://www.panthers.com
     aliases:
       - car panthers
       - carolina panthers
@@ -540,6 +566,7 @@ teams:
     name: New Orleans Saints
     short_name: Saints
     abbreviation: NO
+    website: https://www.saints.com
     aliases:
       - no saints
       - neworleans saints
@@ -551,6 +578,7 @@ teams:
     name: Tampa Bay Buccaneers
     short_name: Buccaneers
     abbreviation: TB
+    website: https://www.buccaneers.com
     aliases:
       - tb bucs
       - tb buccaneers
@@ -565,6 +593,7 @@ teams:
     name: Arizona Cardinals
     short_name: Cardinals
     abbreviation: ARI
+    website: https://www.azcardinals.com
     aliases:
       - ari cardinals
       - arizona cardinals
@@ -579,6 +608,7 @@ teams:
     name: Los Angeles Rams
     short_name: Rams
     abbreviation: LAR
+    website: https://www.therams.com
     aliases:
       - la rams
       - losangeles rams
@@ -595,6 +625,7 @@ teams:
     name: San Francisco 49ers
     short_name: 49ers
     abbreviation: SF
+    website: https://www.49ers.com
     aliases:
       - sf 49ers
       - sanfrancisco 49ers
@@ -610,6 +641,7 @@ teams:
     name: Seattle Seahawks
     short_name: Seahawks
     abbreviation: SEA
+    website: https://www.seahawks.com
     aliases:
       - sea seahawks
       - seattle seahawks

@@ -289,7 +289,8 @@
       "short_name": "Wildcats",
       "abbreviation": "ACU",
       "league": "ncaa-fcs",
-      "conference": "uac"
+      "conference": "uac",
+      "website": "https://acusports.com"
     },
     {
       "slug": "air-force-falcons",
@@ -297,7 +298,8 @@
       "short_name": "Falcons",
       "abbreviation": "AF",
       "league": "ncaa-fbs",
-      "conference": "mountain-west"
+      "conference": "mountain-west",
+      "website": "https://goairforcefalcons.com"
     },
     {
       "slug": "akron-zips",
@@ -305,7 +307,8 @@
       "short_name": "Zips",
       "abbreviation": "AKR",
       "league": "ncaa-fbs",
-      "conference": "mac"
+      "conference": "mac",
+      "website": "https://gozips.com"
     },
     {
       "slug": "alabama-a-m-bulldogs",
@@ -313,7 +316,8 @@
       "short_name": "Bulldogs",
       "abbreviation": "AAMU",
       "league": "ncaa-fcs",
-      "conference": "swac"
+      "conference": "swac",
+      "website": "https://aamusports.com"
     },
     {
       "slug": "alabama-crimson-tide",
@@ -321,7 +325,8 @@
       "short_name": "Crimson Tide",
       "abbreviation": "ALA",
       "league": "ncaa-fbs",
-      "conference": "sec"
+      "conference": "sec",
+      "website": "https://rolltide.com"
     },
     {
       "slug": "alabama-state-hornets",
@@ -329,7 +334,8 @@
       "short_name": "Hornets",
       "abbreviation": "ALST",
       "league": "ncaa-fcs",
-      "conference": "swac"
+      "conference": "swac",
+      "website": "https://bamastatesports.com"
     },
     {
       "slug": "alcorn-state-braves",
@@ -337,7 +343,8 @@
       "short_name": "Braves",
       "abbreviation": "ALCN",
       "league": "ncaa-fcs",
-      "conference": "swac"
+      "conference": "swac",
+      "website": "https://alcornsports.com"
     },
     {
       "slug": "app-state-mountaineers",
@@ -345,7 +352,8 @@
       "short_name": "Mountaineers",
       "abbreviation": "APP",
       "league": "ncaa-fbs",
-      "conference": "sun-belt"
+      "conference": "sun-belt",
+      "website": "https://appstatesports.com"
     },
     {
       "slug": "arizona-cardinals",
@@ -355,7 +363,8 @@
       "division": "nfc west",
       "league": "nfl",
       "conference": "nfc",
-      "divisionId": "nfc-west"
+      "divisionId": "nfc-west",
+      "website": "https://www.azcardinals.com"
     },
     {
       "slug": "arizona-state-sun-devils",
@@ -363,7 +372,8 @@
       "short_name": "Sun Devils",
       "abbreviation": "ASU",
       "league": "ncaa-fbs",
-      "conference": "big-12"
+      "conference": "big-12",
+      "website": "https://thesundevils.com"
     },
     {
       "slug": "arizona-wildcats",
@@ -371,7 +381,8 @@
       "short_name": "Wildcats",
       "abbreviation": "ARIZ",
       "league": "ncaa-fbs",
-      "conference": "big-12"
+      "conference": "big-12",
+      "website": "https://arizonawildcats.com"
     },
     {
       "slug": "arkansas-pine-bluff-golden-lions",
@@ -379,7 +390,8 @@
       "short_name": "Golden Lions",
       "abbreviation": "UAPB",
       "league": "ncaa-fcs",
-      "conference": "swac"
+      "conference": "swac",
+      "website": "https://uapblionsroar.com"
     },
     {
       "slug": "arkansas-razorbacks",
@@ -387,7 +399,8 @@
       "short_name": "Razorbacks",
       "abbreviation": "ARK",
       "league": "ncaa-fbs",
-      "conference": "sec"
+      "conference": "sec",
+      "website": "https://arkansasrazorbacks.com"
     },
     {
       "slug": "arkansas-state-red-wolves",
@@ -395,7 +408,8 @@
       "short_name": "Red Wolves",
       "abbreviation": "ARST",
       "league": "ncaa-fbs",
-      "conference": "sun-belt"
+      "conference": "sun-belt",
+      "website": "https://astateredwolves.com"
     },
     {
       "slug": "army-black-knights",
@@ -403,7 +417,8 @@
       "short_name": "Black Knights",
       "abbreviation": "ARMY",
       "league": "ncaa-fbs",
-      "conference": "american"
+      "conference": "american",
+      "website": "https://goarmywestpoint.com"
     },
     {
       "slug": "atlanta-falcons",
@@ -413,7 +428,8 @@
       "division": "nfc south",
       "league": "nfl",
       "conference": "nfc",
-      "divisionId": "nfc-south"
+      "divisionId": "nfc-south",
+      "website": "https://www.atlantafalcons.com"
     },
     {
       "slug": "auburn-tigers",
@@ -421,7 +437,8 @@
       "short_name": "Tigers",
       "abbreviation": "AUB",
       "league": "ncaa-fbs",
-      "conference": "sec"
+      "conference": "sec",
+      "website": "https://auburntigers.com"
     },
     {
       "slug": "austin-peay-governors",
@@ -429,7 +446,8 @@
       "short_name": "Governors",
       "abbreviation": "APSU",
       "league": "ncaa-fcs",
-      "conference": "uac"
+      "conference": "uac",
+      "website": "https://letsgopeay.com"
     },
     {
       "slug": "ball-state-cardinals",
@@ -437,7 +455,8 @@
       "short_name": "Cardinals",
       "abbreviation": "BALL",
       "league": "ncaa-fbs",
-      "conference": "mac"
+      "conference": "mac",
+      "website": "https://ballstatesports.com"
     },
     {
       "slug": "baltimore-ravens",
@@ -447,7 +466,8 @@
       "division": "afc north",
       "league": "nfl",
       "conference": "afc",
-      "divisionId": "afc-north"
+      "divisionId": "afc-north",
+      "website": "https://www.ravens.com"
     },
     {
       "slug": "baylor-bears",
@@ -455,7 +475,8 @@
       "short_name": "Bears",
       "abbreviation": "BAY",
       "league": "ncaa-fbs",
-      "conference": "big-12"
+      "conference": "big-12",
+      "website": "https://baylorbears.com"
     },
     {
       "slug": "bc-lions",
@@ -464,7 +485,8 @@
       "abbreviation": "BC",
       "division": "West Division",
       "league": "cfl",
-      "conference": "west"
+      "conference": "west",
+      "website": "https://bclions.com"
     },
     {
       "slug": "bethune-cookman-wildcats",
@@ -472,7 +494,8 @@
       "short_name": "Wildcats",
       "abbreviation": "BCU",
       "league": "ncaa-fcs",
-      "conference": "swac"
+      "conference": "swac",
+      "website": "https://bcuathletics.com"
     },
     {
       "slug": "boise-state-broncos",
@@ -480,7 +503,8 @@
       "short_name": "Broncos",
       "abbreviation": "BSU",
       "league": "ncaa-fbs",
-      "conference": "pac-12"
+      "conference": "pac-12",
+      "website": "https://broncosports.com"
     },
     {
       "slug": "boston-college-eagles",
@@ -488,7 +512,8 @@
       "short_name": "Eagles",
       "abbreviation": "BOSCOL",
       "league": "ncaa-fbs",
-      "conference": "acc"
+      "conference": "acc",
+      "website": "https://bceagles.com"
     },
     {
       "slug": "bowling-green-falcons",
@@ -496,7 +521,8 @@
       "short_name": "Falcons",
       "abbreviation": "BGSU",
       "league": "ncaa-fbs",
-      "conference": "mac"
+      "conference": "mac",
+      "website": "https://bgsufalcons.com"
     },
     {
       "slug": "brown-bears",
@@ -504,7 +530,8 @@
       "short_name": "Bears",
       "abbreviation": "BRWN",
       "league": "ncaa-fcs",
-      "conference": "ivy-league"
+      "conference": "ivy-league",
+      "website": "https://brownbears.com"
     },
     {
       "slug": "bryant-bulldogs",
@@ -512,7 +539,8 @@
       "short_name": "Bulldogs",
       "abbreviation": "BRY",
       "league": "ncaa-fcs",
-      "conference": "caa"
+      "conference": "caa",
+      "website": "https://bryantbulldogs.com"
     },
     {
       "slug": "bucknell-bison",
@@ -520,7 +548,8 @@
       "short_name": "Bison",
       "abbreviation": "BUCK",
       "league": "ncaa-fcs",
-      "conference": "patriot"
+      "conference": "patriot",
+      "website": "https://bucknellbison.com"
     },
     {
       "slug": "buffalo-bills",
@@ -530,7 +559,8 @@
       "division": "afc east",
       "league": "nfl",
       "conference": "afc",
-      "divisionId": "afc-east"
+      "divisionId": "afc-east",
+      "website": "https://www.buffalobills.com"
     },
     {
       "slug": "buffalo-bulls",
@@ -538,7 +568,8 @@
       "short_name": "Bulls",
       "abbreviation": "UBUF",
       "league": "ncaa-fbs",
-      "conference": "mac"
+      "conference": "mac",
+      "website": "https://ubbulls.com"
     },
     {
       "slug": "butler-bulldogs",
@@ -546,7 +577,8 @@
       "short_name": "Bulldogs",
       "abbreviation": "BUTL",
       "league": "ncaa-fcs",
-      "conference": "pioneer"
+      "conference": "pioneer",
+      "website": "https://butlersports.com"
     },
     {
       "slug": "byu-cougars",
@@ -554,7 +586,8 @@
       "short_name": "Cougars",
       "abbreviation": "BYU",
       "league": "ncaa-fbs",
-      "conference": "big-12"
+      "conference": "big-12",
+      "website": "https://byucougars.com"
     },
     {
       "slug": "cal-poly-mustangs",
@@ -562,7 +595,8 @@
       "short_name": "Mustangs",
       "abbreviation": "CPOLY",
       "league": "ncaa-fcs",
-      "conference": "big-sky"
+      "conference": "big-sky",
+      "website": "https://gopoly.com"
     },
     {
       "slug": "calgary-stampeders",
@@ -571,7 +605,8 @@
       "abbreviation": "CGY",
       "division": "West Division",
       "league": "cfl",
-      "conference": "west"
+      "conference": "west",
+      "website": "https://stampeders.com"
     },
     {
       "slug": "california-golden-bears",
@@ -579,7 +614,8 @@
       "short_name": "Golden Bears",
       "abbreviation": "CAL",
       "league": "ncaa-fbs",
-      "conference": "acc"
+      "conference": "acc",
+      "website": "https://calbears.com"
     },
     {
       "slug": "campbell-fighting-camels",
@@ -587,7 +623,8 @@
       "short_name": "Fighting Camels",
       "abbreviation": "CAMU",
       "league": "ncaa-fcs",
-      "conference": "caa"
+      "conference": "caa",
+      "website": "https://gocamels.com"
     },
     {
       "slug": "carolina-panthers",
@@ -597,7 +634,8 @@
       "division": "nfc south",
       "league": "nfl",
       "conference": "nfc",
-      "divisionId": "nfc-south"
+      "divisionId": "nfc-south",
+      "website": "https://www.panthers.com"
     },
     {
       "slug": "central-arkansas-bears",
@@ -605,7 +643,8 @@
       "short_name": "Bears",
       "abbreviation": "UCA",
       "league": "ncaa-fcs",
-      "conference": "uac"
+      "conference": "uac",
+      "website": "https://ucasports.com"
     },
     {
       "slug": "central-connecticut-blue-devils",
@@ -613,7 +652,8 @@
       "short_name": "Blue Devils",
       "abbreviation": "CCSU",
       "league": "ncaa-fcs",
-      "conference": "nec"
+      "conference": "nec",
+      "website": "https://ccsubluedevils.com"
     },
     {
       "slug": "central-michigan-chippewas",
@@ -621,7 +661,8 @@
       "short_name": "Chippewas",
       "abbreviation": "CMU",
       "league": "ncaa-fbs",
-      "conference": "mac"
+      "conference": "mac",
+      "website": "https://cmuchippewas.com"
     },
     {
       "slug": "charleston-southern-buccaneers",
@@ -629,7 +670,8 @@
       "short_name": "Buccaneers",
       "abbreviation": "CHSO",
       "league": "ncaa-fcs",
-      "conference": "ovc"
+      "conference": "ovc",
+      "website": "https://csusports.com"
     },
     {
       "slug": "charlotte-49ers",
@@ -637,7 +679,8 @@
       "short_name": "49ers",
       "abbreviation": "CLT",
       "league": "ncaa-fbs",
-      "conference": "american"
+      "conference": "american",
+      "website": "https://charlotte49ers.com"
     },
     {
       "slug": "chattanooga-mocs",
@@ -645,7 +688,8 @@
       "short_name": "Mocs",
       "abbreviation": "CHA",
       "league": "ncaa-fcs",
-      "conference": "socon"
+      "conference": "socon",
+      "website": "https://gomocs.com"
     },
     {
       "slug": "chicago-bears",
@@ -655,7 +699,8 @@
       "division": "nfc north",
       "league": "nfl",
       "conference": "nfc",
-      "divisionId": "nfc-north"
+      "divisionId": "nfc-north",
+      "website": "https://www.chicagobears.com"
     },
     {
       "slug": "chicago-state-cougars",
@@ -663,7 +708,8 @@
       "short_name": "Cougars",
       "abbreviation": "CHIST",
       "league": "ncaa-fcs",
-      "conference": "independent"
+      "conference": "independent",
+      "website": "https://gocsucougars.com"
     },
     {
       "slug": "cincinnati-bearcats",
@@ -671,7 +717,8 @@
       "short_name": "Bearcats",
       "abbreviation": "CINCY",
       "league": "ncaa-fbs",
-      "conference": "big-12"
+      "conference": "big-12",
+      "website": "https://gobearcats.com"
     },
     {
       "slug": "cincinnati-bengals",
@@ -681,7 +728,8 @@
       "division": "afc north",
       "league": "nfl",
       "conference": "afc",
-      "divisionId": "afc-north"
+      "divisionId": "afc-north",
+      "website": "https://www.bengals.com"
     },
     {
       "slug": "clemson-tigers",
@@ -689,7 +737,8 @@
       "short_name": "Tigers",
       "abbreviation": "CLEM",
       "league": "ncaa-fbs",
-      "conference": "acc"
+      "conference": "acc",
+      "website": "https://clemsontigers.com"
     },
     {
       "slug": "cleveland-browns",
@@ -699,7 +748,8 @@
       "division": "afc north",
       "league": "nfl",
       "conference": "afc",
-      "divisionId": "afc-north"
+      "divisionId": "afc-north",
+      "website": "https://www.clevelandbrowns.com"
     },
     {
       "slug": "coastal-carolina-chanticleers",
@@ -707,7 +757,8 @@
       "short_name": "Chanticleers",
       "abbreviation": "CCU",
       "league": "ncaa-fbs",
-      "conference": "sun-belt"
+      "conference": "sun-belt",
+      "website": "https://goccusports.com"
     },
     {
       "slug": "colgate-raiders",
@@ -715,7 +766,8 @@
       "short_name": "Raiders",
       "abbreviation": "COLG",
       "league": "ncaa-fcs",
-      "conference": "patriot"
+      "conference": "patriot",
+      "website": "https://gocolgateraiders.com"
     },
     {
       "slug": "colorado-buffaloes",
@@ -723,14 +775,16 @@
       "short_name": "Buffaloes",
       "abbreviation": "COLO",
       "league": "ncaa-fbs",
-      "conference": "big-12"
+      "conference": "big-12",
+      "website": "https://cubuffs.com"
     },
     {
       "slug": "colorado-stampede",
       "name": "Colorado Stampede",
       "short_name": "Stampede",
       "abbreviation": "COS",
-      "league": "ufl"
+      "league": "ufl",
+      "website": "https://www.theufl.com/teams/colorado"
     },
     {
       "slug": "colorado-state-rams",
@@ -738,7 +792,8 @@
       "short_name": "Rams",
       "abbreviation": "CSU",
       "league": "ncaa-fbs",
-      "conference": "pac-12"
+      "conference": "pac-12",
+      "website": "https://csurams.com"
     },
     {
       "slug": "columbia-lions",
@@ -746,14 +801,16 @@
       "short_name": "Lions",
       "abbreviation": "COLU",
       "league": "ncaa-fcs",
-      "conference": "ivy-league"
+      "conference": "ivy-league",
+      "website": "https://gocolumbialions.com"
     },
     {
       "slug": "columbus-aviators",
       "name": "Columbus Aviators",
       "short_name": "Aviators",
       "abbreviation": "CLB",
-      "league": "ufl"
+      "league": "ufl",
+      "website": "https://www.theufl.com/teams/columbus"
     },
     {
       "slug": "cornell-big-red",
@@ -761,7 +818,8 @@
       "short_name": "Big Red",
       "abbreviation": "CORN",
       "league": "ncaa-fcs",
-      "conference": "ivy-league"
+      "conference": "ivy-league",
+      "website": "https://cornellbigred.com"
     },
     {
       "slug": "dallas-cowboys",
@@ -771,14 +829,16 @@
       "division": "nfc east",
       "league": "nfl",
       "conference": "nfc",
-      "divisionId": "nfc-east"
+      "divisionId": "nfc-east",
+      "website": "https://www.cowboys.com"
     },
     {
       "slug": "dallas-renegades",
       "name": "Dallas Renegades",
       "short_name": "Renegades",
       "abbreviation": "DALR",
-      "league": "ufl"
+      "league": "ufl",
+      "website": "https://www.theufl.com/teams/dallas"
     },
     {
       "slug": "dartmouth-big-green",
@@ -786,7 +846,8 @@
       "short_name": "Big Green",
       "abbreviation": "DART",
       "league": "ncaa-fcs",
-      "conference": "ivy-league"
+      "conference": "ivy-league",
+      "website": "https://dartmouthsports.com"
     },
     {
       "slug": "davidson-wildcats",
@@ -794,7 +855,8 @@
       "short_name": "Wildcats",
       "abbreviation": "DAVC",
       "league": "ncaa-fcs",
-      "conference": "pioneer"
+      "conference": "pioneer",
+      "website": "https://davidsonwildcats.com"
     },
     {
       "slug": "dayton-flyers",
@@ -802,14 +864,16 @@
       "short_name": "Flyers",
       "abbreviation": "DAYT",
       "league": "ncaa-fcs",
-      "conference": "pioneer"
+      "conference": "pioneer",
+      "website": "https://daytonflyers.com"
     },
     {
       "slug": "dc-defenders",
       "name": "DC Defenders",
       "short_name": "Defenders",
       "abbreviation": "DCD",
-      "league": "ufl"
+      "league": "ufl",
+      "website": "https://www.theufl.com/teams/dc"
     },
     {
       "slug": "delaware-blue-hens",
@@ -817,7 +881,8 @@
       "short_name": "Blue Hens",
       "abbreviation": "DEL",
       "league": "ncaa-fbs",
-      "conference": "cusa"
+      "conference": "cusa",
+      "website": "https://bluehens.com"
     },
     {
       "slug": "delaware-state-hornets",
@@ -825,7 +890,8 @@
       "short_name": "Hornets",
       "abbreviation": "DSU",
       "league": "ncaa-fcs",
-      "conference": "meac"
+      "conference": "meac",
+      "website": "https://dsuhornets.com"
     },
     {
       "slug": "denver-broncos",
@@ -835,7 +901,8 @@
       "division": "afc west",
       "league": "nfl",
       "conference": "afc",
-      "divisionId": "afc-west"
+      "divisionId": "afc-west",
+      "website": "https://www.broncos.com"
     },
     {
       "slug": "detroit-lions",
@@ -845,7 +912,8 @@
       "division": "nfc north",
       "league": "nfl",
       "conference": "nfc",
-      "divisionId": "nfc-north"
+      "divisionId": "nfc-north",
+      "website": "https://www.detroitlions.com"
     },
     {
       "slug": "drake-bulldogs",
@@ -853,7 +921,8 @@
       "short_name": "Bulldogs",
       "abbreviation": "DRKE",
       "league": "ncaa-fcs",
-      "conference": "pioneer"
+      "conference": "pioneer",
+      "website": "https://godrakebulldogs.com"
     },
     {
       "slug": "duke-blue-devils",
@@ -861,7 +930,8 @@
       "short_name": "Blue Devils",
       "abbreviation": "DUKE",
       "league": "ncaa-fbs",
-      "conference": "acc"
+      "conference": "acc",
+      "website": "https://goduke.com"
     },
     {
       "slug": "duquesne-dukes",
@@ -869,7 +939,8 @@
       "short_name": "Dukes",
       "abbreviation": "DUQ",
       "league": "ncaa-fcs",
-      "conference": "nec"
+      "conference": "nec",
+      "website": "https://goduquesne.com"
     },
     {
       "slug": "east-carolina-pirates",
@@ -877,7 +948,8 @@
       "short_name": "Pirates",
       "abbreviation": "ECU",
       "league": "ncaa-fbs",
-      "conference": "american"
+      "conference": "american",
+      "website": "https://ecupirates.com"
     },
     {
       "slug": "east-tennessee-state-buccaneers",
@@ -885,7 +957,8 @@
       "short_name": "Buccaneers",
       "abbreviation": "ETSU",
       "league": "ncaa-fcs",
-      "conference": "socon"
+      "conference": "socon",
+      "website": "https://etsubucs.com"
     },
     {
       "slug": "east-texas-a-m-lions",
@@ -893,7 +966,8 @@
       "short_name": "Lions",
       "abbreviation": "ETAM",
       "league": "ncaa-fcs",
-      "conference": "southland"
+      "conference": "southland",
+      "website": "https://lionathletics.com"
     },
     {
       "slug": "eastern-illinois-panthers",
@@ -901,7 +975,8 @@
       "short_name": "Panthers",
       "abbreviation": "EIU",
       "league": "ncaa-fcs",
-      "conference": "ovc"
+      "conference": "ovc",
+      "website": "https://eiupanthers.com"
     },
     {
       "slug": "eastern-kentucky-colonels",
@@ -909,7 +984,8 @@
       "short_name": "Colonels",
       "abbreviation": "EKU",
       "league": "ncaa-fcs",
-      "conference": "uac"
+      "conference": "uac",
+      "website": "https://ekusports.com"
     },
     {
       "slug": "eastern-michigan-eagles",
@@ -917,7 +993,8 @@
       "short_name": "Eagles",
       "abbreviation": "EMU",
       "league": "ncaa-fbs",
-      "conference": "mac"
+      "conference": "mac",
+      "website": "https://emueagles.com"
     },
     {
       "slug": "eastern-washington-eagles",
@@ -925,7 +1002,8 @@
       "short_name": "Eagles",
       "abbreviation": "EWU",
       "league": "ncaa-fcs",
-      "conference": "big-sky"
+      "conference": "big-sky",
+      "website": "https://goeags.com"
     },
     {
       "slug": "edmonton-elks",
@@ -934,7 +1012,8 @@
       "abbreviation": "EDM",
       "division": "West Division",
       "league": "cfl",
-      "conference": "west"
+      "conference": "west",
+      "website": "https://goelks.com"
     },
     {
       "slug": "elon-phoenix",
@@ -942,7 +1021,8 @@
       "short_name": "Phoenix",
       "abbreviation": "ELON",
       "league": "ncaa-fcs",
-      "conference": "caa"
+      "conference": "caa",
+      "website": "https://elonphoenix.com"
     },
     {
       "slug": "fiu-panthers",
@@ -950,7 +1030,8 @@
       "short_name": "Panthers",
       "abbreviation": "FIU",
       "league": "ncaa-fbs",
-      "conference": "cusa"
+      "conference": "cusa",
+      "website": "https://fiusports.com"
     },
     {
       "slug": "florida-a-m-rattlers",
@@ -958,7 +1039,8 @@
       "short_name": "Rattlers",
       "abbreviation": "FAMU",
       "league": "ncaa-fcs",
-      "conference": "swac"
+      "conference": "swac",
+      "website": "https://famuathletics.com"
     },
     {
       "slug": "florida-atlantic-owls",
@@ -966,7 +1048,8 @@
       "short_name": "Owls",
       "abbreviation": "FAU",
       "league": "ncaa-fbs",
-      "conference": "american"
+      "conference": "american",
+      "website": "https://fausports.com"
     },
     {
       "slug": "florida-gators",
@@ -974,7 +1057,8 @@
       "short_name": "Gators",
       "abbreviation": "FLA",
       "league": "ncaa-fbs",
-      "conference": "sec"
+      "conference": "sec",
+      "website": "https://floridagators.com"
     },
     {
       "slug": "florida-state-seminoles",
@@ -982,7 +1066,8 @@
       "short_name": "Seminoles",
       "abbreviation": "FSU",
       "league": "ncaa-fbs",
-      "conference": "acc"
+      "conference": "acc",
+      "website": "https://seminoles.com"
     },
     {
       "slug": "fordham-rams",
@@ -990,7 +1075,8 @@
       "short_name": "Rams",
       "abbreviation": "FORD",
       "league": "ncaa-fcs",
-      "conference": "patriot"
+      "conference": "patriot",
+      "website": "https://fordhamsports.com"
     },
     {
       "slug": "fresno-state-bulldogs",
@@ -998,7 +1084,8 @@
       "short_name": "Bulldogs",
       "abbreviation": "FRES",
       "league": "ncaa-fbs",
-      "conference": "pac-12"
+      "conference": "pac-12",
+      "website": "https://gobulldogs.com"
     },
     {
       "slug": "furman-paladins",
@@ -1006,7 +1093,8 @@
       "short_name": "Paladins",
       "abbreviation": "FURM",
       "league": "ncaa-fcs",
-      "conference": "socon"
+      "conference": "socon",
+      "website": "https://furmanpaladins.com"
     },
     {
       "slug": "gardner-webb-runnin-bulldogs",
@@ -1014,7 +1102,8 @@
       "short_name": "Runnin' Bulldogs",
       "abbreviation": "GWEB",
       "league": "ncaa-fcs",
-      "conference": "ovc"
+      "conference": "ovc",
+      "website": "https://gwusports.com"
     },
     {
       "slug": "georgetown-hoyas",
@@ -1022,7 +1111,8 @@
       "short_name": "Hoyas",
       "abbreviation": "GTWN",
       "league": "ncaa-fcs",
-      "conference": "patriot"
+      "conference": "patriot",
+      "website": "https://guhoyas.com"
     },
     {
       "slug": "georgia-bulldogs",
@@ -1030,7 +1120,8 @@
       "short_name": "Bulldogs",
       "abbreviation": "UGA",
       "league": "ncaa-fbs",
-      "conference": "sec"
+      "conference": "sec",
+      "website": "https://georgiadogs.com"
     },
     {
       "slug": "georgia-southern-eagles",
@@ -1038,7 +1129,8 @@
       "short_name": "Eagles",
       "abbreviation": "GASO",
       "league": "ncaa-fbs",
-      "conference": "sun-belt"
+      "conference": "sun-belt",
+      "website": "https://gseagles.com"
     },
     {
       "slug": "georgia-state-panthers",
@@ -1046,7 +1138,8 @@
       "short_name": "Panthers",
       "abbreviation": "GAST",
       "league": "ncaa-fbs",
-      "conference": "sun-belt"
+      "conference": "sun-belt",
+      "website": "https://georgiastatesports.com"
     },
     {
       "slug": "georgia-tech-yellow-jackets",
@@ -1054,7 +1147,8 @@
       "short_name": "Yellow Jackets",
       "abbreviation": "GT",
       "league": "ncaa-fbs",
-      "conference": "acc"
+      "conference": "acc",
+      "website": "https://ramblinwreck.com"
     },
     {
       "slug": "grambling-state-tigers",
@@ -1062,7 +1156,8 @@
       "short_name": "Tigers",
       "abbreviation": "GRAM",
       "league": "ncaa-fcs",
-      "conference": "swac"
+      "conference": "swac",
+      "website": "https://gsutigers.com"
     },
     {
       "slug": "green-bay-packers",
@@ -1072,7 +1167,8 @@
       "division": "nfc north",
       "league": "nfl",
       "conference": "nfc",
-      "divisionId": "nfc-north"
+      "divisionId": "nfc-north",
+      "website": "https://www.packers.com"
     },
     {
       "slug": "hamilton-tiger-cats",
@@ -1081,7 +1177,8 @@
       "abbreviation": "HAM",
       "division": "East Division",
       "league": "cfl",
-      "conference": "east"
+      "conference": "east",
+      "website": "https://ticats.ca"
     },
     {
       "slug": "hampton-pirates",
@@ -1089,7 +1186,8 @@
       "short_name": "Pirates",
       "abbreviation": "HAMP",
       "league": "ncaa-fcs",
-      "conference": "caa"
+      "conference": "caa",
+      "website": "https://hamptonpirates.com"
     },
     {
       "slug": "harvard-crimson",
@@ -1097,7 +1195,8 @@
       "short_name": "Crimson",
       "abbreviation": "HARV",
       "league": "ncaa-fcs",
-      "conference": "ivy-league"
+      "conference": "ivy-league",
+      "website": "https://gocrimson.com"
     },
     {
       "slug": "hawaii-rainbow-warriors",
@@ -1105,7 +1204,8 @@
       "short_name": "Rainbow Warriors",
       "abbreviation": "HAW",
       "league": "ncaa-fbs",
-      "conference": "mountain-west"
+      "conference": "mountain-west",
+      "website": "https://hawaiiathletics.com"
     },
     {
       "slug": "holy-cross-crusaders",
@@ -1113,7 +1213,8 @@
       "short_name": "Crusaders",
       "abbreviation": "HCRS",
       "league": "ncaa-fcs",
-      "conference": "patriot"
+      "conference": "patriot",
+      "website": "https://goholycross.com"
     },
     {
       "slug": "houston-christian-huskies",
@@ -1121,7 +1222,8 @@
       "short_name": "Huskies",
       "abbreviation": "HCU",
       "league": "ncaa-fcs",
-      "conference": "southland"
+      "conference": "southland",
+      "website": "https://hcuhuskies.com"
     },
     {
       "slug": "houston-cougars",
@@ -1129,7 +1231,8 @@
       "short_name": "Cougars",
       "abbreviation": "UHOU",
       "league": "ncaa-fbs",
-      "conference": "big-12"
+      "conference": "big-12",
+      "website": "https://uhcougars.com"
     },
     {
       "slug": "houston-texans",
@@ -1139,7 +1242,8 @@
       "division": "afc south",
       "league": "nfl",
       "conference": "afc",
-      "divisionId": "afc-south"
+      "divisionId": "afc-south",
+      "website": "https://www.texans.com"
     },
     {
       "slug": "howard-bison",
@@ -1147,7 +1251,8 @@
       "short_name": "Bison",
       "abbreviation": "HOWU",
       "league": "ncaa-fcs",
-      "conference": "meac"
+      "conference": "meac",
+      "website": "https://hubison.com"
     },
     {
       "slug": "idaho-state-bengals",
@@ -1155,7 +1260,8 @@
       "short_name": "Bengals",
       "abbreviation": "IDST",
       "league": "ncaa-fcs",
-      "conference": "big-sky"
+      "conference": "big-sky",
+      "website": "https://isubengals.com"
     },
     {
       "slug": "idaho-vandals",
@@ -1163,7 +1269,8 @@
       "short_name": "Vandals",
       "abbreviation": "IDHO",
       "league": "ncaa-fcs",
-      "conference": "big-sky"
+      "conference": "big-sky",
+      "website": "https://govandals.com"
     },
     {
       "slug": "illinois-fighting-illini",
@@ -1171,7 +1278,8 @@
       "short_name": "Fighting Illini",
       "abbreviation": "ILL",
       "league": "ncaa-fbs",
-      "conference": "big-ten"
+      "conference": "big-ten",
+      "website": "https://fightingillini.com"
     },
     {
       "slug": "illinois-state-redbirds",
@@ -1179,7 +1287,8 @@
       "short_name": "Redbirds",
       "abbreviation": "ILST",
       "league": "ncaa-fcs",
-      "conference": "mvfc"
+      "conference": "mvfc",
+      "website": "https://goredbirds.com"
     },
     {
       "slug": "incarnate-word-cardinals",
@@ -1187,7 +1296,8 @@
       "short_name": "Cardinals",
       "abbreviation": "UIW",
       "league": "ncaa-fcs",
-      "conference": "southland"
+      "conference": "southland",
+      "website": "https://uiwcardinals.com"
     },
     {
       "slug": "indiana-hoosiers",
@@ -1195,7 +1305,8 @@
       "short_name": "Hoosiers",
       "abbreviation": "IU",
       "league": "ncaa-fbs",
-      "conference": "big-ten"
+      "conference": "big-ten",
+      "website": "https://iuhoosiers.com"
     },
     {
       "slug": "indiana-state-sycamores",
@@ -1203,7 +1314,8 @@
       "short_name": "Sycamores",
       "abbreviation": "INST",
       "league": "ncaa-fcs",
-      "conference": "mvfc"
+      "conference": "mvfc",
+      "website": "https://gosycamores.com"
     },
     {
       "slug": "indianapolis-colts",
@@ -1213,7 +1325,8 @@
       "division": "afc south",
       "league": "nfl",
       "conference": "afc",
-      "divisionId": "afc-south"
+      "divisionId": "afc-south",
+      "website": "https://www.colts.com"
     },
     {
       "slug": "iowa-hawkeyes",
@@ -1221,7 +1334,8 @@
       "short_name": "Hawkeyes",
       "abbreviation": "IOWA",
       "league": "ncaa-fbs",
-      "conference": "big-ten"
+      "conference": "big-ten",
+      "website": "https://hawkeyesports.com"
     },
     {
       "slug": "iowa-state-cyclones",
@@ -1229,7 +1343,8 @@
       "short_name": "Cyclones",
       "abbreviation": "ISU",
       "league": "ncaa-fbs",
-      "conference": "big-12"
+      "conference": "big-12",
+      "website": "https://cyclones.com"
     },
     {
       "slug": "jackson-state-tigers",
@@ -1237,7 +1352,8 @@
       "short_name": "Tigers",
       "abbreviation": "JSU",
       "league": "ncaa-fcs",
-      "conference": "swac"
+      "conference": "swac",
+      "website": "https://gojsutigers.com"
     },
     {
       "slug": "jacksonville-jaguars",
@@ -1247,7 +1363,8 @@
       "division": "afc south",
       "league": "nfl",
       "conference": "afc",
-      "divisionId": "afc-south"
+      "divisionId": "afc-south",
+      "website": "https://www.jaguars.com"
     },
     {
       "slug": "jacksonville-state-gamecocks",
@@ -1255,7 +1372,8 @@
       "short_name": "Gamecocks",
       "abbreviation": "JXST",
       "league": "ncaa-fbs",
-      "conference": "cusa"
+      "conference": "cusa",
+      "website": "https://jsugamecocksports.com"
     },
     {
       "slug": "james-madison-dukes",
@@ -1263,7 +1381,8 @@
       "short_name": "Dukes",
       "abbreviation": "JMU",
       "league": "ncaa-fbs",
-      "conference": "sun-belt"
+      "conference": "sun-belt",
+      "website": "https://jmusports.com"
     },
     {
       "slug": "kansas-city-chiefs",
@@ -1273,7 +1392,8 @@
       "division": "afc west",
       "league": "nfl",
       "conference": "afc",
-      "divisionId": "afc-west"
+      "divisionId": "afc-west",
+      "website": "https://www.chiefs.com"
     },
     {
       "slug": "kansas-jayhawks",
@@ -1281,7 +1401,8 @@
       "short_name": "Jayhawks",
       "abbreviation": "KU",
       "league": "ncaa-fbs",
-      "conference": "big-12"
+      "conference": "big-12",
+      "website": "https://kuathletics.com"
     },
     {
       "slug": "kansas-state-wildcats",
@@ -1289,7 +1410,8 @@
       "short_name": "Wildcats",
       "abbreviation": "KSU",
       "league": "ncaa-fbs",
-      "conference": "big-12"
+      "conference": "big-12",
+      "website": "https://kstatesports.com"
     },
     {
       "slug": "kennesaw-state-owls",
@@ -1297,7 +1419,8 @@
       "short_name": "Owls",
       "abbreviation": "KENN",
       "league": "ncaa-fbs",
-      "conference": "cusa"
+      "conference": "cusa",
+      "website": "https://ksuowls.com"
     },
     {
       "slug": "kent-state-golden-flashes",
@@ -1305,7 +1428,8 @@
       "short_name": "Golden Flashes",
       "abbreviation": "KENT",
       "league": "ncaa-fbs",
-      "conference": "mac"
+      "conference": "mac",
+      "website": "https://kentstatesports.com"
     },
     {
       "slug": "kentucky-wildcats",
@@ -1313,7 +1437,8 @@
       "short_name": "Wildcats",
       "abbreviation": "UK",
       "league": "ncaa-fbs",
-      "conference": "sec"
+      "conference": "sec",
+      "website": "https://ukathletics.com"
     },
     {
       "slug": "lafayette-leopards",
@@ -1321,7 +1446,8 @@
       "short_name": "Leopards",
       "abbreviation": "LAF",
       "league": "ncaa-fcs",
-      "conference": "patriot"
+      "conference": "patriot",
+      "website": "https://goleopards.com"
     },
     {
       "slug": "lamar-cardinals",
@@ -1329,7 +1455,8 @@
       "short_name": "Cardinals",
       "abbreviation": "LAM",
       "league": "ncaa-fcs",
-      "conference": "southland"
+      "conference": "southland",
+      "website": "https://lamarcardinals.com"
     },
     {
       "slug": "las-vegas-raiders",
@@ -1339,7 +1466,8 @@
       "division": "afc west",
       "league": "nfl",
       "conference": "afc",
-      "divisionId": "afc-west"
+      "divisionId": "afc-west",
+      "website": "https://www.raiders.com"
     },
     {
       "slug": "lehigh-mountain-hawks",
@@ -1347,7 +1475,8 @@
       "short_name": "Mountain Hawks",
       "abbreviation": "LEH",
       "league": "ncaa-fcs",
-      "conference": "patriot"
+      "conference": "patriot",
+      "website": "https://lehighsports.com"
     },
     {
       "slug": "liberty-flames",
@@ -1355,7 +1484,8 @@
       "short_name": "Flames",
       "abbreviation": "LIB",
       "league": "ncaa-fbs",
-      "conference": "cusa"
+      "conference": "cusa",
+      "website": "https://libertyflames.com"
     },
     {
       "slug": "lindenwood-lions",
@@ -1363,7 +1493,8 @@
       "short_name": "Lions",
       "abbreviation": "LIND",
       "league": "ncaa-fcs",
-      "conference": "ovc"
+      "conference": "ovc",
+      "website": "https://lindenwoodlions.com"
     },
     {
       "slug": "liu-sharks",
@@ -1371,7 +1502,8 @@
       "short_name": "Sharks",
       "abbreviation": "LIU",
       "league": "ncaa-fcs",
-      "conference": "nec"
+      "conference": "nec",
+      "website": "https://liuathletics.com"
     },
     {
       "slug": "los-angeles-chargers",
@@ -1381,7 +1513,8 @@
       "division": "afc west",
       "league": "nfl",
       "conference": "afc",
-      "divisionId": "afc-west"
+      "divisionId": "afc-west",
+      "website": "https://www.chargers.com"
     },
     {
       "slug": "los-angeles-rams",
@@ -1391,7 +1524,8 @@
       "division": "nfc west",
       "league": "nfl",
       "conference": "nfc",
-      "divisionId": "nfc-west"
+      "divisionId": "nfc-west",
+      "website": "https://www.therams.com"
     },
     {
       "slug": "louisiana-ragin-cajuns",
@@ -1399,7 +1533,8 @@
       "short_name": "Ragin' Cajuns",
       "abbreviation": "ULL",
       "league": "ncaa-fbs",
-      "conference": "sun-belt"
+      "conference": "sun-belt",
+      "website": "https://ragincajuns.com"
     },
     {
       "slug": "louisiana-tech-bulldogs",
@@ -1407,7 +1542,8 @@
       "short_name": "Bulldogs",
       "abbreviation": "LATECH",
       "league": "ncaa-fbs",
-      "conference": "sun-belt"
+      "conference": "sun-belt",
+      "website": "https://latechsports.com"
     },
     {
       "slug": "louisville-cardinals",
@@ -1415,14 +1551,16 @@
       "short_name": "Cardinals",
       "abbreviation": "LOU",
       "league": "ncaa-fbs",
-      "conference": "acc"
+      "conference": "acc",
+      "website": "https://gocards.com"
     },
     {
       "slug": "louisville-kings",
       "name": "Louisville Kings",
       "short_name": "Kings",
       "abbreviation": "LOUK",
-      "league": "ufl"
+      "league": "ufl",
+      "website": "https://www.theufl.com/teams/louisville"
     },
     {
       "slug": "lsu-tigers",
@@ -1430,7 +1568,8 @@
       "short_name": "Tigers",
       "abbreviation": "LSU",
       "league": "ncaa-fbs",
-      "conference": "sec"
+      "conference": "sec",
+      "website": "https://lsusports.net"
     },
     {
       "slug": "maine-black-bears",
@@ -1438,7 +1577,8 @@
       "short_name": "Black Bears",
       "abbreviation": "UME",
       "league": "ncaa-fcs",
-      "conference": "caa"
+      "conference": "caa",
+      "website": "https://goblackbears.com"
     },
     {
       "slug": "marist-red-foxes",
@@ -1446,7 +1586,8 @@
       "short_name": "Red Foxes",
       "abbreviation": "MRST",
       "league": "ncaa-fcs",
-      "conference": "pioneer"
+      "conference": "pioneer",
+      "website": "https://goredfoxes.com"
     },
     {
       "slug": "marshall-thundering-herd",
@@ -1454,7 +1595,8 @@
       "short_name": "Thundering Herd",
       "abbreviation": "MRSH",
       "league": "ncaa-fbs",
-      "conference": "sun-belt"
+      "conference": "sun-belt",
+      "website": "https://herdzone.com"
     },
     {
       "slug": "maryland-terrapins",
@@ -1462,7 +1604,8 @@
       "short_name": "Terrapins",
       "abbreviation": "MD",
       "league": "ncaa-fbs",
-      "conference": "big-ten"
+      "conference": "big-ten",
+      "website": "https://umterps.com"
     },
     {
       "slug": "mcneese-cowboys",
@@ -1470,7 +1613,8 @@
       "short_name": "Cowboys",
       "abbreviation": "MCN",
       "league": "ncaa-fcs",
-      "conference": "southland"
+      "conference": "southland",
+      "website": "https://mcneesesports.com"
     },
     {
       "slug": "memphis-tigers",
@@ -1478,7 +1622,8 @@
       "short_name": "Tigers",
       "abbreviation": "MEM",
       "league": "ncaa-fbs",
-      "conference": "american"
+      "conference": "american",
+      "website": "https://gotigersgo.com"
     },
     {
       "slug": "mercer-bears",
@@ -1486,7 +1631,8 @@
       "short_name": "Bears",
       "abbreviation": "MERC",
       "league": "ncaa-fcs",
-      "conference": "socon"
+      "conference": "socon",
+      "website": "https://mercerbears.com"
     },
     {
       "slug": "mercyhurst-lakers",
@@ -1494,7 +1640,8 @@
       "short_name": "Lakers",
       "abbreviation": "MHU",
       "league": "ncaa-fcs",
-      "conference": "nec"
+      "conference": "nec",
+      "website": "https://hurstathletics.com"
     },
     {
       "slug": "merrimack-warriors",
@@ -1502,7 +1649,8 @@
       "short_name": "Warriors",
       "abbreviation": "MRMK",
       "league": "ncaa-fcs",
-      "conference": "independent"
+      "conference": "independent",
+      "website": "https://merrimackathletics.com"
     },
     {
       "slug": "miami-dolphins",
@@ -1512,7 +1660,8 @@
       "division": "afc east",
       "league": "nfl",
       "conference": "afc",
-      "divisionId": "afc-east"
+      "divisionId": "afc-east",
+      "website": "https://www.miamidolphins.com"
     },
     {
       "slug": "miami-hurricanes",
@@ -1520,7 +1669,8 @@
       "short_name": "Hurricanes",
       "abbreviation": "MIAMI",
       "league": "ncaa-fbs",
-      "conference": "acc"
+      "conference": "acc",
+      "website": "https://hurricanesports.com"
     },
     {
       "slug": "miami-oh-redhawks",
@@ -1528,7 +1678,8 @@
       "short_name": "RedHawks",
       "abbreviation": "MIAOH",
       "league": "ncaa-fbs",
-      "conference": "mac"
+      "conference": "mac",
+      "website": "https://miamiredhawks.com"
     },
     {
       "slug": "michigan-state-spartans",
@@ -1536,7 +1687,8 @@
       "short_name": "Spartans",
       "abbreviation": "MSU",
       "league": "ncaa-fbs",
-      "conference": "big-ten"
+      "conference": "big-ten",
+      "website": "https://msuspartans.com"
     },
     {
       "slug": "michigan-wolverines",
@@ -1544,7 +1696,8 @@
       "short_name": "Wolverines",
       "abbreviation": "MICH",
       "league": "ncaa-fbs",
-      "conference": "big-ten"
+      "conference": "big-ten",
+      "website": "https://mgoblue.com"
     },
     {
       "slug": "middle-tennessee-blue-raiders",
@@ -1552,7 +1705,8 @@
       "short_name": "Blue Raiders",
       "abbreviation": "MTSU",
       "league": "ncaa-fbs",
-      "conference": "cusa"
+      "conference": "cusa",
+      "website": "https://goblueraiders.com"
     },
     {
       "slug": "minnesota-golden-gophers",
@@ -1560,7 +1714,8 @@
       "short_name": "Golden Gophers",
       "abbreviation": "MINN",
       "league": "ncaa-fbs",
-      "conference": "big-ten"
+      "conference": "big-ten",
+      "website": "https://gophersports.com"
     },
     {
       "slug": "minnesota-vikings",
@@ -1570,7 +1725,8 @@
       "division": "nfc north",
       "league": "nfl",
       "conference": "nfc",
-      "divisionId": "nfc-north"
+      "divisionId": "nfc-north",
+      "website": "https://www.vikings.com"
     },
     {
       "slug": "mississippi-state-bulldogs",
@@ -1578,7 +1734,8 @@
       "short_name": "Bulldogs",
       "abbreviation": "MSST",
       "league": "ncaa-fbs",
-      "conference": "sec"
+      "conference": "sec",
+      "website": "https://hailstate.com"
     },
     {
       "slug": "mississippi-valley-state-delta-devils",
@@ -1586,7 +1743,8 @@
       "short_name": "Delta Devils",
       "abbreviation": "MVSU",
       "league": "ncaa-fcs",
-      "conference": "swac"
+      "conference": "swac",
+      "website": "https://mvsusports.com"
     },
     {
       "slug": "missouri-state-bears",
@@ -1594,7 +1752,8 @@
       "short_name": "Bears",
       "abbreviation": "MOST",
       "league": "ncaa-fbs",
-      "conference": "cusa"
+      "conference": "cusa",
+      "website": "https://missouristatebears.com"
     },
     {
       "slug": "missouri-tigers",
@@ -1602,7 +1761,8 @@
       "short_name": "Tigers",
       "abbreviation": "MIZ",
       "league": "ncaa-fbs",
-      "conference": "sec"
+      "conference": "sec",
+      "website": "https://mutigers.com"
     },
     {
       "slug": "monmouth-hawks",
@@ -1610,7 +1770,8 @@
       "short_name": "Hawks",
       "abbreviation": "MONM",
       "league": "ncaa-fcs",
-      "conference": "caa"
+      "conference": "caa",
+      "website": "https://monmouthhawks.com"
     },
     {
       "slug": "montana-grizzlies",
@@ -1618,7 +1779,8 @@
       "short_name": "Grizzlies",
       "abbreviation": "MONT",
       "league": "ncaa-fcs",
-      "conference": "big-sky"
+      "conference": "big-sky",
+      "website": "https://gogriz.com"
     },
     {
       "slug": "montana-state-bobcats",
@@ -1626,7 +1788,8 @@
       "short_name": "Bobcats",
       "abbreviation": "MTST",
       "league": "ncaa-fcs",
-      "conference": "big-sky"
+      "conference": "big-sky",
+      "website": "https://msubobcats.com"
     },
     {
       "slug": "montreal-alouettes",
@@ -1635,7 +1798,8 @@
       "abbreviation": "MTL",
       "division": "East Division",
       "league": "cfl",
-      "conference": "east"
+      "conference": "east",
+      "website": "https://montrealalouettes.com"
     },
     {
       "slug": "morehead-state-eagles",
@@ -1643,7 +1807,8 @@
       "short_name": "Eagles",
       "abbreviation": "MORH",
       "league": "ncaa-fcs",
-      "conference": "pioneer"
+      "conference": "pioneer",
+      "website": "https://msueagles.com"
     },
     {
       "slug": "morgan-state-bears",
@@ -1651,7 +1816,8 @@
       "short_name": "Bears",
       "abbreviation": "MORG",
       "league": "ncaa-fcs",
-      "conference": "meac"
+      "conference": "meac",
+      "website": "https://morganstatebears.com"
     },
     {
       "slug": "murray-state-racers",
@@ -1659,7 +1825,8 @@
       "short_name": "Racers",
       "abbreviation": "MUR",
       "league": "ncaa-fcs",
-      "conference": "mvfc"
+      "conference": "mvfc",
+      "website": "https://goracers.com"
     },
     {
       "slug": "navy-midshipmen",
@@ -1667,7 +1834,8 @@
       "short_name": "Midshipmen",
       "abbreviation": "NAVY",
       "league": "ncaa-fbs",
-      "conference": "american"
+      "conference": "american",
+      "website": "https://navysports.com"
     },
     {
       "slug": "nc-state-wolfpack",
@@ -1675,7 +1843,8 @@
       "short_name": "Wolfpack",
       "abbreviation": "NCST",
       "league": "ncaa-fbs",
-      "conference": "acc"
+      "conference": "acc",
+      "website": "https://gopack.com"
     },
     {
       "slug": "nebraska-cornhuskers",
@@ -1683,7 +1852,8 @@
       "short_name": "Cornhuskers",
       "abbreviation": "NEB",
       "league": "ncaa-fbs",
-      "conference": "big-ten"
+      "conference": "big-ten",
+      "website": "https://huskers.com"
     },
     {
       "slug": "nevada-wolf-pack",
@@ -1691,7 +1861,8 @@
       "short_name": "Wolf Pack",
       "abbreviation": "NEV",
       "league": "ncaa-fbs",
-      "conference": "mountain-west"
+      "conference": "mountain-west",
+      "website": "https://nevadawolfpack.com"
     },
     {
       "slug": "new-england-patriots",
@@ -1701,7 +1872,8 @@
       "division": "afc east",
       "league": "nfl",
       "conference": "afc",
-      "divisionId": "afc-east"
+      "divisionId": "afc-east",
+      "website": "https://www.patriots.com"
     },
     {
       "slug": "new-hampshire-wildcats",
@@ -1709,7 +1881,8 @@
       "short_name": "Wildcats",
       "abbreviation": "UNH",
       "league": "ncaa-fcs",
-      "conference": "caa"
+      "conference": "caa",
+      "website": "https://unhwildcats.com"
     },
     {
       "slug": "new-mexico-lobos",
@@ -1717,7 +1890,8 @@
       "short_name": "Lobos",
       "abbreviation": "UNM",
       "league": "ncaa-fbs",
-      "conference": "mountain-west"
+      "conference": "mountain-west",
+      "website": "https://golobos.com"
     },
     {
       "slug": "new-mexico-state-aggies",
@@ -1725,7 +1899,8 @@
       "short_name": "Aggies",
       "abbreviation": "NMSU",
       "league": "ncaa-fbs",
-      "conference": "cusa"
+      "conference": "cusa",
+      "website": "https://nmstatesports.com"
     },
     {
       "slug": "new-orleans-saints",
@@ -1735,7 +1910,8 @@
       "division": "nfc south",
       "league": "nfl",
       "conference": "nfc",
-      "divisionId": "nfc-south"
+      "divisionId": "nfc-south",
+      "website": "https://www.saints.com"
     },
     {
       "slug": "new-york-giants",
@@ -1745,7 +1921,8 @@
       "division": "nfc east",
       "league": "nfl",
       "conference": "nfc",
-      "divisionId": "nfc-east"
+      "divisionId": "nfc-east",
+      "website": "https://www.giants.com"
     },
     {
       "slug": "new-york-jets",
@@ -1755,7 +1932,8 @@
       "division": "afc east",
       "league": "nfl",
       "conference": "afc",
-      "divisionId": "afc-east"
+      "divisionId": "afc-east",
+      "website": "https://www.jets.com"
     },
     {
       "slug": "nicholls-colonels",
@@ -1763,7 +1941,8 @@
       "short_name": "Colonels",
       "abbreviation": "NICH",
       "league": "ncaa-fcs",
-      "conference": "southland"
+      "conference": "southland",
+      "website": "https://geauxcolonels.com"
     },
     {
       "slug": "norfolk-state-spartans",
@@ -1771,7 +1950,8 @@
       "short_name": "Spartans",
       "abbreviation": "NORF",
       "league": "ncaa-fcs",
-      "conference": "meac"
+      "conference": "meac",
+      "website": "https://nsuspartans.com"
     },
     {
       "slug": "north-alabama-lions",
@@ -1779,7 +1959,8 @@
       "short_name": "Lions",
       "abbreviation": "UNA",
       "league": "ncaa-fcs",
-      "conference": "uac"
+      "conference": "uac",
+      "website": "https://roarlions.com"
     },
     {
       "slug": "north-carolina-a-t-aggies",
@@ -1787,7 +1968,8 @@
       "short_name": "Aggies",
       "abbreviation": "NCAT",
       "league": "ncaa-fcs",
-      "conference": "caa"
+      "conference": "caa",
+      "website": "https://ncataggies.com"
     },
     {
       "slug": "north-carolina-central-eagles",
@@ -1795,7 +1977,8 @@
       "short_name": "Eagles",
       "abbreviation": "NCCU",
       "league": "ncaa-fcs",
-      "conference": "meac"
+      "conference": "meac",
+      "website": "https://nccueaglepride.com"
     },
     {
       "slug": "north-carolina-tar-heels",
@@ -1803,7 +1986,8 @@
       "short_name": "Tar Heels",
       "abbreviation": "UNC",
       "league": "ncaa-fbs",
-      "conference": "acc"
+      "conference": "acc",
+      "website": "https://goheels.com"
     },
     {
       "slug": "north-dakota-fighting-hawks",
@@ -1811,7 +1995,8 @@
       "short_name": "Fighting Hawks",
       "abbreviation": "UND",
       "league": "ncaa-fcs",
-      "conference": "mvfc"
+      "conference": "mvfc",
+      "website": "https://fightinghawks.com"
     },
     {
       "slug": "north-dakota-state-bison",
@@ -1819,7 +2004,8 @@
       "short_name": "Bison",
       "abbreviation": "NDSU",
       "league": "ncaa-fbs",
-      "conference": "mountain-west"
+      "conference": "mountain-west",
+      "website": "https://gobison.com"
     },
     {
       "slug": "north-texas-mean-green",
@@ -1827,7 +2013,8 @@
       "short_name": "Mean Green",
       "abbreviation": "UNT",
       "league": "ncaa-fbs",
-      "conference": "american"
+      "conference": "american",
+      "website": "https://meangreensports.com"
     },
     {
       "slug": "northern-arizona-lumberjacks",
@@ -1835,7 +2022,8 @@
       "short_name": "Lumberjacks",
       "abbreviation": "NAU",
       "league": "ncaa-fcs",
-      "conference": "big-sky"
+      "conference": "big-sky",
+      "website": "https://nauathletics.com"
     },
     {
       "slug": "northern-colorado-bears",
@@ -1843,7 +2031,8 @@
       "short_name": "Bears",
       "abbreviation": "UNCO",
       "league": "ncaa-fcs",
-      "conference": "big-sky"
+      "conference": "big-sky",
+      "website": "https://uncbears.com"
     },
     {
       "slug": "northern-illinois-huskies",
@@ -1851,7 +2040,8 @@
       "short_name": "Huskies",
       "abbreviation": "NIU",
       "league": "ncaa-fbs",
-      "conference": "mountain-west"
+      "conference": "mountain-west",
+      "website": "https://niuhuskies.com"
     },
     {
       "slug": "northern-iowa-panthers",
@@ -1859,7 +2049,8 @@
       "short_name": "Panthers",
       "abbreviation": "UNI",
       "league": "ncaa-fcs",
-      "conference": "mvfc"
+      "conference": "mvfc",
+      "website": "https://unipanthers.com"
     },
     {
       "slug": "northwestern-state-demons",
@@ -1867,7 +2058,8 @@
       "short_name": "Demons",
       "abbreviation": "NWST",
       "league": "ncaa-fcs",
-      "conference": "southland"
+      "conference": "southland",
+      "website": "https://nsudemons.com"
     },
     {
       "slug": "northwestern-wildcats",
@@ -1875,7 +2067,8 @@
       "short_name": "Wildcats",
       "abbreviation": "NU",
       "league": "ncaa-fbs",
-      "conference": "big-ten"
+      "conference": "big-ten",
+      "website": "https://nusports.com"
     },
     {
       "slug": "notre-dame-fighting-irish",
@@ -1883,7 +2076,8 @@
       "short_name": "Fighting Irish",
       "abbreviation": "ND",
       "league": "ncaa-fbs",
-      "conference": "independent"
+      "conference": "independent",
+      "website": "https://und.com"
     },
     {
       "slug": "ohio-bobcats",
@@ -1891,7 +2085,8 @@
       "short_name": "Bobcats",
       "abbreviation": "OHIO",
       "league": "ncaa-fbs",
-      "conference": "mac"
+      "conference": "mac",
+      "website": "https://ohiobobcats.com"
     },
     {
       "slug": "ohio-state-buckeyes",
@@ -1899,7 +2094,8 @@
       "short_name": "Buckeyes",
       "abbreviation": "OSU",
       "league": "ncaa-fbs",
-      "conference": "big-ten"
+      "conference": "big-ten",
+      "website": "https://ohiostatebuckeyes.com"
     },
     {
       "slug": "oklahoma-sooners",
@@ -1907,7 +2103,8 @@
       "short_name": "Sooners",
       "abbreviation": "OU",
       "league": "ncaa-fbs",
-      "conference": "sec"
+      "conference": "sec",
+      "website": "https://soonersports.com"
     },
     {
       "slug": "oklahoma-state-cowboys",
@@ -1915,7 +2112,8 @@
       "short_name": "Cowboys",
       "abbreviation": "OKST",
       "league": "ncaa-fbs",
-      "conference": "big-12"
+      "conference": "big-12",
+      "website": "https://okstate.com"
     },
     {
       "slug": "old-dominion-monarchs",
@@ -1923,7 +2121,8 @@
       "short_name": "Monarchs",
       "abbreviation": "ODU",
       "league": "ncaa-fbs",
-      "conference": "sun-belt"
+      "conference": "sun-belt",
+      "website": "https://odusports.com"
     },
     {
       "slug": "ole-miss-rebels",
@@ -1931,7 +2130,8 @@
       "short_name": "Rebels",
       "abbreviation": "MISS",
       "league": "ncaa-fbs",
-      "conference": "sec"
+      "conference": "sec",
+      "website": "https://olemisssports.com"
     },
     {
       "slug": "oregon-ducks",
@@ -1939,7 +2139,8 @@
       "short_name": "Ducks",
       "abbreviation": "ORE",
       "league": "ncaa-fbs",
-      "conference": "big-ten"
+      "conference": "big-ten",
+      "website": "https://goducks.com"
     },
     {
       "slug": "oregon-state-beavers",
@@ -1947,14 +2148,16 @@
       "short_name": "Beavers",
       "abbreviation": "ORST",
       "league": "ncaa-fbs",
-      "conference": "pac-12"
+      "conference": "pac-12",
+      "website": "https://osubeavers.com"
     },
     {
       "slug": "orlando-storm",
       "name": "Orlando Storm",
       "short_name": "Storm",
       "abbreviation": "ORLS",
-      "league": "ufl"
+      "league": "ufl",
+      "website": "https://www.theufl.com/teams/orlando"
     },
     {
       "slug": "ottawa-redblacks",
@@ -1963,7 +2166,8 @@
       "abbreviation": "OTT",
       "division": "East Division",
       "league": "cfl",
-      "conference": "east"
+      "conference": "east",
+      "website": "https://ottawaredblacks.com"
     },
     {
       "slug": "penn-quakers",
@@ -1971,7 +2175,8 @@
       "short_name": "Quakers",
       "abbreviation": "PENN",
       "league": "ncaa-fcs",
-      "conference": "ivy-league"
+      "conference": "ivy-league",
+      "website": "https://pennathletics.com"
     },
     {
       "slug": "penn-state-nittany-lions",
@@ -1979,7 +2184,8 @@
       "short_name": "Nittany Lions",
       "abbreviation": "PSU",
       "league": "ncaa-fbs",
-      "conference": "big-ten"
+      "conference": "big-ten",
+      "website": "https://gopsusports.com"
     },
     {
       "slug": "philadelphia-eagles",
@@ -1989,7 +2195,8 @@
       "division": "nfc east",
       "league": "nfl",
       "conference": "nfc",
-      "divisionId": "nfc-east"
+      "divisionId": "nfc-east",
+      "website": "https://www.eagles.com"
     },
     {
       "slug": "pittsburgh-panthers",
@@ -1997,7 +2204,8 @@
       "short_name": "Panthers",
       "abbreviation": "PITT",
       "league": "ncaa-fbs",
-      "conference": "acc"
+      "conference": "acc",
+      "website": "https://pittsburghpanthers.com"
     },
     {
       "slug": "pittsburgh-steelers",
@@ -2007,7 +2215,8 @@
       "division": "afc north",
       "league": "nfl",
       "conference": "afc",
-      "divisionId": "afc-north"
+      "divisionId": "afc-north",
+      "website": "https://www.steelers.com"
     },
     {
       "slug": "portland-state-vikings",
@@ -2015,7 +2224,8 @@
       "short_name": "Vikings",
       "abbreviation": "PDXST",
       "league": "ncaa-fcs",
-      "conference": "big-sky"
+      "conference": "big-sky",
+      "website": "https://goviks.com"
     },
     {
       "slug": "prairie-view-a-m-panthers",
@@ -2023,7 +2233,8 @@
       "short_name": "Panthers",
       "abbreviation": "PVAM",
       "league": "ncaa-fcs",
-      "conference": "swac"
+      "conference": "swac",
+      "website": "https://pvpanthers.com"
     },
     {
       "slug": "presbyterian-blue-hose",
@@ -2031,7 +2242,8 @@
       "short_name": "Blue Hose",
       "abbreviation": "PRESB",
       "league": "ncaa-fcs",
-      "conference": "pioneer"
+      "conference": "pioneer",
+      "website": "https://gobluehose.com"
     },
     {
       "slug": "princeton-tigers",
@@ -2039,7 +2251,8 @@
       "short_name": "Tigers",
       "abbreviation": "PRIN",
       "league": "ncaa-fcs",
-      "conference": "ivy-league"
+      "conference": "ivy-league",
+      "website": "https://goprincetontigers.com"
     },
     {
       "slug": "purdue-boilermakers",
@@ -2047,14 +2260,16 @@
       "short_name": "Boilermakers",
       "abbreviation": "PUR",
       "league": "ncaa-fbs",
-      "conference": "big-ten"
+      "conference": "big-ten",
+      "website": "https://purduesports.com"
     },
     {
       "slug": "rhode-island-breakers",
       "name": "Rhode Island Breakers",
       "short_name": "Breakers",
       "abbreviation": "RIBK",
-      "league": "ufl"
+      "league": "ufl",
+      "website": "https://www.theufl.com/teams/rhode-island"
     },
     {
       "slug": "rhode-island-rams",
@@ -2062,7 +2277,8 @@
       "short_name": "Rams",
       "abbreviation": "URI",
       "league": "ncaa-fcs",
-      "conference": "caa"
+      "conference": "caa",
+      "website": "https://gorhody.com"
     },
     {
       "slug": "rice-owls",
@@ -2070,7 +2286,8 @@
       "short_name": "Owls",
       "abbreviation": "RICE",
       "league": "ncaa-fbs",
-      "conference": "american"
+      "conference": "american",
+      "website": "https://riceowls.com"
     },
     {
       "slug": "richmond-spiders",
@@ -2078,7 +2295,8 @@
       "short_name": "Spiders",
       "abbreviation": "RICH",
       "league": "ncaa-fcs",
-      "conference": "patriot"
+      "conference": "patriot",
+      "website": "https://richmondspiders.com"
     },
     {
       "slug": "robert-morris-colonials",
@@ -2086,7 +2304,8 @@
       "short_name": "Colonials",
       "abbreviation": "RMU",
       "league": "ncaa-fcs",
-      "conference": "nec"
+      "conference": "nec",
+      "website": "https://rmucolonials.com"
     },
     {
       "slug": "rutgers-scarlet-knights",
@@ -2094,7 +2313,8 @@
       "short_name": "Scarlet Knights",
       "abbreviation": "RUTG",
       "league": "ncaa-fbs",
-      "conference": "big-ten"
+      "conference": "big-ten",
+      "website": "https://scarletknights.com"
     },
     {
       "slug": "sacramento-state-hornets",
@@ -2102,7 +2322,8 @@
       "short_name": "Hornets",
       "abbreviation": "SAC",
       "league": "ncaa-fbs",
-      "conference": "mac"
+      "conference": "mac",
+      "website": "https://hornetsports.com"
     },
     {
       "slug": "sacred-heart-pioneers",
@@ -2110,7 +2331,8 @@
       "short_name": "Pioneers",
       "abbreviation": "SHU",
       "league": "ncaa-fcs",
-      "conference": "caa"
+      "conference": "caa",
+      "website": "https://sacredheartpioneers.com"
     },
     {
       "slug": "saint-francis-red-flash",
@@ -2118,7 +2340,8 @@
       "short_name": "Red Flash",
       "abbreviation": "SFPA",
       "league": "ncaa-fcs",
-      "conference": "nec"
+      "conference": "nec",
+      "website": "https://sfuathletics.com"
     },
     {
       "slug": "sam-houston-bearkats",
@@ -2126,7 +2349,8 @@
       "short_name": "Bearkats",
       "abbreviation": "SHSU",
       "league": "ncaa-fbs",
-      "conference": "cusa"
+      "conference": "cusa",
+      "website": "https://gobearkats.com"
     },
     {
       "slug": "samford-bulldogs",
@@ -2134,7 +2358,8 @@
       "short_name": "Bulldogs",
       "abbreviation": "SAMF",
       "league": "ncaa-fcs",
-      "conference": "socon"
+      "conference": "socon",
+      "website": "https://samfordsports.com"
     },
     {
       "slug": "san-diego-state-aztecs",
@@ -2142,7 +2367,8 @@
       "short_name": "Aztecs",
       "abbreviation": "SDSU",
       "league": "ncaa-fbs",
-      "conference": "pac-12"
+      "conference": "pac-12",
+      "website": "https://goaztecs.com"
     },
     {
       "slug": "san-diego-toreros",
@@ -2150,7 +2376,8 @@
       "short_name": "Toreros",
       "abbreviation": "SDTO",
       "league": "ncaa-fcs",
-      "conference": "pioneer"
+      "conference": "pioneer",
+      "website": "https://usdtoreros.com"
     },
     {
       "slug": "san-francisco-49ers",
@@ -2160,7 +2387,8 @@
       "division": "nfc west",
       "league": "nfl",
       "conference": "nfc",
-      "divisionId": "nfc-west"
+      "divisionId": "nfc-west",
+      "website": "https://www.49ers.com"
     },
     {
       "slug": "san-jose-state-spartans",
@@ -2168,7 +2396,8 @@
       "short_name": "Spartans",
       "abbreviation": "SJSU",
       "league": "ncaa-fbs",
-      "conference": "mountain-west"
+      "conference": "mountain-west",
+      "website": "https://sjsuspartans.com"
     },
     {
       "slug": "saskatchewan-roughriders",
@@ -2177,7 +2406,8 @@
       "abbreviation": "SSK",
       "division": "West Division",
       "league": "cfl",
-      "conference": "west"
+      "conference": "west",
+      "website": "https://riderville.com"
     },
     {
       "slug": "seattle-seahawks",
@@ -2187,7 +2417,8 @@
       "division": "nfc west",
       "league": "nfl",
       "conference": "nfc",
-      "divisionId": "nfc-west"
+      "divisionId": "nfc-west",
+      "website": "https://www.seahawks.com"
     },
     {
       "slug": "smu-mustangs",
@@ -2195,7 +2426,8 @@
       "short_name": "Mustangs",
       "abbreviation": "SMU",
       "league": "ncaa-fbs",
-      "conference": "acc"
+      "conference": "acc",
+      "website": "https://smumustangs.com"
     },
     {
       "slug": "south-alabama-jaguars",
@@ -2203,7 +2435,8 @@
       "short_name": "Jaguars",
       "abbreviation": "SOAL",
       "league": "ncaa-fbs",
-      "conference": "sun-belt"
+      "conference": "sun-belt",
+      "website": "https://usajaguars.com"
     },
     {
       "slug": "south-carolina-gamecocks",
@@ -2211,7 +2444,8 @@
       "short_name": "Gamecocks",
       "abbreviation": "SC",
       "league": "ncaa-fbs",
-      "conference": "sec"
+      "conference": "sec",
+      "website": "https://gamecocksonline.com"
     },
     {
       "slug": "south-carolina-state-bulldogs",
@@ -2219,7 +2453,8 @@
       "short_name": "Bulldogs",
       "abbreviation": "SCST",
       "league": "ncaa-fcs",
-      "conference": "meac"
+      "conference": "meac",
+      "website": "https://scsuathletics.com"
     },
     {
       "slug": "south-dakota-coyotes",
@@ -2227,7 +2462,8 @@
       "short_name": "Coyotes",
       "abbreviation": "SDAK",
       "league": "ncaa-fcs",
-      "conference": "mvfc"
+      "conference": "mvfc",
+      "website": "https://goyotes.com"
     },
     {
       "slug": "south-dakota-state-jackrabbits",
@@ -2235,7 +2471,8 @@
       "short_name": "Jackrabbits",
       "abbreviation": "SDST",
       "league": "ncaa-fcs",
-      "conference": "mvfc"
+      "conference": "mvfc",
+      "website": "https://gojacks.com"
     },
     {
       "slug": "south-florida-bulls",
@@ -2243,7 +2480,8 @@
       "short_name": "Bulls",
       "abbreviation": "USF",
       "league": "ncaa-fbs",
-      "conference": "american"
+      "conference": "american",
+      "website": "https://gousfbulls.com"
     },
     {
       "slug": "southeast-missouri-state-redhawks",
@@ -2251,7 +2489,8 @@
       "short_name": "Redhawks",
       "abbreviation": "SEMO",
       "league": "ncaa-fcs",
-      "conference": "ovc"
+      "conference": "ovc",
+      "website": "https://gosoutheast.com"
     },
     {
       "slug": "southeastern-louisiana-lions",
@@ -2259,7 +2498,8 @@
       "short_name": "Lions",
       "abbreviation": "SELA",
       "league": "ncaa-fcs",
-      "conference": "southland"
+      "conference": "southland",
+      "website": "https://lionsports.net"
     },
     {
       "slug": "southern-illinois-salukis",
@@ -2267,7 +2507,8 @@
       "short_name": "Salukis",
       "abbreviation": "SIU",
       "league": "ncaa-fcs",
-      "conference": "mvfc"
+      "conference": "mvfc",
+      "website": "https://siusalukis.com"
     },
     {
       "slug": "southern-jaguars",
@@ -2275,7 +2516,8 @@
       "short_name": "Jaguars",
       "abbreviation": "SOU",
       "league": "ncaa-fcs",
-      "conference": "swac"
+      "conference": "swac",
+      "website": "https://gojagsports.com"
     },
     {
       "slug": "southern-miss-golden-eagles",
@@ -2283,7 +2525,8 @@
       "short_name": "Golden Eagles",
       "abbreviation": "USM",
       "league": "ncaa-fbs",
-      "conference": "sun-belt"
+      "conference": "sun-belt",
+      "website": "https://southernmiss.com"
     },
     {
       "slug": "southern-utah-thunderbirds",
@@ -2291,14 +2534,16 @@
       "short_name": "Thunderbirds",
       "abbreviation": "SUU",
       "league": "ncaa-fcs",
-      "conference": "big-sky"
+      "conference": "big-sky",
+      "website": "https://suutbirds.com"
     },
     {
       "slug": "st-louis-battlehawks",
       "name": "St. Louis Battlehawks",
       "short_name": "Battlehawks",
       "abbreviation": "STLB",
-      "league": "ufl"
+      "league": "ufl",
+      "website": "https://www.theufl.com/teams/st-louis"
     },
     {
       "slug": "st-thomas-tommies",
@@ -2306,7 +2551,8 @@
       "short_name": "Tommies",
       "abbreviation": "STMN",
       "league": "ncaa-fcs",
-      "conference": "pioneer"
+      "conference": "pioneer",
+      "website": "https://tommiesports.com"
     },
     {
       "slug": "stanford-cardinal",
@@ -2314,7 +2560,8 @@
       "short_name": "Cardinal",
       "abbreviation": "STAN",
       "league": "ncaa-fbs",
-      "conference": "acc"
+      "conference": "acc",
+      "website": "https://gostanford.com"
     },
     {
       "slug": "stephen-f-austin-lumberjacks",
@@ -2322,7 +2569,8 @@
       "short_name": "Lumberjacks",
       "abbreviation": "SFA",
       "league": "ncaa-fcs",
-      "conference": "southland"
+      "conference": "southland",
+      "website": "https://sfajacks.com"
     },
     {
       "slug": "stetson-hatters",
@@ -2330,7 +2578,8 @@
       "short_name": "Hatters",
       "abbreviation": "STET",
       "league": "ncaa-fcs",
-      "conference": "pioneer"
+      "conference": "pioneer",
+      "website": "https://gohatters.com"
     },
     {
       "slug": "stonehill-skyhawks",
@@ -2338,7 +2587,8 @@
       "short_name": "Skyhawks",
       "abbreviation": "STON",
       "league": "ncaa-fcs",
-      "conference": "nec"
+      "conference": "nec",
+      "website": "https://stonehillskyhawks.com"
     },
     {
       "slug": "stony-brook-seawolves",
@@ -2346,7 +2596,8 @@
       "short_name": "Seawolves",
       "abbreviation": "STBK",
       "league": "ncaa-fcs",
-      "conference": "caa"
+      "conference": "caa",
+      "website": "https://stonybrookathletics.com"
     },
     {
       "slug": "syracuse-orange",
@@ -2354,7 +2605,8 @@
       "short_name": "Orange",
       "abbreviation": "SYR",
       "league": "ncaa-fbs",
-      "conference": "acc"
+      "conference": "acc",
+      "website": "https://cuse.com"
     },
     {
       "slug": "tampa-bay-buccaneers",
@@ -2364,7 +2616,8 @@
       "division": "nfc south",
       "league": "nfl",
       "conference": "nfc",
-      "divisionId": "nfc-south"
+      "divisionId": "nfc-south",
+      "website": "https://www.buccaneers.com"
     },
     {
       "slug": "tarleton-state-texans",
@@ -2372,7 +2625,8 @@
       "short_name": "Texans",
       "abbreviation": "TARL",
       "league": "ncaa-fcs",
-      "conference": "uac"
+      "conference": "uac",
+      "website": "https://tarletonsports.com"
     },
     {
       "slug": "tcu-horned-frogs",
@@ -2380,7 +2634,8 @@
       "short_name": "Horned Frogs",
       "abbreviation": "TCU",
       "league": "ncaa-fbs",
-      "conference": "big-12"
+      "conference": "big-12",
+      "website": "https://gofrogs.com"
     },
     {
       "slug": "temple-owls",
@@ -2388,7 +2643,8 @@
       "short_name": "Owls",
       "abbreviation": "TEM",
       "league": "ncaa-fbs",
-      "conference": "american"
+      "conference": "american",
+      "website": "https://owlsports.com"
     },
     {
       "slug": "tennessee-state-tigers",
@@ -2396,7 +2652,8 @@
       "short_name": "Tigers",
       "abbreviation": "TNST",
       "league": "ncaa-fcs",
-      "conference": "ovc"
+      "conference": "ovc",
+      "website": "https://tsutigers.com"
     },
     {
       "slug": "tennessee-tech-golden-eagles",
@@ -2404,7 +2661,8 @@
       "short_name": "Golden Eagles",
       "abbreviation": "TNTC",
       "league": "ncaa-fcs",
-      "conference": "socon"
+      "conference": "socon",
+      "website": "https://ttusports.com"
     },
     {
       "slug": "tennessee-titans",
@@ -2414,7 +2672,8 @@
       "division": "afc south",
       "league": "nfl",
       "conference": "afc",
-      "divisionId": "afc-south"
+      "divisionId": "afc-south",
+      "website": "https://www.titans.com"
     },
     {
       "slug": "tennessee-volunteers",
@@ -2422,7 +2681,8 @@
       "short_name": "Volunteers",
       "abbreviation": "TENN",
       "league": "ncaa-fbs",
-      "conference": "sec"
+      "conference": "sec",
+      "website": "https://utsports.com"
     },
     {
       "slug": "texas-a-m-aggies",
@@ -2430,7 +2690,8 @@
       "short_name": "Aggies",
       "abbreviation": "TAMU",
       "league": "ncaa-fbs",
-      "conference": "sec"
+      "conference": "sec",
+      "website": "https://12thman.com"
     },
     {
       "slug": "texas-longhorns",
@@ -2438,7 +2699,8 @@
       "short_name": "Longhorns",
       "abbreviation": "TEX",
       "league": "ncaa-fbs",
-      "conference": "sec"
+      "conference": "sec",
+      "website": "https://texassports.com"
     },
     {
       "slug": "texas-southern-tigers",
@@ -2446,7 +2708,8 @@
       "short_name": "Tigers",
       "abbreviation": "TXSO",
       "league": "ncaa-fcs",
-      "conference": "swac"
+      "conference": "swac",
+      "website": "https://tsusports.com"
     },
     {
       "slug": "texas-state-bobcats",
@@ -2454,7 +2717,8 @@
       "short_name": "Bobcats",
       "abbreviation": "TXST",
       "league": "ncaa-fbs",
-      "conference": "pac-12"
+      "conference": "pac-12",
+      "website": "https://txstatebobcats.com"
     },
     {
       "slug": "texas-tech-red-raiders",
@@ -2462,7 +2726,8 @@
       "short_name": "Red Raiders",
       "abbreviation": "TTU",
       "league": "ncaa-fbs",
-      "conference": "big-12"
+      "conference": "big-12",
+      "website": "https://texastech.com"
     },
     {
       "slug": "the-citadel-bulldogs",
@@ -2470,7 +2735,8 @@
       "short_name": "Bulldogs",
       "abbreviation": "CITA",
       "league": "ncaa-fcs",
-      "conference": "socon"
+      "conference": "socon",
+      "website": "https://citadelsports.com"
     },
     {
       "slug": "toledo-rockets",
@@ -2478,7 +2744,8 @@
       "short_name": "Rockets",
       "abbreviation": "TOL",
       "league": "ncaa-fbs",
-      "conference": "mac"
+      "conference": "mac",
+      "website": "https://utrockets.com"
     },
     {
       "slug": "toronto-argonauts",
@@ -2487,7 +2754,8 @@
       "abbreviation": "TOR",
       "division": "East Division",
       "league": "cfl",
-      "conference": "east"
+      "conference": "east",
+      "website": "https://argonauts.ca"
     },
     {
       "slug": "towson-tigers",
@@ -2495,7 +2763,8 @@
       "short_name": "Tigers",
       "abbreviation": "TOWS",
       "league": "ncaa-fcs",
-      "conference": "caa"
+      "conference": "caa",
+      "website": "https://towsontigers.com"
     },
     {
       "slug": "troy-trojans",
@@ -2503,7 +2772,8 @@
       "short_name": "Trojans",
       "abbreviation": "TROY",
       "league": "ncaa-fbs",
-      "conference": "sun-belt"
+      "conference": "sun-belt",
+      "website": "https://troytrojans.com"
     },
     {
       "slug": "tulane-green-wave",
@@ -2511,7 +2781,8 @@
       "short_name": "Green Wave",
       "abbreviation": "TULN",
       "league": "ncaa-fbs",
-      "conference": "american"
+      "conference": "american",
+      "website": "https://tulanegreenwave.com"
     },
     {
       "slug": "tulsa-golden-hurricane",
@@ -2519,7 +2790,8 @@
       "short_name": "Golden Hurricane",
       "abbreviation": "TLSA",
       "league": "ncaa-fbs",
-      "conference": "american"
+      "conference": "american",
+      "website": "https://tulsahurricane.com"
     },
     {
       "slug": "uab-blazers",
@@ -2527,7 +2799,8 @@
       "short_name": "Blazers",
       "abbreviation": "UAB",
       "league": "ncaa-fbs",
-      "conference": "american"
+      "conference": "american",
+      "website": "https://uabsports.com"
     },
     {
       "slug": "ualbany-great-danes",
@@ -2535,7 +2808,8 @@
       "short_name": "Great Danes",
       "abbreviation": "UALB",
       "league": "ncaa-fcs",
-      "conference": "caa"
+      "conference": "caa",
+      "website": "https://ualbanysports.com"
     },
     {
       "slug": "uc-davis-aggies",
@@ -2543,7 +2817,8 @@
       "short_name": "Aggies",
       "abbreviation": "UCD",
       "league": "ncaa-fcs",
-      "conference": "big-sky"
+      "conference": "big-sky",
+      "website": "https://ucdavisaggies.com"
     },
     {
       "slug": "ucf-knights",
@@ -2551,7 +2826,8 @@
       "short_name": "Knights",
       "abbreviation": "UCF",
       "league": "ncaa-fbs",
-      "conference": "big-12"
+      "conference": "big-12",
+      "website": "https://ucfknights.com"
     },
     {
       "slug": "ucla-bruins",
@@ -2559,7 +2835,8 @@
       "short_name": "Bruins",
       "abbreviation": "UCLA",
       "league": "ncaa-fbs",
-      "conference": "big-ten"
+      "conference": "big-ten",
+      "website": "https://uclabruins.com"
     },
     {
       "slug": "uconn-huskies",
@@ -2567,7 +2844,8 @@
       "short_name": "Huskies",
       "abbreviation": "CONN",
       "league": "ncaa-fbs",
-      "conference": "independent"
+      "conference": "independent",
+      "website": "https://uconnhuskies.com"
     },
     {
       "slug": "ul-monroe-warhawks",
@@ -2575,7 +2853,8 @@
       "short_name": "Warhawks",
       "abbreviation": "ULM",
       "league": "ncaa-fbs",
-      "conference": "sun-belt"
+      "conference": "sun-belt",
+      "website": "https://ulmwarhawks.com"
     },
     {
       "slug": "umass-minutemen",
@@ -2583,7 +2862,8 @@
       "short_name": "Minutemen",
       "abbreviation": "UMASS",
       "league": "ncaa-fbs",
-      "conference": "mac"
+      "conference": "mac",
+      "website": "https://umassathletics.com"
     },
     {
       "slug": "unlv-rebels",
@@ -2591,7 +2871,8 @@
       "short_name": "Rebels",
       "abbreviation": "UNLV",
       "league": "ncaa-fbs",
-      "conference": "mountain-west"
+      "conference": "mountain-west",
+      "website": "https://unlvrebels.com"
     },
     {
       "slug": "usc-trojans",
@@ -2599,7 +2880,8 @@
       "short_name": "Trojans",
       "abbreviation": "USC",
       "league": "ncaa-fbs",
-      "conference": "big-ten"
+      "conference": "big-ten",
+      "website": "https://usctrojans.com"
     },
     {
       "slug": "ut-martin-skyhawks",
@@ -2607,7 +2889,8 @@
       "short_name": "Skyhawks",
       "abbreviation": "UTM",
       "league": "ncaa-fcs",
-      "conference": "ovc"
+      "conference": "ovc",
+      "website": "https://utmsports.com"
     },
     {
       "slug": "utah-state-aggies",
@@ -2615,7 +2898,8 @@
       "short_name": "Aggies",
       "abbreviation": "USU",
       "league": "ncaa-fbs",
-      "conference": "pac-12"
+      "conference": "pac-12",
+      "website": "https://utahstateaggies.com"
     },
     {
       "slug": "utah-tech-trailblazers",
@@ -2623,7 +2907,8 @@
       "short_name": "Trailblazers",
       "abbreviation": "UTU",
       "league": "ncaa-fcs",
-      "conference": "big-sky"
+      "conference": "big-sky",
+      "website": "https://utahtechtrailblazers.com"
     },
     {
       "slug": "utah-utes",
@@ -2631,7 +2916,8 @@
       "short_name": "Utes",
       "abbreviation": "UTAH",
       "league": "ncaa-fbs",
-      "conference": "big-12"
+      "conference": "big-12",
+      "website": "https://utahutes.com"
     },
     {
       "slug": "utep-miners",
@@ -2639,7 +2925,8 @@
       "short_name": "Miners",
       "abbreviation": "UTEP",
       "league": "ncaa-fbs",
-      "conference": "mountain-west"
+      "conference": "mountain-west",
+      "website": "https://utepathletics.com"
     },
     {
       "slug": "utrgv-vaqueros",
@@ -2647,7 +2934,8 @@
       "short_name": "Vaqueros",
       "abbreviation": "UTRGV",
       "league": "ncaa-fcs",
-      "conference": "southland"
+      "conference": "southland",
+      "website": "https://goutrgv.com"
     },
     {
       "slug": "utsa-roadrunners",
@@ -2655,7 +2943,8 @@
       "short_name": "Roadrunners",
       "abbreviation": "UTSA",
       "league": "ncaa-fbs",
-      "conference": "american"
+      "conference": "american",
+      "website": "https://goutsa.com"
     },
     {
       "slug": "valparaiso-beacons",
@@ -2663,7 +2952,8 @@
       "short_name": "Beacons",
       "abbreviation": "VALPO",
       "league": "ncaa-fcs",
-      "conference": "pioneer"
+      "conference": "pioneer",
+      "website": "https://valpoathletics.com"
     },
     {
       "slug": "vanderbilt-commodores",
@@ -2671,7 +2961,8 @@
       "short_name": "Commodores",
       "abbreviation": "VAN",
       "league": "ncaa-fbs",
-      "conference": "sec"
+      "conference": "sec",
+      "website": "https://vucommodores.com"
     },
     {
       "slug": "villanova-wildcats",
@@ -2679,7 +2970,8 @@
       "short_name": "Wildcats",
       "abbreviation": "NOVA",
       "league": "ncaa-fcs",
-      "conference": "patriot"
+      "conference": "patriot",
+      "website": "https://villanova.com"
     },
     {
       "slug": "virginia-cavaliers",
@@ -2687,7 +2979,8 @@
       "short_name": "Cavaliers",
       "abbreviation": "UVA",
       "league": "ncaa-fbs",
-      "conference": "acc"
+      "conference": "acc",
+      "website": "https://virginiasports.com"
     },
     {
       "slug": "virginia-tech-hokies",
@@ -2695,7 +2988,8 @@
       "short_name": "Hokies",
       "abbreviation": "VT",
       "league": "ncaa-fbs",
-      "conference": "acc"
+      "conference": "acc",
+      "website": "https://hokiesports.com"
     },
     {
       "slug": "vmi-keydets",
@@ -2703,7 +2997,8 @@
       "short_name": "Keydets",
       "abbreviation": "VMI",
       "league": "ncaa-fcs",
-      "conference": "socon"
+      "conference": "socon",
+      "website": "https://vmikeydets.com"
     },
     {
       "slug": "wagner-seahawks",
@@ -2711,7 +3006,8 @@
       "short_name": "Seahawks",
       "abbreviation": "WAGN",
       "league": "ncaa-fcs",
-      "conference": "nec"
+      "conference": "nec",
+      "website": "https://wagnerathletics.com"
     },
     {
       "slug": "wake-forest-demon-deacons",
@@ -2719,7 +3015,8 @@
       "short_name": "Demon Deacons",
       "abbreviation": "WAKE",
       "league": "ncaa-fbs",
-      "conference": "acc"
+      "conference": "acc",
+      "website": "https://godeacs.com"
     },
     {
       "slug": "washington-commanders",
@@ -2729,7 +3026,8 @@
       "division": "nfc east",
       "league": "nfl",
       "conference": "nfc",
-      "divisionId": "nfc-east"
+      "divisionId": "nfc-east",
+      "website": "https://www.commanders.com"
     },
     {
       "slug": "washington-huskies",
@@ -2737,7 +3035,8 @@
       "short_name": "Huskies",
       "abbreviation": "WASH",
       "league": "ncaa-fbs",
-      "conference": "big-ten"
+      "conference": "big-ten",
+      "website": "https://gohuskies.com"
     },
     {
       "slug": "washington-state-cougars",
@@ -2745,7 +3044,8 @@
       "short_name": "Cougars",
       "abbreviation": "WSU",
       "league": "ncaa-fbs",
-      "conference": "pac-12"
+      "conference": "pac-12",
+      "website": "https://wsucougars.com"
     },
     {
       "slug": "weber-state-wildcats",
@@ -2753,7 +3053,8 @@
       "short_name": "Wildcats",
       "abbreviation": "WEBR",
       "league": "ncaa-fcs",
-      "conference": "big-sky"
+      "conference": "big-sky",
+      "website": "https://weberstatesports.com"
     },
     {
       "slug": "west-georgia-wolves",
@@ -2761,7 +3062,8 @@
       "short_name": "Wolves",
       "abbreviation": "UWG",
       "league": "ncaa-fcs",
-      "conference": "uac"
+      "conference": "uac",
+      "website": "https://uwgathletics.com"
     },
     {
       "slug": "west-virginia-mountaineers",
@@ -2769,7 +3071,8 @@
       "short_name": "Mountaineers",
       "abbreviation": "WVU",
       "league": "ncaa-fbs",
-      "conference": "big-12"
+      "conference": "big-12",
+      "website": "https://wvusports.com"
     },
     {
       "slug": "western-carolina-catamounts",
@@ -2777,7 +3080,8 @@
       "short_name": "Catamounts",
       "abbreviation": "WCU",
       "league": "ncaa-fcs",
-      "conference": "socon"
+      "conference": "socon",
+      "website": "https://catamountsports.com"
     },
     {
       "slug": "western-illinois-leathernecks",
@@ -2785,7 +3089,8 @@
       "short_name": "Leathernecks",
       "abbreviation": "WIU",
       "league": "ncaa-fcs",
-      "conference": "ovc"
+      "conference": "ovc",
+      "website": "https://goleathernecks.com"
     },
     {
       "slug": "western-kentucky-hilltoppers",
@@ -2793,7 +3098,8 @@
       "short_name": "Hilltoppers",
       "abbreviation": "WKU",
       "league": "ncaa-fbs",
-      "conference": "cusa"
+      "conference": "cusa",
+      "website": "https://wkusports.com"
     },
     {
       "slug": "western-michigan-broncos",
@@ -2801,7 +3107,8 @@
       "short_name": "Broncos",
       "abbreviation": "WMU",
       "league": "ncaa-fbs",
-      "conference": "mac"
+      "conference": "mac",
+      "website": "https://wmubroncos.com"
     },
     {
       "slug": "william-mary-tribe",
@@ -2809,7 +3116,8 @@
       "short_name": "Tribe",
       "abbreviation": "WMRY",
       "league": "ncaa-fcs",
-      "conference": "patriot"
+      "conference": "patriot",
+      "website": "https://tribeathletics.com"
     },
     {
       "slug": "winnipeg-blue-bombers",
@@ -2818,7 +3126,8 @@
       "abbreviation": "WPG",
       "division": "West Division",
       "league": "cfl",
-      "conference": "west"
+      "conference": "west",
+      "website": "https://bluebombers.com"
     },
     {
       "slug": "wisconsin-badgers",
@@ -2826,7 +3135,8 @@
       "short_name": "Badgers",
       "abbreviation": "WIS",
       "league": "ncaa-fbs",
-      "conference": "big-ten"
+      "conference": "big-ten",
+      "website": "https://uwbadgers.com"
     },
     {
       "slug": "wofford-terriers",
@@ -2834,7 +3144,8 @@
       "short_name": "Terriers",
       "abbreviation": "WOF",
       "league": "ncaa-fcs",
-      "conference": "socon"
+      "conference": "socon",
+      "website": "https://woffordterriers.com"
     },
     {
       "slug": "wyoming-cowboys",
@@ -2842,7 +3153,8 @@
       "short_name": "Cowboys",
       "abbreviation": "WYO",
       "league": "ncaa-fbs",
-      "conference": "mountain-west"
+      "conference": "mountain-west",
+      "website": "https://gowyo.com"
     },
     {
       "slug": "yale-bulldogs",
@@ -2850,7 +3162,8 @@
       "short_name": "Bulldogs",
       "abbreviation": "YALE",
       "league": "ncaa-fcs",
-      "conference": "ivy-league"
+      "conference": "ivy-league",
+      "website": "https://yalebulldogs.com"
     },
     {
       "slug": "youngstown-state-penguins",
@@ -2858,7 +3171,8 @@
       "short_name": "Penguins",
       "abbreviation": "YSU",
       "league": "ncaa-fcs",
-      "conference": "mvfc"
+      "conference": "mvfc",
+      "website": "https://ysusports.com"
     }
   ],
   "people": [

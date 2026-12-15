@@ -32,6 +32,9 @@ type Team struct {
 	// OtherSportNames are other sports' teams that share this team's
 	// nickname ("Florida Panthers"): masked before attribution (#336).
 	OtherSportNames []string
+	// Website is the team's official website (https URL), linked from the
+	// team's page on the site. Optional.
+	Website string
 
 	// ID is the stable namespaced identity ("nfl:detroit-lions"). Empty
 	// means derived: League + ":" + Slug, or Slug alone when no league is
