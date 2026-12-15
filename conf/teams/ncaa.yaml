@@ -32,6 +32,7 @@ teams:
     name: Miami Hurricanes
     short_name: Hurricanes
     abbreviation: MIAMI
+    website: https://hurricanesports.com
     league: ncaa-fbs
     aliases:
       - miami fl
@@ -45,6 +46,7 @@ teams:
     name: Wake Forest Demon Deacons
     short_name: Demon Deacons
     abbreviation: WAKE
+    website: https://godeacs.com
     league: ncaa-fbs
     aliases:
       - wake forest
@@ -57,6 +59,7 @@ teams:
     name: Louisville Cardinals
     short_name: Cardinals
     abbreviation: LOU
+    website: https://gocards.com
     league: ncaa-fbs
     aliases:
       - louisville
@@ -68,6 +71,7 @@ teams:
     name: Clemson Tigers
     short_name: Tigers
     abbreviation: CLEM
+    website: https://clemsontigers.com
     league: ncaa-fbs
     aliases:
       - clemson
@@ -79,6 +83,7 @@ teams:
     name: SMU Mustangs
     short_name: Mustangs
     abbreviation: SMU
+    website: https://smumustangs.com
     league: ncaa-fbs
     aliases:
       - southern methodist
@@ -91,6 +96,7 @@ teams:
     name: Virginia Cavaliers
     short_name: Cavaliers
     abbreviation: UVA
+    website: https://virginiasports.com
     league: ncaa-fbs
     aliases:
       - virginia
@@ -103,6 +109,7 @@ teams:
     name: Stanford Cardinal
     short_name: Cardinal
     abbreviation: STAN
+    website: https://gostanford.com
     league: ncaa-fbs
     aliases:
       - stanford
@@ -114,6 +121,7 @@ teams:
     name: Duke Blue Devils
     short_name: Blue Devils
     abbreviation: DUKE
+    website: https://goduke.com
     league: ncaa-fbs
     affiliations:
       - {season: "2026", league: ncaa-fbs, conference: acc}
@@ -123,6 +131,7 @@ teams:
     name: North Carolina Tar Heels
     short_name: Tar Heels
     abbreviation: UNC
+    website: https://goheels.com
     league: ncaa-fbs
     aliases:
       - north carolina
@@ -134,6 +143,7 @@ teams:
     name: Florida State Seminoles
     short_name: Seminoles
     abbreviation: FSU
+    website: https://seminoles.com
     league: ncaa-fbs
     aliases:
       - florida state
@@ -146,6 +156,7 @@ teams:
     name: Boston College Eagles
     short_name: Eagles
     abbreviation: BOSCOL
+    website: https://bceagles.com
     league: ncaa-fbs
     aliases:
       - boston college
@@ -157,6 +168,7 @@ teams:
     name: Virginia Tech Hokies
     short_name: Hokies
     abbreviation: VT
+    website: https://hokiesports.com
     league: ncaa-fbs
     aliases:
       - virginia tech
@@ -168,6 +180,7 @@ teams:
     name: Pittsburgh Panthers
     short_name: Panthers
     abbreviation: PITT
+    website: https://pittsburghpanthers.com
     league: ncaa-fbs
     aliases:
       - pitt
@@ -180,6 +193,7 @@ teams:
     name: Syracuse Orange
     short_name: Orange
     abbreviation: SYR
+    website: https://cuse.com
     league: ncaa-fbs
     aliases:
       - syracuse
@@ -191,6 +205,7 @@ teams:
     name: NC State Wolfpack
     short_name: Wolfpack
     abbreviation: NCST
+    website: https://gopack.com
     league: ncaa-fbs
     aliases:
       - nc state
@@ -203,6 +218,7 @@ teams:
     name: California Golden Bears
     short_name: Golden Bears
     abbreviation: CAL
+    website: https://calbears.com
     league: ncaa-fbs
     aliases:
       - california
@@ -215,6 +231,7 @@ teams:
     name: Georgia Tech Yellow Jackets
     short_name: Yellow Jackets
     abbreviation: GT
+    website: https://ramblinwreck.com
     league: ncaa-fbs
     aliases:
       - georgia tech
@@ -226,6 +243,7 @@ teams:
     name: UTSA Roadrunners
     short_name: Roadrunners
     abbreviation: UTSA
+    website: https://goutsa.com
     league: ncaa-fbs
     affiliations:
       - {season: "2026", league: ncaa-fbs, conference: american}
@@ -235,6 +253,7 @@ teams:
     name: North Texas Mean Green
     short_name: Mean Green
     abbreviation: UNT
+    website: https://meangreensports.com
     league: ncaa-fbs
     aliases:
       - north texas
@@ -246,6 +265,7 @@ teams:
     name: Florida Atlantic Owls
     short_name: Owls
     abbreviation: FAU
+    website: https://fausports.com
     league: ncaa-fbs
     aliases:
       - florida atlantic
@@ -257,6 +277,7 @@ teams:
     name: Memphis Tigers
     short_name: Tigers
     abbreviation: MEM
+    website: https://gotigersgo.com
     league: ncaa-fbs
     aliases:
       - memphis
@@ -268,6 +289,7 @@ teams:
     name: East Carolina Pirates
     short_name: Pirates
     abbreviation: ECU
+    website: https://ecupirates.com
     league: ncaa-fbs
     aliases:
       - east carolina
@@ -279,6 +301,7 @@ teams:
     name: Army Black Knights
     short_name: Black Knights
     abbreviation: ARMY
+    website: https://goarmywestpoint.com
     league: ncaa-fbs
     aliases:
       - army west point
@@ -290,6 +313,7 @@ teams:
     name: Tulsa Golden Hurricane
     short_name: Golden Hurricane
     abbreviation: TLSA
+    website: https://tulsahurricane.com
     league: ncaa-fbs
     aliases:
       - tulsa
@@ -301,6 +325,7 @@ teams:
     name: Tulane Green Wave
     short_name: Green Wave
     abbreviation: TULN
+    website: https://tulanegreenwave.com
     league: ncaa-fbs
     aliases:
       - tulane
@@ -312,6 +337,7 @@ teams:
     name: UAB Blazers
     short_name: Blazers
     abbreviation: UAB
+    website: https://uabsports.com
     league: ncaa-fbs
     other_sport_names:
       - trail blazers
@@ -324,6 +350,7 @@ teams:
     name: Navy Midshipmen
     short_name: Midshipmen
     abbreviation: NAVY
+    website: https://navysports.com
     league: ncaa-fbs
     affiliations:
       - {season: "2026", league: ncaa-fbs, conference: american}
@@ -333,6 +360,7 @@ teams:
     name: South Florida Bulls
     short_name: Bulls
     abbreviation: USF
+    website: https://gousfbulls.com
     league: ncaa-fbs
     aliases:
       - south florida
@@ -344,6 +372,7 @@ teams:
     name: Temple Owls
     short_name: Owls
     abbreviation: TEM
+    website: https://owlsports.com
     league: ncaa-fbs
     affiliations:
       - {season: "2026", league: ncaa-fbs, conference: american}
@@ -353,6 +382,7 @@ teams:
     name: Rice Owls
     short_name: Owls
     abbreviation: RICE
+    website: https://riceowls.com
     league: ncaa-fbs
     affiliations:
       - {season: "2026", league: ncaa-fbs, conference: american}
@@ -362,6 +392,7 @@ teams:
     name: Charlotte 49ers
     short_name: 49ers
     abbreviation: CLT
+    website: https://charlotte49ers.com
     league: ncaa-fbs
     affiliations:
       - {season: "2026", league: ncaa-fbs, conference: american}
@@ -371,6 +402,7 @@ teams:
     name: Utah Utes
     short_name: Utes
     abbreviation: UTAH
+    website: https://utahutes.com
     league: ncaa-fbs
     affiliations:
       - {season: "2026", league: ncaa-fbs, conference: big-12}
@@ -380,6 +412,7 @@ teams:
     name: Texas Tech Red Raiders
     short_name: Red Raiders
     abbreviation: TTU
+    website: https://texastech.com
     league: ncaa-fbs
     aliases:
       - texas tech
@@ -391,6 +424,7 @@ teams:
     name: BYU Cougars
     short_name: Cougars
     abbreviation: BYU
+    website: https://byucougars.com
     league: ncaa-fbs
     aliases:
       - brigham young
@@ -402,6 +436,7 @@ teams:
     name: Arizona Wildcats
     short_name: Wildcats
     abbreviation: ARIZ
+    website: https://arizonawildcats.com
     league: ncaa-fbs
     affiliations:
       - {season: "2026", league: ncaa-fbs, conference: big-12}
@@ -411,6 +446,7 @@ teams:
     name: Houston Cougars
     short_name: Cougars
     abbreviation: UHOU
+    website: https://uhcougars.com
     league: ncaa-fbs
     affiliations:
       - {season: "2026", league: ncaa-fbs, conference: big-12}
@@ -420,6 +456,7 @@ teams:
     name: Oklahoma State Cowboys
     short_name: Cowboys
     abbreviation: OKST
+    website: https://okstate.com
     league: ncaa-fbs
     aliases:
       - oklahoma state
@@ -431,6 +468,7 @@ teams:
     name: UCF Knights
     short_name: Knights
     abbreviation: UCF
+    website: https://ucfknights.com
     league: ncaa-fbs
     aliases:
       - central florida
@@ -442,6 +480,7 @@ teams:
     name: Iowa State Cyclones
     short_name: Cyclones
     abbreviation: ISU
+    website: https://cyclones.com
     league: ncaa-fbs
     aliases:
       - iowa state
@@ -453,6 +492,7 @@ teams:
     name: Baylor Bears
     short_name: Bears
     abbreviation: BAY
+    website: https://baylorbears.com
     league: ncaa-fbs
     aliases:
       - baylor
@@ -464,6 +504,7 @@ teams:
     name: Arizona State Sun Devils
     short_name: Sun Devils
     abbreviation: ASU
+    website: https://thesundevils.com
     league: ncaa-fbs
     aliases:
       - arizona state
@@ -475,6 +516,7 @@ teams:
     name: Cincinnati Bearcats
     short_name: Bearcats
     abbreviation: CINCY
+    website: https://gobearcats.com
     league: ncaa-fbs
     affiliations:
       - {season: "2026", league: ncaa-fbs, conference: big-12}
@@ -484,6 +526,7 @@ teams:
     name: Colorado Buffaloes
     short_name: Buffaloes
     abbreviation: COLO
+    website: https://cubuffs.com
     league: ncaa-fbs
     aliases:
       - colorado
@@ -496,6 +539,7 @@ teams:
     name: TCU Horned Frogs
     short_name: Horned Frogs
     abbreviation: TCU
+    website: https://gofrogs.com
     league: ncaa-fbs
     affiliations:
       - {season: "2026", league: ncaa-fbs, conference: big-12}
@@ -505,6 +549,7 @@ teams:
     name: West Virginia Mountaineers
     short_name: Mountaineers
     abbreviation: WVU
+    website: https://wvusports.com
     league: ncaa-fbs
     aliases:
       - west virginia
@@ -516,6 +561,7 @@ teams:
     name: Kansas Jayhawks
     short_name: Jayhawks
     abbreviation: KU
+    website: https://kuathletics.com
     league: ncaa-fbs
     aliases:
       - kansas
@@ -527,6 +573,7 @@ teams:
     name: Kansas State Wildcats
     short_name: Wildcats
     abbreviation: KSU
+    website: https://kstatesports.com
     league: ncaa-fbs
     aliases:
       - kansas state
@@ -538,6 +585,7 @@ teams:
     name: Indiana Hoosiers
     short_name: Hoosiers
     abbreviation: IU
+    website: https://iuhoosiers.com
     league: ncaa-fbs
     aliases:
       - indiana
@@ -549,6 +597,7 @@ teams:
     name: UCLA Bruins
     short_name: Bruins
     abbreviation: UCLA
+    website: https://uclabruins.com
     league: ncaa-fbs
     affiliations:
       - {season: "2026", league: ncaa-fbs, conference: big-ten}
@@ -558,6 +607,7 @@ teams:
     name: Iowa Hawkeyes
     short_name: Hawkeyes
     abbreviation: IOWA
+    website: https://hawkeyesports.com
     league: ncaa-fbs
     affiliations:
       - {season: "2026", league: ncaa-fbs, conference: big-ten}
@@ -567,6 +617,7 @@ teams:
     name: USC Trojans
     short_name: Trojans
     abbreviation: USC
+    website: https://usctrojans.com
     league: ncaa-fbs
     aliases:
       - southern california
@@ -578,6 +629,7 @@ teams:
     name: Ohio State Buckeyes
     short_name: Buckeyes
     abbreviation: OSU
+    website: https://ohiostatebuckeyes.com
     league: ncaa-fbs
     aliases:
       - ohio state
@@ -589,6 +641,7 @@ teams:
     name: Oregon Ducks
     short_name: Ducks
     abbreviation: ORE
+    website: https://goducks.com
     league: ncaa-fbs
     aliases:
       - oregon
@@ -600,6 +653,7 @@ teams:
     name: Wisconsin Badgers
     short_name: Badgers
     abbreviation: WIS
+    website: https://uwbadgers.com
     league: ncaa-fbs
     aliases:
       - wisconsin
@@ -611,6 +665,7 @@ teams:
     name: Washington Huskies
     short_name: Huskies
     abbreviation: WASH
+    website: https://gohuskies.com
     league: ncaa-fbs
     affiliations:
       - {season: "2026", league: ncaa-fbs, conference: big-ten}
@@ -620,6 +675,7 @@ teams:
     name: Penn State Nittany Lions
     short_name: Nittany Lions
     abbreviation: PSU
+    website: https://gopsusports.com
     league: ncaa-fbs
     aliases:
       - penn state
@@ -631,6 +687,7 @@ teams:
     name: Northwestern Wildcats
     short_name: Wildcats
     abbreviation: NU
+    website: https://nusports.com
     league: ncaa-fbs
     aliases:
       - northwestern
@@ -642,6 +699,7 @@ teams:
     name: Nebraska Cornhuskers
     short_name: Cornhuskers
     abbreviation: NEB
+    website: https://huskers.com
     league: ncaa-fbs
     aliases:
       - nebraska
@@ -654,6 +712,7 @@ teams:
     name: Illinois Fighting Illini
     short_name: Fighting Illini
     abbreviation: ILL
+    website: https://fightingillini.com
     league: ncaa-fbs
     aliases:
       - illinois
@@ -666,6 +725,7 @@ teams:
     name: Minnesota Golden Gophers
     short_name: Golden Gophers
     abbreviation: MINN
+    website: https://gophersports.com
     league: ncaa-fbs
     aliases:
       - gophers
@@ -677,6 +737,7 @@ teams:
     name: Michigan Wolverines
     short_name: Wolverines
     abbreviation: MICH
+    website: https://mgoblue.com
     league: ncaa-fbs
     aliases:
       - michigan
@@ -688,6 +749,7 @@ teams:
     name: Maryland Terrapins
     short_name: Terrapins
     abbreviation: MD
+    website: https://umterps.com
     league: ncaa-fbs
     aliases:
       - maryland
@@ -700,6 +762,7 @@ teams:
     name: Michigan State Spartans
     short_name: Spartans
     abbreviation: MSU
+    website: https://msuspartans.com
     league: ncaa-fbs
     aliases:
       - michigan state
@@ -711,6 +774,7 @@ teams:
     name: Purdue Boilermakers
     short_name: Boilermakers
     abbreviation: PUR
+    website: https://purduesports.com
     league: ncaa-fbs
     aliases:
       - purdue
@@ -722,6 +786,7 @@ teams:
     name: Rutgers Scarlet Knights
     short_name: Scarlet Knights
     abbreviation: RUTG
+    website: https://scarletknights.com
     league: ncaa-fbs
     aliases:
       - rutgers
@@ -733,6 +798,7 @@ teams:
     name: Liberty Flames
     short_name: Flames
     abbreviation: LIB
+    website: https://libertyflames.com
     league: ncaa-fbs
     affiliations:
       - {season: "2026", league: ncaa-fbs, conference: cusa}
@@ -742,6 +808,7 @@ teams:
     name: Jacksonville State Gamecocks
     short_name: Gamecocks
     abbreviation: JXST
+    website: https://jsugamecocksports.com
     league: ncaa-fbs
     aliases:
       - jacksonville state
@@ -754,6 +821,7 @@ teams:
     name: Middle Tennessee Blue Raiders
     short_name: Blue Raiders
     abbreviation: MTSU
+    website: https://goblueraiders.com
     league: ncaa-fbs
     aliases:
       - middle tennessee
@@ -765,6 +833,7 @@ teams:
     name: Kennesaw State Owls
     short_name: Owls
     abbreviation: KENN
+    website: https://ksuowls.com
     league: ncaa-fbs
     aliases:
       - kennesaw state
@@ -776,6 +845,7 @@ teams:
     name: Delaware Blue Hens
     short_name: Blue Hens
     abbreviation: DEL
+    website: https://bluehens.com
     league: ncaa-fbs
     aliases:
       - delaware
@@ -787,6 +857,7 @@ teams:
     name: FIU Panthers
     short_name: Panthers
     abbreviation: FIU
+    website: https://fiusports.com
     league: ncaa-fbs
     aliases:
       - florida international
@@ -798,6 +869,7 @@ teams:
     name: Missouri State Bears
     short_name: Bears
     abbreviation: MOST
+    website: https://missouristatebears.com
     league: ncaa-fbs
     aliases:
       - missouri state
@@ -809,6 +881,7 @@ teams:
     name: Western Kentucky Hilltoppers
     short_name: Hilltoppers
     abbreviation: WKU
+    website: https://wkusports.com
     league: ncaa-fbs
     aliases:
       - western kentucky
@@ -820,6 +893,7 @@ teams:
     name: New Mexico State Aggies
     short_name: Aggies
     abbreviation: NMSU
+    website: https://nmstatesports.com
     league: ncaa-fbs
     aliases:
       - new mexico state
@@ -831,6 +905,7 @@ teams:
     name: Sam Houston Bearkats
     short_name: Bearkats
     abbreviation: SHSU
+    website: https://gobearkats.com
     league: ncaa-fbs
     aliases:
       - sam houston
@@ -843,6 +918,7 @@ teams:
     name: Notre Dame Fighting Irish
     short_name: Fighting Irish
     abbreviation: ND
+    website: https://und.com
     league: ncaa-fbs
     aliases:
       - notre dame
@@ -854,6 +930,7 @@ teams:
     name: UConn Huskies
     short_name: Huskies
     abbreviation: CONN
+    website: https://uconnhuskies.com
     league: ncaa-fbs
     aliases:
       - uconn
@@ -866,6 +943,7 @@ teams:
     name: Toledo Rockets
     short_name: Rockets
     abbreviation: TOL
+    website: https://utrockets.com
     league: ncaa-fbs
     aliases:
       - toledo
@@ -877,6 +955,7 @@ teams:
     name: Buffalo Bulls
     short_name: Bulls
     abbreviation: UBUF
+    website: https://ubbulls.com
     league: ncaa-fbs
     affiliations:
       - {season: "2026", league: ncaa-fbs, conference: mac}
@@ -886,6 +965,7 @@ teams:
     name: Ohio Bobcats
     short_name: Bobcats
     abbreviation: OHIO
+    website: https://ohiobobcats.com
     league: ncaa-fbs
     affiliations:
       - {season: "2026", league: ncaa-fbs, conference: mac}
@@ -895,6 +975,7 @@ teams:
     name: Western Michigan Broncos
     short_name: Broncos
     abbreviation: WMU
+    website: https://wmubroncos.com
     league: ncaa-fbs
     aliases:
       - western michigan
@@ -906,6 +987,7 @@ teams:
     name: Miami (OH) RedHawks
     short_name: RedHawks
     abbreviation: MIAOH
+    website: https://miamiredhawks.com
     league: ncaa-fbs
     aliases:
       - miami ohio
@@ -918,6 +1000,7 @@ teams:
     name: Central Michigan Chippewas
     short_name: Chippewas
     abbreviation: CMU
+    website: https://cmuchippewas.com
     league: ncaa-fbs
     aliases:
       - central michigan
@@ -930,6 +1013,7 @@ teams:
     name: Eastern Michigan Eagles
     short_name: Eagles
     abbreviation: EMU
+    website: https://emueagles.com
     league: ncaa-fbs
     aliases:
       - eastern michigan
@@ -941,6 +1025,7 @@ teams:
     name: UMass Minutemen
     short_name: Minutemen
     abbreviation: UMASS
+    website: https://umassathletics.com
     league: ncaa-fbs
     aliases:
       - massachusetts
@@ -952,6 +1037,7 @@ teams:
     name: Bowling Green Falcons
     short_name: Falcons
     abbreviation: BGSU
+    website: https://bgsufalcons.com
     league: ncaa-fbs
     aliases:
       - bowling green
@@ -963,6 +1049,7 @@ teams:
     name: Ball State Cardinals
     short_name: Cardinals
     abbreviation: BALL
+    website: https://ballstatesports.com
     league: ncaa-fbs
     aliases:
       - ball state
@@ -974,6 +1061,7 @@ teams:
     name: Kent State Golden Flashes
     short_name: Golden Flashes
     abbreviation: KENT
+    website: https://kentstatesports.com
     league: ncaa-fbs
     aliases:
       - kent state
@@ -985,6 +1073,7 @@ teams:
     name: Akron Zips
     short_name: Zips
     abbreviation: AKR
+    website: https://gozips.com
     league: ncaa-fbs
     aliases:
       - akron
@@ -996,6 +1085,7 @@ teams:
     name: Sacramento State Hornets
     short_name: Hornets
     abbreviation: SAC
+    website: https://hornetsports.com
     league: ncaa-fbs
     aliases:
       - sacramento state
@@ -1008,6 +1098,7 @@ teams:
     name: New Mexico Lobos
     short_name: Lobos
     abbreviation: UNM
+    website: https://golobos.com
     league: ncaa-fbs
     aliases:
       - new mexico
@@ -1019,6 +1110,7 @@ teams:
     name: North Dakota State Bison
     short_name: Bison
     abbreviation: NDSU
+    website: https://gobison.com
     league: ncaa-fbs
     aliases:
       - north dakota state
@@ -1030,6 +1122,7 @@ teams:
     name: UNLV Rebels
     short_name: Rebels
     abbreviation: UNLV
+    website: https://unlvrebels.com
     league: ncaa-fbs
     affiliations:
       - {season: "2026", league: ncaa-fbs, conference: mountain-west}
@@ -1039,6 +1132,7 @@ teams:
     name: Wyoming Cowboys
     short_name: Cowboys
     abbreviation: WYO
+    website: https://gowyo.com
     league: ncaa-fbs
     aliases:
       - wyoming
@@ -1050,6 +1144,7 @@ teams:
     name: Air Force Falcons
     short_name: Falcons
     abbreviation: AF
+    website: https://goairforcefalcons.com
     league: ncaa-fbs
     aliases:
       - air force
@@ -1061,6 +1156,7 @@ teams:
     name: Nevada Wolf Pack
     short_name: Wolf Pack
     abbreviation: NEV
+    website: https://nevadawolfpack.com
     league: ncaa-fbs
     aliases:
       - nevada
@@ -1072,6 +1168,7 @@ teams:
     name: San Jose State Spartans
     short_name: Spartans
     abbreviation: SJSU
+    website: https://sjsuspartans.com
     league: ncaa-fbs
     aliases:
       - san jose state
@@ -1083,6 +1180,7 @@ teams:
     name: Hawaii Rainbow Warriors
     short_name: Rainbow Warriors
     abbreviation: HAW
+    website: https://hawaiiathletics.com
     league: ncaa-fbs
     aliases:
       - hawaii
@@ -1094,6 +1192,7 @@ teams:
     name: Northern Illinois Huskies
     short_name: Huskies
     abbreviation: NIU
+    website: https://niuhuskies.com
     league: ncaa-fbs
     aliases:
       - northern illinois
@@ -1105,6 +1204,7 @@ teams:
     name: UTEP Miners
     short_name: Miners
     abbreviation: UTEP
+    website: https://utepathletics.com
     league: ncaa-fbs
     affiliations:
       - {season: "2026", league: ncaa-fbs, conference: mountain-west}
@@ -1114,6 +1214,7 @@ teams:
     name: Boise State Broncos
     short_name: Broncos
     abbreviation: BSU
+    website: https://broncosports.com
     league: ncaa-fbs
     aliases:
       - boise state
@@ -1125,6 +1226,7 @@ teams:
     name: Texas State Bobcats
     short_name: Bobcats
     abbreviation: TXST
+    website: https://txstatebobcats.com
     league: ncaa-fbs
     aliases:
       - texas state
@@ -1136,6 +1238,7 @@ teams:
     name: San Diego State Aztecs
     short_name: Aztecs
     abbreviation: SDSU
+    website: https://goaztecs.com
     league: ncaa-fbs
     aliases:
       - san diego state
@@ -1147,6 +1250,7 @@ teams:
     name: Oregon State Beavers
     short_name: Beavers
     abbreviation: ORST
+    website: https://osubeavers.com
     league: ncaa-fbs
     aliases:
       - oregon state
@@ -1158,6 +1262,7 @@ teams:
     name: Fresno State Bulldogs
     short_name: Bulldogs
     abbreviation: FRES
+    website: https://gobulldogs.com
     league: ncaa-fbs
     aliases:
       - fresno state
@@ -1169,6 +1274,7 @@ teams:
     name: Utah State Aggies
     short_name: Aggies
     abbreviation: USU
+    website: https://utahstateaggies.com
     league: ncaa-fbs
     aliases:
       - utah state
@@ -1180,6 +1286,7 @@ teams:
     name: Colorado State Rams
     short_name: Rams
     abbreviation: CSU
+    website: https://csurams.com
     league: ncaa-fbs
     aliases:
       - colorado state
@@ -1191,6 +1298,7 @@ teams:
     name: Washington State Cougars
     short_name: Cougars
     abbreviation: WSU
+    website: https://wsucougars.com
     league: ncaa-fbs
     aliases:
       - washington state
@@ -1203,6 +1311,7 @@ teams:
     name: Georgia Bulldogs
     short_name: Bulldogs
     abbreviation: UGA
+    website: https://georgiadogs.com
     league: ncaa-fbs
     aliases:
       - georgia
@@ -1214,6 +1323,7 @@ teams:
     name: Tennessee Volunteers
     short_name: Volunteers
     abbreviation: TENN
+    website: https://utsports.com
     league: ncaa-fbs
     aliases:
       - vols
@@ -1225,6 +1335,7 @@ teams:
     name: Texas Longhorns
     short_name: Longhorns
     abbreviation: TEX
+    website: https://texassports.com
     league: ncaa-fbs
     aliases:
       - texas
@@ -1236,6 +1347,7 @@ teams:
     name: Alabama Crimson Tide
     short_name: Crimson Tide
     abbreviation: ALA
+    website: https://rolltide.com
     league: ncaa-fbs
     aliases:
       - alabama
@@ -1248,6 +1360,7 @@ teams:
     name: Oklahoma Sooners
     short_name: Sooners
     abbreviation: OU
+    website: https://soonersports.com
     league: ncaa-fbs
     aliases:
       - oklahoma
@@ -1259,6 +1372,7 @@ teams:
     name: Ole Miss Rebels
     short_name: Rebels
     abbreviation: MISS
+    website: https://olemisssports.com
     league: ncaa-fbs
     aliases:
       - ole miss
@@ -1271,6 +1385,7 @@ teams:
     name: Florida Gators
     short_name: Gators
     abbreviation: FLA
+    website: https://floridagators.com
     league: ncaa-fbs
     aliases:
       - florida
@@ -1282,6 +1397,7 @@ teams:
     name: Auburn Tigers
     short_name: Tigers
     abbreviation: AUB
+    website: https://auburntigers.com
     league: ncaa-fbs
     aliases:
       - auburn
@@ -1293,6 +1409,7 @@ teams:
     name: Kentucky Wildcats
     short_name: Wildcats
     abbreviation: UK
+    website: https://ukathletics.com
     league: ncaa-fbs
     aliases:
       - kentucky
@@ -1304,6 +1421,7 @@ teams:
     name: LSU Tigers
     short_name: Tigers
     abbreviation: LSU
+    website: https://lsusports.net
     league: ncaa-fbs
     affiliations:
       - {season: "2026", league: ncaa-fbs, conference: sec}
@@ -1313,6 +1431,7 @@ teams:
     name: Missouri Tigers
     short_name: Tigers
     abbreviation: MIZ
+    website: https://mutigers.com
     league: ncaa-fbs
     aliases:
       - missouri
@@ -1325,6 +1444,7 @@ teams:
     name: South Carolina Gamecocks
     short_name: Gamecocks
     abbreviation: SC
+    website: https://gamecocksonline.com
     league: ncaa-fbs
     aliases:
       - south carolina
@@ -1336,6 +1456,7 @@ teams:
     name: Mississippi State Bulldogs
     short_name: Bulldogs
     abbreviation: MSST
+    website: https://hailstate.com
     league: ncaa-fbs
     aliases:
       - mississippi state
@@ -1347,6 +1468,7 @@ teams:
     name: Arkansas Razorbacks
     short_name: Razorbacks
     abbreviation: ARK
+    website: https://arkansasrazorbacks.com
     league: ncaa-fbs
     aliases:
       - arkansas
@@ -1358,6 +1480,7 @@ teams:
     name: Texas A&M Aggies
     short_name: Aggies
     abbreviation: TAMU
+    website: https://12thman.com
     league: ncaa-fbs
     aliases:
       - texas a&m
@@ -1369,6 +1492,7 @@ teams:
     name: Vanderbilt Commodores
     short_name: Commodores
     abbreviation: VAN
+    website: https://vucommodores.com
     league: ncaa-fbs
     aliases:
       - vanderbilt
@@ -1381,6 +1505,7 @@ teams:
     name: Georgia Southern Eagles
     short_name: Eagles
     abbreviation: GASO
+    website: https://gseagles.com
     league: ncaa-fbs
     aliases:
       - georgia southern
@@ -1392,6 +1517,7 @@ teams:
     name: James Madison Dukes
     short_name: Dukes
     abbreviation: JMU
+    website: https://jmusports.com
     league: ncaa-fbs
     aliases:
       - james madison
@@ -1403,6 +1529,7 @@ teams:
     name: App State Mountaineers
     short_name: Mountaineers
     abbreviation: APP
+    website: https://appstatesports.com
     league: ncaa-fbs
     aliases:
       - app state
@@ -1415,6 +1542,7 @@ teams:
     name: Marshall Thundering Herd
     short_name: Thundering Herd
     abbreviation: MRSH
+    website: https://herdzone.com
     league: ncaa-fbs
     aliases:
       - marshall
@@ -1426,6 +1554,7 @@ teams:
     name: Coastal Carolina Chanticleers
     short_name: Chanticleers
     abbreviation: CCU
+    website: https://goccusports.com
     league: ncaa-fbs
     aliases:
       - coastal carolina
@@ -1437,6 +1566,7 @@ teams:
     name: Georgia State Panthers
     short_name: Panthers
     abbreviation: GAST
+    website: https://georgiastatesports.com
     league: ncaa-fbs
     aliases:
       - georgia state
@@ -1448,6 +1578,7 @@ teams:
     name: Old Dominion Monarchs
     short_name: Monarchs
     abbreviation: ODU
+    website: https://odusports.com
     league: ncaa-fbs
     aliases:
       - old dominion
@@ -1459,6 +1590,7 @@ teams:
     name: Louisiana Tech Bulldogs
     short_name: Bulldogs
     abbreviation: LATECH
+    website: https://latechsports.com
     league: ncaa-fbs
     aliases:
       - louisiana tech
@@ -1470,6 +1602,7 @@ teams:
     name: Louisiana Ragin' Cajuns
     short_name: Ragin' Cajuns
     abbreviation: ULL
+    website: https://ragincajuns.com
     league: ncaa-fbs
     aliases:
       - louisiana lafayette
@@ -1482,6 +1615,7 @@ teams:
     name: South Alabama Jaguars
     short_name: Jaguars
     abbreviation: SOAL
+    website: https://usajaguars.com
     league: ncaa-fbs
     aliases:
       - south alabama
@@ -1493,6 +1627,7 @@ teams:
     name: Arkansas State Red Wolves
     short_name: Red Wolves
     abbreviation: ARST
+    website: https://astateredwolves.com
     league: ncaa-fbs
     aliases:
       - arkansas state
@@ -1504,6 +1639,7 @@ teams:
     name: Southern Miss Golden Eagles
     short_name: Golden Eagles
     abbreviation: USM
+    website: https://southernmiss.com
     league: ncaa-fbs
     aliases:
       - southern miss
@@ -1516,6 +1652,7 @@ teams:
     name: Troy Trojans
     short_name: Trojans
     abbreviation: TROY
+    website: https://troytrojans.com
     league: ncaa-fbs
     affiliations:
       - {season: "2026", league: ncaa-fbs, conference: sun-belt}
@@ -1525,6 +1662,7 @@ teams:
     name: UL Monroe Warhawks
     short_name: Warhawks
     abbreviation: ULM
+    website: https://ulmwarhawks.com
     league: ncaa-fbs
     aliases:
       - ul monroe
@@ -1562,6 +1700,7 @@ teams:
     name: Montana State Bobcats
     short_name: Bobcats
     abbreviation: MTST
+    website: https://msubobcats.com
     league: ncaa-fcs
     aliases:
       - montana state
@@ -1573,6 +1712,7 @@ teams:
     name: Northern Arizona Lumberjacks
     short_name: Lumberjacks
     abbreviation: NAU
+    website: https://nauathletics.com
     league: ncaa-fcs
     aliases:
       - northern arizona
@@ -1584,6 +1724,7 @@ teams:
     name: Weber State Wildcats
     short_name: Wildcats
     abbreviation: WEBR
+    website: https://weberstatesports.com
     league: ncaa-fcs
     aliases:
       - weber state
@@ -1595,6 +1736,7 @@ teams:
     name: UC Davis Aggies
     short_name: Aggies
     abbreviation: UCD
+    website: https://ucdavisaggies.com
     league: ncaa-fcs
     aliases:
       - uc davis
@@ -1606,6 +1748,7 @@ teams:
     name: Montana Grizzlies
     short_name: Grizzlies
     abbreviation: MONT
+    website: https://gogriz.com
     league: ncaa-fcs
     aliases:
       - griz
@@ -1617,6 +1760,7 @@ teams:
     name: Idaho Vandals
     short_name: Vandals
     abbreviation: IDHO
+    website: https://govandals.com
     league: ncaa-fcs
     aliases:
       - idaho
@@ -1628,6 +1772,7 @@ teams:
     name: Southern Utah Thunderbirds
     short_name: Thunderbirds
     abbreviation: SUU
+    website: https://suutbirds.com
     league: ncaa-fcs
     aliases:
       - southern utah
@@ -1639,6 +1784,7 @@ teams:
     name: Idaho State Bengals
     short_name: Bengals
     abbreviation: IDST
+    website: https://isubengals.com
     league: ncaa-fcs
     aliases:
       - idaho state
@@ -1650,6 +1796,7 @@ teams:
     name: Cal Poly Mustangs
     short_name: Mustangs
     abbreviation: CPOLY
+    website: https://gopoly.com
     league: ncaa-fcs
     aliases:
       - cal poly
@@ -1661,6 +1808,7 @@ teams:
     name: Portland State Vikings
     short_name: Vikings
     abbreviation: PDXST
+    website: https://goviks.com
     league: ncaa-fcs
     aliases:
       - portland state
@@ -1672,6 +1820,7 @@ teams:
     name: Eastern Washington Eagles
     short_name: Eagles
     abbreviation: EWU
+    website: https://goeags.com
     league: ncaa-fcs
     aliases:
       - eastern washington
@@ -1683,6 +1832,7 @@ teams:
     name: Northern Colorado Bears
     short_name: Bears
     abbreviation: UNCO
+    website: https://uncbears.com
     league: ncaa-fcs
     aliases:
       - northern colorado
@@ -1694,6 +1844,7 @@ teams:
     name: Utah Tech Trailblazers
     short_name: Trailblazers
     abbreviation: UTU
+    website: https://utahtechtrailblazers.com
     league: ncaa-fcs
     aliases:
       - utah tech
@@ -1705,6 +1856,7 @@ teams:
     name: Monmouth Hawks
     short_name: Hawks
     abbreviation: MONM
+    website: https://monmouthhawks.com
     league: ncaa-fcs
     aliases:
       - monmouth
@@ -1716,6 +1868,7 @@ teams:
     name: Bryant Bulldogs
     short_name: Bulldogs
     abbreviation: BRY
+    website: https://bryantbulldogs.com
     league: ncaa-fcs
     affiliations:
       - {season: "2026", league: ncaa-fcs, conference: caa}
@@ -1725,6 +1878,7 @@ teams:
     name: UAlbany Great Danes
     short_name: Great Danes
     abbreviation: UALB
+    website: https://ualbanysports.com
     league: ncaa-fcs
     aliases:
       - ualbany
@@ -1736,6 +1890,7 @@ teams:
     name: Campbell Fighting Camels
     short_name: Fighting Camels
     abbreviation: CAMU
+    website: https://gocamels.com
     league: ncaa-fcs
     affiliations:
       - {season: "2026", league: ncaa-fcs, conference: caa}
@@ -1745,6 +1900,7 @@ teams:
     name: Stony Brook Seawolves
     short_name: Seawolves
     abbreviation: STBK
+    website: https://stonybrookathletics.com
     league: ncaa-fcs
     aliases:
       - stony brook
@@ -1756,6 +1912,7 @@ teams:
     name: Elon Phoenix
     short_name: Phoenix
     abbreviation: ELON
+    website: https://elonphoenix.com
     league: ncaa-fcs
     affiliations:
       - {season: "2026", league: ncaa-fcs, conference: caa}
@@ -1765,6 +1922,7 @@ teams:
     name: Sacred Heart Pioneers
     short_name: Pioneers
     abbreviation: SHU
+    website: https://sacredheartpioneers.com
     league: ncaa-fcs
     aliases:
       - sacred heart
@@ -1776,6 +1934,7 @@ teams:
     name: New Hampshire Wildcats
     short_name: Wildcats
     abbreviation: UNH
+    website: https://unhwildcats.com
     league: ncaa-fcs
     aliases:
       - new hampshire
@@ -1787,6 +1946,7 @@ teams:
     name: "North Carolina A&T Aggies"
     short_name: Aggies
     abbreviation: NCAT
+    website: https://ncataggies.com
     league: ncaa-fcs
     aliases:
       - "north carolina a&t"
@@ -1799,6 +1959,7 @@ teams:
     name: Towson Tigers
     short_name: Tigers
     abbreviation: TOWS
+    website: https://towsontigers.com
     league: ncaa-fcs
     aliases:
       - towson
@@ -1810,6 +1971,7 @@ teams:
     name: Rhode Island Rams
     short_name: Rams
     abbreviation: URI
+    website: https://gorhody.com
     league: ncaa-fcs
     aliases:
       - rhode island
@@ -1821,6 +1983,7 @@ teams:
     name: Maine Black Bears
     short_name: Black Bears
     abbreviation: UME
+    website: https://goblackbears.com
     league: ncaa-fcs
     aliases:
       - maine
@@ -1832,6 +1995,7 @@ teams:
     name: Hampton Pirates
     short_name: Pirates
     abbreviation: HAMP
+    website: https://hamptonpirates.com
     league: ncaa-fcs
     affiliations:
       - {season: "2026", league: ncaa-fcs, conference: caa}
@@ -1841,6 +2005,7 @@ teams:
     name: Merrimack Warriors
     short_name: Warriors
     abbreviation: MRMK
+    website: https://merrimackathletics.com
     league: ncaa-fcs
     aliases:
       - merrimack
@@ -1852,6 +2017,7 @@ teams:
     name: Chicago State Cougars
     short_name: Cougars
     abbreviation: CHIST
+    website: https://gocsucougars.com
     league: ncaa-fcs
     aliases:
       - chicago state
@@ -1863,6 +2029,7 @@ teams:
     name: Harvard Crimson
     short_name: Crimson
     abbreviation: HARV
+    website: https://gocrimson.com
     league: ncaa-fcs
     aliases:
       - harvard
@@ -1874,6 +2041,7 @@ teams:
     name: Yale Bulldogs
     short_name: Bulldogs
     abbreviation: YALE
+    website: https://yalebulldogs.com
     league: ncaa-fcs
     aliases:
       - yale
@@ -1885,6 +2053,7 @@ teams:
     name: Brown Bears
     short_name: Bears
     abbreviation: BRWN
+    website: https://brownbears.com
     league: ncaa-fcs
     affiliations:
       - {season: "2026", league: ncaa-fcs, conference: ivy-league}
@@ -1894,6 +2063,7 @@ teams:
     name: Princeton Tigers
     short_name: Tigers
     abbreviation: PRIN
+    website: https://goprincetontigers.com
     league: ncaa-fcs
     aliases:
       - princeton
@@ -1905,6 +2075,7 @@ teams:
     name: Dartmouth Big Green
     short_name: Big Green
     abbreviation: DART
+    website: https://dartmouthsports.com
     league: ncaa-fcs
     aliases:
       - dartmouth
@@ -1916,6 +2087,7 @@ teams:
     name: Penn Quakers
     short_name: Quakers
     abbreviation: PENN
+    website: https://pennathletics.com
     league: ncaa-fcs
     aliases:
       - upenn
@@ -1927,6 +2099,7 @@ teams:
     name: Columbia Lions
     short_name: Lions
     abbreviation: COLU
+    website: https://gocolumbialions.com
     league: ncaa-fcs
     affiliations:
       - {season: "2026", league: ncaa-fcs, conference: ivy-league}
@@ -1936,6 +2109,7 @@ teams:
     name: Cornell Big Red
     short_name: Big Red
     abbreviation: CORN
+    website: https://cornellbigred.com
     league: ncaa-fcs
     aliases:
       - cornell
@@ -1947,6 +2121,7 @@ teams:
     name: South Carolina State Bulldogs
     short_name: Bulldogs
     abbreviation: SCST
+    website: https://scsuathletics.com
     league: ncaa-fcs
     aliases:
       - south carolina state
@@ -1959,6 +2134,7 @@ teams:
     name: North Carolina Central Eagles
     short_name: Eagles
     abbreviation: NCCU
+    website: https://nccueaglepride.com
     league: ncaa-fcs
     aliases:
       - north carolina central
@@ -1971,6 +2147,7 @@ teams:
     name: Delaware State Hornets
     short_name: Hornets
     abbreviation: DSU
+    website: https://dsuhornets.com
     league: ncaa-fcs
     aliases:
       - delaware state
@@ -1982,6 +2159,7 @@ teams:
     name: Howard Bison
     short_name: Bison
     abbreviation: HOWU
+    website: https://hubison.com
     league: ncaa-fcs
     affiliations:
       - {season: "2026", league: ncaa-fcs, conference: meac}
@@ -1991,6 +2169,7 @@ teams:
     name: Morgan State Bears
     short_name: Bears
     abbreviation: MORG
+    website: https://morganstatebears.com
     league: ncaa-fcs
     aliases:
       - morgan state
@@ -2002,6 +2181,7 @@ teams:
     name: Norfolk State Spartans
     short_name: Spartans
     abbreviation: NORF
+    website: https://nsuspartans.com
     league: ncaa-fcs
     aliases:
       - norfolk state
@@ -2013,6 +2193,7 @@ teams:
     name: South Dakota State Jackrabbits
     short_name: Jackrabbits
     abbreviation: SDST
+    website: https://gojacks.com
     league: ncaa-fcs
     aliases:
       - south dakota state
@@ -2024,6 +2205,7 @@ teams:
     name: South Dakota Coyotes
     short_name: Coyotes
     abbreviation: SDAK
+    website: https://goyotes.com
     league: ncaa-fcs
     aliases:
       - south dakota
@@ -2035,6 +2217,7 @@ teams:
     name: Youngstown State Penguins
     short_name: Penguins
     abbreviation: YSU
+    website: https://ysusports.com
     league: ncaa-fcs
     aliases:
       - youngstown state
@@ -2046,6 +2229,7 @@ teams:
     name: North Dakota Fighting Hawks
     short_name: Fighting Hawks
     abbreviation: UND
+    website: https://fightinghawks.com
     league: ncaa-fcs
     aliases:
       - north dakota
@@ -2057,6 +2241,7 @@ teams:
     name: Illinois State Redbirds
     short_name: Redbirds
     abbreviation: ILST
+    website: https://goredbirds.com
     league: ncaa-fcs
     aliases:
       - illinois state
@@ -2068,6 +2253,7 @@ teams:
     name: Southern Illinois Salukis
     short_name: Salukis
     abbreviation: SIU
+    website: https://siusalukis.com
     league: ncaa-fcs
     aliases:
       - southern illinois
@@ -2079,6 +2265,7 @@ teams:
     name: Northern Iowa Panthers
     short_name: Panthers
     abbreviation: UNI
+    website: https://unipanthers.com
     league: ncaa-fcs
     aliases:
       - northern iowa
@@ -2090,6 +2277,7 @@ teams:
     name: Murray State Racers
     short_name: Racers
     abbreviation: MUR
+    website: https://goracers.com
     league: ncaa-fcs
     aliases:
       - murray state
@@ -2101,6 +2289,7 @@ teams:
     name: Indiana State Sycamores
     short_name: Sycamores
     abbreviation: INST
+    website: https://gosycamores.com
     league: ncaa-fcs
     aliases:
       - indiana state
@@ -2112,6 +2301,7 @@ teams:
     name: Central Connecticut Blue Devils
     short_name: Blue Devils
     abbreviation: CCSU
+    website: https://ccsubluedevils.com
     league: ncaa-fcs
     aliases:
       - central connecticut
@@ -2124,6 +2314,7 @@ teams:
     name: Duquesne Dukes
     short_name: Dukes
     abbreviation: DUQ
+    website: https://goduquesne.com
     league: ncaa-fcs
     aliases:
       - duquesne
@@ -2135,6 +2326,7 @@ teams:
     name: LIU Sharks
     short_name: Sharks
     abbreviation: LIU
+    website: https://liuathletics.com
     league: ncaa-fcs
     aliases:
       - long island university
@@ -2146,6 +2338,7 @@ teams:
     name: Robert Morris Colonials
     short_name: Colonials
     abbreviation: RMU
+    website: https://rmucolonials.com
     league: ncaa-fcs
     affiliations:
       - {season: "2026", league: ncaa-fcs, conference: nec}
@@ -2155,6 +2348,7 @@ teams:
     name: Stonehill Skyhawks
     short_name: Skyhawks
     abbreviation: STON
+    website: https://stonehillskyhawks.com
     league: ncaa-fcs
     aliases:
       - stonehill
@@ -2166,6 +2360,7 @@ teams:
     name: Wagner Seahawks
     short_name: Seahawks
     abbreviation: WAGN
+    website: https://wagnerathletics.com
     league: ncaa-fcs
     affiliations:
       - {season: "2026", league: ncaa-fcs, conference: nec}
@@ -2175,6 +2370,7 @@ teams:
     name: Mercyhurst Lakers
     short_name: Lakers
     abbreviation: MHU
+    website: https://hurstathletics.com
     league: ncaa-fcs
     aliases:
       - mercyhurst
@@ -2186,6 +2382,7 @@ teams:
     name: Saint Francis Red Flash
     short_name: Red Flash
     abbreviation: SFPA
+    website: https://sfuathletics.com
     league: ncaa-fcs
     affiliations:
       - {season: "2026", league: ncaa-fcs, conference: nec}
@@ -2195,6 +2392,7 @@ teams:
     name: Western Illinois Leathernecks
     short_name: Leathernecks
     abbreviation: WIU
+    website: https://goleathernecks.com
     league: ncaa-fcs
     aliases:
       - western illinois
@@ -2206,6 +2404,7 @@ teams:
     name: Southeast Missouri State Redhawks
     short_name: Redhawks
     abbreviation: SEMO
+    website: https://gosoutheast.com
     league: ncaa-fcs
     aliases:
       - southeast missouri state
@@ -2218,6 +2417,7 @@ teams:
     name: UT Martin Skyhawks
     short_name: Skyhawks
     abbreviation: UTM
+    website: https://utmsports.com
     league: ncaa-fcs
     aliases:
       - ut martin
@@ -2229,6 +2429,7 @@ teams:
     name: Lindenwood Lions
     short_name: Lions
     abbreviation: LIND
+    website: https://lindenwoodlions.com
     league: ncaa-fcs
     aliases:
       - lindenwood
@@ -2240,6 +2441,7 @@ teams:
     name: Eastern Illinois Panthers
     short_name: Panthers
     abbreviation: EIU
+    website: https://eiupanthers.com
     league: ncaa-fcs
     aliases:
       - eastern illinois
@@ -2251,6 +2453,7 @@ teams:
     name: Tennessee State Tigers
     short_name: Tigers
     abbreviation: TNST
+    website: https://tsutigers.com
     league: ncaa-fcs
     aliases:
       - tennessee state
@@ -2262,6 +2465,7 @@ teams:
     name: "Gardner-Webb Runnin' Bulldogs"
     short_name: "Runnin' Bulldogs"
     abbreviation: GWEB
+    website: https://gwusports.com
     league: ncaa-fcs
     aliases:
       - gardner webb
@@ -2273,6 +2477,7 @@ teams:
     name: Charleston Southern Buccaneers
     short_name: Buccaneers
     abbreviation: CHSO
+    website: https://csusports.com
     league: ncaa-fcs
     aliases:
       - charleston southern
@@ -2284,6 +2489,7 @@ teams:
     name: Lehigh Mountain Hawks
     short_name: Mountain Hawks
     abbreviation: LEH
+    website: https://lehighsports.com
     league: ncaa-fcs
     aliases:
       - lehigh
@@ -2295,6 +2501,7 @@ teams:
     name: Holy Cross Crusaders
     short_name: Crusaders
     abbreviation: HCRS
+    website: https://goholycross.com
     league: ncaa-fcs
     aliases:
       - holy cross
@@ -2306,6 +2513,7 @@ teams:
     name: Villanova Wildcats
     short_name: Wildcats
     abbreviation: NOVA
+    website: https://villanova.com
     league: ncaa-fcs
     aliases:
       - villanova
@@ -2317,6 +2525,7 @@ teams:
     name: Colgate Raiders
     short_name: Raiders
     abbreviation: COLG
+    website: https://gocolgateraiders.com
     league: ncaa-fcs
     aliases:
       - colgate
@@ -2328,6 +2537,7 @@ teams:
     name: Richmond Spiders
     short_name: Spiders
     abbreviation: RICH
+    website: https://richmondspiders.com
     league: ncaa-fcs
     affiliations:
       - {season: "2026", league: ncaa-fcs, conference: patriot}
@@ -2337,6 +2547,7 @@ teams:
     name: Fordham Rams
     short_name: Rams
     abbreviation: FORD
+    website: https://fordhamsports.com
     league: ncaa-fcs
     aliases:
       - fordham
@@ -2348,6 +2559,7 @@ teams:
     name: Lafayette Leopards
     short_name: Leopards
     abbreviation: LAF
+    website: https://goleopards.com
     league: ncaa-fcs
     affiliations:
       - {season: "2026", league: ncaa-fcs, conference: patriot}
@@ -2357,6 +2569,7 @@ teams:
     name: Georgetown Hoyas
     short_name: Hoyas
     abbreviation: GTWN
+    website: https://guhoyas.com
     league: ncaa-fcs
     aliases:
       - georgetown
@@ -2368,6 +2581,7 @@ teams:
     name: "William & Mary Tribe"
     short_name: Tribe
     abbreviation: WMRY
+    website: https://tribeathletics.com
     league: ncaa-fcs
     aliases:
       - "william & mary"
@@ -2380,6 +2594,7 @@ teams:
     name: Bucknell Bison
     short_name: Bison
     abbreviation: BUCK
+    website: https://bucknellbison.com
     league: ncaa-fcs
     aliases:
       - bucknell
@@ -2391,6 +2606,7 @@ teams:
     name: Stetson Hatters
     short_name: Hatters
     abbreviation: STET
+    website: https://gohatters.com
     league: ncaa-fcs
     affiliations:
       - {season: "2026", league: ncaa-fcs, conference: pioneer}
@@ -2400,6 +2616,7 @@ teams:
     name: Marist Red Foxes
     short_name: Red Foxes
     abbreviation: MRST
+    website: https://goredfoxes.com
     league: ncaa-fcs
     aliases:
       - marist
@@ -2411,6 +2628,7 @@ teams:
     name: Butler Bulldogs
     short_name: Bulldogs
     abbreviation: BUTL
+    website: https://butlersports.com
     league: ncaa-fcs
     affiliations:
       - {season: "2026", league: ncaa-fcs, conference: pioneer}
@@ -2420,6 +2638,7 @@ teams:
     name: Dayton Flyers
     short_name: Flyers
     abbreviation: DAYT
+    website: https://daytonflyers.com
     league: ncaa-fcs
     aliases:
       - dayton
@@ -2431,6 +2650,7 @@ teams:
     name: St. Thomas Tommies
     short_name: Tommies
     abbreviation: STMN
+    website: https://tommiesports.com
     league: ncaa-fcs
     affiliations:
       - {season: "2026", league: ncaa-fcs, conference: pioneer}
@@ -2440,6 +2660,7 @@ teams:
     name: San Diego Toreros
     short_name: Toreros
     abbreviation: SDTO
+    website: https://usdtoreros.com
     league: ncaa-fcs
     affiliations:
       - {season: "2026", league: ncaa-fcs, conference: pioneer}
@@ -2449,6 +2670,7 @@ teams:
     name: Valparaiso Beacons
     short_name: Beacons
     abbreviation: VALPO
+    website: https://valpoathletics.com
     league: ncaa-fcs
     aliases:
       - valparaiso
@@ -2461,6 +2683,7 @@ teams:
     name: Presbyterian Blue Hose
     short_name: Blue Hose
     abbreviation: PRESB
+    website: https://gobluehose.com
     league: ncaa-fcs
     affiliations:
       - {season: "2026", league: ncaa-fcs, conference: pioneer}
@@ -2470,6 +2693,7 @@ teams:
     name: Drake Bulldogs
     short_name: Bulldogs
     abbreviation: DRKE
+    website: https://godrakebulldogs.com
     league: ncaa-fcs
     affiliations:
       - {season: "2026", league: ncaa-fcs, conference: pioneer}
@@ -2479,6 +2703,7 @@ teams:
     name: Davidson Wildcats
     short_name: Wildcats
     abbreviation: DAVC
+    website: https://davidsonwildcats.com
     league: ncaa-fcs
     affiliations:
       - {season: "2026", league: ncaa-fcs, conference: pioneer}
@@ -2488,6 +2713,7 @@ teams:
     name: Morehead State Eagles
     short_name: Eagles
     abbreviation: MORH
+    website: https://msueagles.com
     league: ncaa-fcs
     aliases:
       - morehead state
@@ -2499,6 +2725,7 @@ teams:
     name: Mercer Bears
     short_name: Bears
     abbreviation: MERC
+    website: https://mercerbears.com
     league: ncaa-fcs
     affiliations:
       - {season: "2026", league: ncaa-fcs, conference: socon}
@@ -2508,6 +2735,7 @@ teams:
     name: Tennessee Tech Golden Eagles
     short_name: Golden Eagles
     abbreviation: TNTC
+    website: https://ttusports.com
     league: ncaa-fcs
     aliases:
       - tennessee tech
@@ -2519,6 +2747,7 @@ teams:
     name: Chattanooga Mocs
     short_name: Mocs
     abbreviation: CHA
+    website: https://gomocs.com
     league: ncaa-fcs
     aliases:
       - chattanooga
@@ -2530,6 +2759,7 @@ teams:
     name: East Tennessee State Buccaneers
     short_name: Buccaneers
     abbreviation: ETSU
+    website: https://etsubucs.com
     league: ncaa-fcs
     aliases:
       - east tennessee state
@@ -2541,6 +2771,7 @@ teams:
     name: Western Carolina Catamounts
     short_name: Catamounts
     abbreviation: WCU
+    website: https://catamountsports.com
     league: ncaa-fcs
     aliases:
       - western carolina
@@ -2552,6 +2783,7 @@ teams:
     name: Samford Bulldogs
     short_name: Bulldogs
     abbreviation: SAMF
+    website: https://samfordsports.com
     league: ncaa-fcs
     aliases:
       - samford
@@ -2563,6 +2795,7 @@ teams:
     name: Wofford Terriers
     short_name: Terriers
     abbreviation: WOF
+    website: https://woffordterriers.com
     league: ncaa-fcs
     aliases:
       - wofford
@@ -2574,6 +2807,7 @@ teams:
     name: Furman Paladins
     short_name: Paladins
     abbreviation: FURM
+    website: https://furmanpaladins.com
     league: ncaa-fcs
     affiliations:
       - {season: "2026", league: ncaa-fcs, conference: socon}
@@ -2583,6 +2817,7 @@ teams:
     name: The Citadel Bulldogs
     short_name: Bulldogs
     abbreviation: CITA
+    website: https://citadelsports.com
     league: ncaa-fcs
     aliases:
       - the citadel
@@ -2594,6 +2829,7 @@ teams:
     name: VMI Keydets
     short_name: Keydets
     abbreviation: VMI
+    website: https://vmikeydets.com
     league: ncaa-fcs
     aliases:
       - virginia military institute
@@ -2605,6 +2841,7 @@ teams:
     name: Stephen F. Austin Lumberjacks
     short_name: Lumberjacks
     abbreviation: SFA
+    website: https://sfajacks.com
     league: ncaa-fcs
     aliases:
       - stephen f austin
@@ -2616,6 +2853,7 @@ teams:
     name: Lamar Cardinals
     short_name: Cardinals
     abbreviation: LAM
+    website: https://lamarcardinals.com
     league: ncaa-fcs
     affiliations:
       - {season: "2026", league: ncaa-fcs, conference: southland}
@@ -2625,6 +2863,7 @@ teams:
     name: Incarnate Word Cardinals
     short_name: Cardinals
     abbreviation: UIW
+    website: https://uiwcardinals.com
     league: ncaa-fcs
     aliases:
       - incarnate word
@@ -2636,6 +2875,7 @@ teams:
     name: Southeastern Louisiana Lions
     short_name: Lions
     abbreviation: SELA
+    website: https://lionsports.net
     league: ncaa-fcs
     aliases:
       - southeastern louisiana
@@ -2647,6 +2887,7 @@ teams:
     name: UTRGV Vaqueros
     short_name: Vaqueros
     abbreviation: UTRGV
+    website: https://goutrgv.com
     league: ncaa-fcs
     aliases:
       - ut rio grande valley
@@ -2658,6 +2899,7 @@ teams:
     name: Houston Christian Huskies
     short_name: Huskies
     abbreviation: HCU
+    website: https://hcuhuskies.com
     league: ncaa-fcs
     aliases:
       - houston christian
@@ -2669,6 +2911,7 @@ teams:
     name: McNeese Cowboys
     short_name: Cowboys
     abbreviation: MCN
+    website: https://mcneesesports.com
     league: ncaa-fcs
     aliases:
       - mcneese
@@ -2681,6 +2924,7 @@ teams:
     name: Nicholls Colonels
     short_name: Colonels
     abbreviation: NICH
+    website: https://geauxcolonels.com
     league: ncaa-fcs
     aliases:
       - nicholls
@@ -2693,6 +2937,7 @@ teams:
     name: "East Texas A&M Lions"
     short_name: Lions
     abbreviation: ETAM
+    website: https://lionathletics.com
     league: ncaa-fcs
     aliases:
       - "east texas a&m"
@@ -2704,6 +2949,7 @@ teams:
     name: Northwestern State Demons
     short_name: Demons
     abbreviation: NWST
+    website: https://nsudemons.com
     league: ncaa-fcs
     aliases:
       - northwestern state
@@ -2715,6 +2961,7 @@ teams:
     name: "Alabama A&M Bulldogs"
     short_name: Bulldogs
     abbreviation: AAMU
+    website: https://aamusports.com
     league: ncaa-fcs
     aliases:
       - "alabama a&m"
@@ -2726,6 +2973,7 @@ teams:
     name: Jackson State Tigers
     short_name: Tigers
     abbreviation: JSU
+    website: https://gojsutigers.com
     league: ncaa-fcs
     aliases:
       - jackson state
@@ -2737,6 +2985,7 @@ teams:
     name: Alabama State Hornets
     short_name: Hornets
     abbreviation: ALST
+    website: https://bamastatesports.com
     league: ncaa-fcs
     aliases:
       - alabama state
@@ -2748,6 +2997,7 @@ teams:
     name: Bethune-Cookman Wildcats
     short_name: Wildcats
     abbreviation: BCU
+    website: https://bcuathletics.com
     league: ncaa-fcs
     aliases:
       - bethune cookman
@@ -2759,6 +3009,7 @@ teams:
     name: "Florida A&M Rattlers"
     short_name: Rattlers
     abbreviation: FAMU
+    website: https://famuathletics.com
     league: ncaa-fcs
     aliases:
       - "florida a&m"
@@ -2770,6 +3021,7 @@ teams:
     name: Mississippi Valley State Delta Devils
     short_name: Delta Devils
     abbreviation: MVSU
+    website: https://mvsusports.com
     league: ncaa-fcs
     aliases:
       - mississippi valley state
@@ -2781,6 +3033,7 @@ teams:
     name: "Prairie View A&M Panthers"
     short_name: Panthers
     abbreviation: PVAM
+    website: https://pvpanthers.com
     league: ncaa-fcs
     aliases:
       - "prairie view a&m"
@@ -2793,6 +3046,7 @@ teams:
     name: Arkansas-Pine Bluff Golden Lions
     short_name: Golden Lions
     abbreviation: UAPB
+    website: https://uapblionsroar.com
     league: ncaa-fcs
     aliases:
       - arkansas pine bluff
@@ -2804,6 +3058,7 @@ teams:
     name: Southern Jaguars
     short_name: Jaguars
     abbreviation: SOU
+    website: https://gojagsports.com
     league: ncaa-fcs
     aliases:
       - southern university
@@ -2815,6 +3070,7 @@ teams:
     name: Alcorn State Braves
     short_name: Braves
     abbreviation: ALCN
+    website: https://alcornsports.com
     league: ncaa-fcs
     aliases:
       - alcorn state
@@ -2827,6 +3083,7 @@ teams:
     name: Grambling State Tigers
     short_name: Tigers
     abbreviation: GRAM
+    website: https://gsutigers.com
     league: ncaa-fcs
     aliases:
       - grambling state
@@ -2839,6 +3096,7 @@ teams:
     name: Texas Southern Tigers
     short_name: Tigers
     abbreviation: TXSO
+    website: https://tsusports.com
     league: ncaa-fcs
     aliases:
       - texas southern
@@ -2850,6 +3108,7 @@ teams:
     name: Tarleton State Texans
     short_name: Texans
     abbreviation: TARL
+    website: https://tarletonsports.com
     league: ncaa-fcs
     aliases:
       - tarleton state
@@ -2862,6 +3121,7 @@ teams:
     name: Abilene Christian Wildcats
     short_name: Wildcats
     abbreviation: ACU
+    website: https://acusports.com
     league: ncaa-fcs
     aliases:
       - abilene christian
@@ -2873,6 +3133,7 @@ teams:
     name: Austin Peay Governors
     short_name: Governors
     abbreviation: APSU
+    website: https://letsgopeay.com
     league: ncaa-fcs
     aliases:
       - austin peay
@@ -2884,6 +3145,7 @@ teams:
     name: North Alabama Lions
     short_name: Lions
     abbreviation: UNA
+    website: https://roarlions.com
     league: ncaa-fcs
     aliases:
       - north alabama
@@ -2895,6 +3157,7 @@ teams:
     name: Central Arkansas Bears
     short_name: Bears
     abbreviation: UCA
+    website: https://ucasports.com
     league: ncaa-fcs
     aliases:
       - central arkansas
@@ -2906,6 +3169,7 @@ teams:
     name: Eastern Kentucky Colonels
     short_name: Colonels
     abbreviation: EKU
+    website: https://ekusports.com
     league: ncaa-fcs
     aliases:
       - eastern kentucky
@@ -2917,6 +3181,7 @@ teams:
     name: West Georgia Wolves
     short_name: Wolves
     abbreviation: UWG
+    website: https://uwgathletics.com
     league: ncaa-fcs
     aliases:
       - west georgia

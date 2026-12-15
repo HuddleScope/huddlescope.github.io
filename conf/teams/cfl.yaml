@@ -18,6 +18,7 @@ teams:
     name: BC Lions
     short_name: Lions
     abbreviation: BC
+    website: https://bclions.com
     league: cfl
     aliases:
       - b c lions
@@ -30,6 +31,7 @@ teams:
     name: Calgary Stampeders
     short_name: Stampeders
     abbreviation: CGY
+    website: https://stampeders.com
     league: cfl
     aliases:
       - stampeders
@@ -41,6 +43,7 @@ teams:
     name: Edmonton Elks
     short_name: Elks
     abbreviation: EDM
+    website: https://goelks.com
     league: cfl
     aliases:
       - elks
@@ -51,6 +54,7 @@ teams:
     name: Saskatchewan Roughriders
     short_name: Roughriders
     abbreviation: SSK
+    website: https://riderville.com
     league: cfl
     aliases:
       - roughriders
@@ -65,6 +69,7 @@ teams:
     name: Winnipeg Blue Bombers
     short_name: Blue Bombers
     abbreviation: WPG
+    website: https://bluebombers.com
     league: cfl
     aliases:
       - blue bombers
@@ -79,6 +84,7 @@ teams:
     name: Hamilton Tiger-Cats
     short_name: Tiger-Cats
     abbreviation: HAM
+    website: https://ticats.ca
     league: cfl
     aliases:
       - tiger cats
@@ -91,6 +97,7 @@ teams:
     name: Toronto Argonauts
     short_name: Argonauts
     abbreviation: TOR
+    website: https://argonauts.ca
     league: cfl
     aliases:
       - argonauts
@@ -103,6 +110,7 @@ teams:
     name: Ottawa Redblacks
     short_name: Redblacks
     abbreviation: OTT
+    website: https://ottawaredblacks.com
     league: cfl
     aliases:
       - redblacks
@@ -114,6 +122,7 @@ teams:
     name: Montreal Alouettes
     short_name: Alouettes
     abbreviation: MTL
+    website: https://montrealalouettes.com
     league: cfl
     aliases:
       - alouettes

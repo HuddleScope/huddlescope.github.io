@@ -32,6 +32,7 @@ teams:
     name: Colorado Stampede
     short_name: Stampede
     abbreviation: COS
+    website: https://www.theufl.com/teams/colorado
     league: ufl
     other_sport_names:
       - calgary stampede
@@ -42,6 +43,7 @@ teams:
     name: Columbus Aviators
     short_name: Aviators
     abbreviation: CLB
+    website: https://www.theufl.com/teams/columbus
     league: ufl
     other_sport_names:
       - las vegas aviators
@@ -53,6 +55,7 @@ teams:
     name: Dallas Renegades
     short_name: Renegades
     abbreviation: DALR
+    website: https://www.theufl.com/teams/dallas
     league: ufl
     other_sport_names:
       - hudson valley renegades
@@ -64,6 +67,7 @@ teams:
     name: DC Defenders
     short_name: Defenders
     abbreviation: DCD
+    website: https://www.theufl.com/teams/dc
     league: ufl
     aliases:
       - d c defenders
@@ -75,6 +79,7 @@ teams:
     name: Louisville Kings
     short_name: Kings
     abbreviation: LOUK
+    website: https://www.theufl.com/teams/louisville
     league: ufl
     other_sport_names:
       - sacramento kings
@@ -88,6 +93,7 @@ teams:
     name: Orlando Storm
     short_name: Storm
     abbreviation: ORLS
+    website: https://www.theufl.com/teams/orlando
     league: ufl
     other_sport_names:
       - seattle storm
@@ -99,6 +105,7 @@ teams:
     name: Rhode Island Breakers
     short_name: Breakers
     abbreviation: RIBK
+    website: https://www.theufl.com/teams/rhode-island
     league: ufl
     affiliations:
       - {season: "2027", league: ufl}
@@ -107,6 +114,7 @@ teams:
     name: St. Louis Battlehawks
     short_name: Battlehawks
     abbreviation: STLB
+    website: https://www.theufl.com/teams/st-louis
     league: ufl
     aliases:
       - saint louis battlehawks

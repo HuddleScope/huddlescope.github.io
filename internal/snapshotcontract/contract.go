@@ -177,6 +177,7 @@ type Team struct {
 	CompetitionID string `json:"competitionId"`
 	Conference    string `json:"conference,omitempty"`
 	Division      string `json:"division,omitempty"`
+	Website       string `json:"website,omitempty"`
 }
 
 // Teams is teams.json.
