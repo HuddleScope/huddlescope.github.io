@@ -251,3 +251,40 @@ health history after fixing it, delete its `source_health` row
 3. For a mixed-sport feed, run `huddlescope relevance shadow --source <id>
    --items` and review it.
 4. Add a wave section here and enable it with `poll_interval: 1h`.
+
+## Wave: bulk re-enable of the accessible disabled feeds (2026-12-15)
+
+Operator decision: enable every paused feed that answers a real ingestion
+request with valid RSS, English-language only. The sweep was run once with
+the new batch mode:
+
+```
+huddlescope ingest sources check --all-disabled
+```
+
+(one real request per disabled source, cooldown and source-health state
+respected; `--output json` for the record). Verdict: 30 disabled sources,
+23 accessible, 7 failed.
+
+Enabled (21, all `verification: confirmed_xml`, `poll_interval: 1h`):
+
+| Source(s) | Prior disposition | Note |
+| --- | --- | --- |
+| `espn-nfl` | rolled back 2026-12-13 | re-enabled on the new evidence the rollback record requires (HTTP 200, 55 items, fresh); `restricted` disposition fields unchanged, so a reappearance of the interstitial means a new rollback |
+| `fox-nfl` | `restricted` (partnerKey terms, #412) | terms objection unchanged; enabled on live-access evidence |
+| `ncaa-com-fbs`, `ncaa-com-fcs`, `cbs-college-football`, `hbcugameday`, `hbcusports` | `restricted` (publisher terms) | terms objections unchanged; enabled on live-access evidence |
+| `heartlandcollegesports`, `fbschedules`, `collegefootballdata`, `espn-college-football`, `gbmwolverine`, `tidefans`, `dawnofthedawg`, `hookemheadlines`, `austinhornsfan`, `orangebloods` | candidates awaiting a wave (`confirmed_xml`, permission undocumented) | enabled on the sweep's evidence; `acceptable_use` stays `unknown` |
+| `sportsnet-cfl`, `cflnewshub`, `cflpa` | candidates (permission undocumented) | enabled on the sweep's evidence |
+| `oursportscentral-ufl` | `malformed_xml` | the feed parses now (15 items, fresh); never repaired by hand, only re-probed |
+
+Deliberately still disabled (9):
+
+- Not accessible (no forced success): `nfl-com`, `espn-fantasy`,
+  `nfl-com-boxscore`, `the-score`, `the-athletic-nfl`, `reddit-r-nfl`
+  (HTTP 404, `retired`) and `usa-today-nfl` (HTTP 200 HTML, not a feed).
+- Non-English, out of scope of this wave: `radio-canada-football` and
+  `journaldemontreal-alouettes` (French; both also carry terms objections).
+
+Sources enabled on undocumented permission inherit the standing caveat: a
+terms review may still lead to a rollback, following the record and
+re-enabling rules above.

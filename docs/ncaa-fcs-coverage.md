@@ -11,7 +11,7 @@ separate engine.
 | `conf/leagues.yaml` | `ncaa-fcs` enabled, season 2026, `season_months` August–January, 13 conferences and the independents |
 | `conf/teams/` | The 127 programs, `ncaa:<key>` identities, a 2026 affiliation each; `ncaa-fcs` in `attribution.program_name_leagues` |
 | `conf/competition_rules.yaml` | Ruleset version 4: FCS vocabulary and `team_sport_qualifiers` |
-| `conf/sources/` | Four audited FCS sources, all registered disabled; FCS is reached through the five FBS wave 1 sources |
+| `conf/sources/` | Four audited FCS sources, registered and (as of 2026-12-15) enabled by the bulk wave; FCS is also reached through the five FBS wave 1 sources |
 
 ## Contents
 
@@ -164,6 +164,14 @@ During the FCS playoffs these feeds carried no FCS story. **The actual FCS cover
 none**, and `/ncaa/fcs/` shows its "quiet" state until a permitted FCS source is enabled.
 
 ### Registered, disabled
+
+> **Update 2026-12-15:** the bulk re-enable wave
+> ([feed-recovery.md](feed-recovery.md#wave-bulk-re-enable-of-the-accessible-disabled-feeds-2026-12-15))
+> enabled `ncaa-com-fcs`, `cbs-college-football`, `hbcugameday`,
+> `hbcusports` and the candidate feeds, after each one answered a live
+> ingestion request with valid RSS. The terms objections are recorded
+> unchanged in each source's license note and can still lead to a rollback;
+> the table below keeps the findings as they were on the audit dates.
 
 | Source | Endpoint | Finding | Status |
 | --- | --- | --- | --- |

@@ -31,6 +31,8 @@ func TestRepoEnabledSourcesAreNotRestricted(t *testing.T) {
 
 // TestRepoRecoveredFeedsArePolledConservatively pins the wave-1 settings of
 // the feeds re-enabled by #330: at most hourly, with license notes recorded.
+// espn-nfl was rolled back on 2026-12-13 and re-enabled on 2026-12-15 in the
+// bulk wave (docs/feed-recovery.md); it remains bound by these limits.
 func TestRepoRecoveredFeedsArePolledConservatively(t *testing.T) {
 	c := Config{SourcesFile: filepath.Join("..", "..", "conf", "sources")}
 	sources, err := c.loadSourcesFromYAML()

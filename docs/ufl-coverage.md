@@ -10,7 +10,7 @@ league is enabled and when it is rolled back, the audited news sources, and what
 | `conf/leagues.yaml` | `ufl` **enabled** (#393), seasons 2026 and 2027, `season_months` March–June, no conferences |
 | `conf/teams/` | The eight 2027 teams, `ufl:<slug>` identities, season affiliations |
 | `conf/competition_rules.yaml` | UFL vocabulary, ruleset version 5 |
-| `conf/sources/` | Two enabled sources (wave 1) and one staged, disabled source, all `leagues: [ufl]` ([Sources](#sources)) |
+| `conf/sources/` | Three enabled sources (wave 1 plus `oursportscentral-ufl` from the 2026-12-15 bulk wave), all `leagues: [ufl]` ([Sources](#sources)) |
 
 The league was registered disabled, as [adding-a-league.md](adding-a-league.md) requires, and is enabled by its own pull
 request (issue #393, [Launch](#launch-ml-15)). Enabled, its wave-1 sources are polled, and the generic export and Hugo
@@ -152,12 +152,19 @@ the league again stops all of them.
 | `yahoo-sports-ufl` | `https://sports.yahoo.com/ufl/rss/` | 200 `application/xml`, RSS 2.0, 50 items, dated, newest 2 days old | Yahoo Sports' UFL section (the same pattern as the registered `/nfl/rss/` and `/college-football/rss/`). In the off-season it is mostly syndicated NFL stories about former UFL players. 3 of 50 items were UFL news (the 2027 UFL Draft). | The same Yahoo RSS terms as `yahoo-college-football`: display unmodified, attribute and link, no advertising in the content | **Enabled, wave 1** |
 | `oursportscentral-ufl` | `https://www.oursportscentral.com/feeds/l279.xml` | 200 `application/xml`, RSS 2.0, 15 items, all dated, newest 1 day old. **Does not parse.** | The league's and the teams' own press releases (signings, draft, showcases, schedule), redistributed by OurSports Central, plus its multi-sport "Weekly Sports League and Franchise Report" | The RSS page says the feeds "are also available for website use, free of charge". `robots.txt` allows the feed with `Crawl-delay: 5`. | Disabled, `verification: malformed_xml` |
 
-**Why OurSports Central is disabled.** A release description contains an unescaped `<` (a quoted e-mail header,
+**Why OurSports Central is disabled (until 2026-12-15).** A release description contains an unescaped `<` (a quoted e-mail header,
 `< press@theufl.com >`). The shared parser rejects the whole feed: `ingest sources check` reports `malformed_feed`
 ("XML syntax error on line 85: expected element name after <"). The publisher does not escape descriptions, so any
 release can break the feed again. A malformed feed is not repaired by hand ([source-onboarding.md](source-onboarding.md)).
 Enable it only after several probes on different days parse. It is the closest thing to official coverage: the releases
 come from the league and the teams.
+
+**Update 2026-12-15: enabled.** The bulk re-enable wave
+([feed-recovery.md](feed-recovery.md#wave-bulk-re-enable-of-the-accessible-disabled-feeds-2026-12-15))
+re-probed the feed with `ingest sources check --all-disabled`: HTTP 200,
+valid RSS, 15 items, fresh, and it has parsed on every probe since 2026-12-14.
+The malformed-feed caveat above stands: any release can break it again, and
+`source_health` backoff handles a recurrence.
 
 ### Candidates not registered
 

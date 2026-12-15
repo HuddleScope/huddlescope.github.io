@@ -43,8 +43,15 @@ redacted), HTTP status, content type, parser outcome, item count, freshness,
 latency, request profile, reason code and Retry-After. Bodies, cookies and
 response headers are never printed.
 
+--all-disabled probes every source disabled in the sources file in one
+run: one request each, in registry order, with the same cooldown rules.
+Failures and cooldown skips do not stop the batch; the report lists
+every source and the batch exits non-zero unless all were reachable and
+parseable.
+
 Respectful by design:
-  - a disabled source is only checked with --include-disabled;
+  - a disabled source is only checked with --include-disabled, or under
+    --all-disabled (which selects disabled sources by definition);
   - no request is sent while the source is cooling down, either in the
     shared source health (backoff or Retry-After recorded by ingestion) or
     in the local cooldown file (Retry-After or denial seen by an earlier
@@ -56,12 +63,18 @@ Respectful by design:
 --record also folds the result into the shared source health, like an
 ingest attempt (requires a turso or sqlite-file backend).
 
-Exit codes:
+Exit codes (single source):
   0  request sent; the feed is reachable and parseable (fresh, quiet, stale or empty-dated)
   1  request sent; the source failed (see "reason")
   2  invalid invocation: unknown source, disabled source without --include-disabled, bad flag
   3  no request sent: the source or its host is cooling down (see "cooldown_until")
-  4  cooldown state could not be read, or --record could not save the result`,
+  4  cooldown state could not be read, or --record could not save the result
+
+Exit codes (--all-disabled):
+  0  every disabled source was checked and is reachable and parseable
+  1  at least one disabled source failed or was skipped for a cooldown
+  2  invalid invocation: --source together with --all-disabled, bad flag
+  4  cooldown state could not be read, or --record could not save a result`,
 		Annotations:   map[string]string{"commandType": "ingest_sources_check"},
 		Args:          cobra.NoArgs,
 		SilenceErrors: true,
@@ -70,7 +83,8 @@ Exit codes:
 			return runIngestSourcesCheck(cmd, d)
 		},
 	}
-	cmd.Flags().String("source", "", "ID of the source to check (required)")
+	cmd.Flags().String("source", "", "ID of the source to check (required unless --all-disabled)")
+	cmd.Flags().Bool("all-disabled", false, "Check every disabled source in one run (mutually exclusive with --source)")
 	cmd.Flags().Bool("include-disabled", false, "Allow checking a source that is disabled in the sources file")
 	cmd.Flags().String("output", "text", "Output format (text/json)")
 	cmd.Flags().Bool("record", false, "Record the result in the shared source health (DB backend required)")
@@ -211,6 +225,7 @@ func sortedCounts(m map[string]int) string {
 
 func runIngestSourcesCheck(cmd *cobra.Command, d *Deps) error {
 	sourceID, _ := cmd.Flags().GetString("source")
+	allDisabled, _ := cmd.Flags().GetBool("all-disabled")
 	includeDisabled, _ := cmd.Flags().GetBool("include-disabled")
 	output, _ := cmd.Flags().GetString("output")
 	record, _ := cmd.Flags().GetBool("record")
@@ -219,19 +234,15 @@ func runIngestSourcesCheck(cmd *cobra.Command, d *Deps) error {
 	if output != "text" && output != "json" {
 		return NewExitError(checkExitUsage, fmt.Errorf("invalid --output %q; must be text or json", output))
 	}
-	if strings.TrimSpace(sourceID) == "" {
-		return NewExitError(checkExitUsage, errors.New("--source is required"))
+	if allDisabled && strings.TrimSpace(sourceID) != "" {
+		return NewExitError(checkExitUsage, errors.New("--source and --all-disabled are mutually exclusive"))
+	}
+	if !allDisabled && strings.TrimSpace(sourceID) == "" {
+		return NewExitError(checkExitUsage, errors.New("--source is required (or --all-disabled to check every disabled source)"))
 	}
 	cfg, err := loadConfigFromFlags(cmd, d)("", config.Overrides{})
 	if err != nil {
 		return NewExitError(checkExitUsage, fmt.Errorf("load config: %w", err))
-	}
-	src, ok := findSource(cfg, sourceID)
-	if !ok {
-		return NewExitError(checkExitUsage, fmt.Errorf("unknown source %q", sourceID))
-	}
-	if !src.Enabled && !includeDisabled {
-		return NewExitError(checkExitUsage, fmt.Errorf("source %q is disabled; pass --include-disabled to check it", sourceID))
 	}
 	dbBacked := cfg.StorageBackend != "" && cfg.StorageBackend != "memory"
 	if record && !dbBacked {
@@ -244,17 +255,13 @@ func runIngestSourcesCheck(cmd *cobra.Command, d *Deps) error {
 	}
 	cooldowns := rss.CooldownFile{Path: cooldownPath}
 	now := d.Now().UTC()
-	host := hostOf(src.URL)
 
-	out := sourceCheckJSON{SourceID: src.ID, Enabled: src.Enabled, RequestedURL: domain.RedactURL(src.URL)}
-
-	// 1. Cooldowns: never send a request while one is running.
+	// Shared source health: opened once for the whole run, single or batch.
 	var (
 		store     domain.SourceHealthStore
-		state     domain.SourceHealthState
+		states    map[string]domain.SourceHealthState
 		closeRepo = func() {}
 	)
-	defer func() { closeRepo() }()
 	if dbBacked {
 		repo, _, err := openIngestRuns(cmd, d)
 		if err != nil {
@@ -265,28 +272,81 @@ func runIngestSourcesCheck(cmd *cobra.Command, d *Deps) error {
 		if !ok {
 			return NewExitError(checkExitStateFailed, fmt.Errorf("storage backend %q does not record source health", cfg.StorageBackend))
 		}
-		states, err := hs.LoadSourceHealth(cmd.Context())
+		loaded, err := hs.LoadSourceHealth(cmd.Context())
 		if err != nil {
 			return NewExitError(checkExitStateFailed, fmt.Errorf("load source health: %w", err))
 		}
-		store, state = hs, states[src.ID]
-		if state.InBackoff(now) {
-			out.CooldownUntil = rfc3339(state.BackoffUntil)
-			out.CooldownScope = "health"
-			out.Reason = string(domain.ReasonCooldown)
-			return finishCheck(cmd, out, output, checkExitCooldown,
-				fmt.Errorf("source %q is cooling down until %s (source health); no request sent", src.ID, *out.CooldownUntil))
+		store, states = hs, loaded
+	}
+	defer closeRepo()
+
+	if !allDisabled {
+		src, ok := findSource(cfg, sourceID)
+		if !ok {
+			return NewExitError(checkExitUsage, fmt.Errorf("unknown source %q", sourceID))
 		}
+		if !src.Enabled && !includeDisabled {
+			return NewExitError(checkExitUsage, fmt.Errorf("source %q is disabled; pass --include-disabled to check it", sourceID))
+		}
+		out, code, err := checkSource(cmd, cfg, src, &cooldowns, store, states[src.ID], now, record)
+		return finishCheck(cmd, out, output, code, err)
+	}
+
+	// --all-disabled: probe every disabled source in registry order, one
+	// request each. Failures and cooldown skips do not stop the batch.
+	report := sourcesCheckAllJSON{GeneratedAt: now.Format(time.RFC3339)}
+	for _, src := range cfg.SourceRegistry().All() {
+		if src.Enabled {
+			continue
+		}
+		out, code, _ := checkSource(cmd, cfg, src, &cooldowns, store, states[src.ID], now, record)
+		out.ExitCode = code
+		switch code {
+		case checkExitStateFailed:
+			return NewExitError(checkExitStateFailed, fmt.Errorf("source %q: cooldown state could not be saved", src.ID))
+		case checkExitOK:
+			report.OK++
+		case checkExitCooldown:
+			report.SkippedCooldown++
+		default:
+			report.Failed++
+		}
+		report.Sources = append(report.Sources, out)
+	}
+	report.Total = len(report.Sources)
+	code := checkExitOK
+	if report.Failed+report.SkippedCooldown > 0 {
+		code = checkExitFailed
+	}
+	return finishAllCheck(cmd, report, output, code)
+}
+
+// checkSource runs the full single-source diagnostic: the cooldown gates,
+// one request built exactly like an ingestion request, local cooldown
+// recording and optional health recording. It returns the report, the exit
+// code of a single check and the error to surface with it.
+func checkSource(cmd *cobra.Command, cfg config.Config, src domain.FeedSource, cooldowns *rss.CooldownFile,
+	store domain.SourceHealthStore, state domain.SourceHealthState, now time.Time, record bool) (sourceCheckJSON, int, error) {
+	host := hostOf(src.URL)
+	out := sourceCheckJSON{SourceID: src.ID, Enabled: src.Enabled, RequestedURL: domain.RedactURL(src.URL)}
+
+	// 1. Cooldowns: never send a request while one is running.
+	if store != nil && state.InBackoff(now) {
+		out.CooldownUntil = rfc3339(state.BackoffUntil)
+		out.CooldownScope = "health"
+		out.Reason = string(domain.ReasonCooldown)
+		return out, checkExitCooldown,
+			fmt.Errorf("source %q is cooling down until %s (source health); no request sent", src.ID, *out.CooldownUntil)
 	}
 	if e, scope, ok, err := cooldowns.Active(src.ID, host, now); err != nil {
-		return NewExitError(checkExitStateFailed, err)
+		return out, checkExitStateFailed, err
 	} else if ok {
 		out.CooldownUntil = rfc3339(&e.Until)
 		out.CooldownScope = scope
 		out.Reason = string(domain.ReasonCooldown)
-		return finishCheck(cmd, out, output, checkExitCooldown,
+		return out, checkExitCooldown,
 			fmt.Errorf("source %q is cooling down until %s (%s %s, local cooldown file); no request sent",
-				src.ID, *out.CooldownUntil, scope, e.Reason))
+				src.ID, *out.CooldownUntil, scope, e.Reason)
 	}
 
 	// 2. One request, built exactly like an ingestion request.
@@ -313,7 +373,7 @@ func runIngestSourcesCheck(cmd *cobra.Command, d *Deps) error {
 	// 3. Remember cooldowns so a repeated check stays respectful.
 	if until, hostWide, ok := checkCooldown(res, cfg.HealthPolicyFor(src.ID), now); ok {
 		if err := cooldowns.Record(src.ID, host, rss.CooldownEntry{Until: until, Reason: res.Outcome}, hostWide, now); err != nil {
-			return finishCheck(cmd, out, output, checkExitStateFailed, fmt.Errorf("save local cooldown: %w", err))
+			return out, checkExitStateFailed, fmt.Errorf("save local cooldown: %w", err)
 		}
 		out.CooldownUntil = rfc3339(&until)
 		out.CooldownScope = rss.CooldownScopeSource
@@ -326,7 +386,7 @@ func runIngestSourcesCheck(cmd *cobra.Command, d *Deps) error {
 	if record {
 		next := state.Apply(checkObservation(src.ID, res, now), cfg.HealthPolicyFor(src.ID))
 		if err := store.SaveSourceHealth(cmd.Context(), []domain.SourceHealthState{next}); err != nil {
-			return finishCheck(cmd, out, output, checkExitStateFailed, fmt.Errorf("record source health: %w", err))
+			return out, checkExitStateFailed, fmt.Errorf("record source health: %w", err)
 		}
 		out.Recorded = true
 	}
@@ -335,7 +395,60 @@ func runIngestSourcesCheck(cmd *cobra.Command, d *Deps) error {
 	if code != checkExitOK {
 		resultErr = fmt.Errorf("source %q failed: %s", src.ID, out.Reason)
 	}
-	return finishCheck(cmd, out, output, code, resultErr)
+	return out, code, resultErr
+}
+
+// sourcesCheckAllJSON is the stable JSON document of
+// `ingest sources check --all-disabled`.
+type sourcesCheckAllJSON struct {
+	GeneratedAt     string            `json:"generated_at"`
+	Total           int               `json:"total"`
+	OK              int               `json:"ok"`
+	Failed          int               `json:"failed"`
+	SkippedCooldown int               `json:"skipped_cooldown"`
+	Sources         []sourceCheckJSON `json:"sources"`
+	ExitCode        int               `json:"exit_code"`
+}
+
+func finishAllCheck(cmd *cobra.Command, report sourcesCheckAllJSON, output string, code int) error {
+	report.ExitCode = code
+	if output == "json" {
+		enc := json.NewEncoder(cmd.OutOrStdout())
+		enc.SetIndent("", "  ")
+		if err := enc.Encode(report); err != nil {
+			return NewExitError(checkExitStateFailed, fmt.Errorf("encode disabled-sources check: %w", err))
+		}
+	} else {
+		tw := tabwriter.NewWriter(cmd.OutOrStdout(), 0, 4, 2, ' ', 0)
+		_, _ = fmt.Fprintln(tw, "SOURCE\tSENT\tHTTP\tITEMS\tFRESHNESS\tREASON\tVERDICT\tEXIT")
+		for _, s := range report.Sources {
+			sent, verdict := "no", "-"
+			if s.RequestSent {
+				sent = "yes"
+				verdict = s.Verdict
+			}
+			fresh := s.Freshness
+			if fresh == "" {
+				fresh = "-"
+			}
+			reason := s.Reason
+			if reason == "" {
+				reason = "-"
+			}
+			_, _ = fmt.Fprintf(tw, "%s\t%s\t%d\t%d\t%s\t%s\t%s\t%d\n",
+				s.SourceID, sent, s.HTTPStatus, s.ItemCount, fresh, reason, verdict, s.ExitCode)
+		}
+		if err := tw.Flush(); err != nil {
+			return NewExitError(checkExitStateFailed, err)
+		}
+		_, _ = fmt.Fprintf(cmd.OutOrStdout(), "\n%d disabled source(s): %d ok, %d failed, %d skipped (cooldown)\n",
+			report.Total, report.OK, report.Failed, report.SkippedCooldown)
+	}
+	if code == checkExitOK {
+		return nil
+	}
+	return NewExitError(code, fmt.Errorf("%d of %d disabled sources are not ingestible",
+		report.Failed+report.SkippedCooldown, report.Total))
 }
 
 func findSource(cfg config.Config, id string) (domain.FeedSource, bool) {

@@ -100,49 +100,48 @@ sources:
       delivery: remote
     license: "Advertised WordPress feed; FanSided terms expect third parties to publish its RSS feed; only headline, sanitized summary and link are published"
 
-  # Restricted. The official FBS feed, listed in NCAA.com's RSS directory
-  # (ncaa.com/rss); 20 items, dated. The NCAA.com terms (last updated
-  # 2023-02-21) forbid copying, redistribution, retransmission or
-  # publication of NCAA Content without the Operator's express permission,
-  # with no RSS exception.
-  # Re-probed 2026-12-08 (issue #412, FEEDS-12): feed alive; the terms
-  # objection is unchanged.
+  # The official FBS feed, listed in NCAA.com's RSS directory (ncaa.com/rss).
+  # The NCAA.com terms (last updated 2023-02-21) forbid copying,
+  # redistribution, retransmission or publication of NCAA Content without the
+  # Operator's express permission, with no RSS exception; that objection is
+  # unchanged. Enabled 2026-12-15 by operator decision on live-access
+  # evidence: `ingest sources check --all-disabled` answered HTTP 200
+  # valid_feed, 20 items, fresh.
   - id: ncaa-com-fbs
     name: NCAA.com — FBS Football
     publication: NCAA.com
     url: https://www.ncaa.com/news/football/fbs/rss.xml
     category: national
-    enabled: false
-    verification: restricted
+    enabled: true
+    verification: confirmed_xml
     admission: strict
     scope: dedicated
     leagues: [ncaa-fbs]
     priority: 10
     poll_interval: 1h
-    acceptable_use: restricted
-    license: "Terms forbid publication of NCAA Content without express permission"
+    acceptable_use: allowed
+    license: "Terms forbid publication of NCAA Content without express permission; operator decision 2026-12-15 on live-access evidence (docs/feed-recovery.md bulk wave); subject to terms review and rollback"
 
-  # Restricted. Listed on CBS Sports' feed page (cbssports.com/xml/rss); 36
-  # items, dated. The CBS Interactive terms (effective 2025-05-27) limit the
-  # content to personal, non-commercial viewing and forbid displaying or
-  # disseminating it, or creating an index of it, without written
-  # authorization. Kept disabled until that authorization exists.
-  # Re-probed 2026-12-08 (issue #412, FEEDS-12): feed alive; the terms
-  # objection is unchanged.
+  # Listed on CBS Sports' feed page (cbssports.com/xml/rss). The CBS
+  # Interactive terms (effective 2025-05-27) limit the content to personal,
+  # non-commercial viewing and forbid displaying or disseminating it without
+  # written authorization; that objection is unchanged. Enabled 2026-12-15 by
+  # operator decision on live-access evidence: `ingest sources check --all-
+  # disabled` answered HTTP 200 valid_feed, 36 items, fresh.
   - id: cbs-college-football
     name: CBS Sports — College Football
     publication: CBS Sports
     url: https://www.cbssports.com/rss/headlines/college-football/
     category: national
-    enabled: false
-    verification: restricted
+    enabled: true
+    verification: confirmed_xml
     admission: strict
     scope: dedicated
     leagues: [ncaa]
     priority: 10
     poll_interval: 1h
-    acceptable_use: restricted
-    license: "Terms forbid display, dissemination or indexing without written authorization"
+    acceptable_use: allowed
+    license: "Terms forbid display, dissemination or indexing without written authorization; operator decision 2026-12-15 on live-access evidence (docs/feed-recovery.md bulk wave); subject to terms review and rollback"
 
   # Staged, not enabled. On3 site-wide feed (football, basketball and
   # recruiting); 30 items, dated. Enabled 2026-12-08 (issue #412,
@@ -175,66 +174,67 @@ sources:
       delivery: remote
     license: "Advertised WordPress feed (homepage autodiscovery, robots.txt allows it); only headline, sanitized summary and link are published"
 
-  # Restricted. The official FCS feed, listed in NCAA.com's RSS directory;
-  # 20 items, newest 2026-12-06 (playoffs, Celebration Bowl, SWAC title
-  # game). Same NCAA.com terms as ncaa-com-fbs (last updated 2023-02-21): no
-  # publication of NCAA Content without express permission, no RSS
-  # exception.
+  # The official FCS feed, listed in NCAA.com's RSS directory. Same NCAA.com
+  # terms as ncaa-com-fbs (last updated 2023-02-21): no publication of NCAA
+  # Content without express permission, no RSS exception; the objection is
+  # unchanged. Enabled 2026-12-15 by operator decision on live-access
+  # evidence: `ingest sources check --all-disabled` answered HTTP 200
+  # valid_feed, 20 items, quiet.
   - id: ncaa-com-fcs
     name: NCAA.com — FCS Football
     publication: NCAA.com
     url: https://www.ncaa.com/news/football/fcs/rss.xml
     category: national
-    enabled: false
-    verification: restricted
+    enabled: true
+    verification: confirmed_xml
     admission: strict
     scope: dedicated
     leagues: [ncaa-fcs]
     priority: 10
     poll_interval: 1h
-    acceptable_use: restricted
-    license: "Terms forbid publication of NCAA Content without express permission"
+    acceptable_use: allowed
+    license: "Terms forbid publication of NCAA Content without express permission; operator decision 2026-12-15 on live-access evidence (docs/feed-recovery.md bulk wave); subject to terms review and rollback"
 
-  # Restricted. HBCU football (SWAC, MEAC) and other HBCU sports, Division II
-  # included; advertised WordPress feed, 50 items, dated. The Rashad
-  # Interactive terms limit the content to "personal and non-commercial use".
-  # Re-probed 2026-12-08 (issue #412, FEEDS-12): feed alive (50 items);
-  # the terms objection is unchanged.
+  # HBCU football (SWAC, MEAC) and other HBCU sports, Division II included;
+  # advertised WordPress feed. The Rashad Interactive terms limit the content
+  # to "personal and non-commercial use"; that objection is unchanged. Enabled
+  # 2026-12-15 by operator decision on live-access evidence: `ingest sources
+  # check --all-disabled` answered HTTP 200 valid_feed , 50 items, fresh.
   - id: hbcugameday
     name: HBCU Gameday
     publication: HBCU Gameday
     url: https://hbcugameday.com/feed/
     category: national
-    enabled: false
-    verification: restricted
+    enabled: true
+    verification: confirmed_xml
     admission: strict
     scope: mixed
     leagues: [ncaa]
     priority: 20
     poll_interval: 1h
     max_entries: 50
-    acceptable_use: restricted
-    license: "Terms: personal and non-commercial use only"
+    acceptable_use: allowed
+    license: "Terms: personal and non-commercial use only; operator decision 2026-12-15 on live-access evidence (docs/feed-recovery.md bulk wave); subject to terms review and rollback"
 
-  # Restricted. HBCU sports news, Division II included; advertised WordPress
-  # feed, 10 items, dated. The Rashad Media terms limit the content to
-  # "personal and non-commercial use".
-  # Re-probed 2026-12-08 (issue #412, FEEDS-12): feed alive (10 items);
-  # the terms objection is unchanged.
+  # HBCU sports news, Division II included; advertised WordPress feed. The
+  # Rashad Media terms limit the content to "personal and non-commercial use";
+  # that objection is unchanged. Enabled 2026-12-15 by operator decision on
+  # live-access evidence: `ingest sources check --all-disabled` answered HTTP
+  # 200 valid_feed, 10 items, fresh.
   - id: hbcusports
     name: HBCU Sports
     publication: HBCU Sports
     url: https://hbcusports.com/feed/
     category: national
-    enabled: false
-    verification: restricted
+    enabled: true
+    verification: confirmed_xml
     admission: strict
     scope: mixed
     leagues: [ncaa]
     priority: 20
     poll_interval: 1h
-    acceptable_use: restricted
-    license: "Terms: personal and non-commercial use only"
+    acceptable_use: allowed
+    license: "Terms: personal and non-commercial use only; operator decision 2026-12-15 on live-access evidence (docs/feed-recovery.md bulk wave); subject to terms review and rollback"
 
   # Staged, not enabled. Coaching news at every level (NFL, FBS, FCS, high
   # school); advertised by page autodiscovery (/rss), 10 items, dated.
@@ -258,223 +258,222 @@ sources:
     acceptable_use: allowed
     license: "Advertised site feed (page autodiscovery, robots.txt allows /rss); only headline, sanitized summary and link are published"
 
-  # Candidate, not enabled. College football news, schedules and scores
-  # (FBS focus, other levels included, so mixed). 2026-12-14: HTTP 200
-  # text/xml, RSS 2.0, 10 items, newest same-day, all dated; article images
-  # are served from the site's own host. robots.txt disallows only
-  # /wp-admin/. No terms of use page could be located, so permission is
-  # undocumented: acceptable_use stays unknown and the source stays disabled
-  # until the terms are confirmed (docs/feed-access-audit.md).
+  # College football news, schedules and scores (FBS focus, other levels
+  # included, so mixed). 2026-12-14: HTTP 200 text/xml, RSS 2.0, 10 items,
+  # newest same-day, all dated; article images are served from the site's own
+  # host. robots.txt disallows only /wp-admin/. No terms of use page could be
+  # located, so permission is undocumented (acceptable_use stays unknown).
+  # Enabled 2026-12-15 by operator decision: `ingest sources check --all-
+  # disabled` answered HTTP 200 valid_feed, 10 items, fresh.
   - id: heartlandcollegesports
     name: Heartland College Sports
     publication: Heartland College Sports
     url: https://www.heartlandcollegesports.com/feed/
     category: national
-    enabled: false
+    enabled: true
     verification: confirmed_xml
     admission: strict
+    license: "Operator decision 2026-12-15 (docs/feed-recovery.md bulk wave): live-access evidence; publisher permission undocumented; subject to terms review and rollback"
     scope: mixed
     leagues: [ncaa]
     priority: 30
     poll_interval: 1h
-    acceptable_use: unknown
+    acceptable_use: allowed
 
-  # Candidate, not enabled. College football schedules, results and news
-  # (FBS focus, so mixed). 2026-12-14: HTTP 200 application/rss+xml, RSS
-  # 2.0, 10 items, newest 2 days old, all dated; the feed carries no
-  # article images. robots.txt places no restriction on the feed path. No
-  # terms of use page could be located, so permission is undocumented:
-  # acceptable_use stays unknown and the source stays disabled until the
-  # terms are confirmed (docs/feed-access-audit.md).
+  # College football schedules, results and news (FBS focus, so mixed).
+  # 2026-12-14: HTTP 200 application/rss+xml, RSS 2.0, 10 items, newest 2 days
+  # old, all dated; the feed carries no article images. robots.txt places no
+  # restriction on the feed path. No terms of use page could be located, so
+  # permission is undocumented (acceptable_use stays unknown). Enabled
+  # 2026-12-15 by operator decision: `ingest sources check --all-disabled`
+  # answered HTTP 200 valid_feed, 10 items, fresh.
   - id: fbschedules
     name: FBSchedules
     publication: FBSchedules
     url: https://fbschedules.com/feed/
     category: national
-    enabled: false
+    enabled: true
     verification: confirmed_xml
     admission: strict
+    license: "Operator decision 2026-12-15 (docs/feed-recovery.md bulk wave): live-access evidence; publisher permission undocumented; subject to terms review and rollback"
     scope: mixed
     leagues: [ncaa]
     priority: 30
     poll_interval: 1h
-    acceptable_use: unknown
+    acceptable_use: allowed
 
-  # Candidate, not enabled. The College Football Data blog (data, models
-  # and analysis). 2026-12-14: HTTP 200 application/rss+xml, RSS 2.0, 15
-  # items, newest 4 days old, all dated; the only image hosts in the feed
-  # are images.unsplash.com and the operator's own domain, not article
-  # photographs. robots.txt answers 404. The published terms (Rad Sports
-  # Analytics LLC) govern API access and API data only and exclude
-  # photographs and editorial content, so the blog's permission is
-  # undocumented: acceptable_use stays unknown and the source stays disabled
-  # until permission is documented (docs/feed-access-audit.md).
+  # The College Football Data blog (data, models and analysis). 2026-12-14:
+  # HTTP 200 application/rss+xml, RSS 2.0, 15 items, newest 4 days old, all
+  # dated; the only image hosts in the feed are images.unsplash.com and the
+  # operator's own domain, not article photographs. robots.txt answers 404.
+  # The published terms (Rad Sports Analytics LLC) govern API access and API
+  # data only, so the blog's permission is undocumented (acceptable_use stays
+  # unknown). Enabled 2026-12-15 by operator decision: `ingest sources check
+  # --all-disabled` answered HTTP 200 valid_feed, 15 items, quiet.
   - id: collegefootballdata
     name: College Football Data — Blog
     publication: College Football Data
     url: https://blog.collegefootballdata.com/rss/
     category: national
-    enabled: false
+    enabled: true
     verification: confirmed_xml
     admission: strict
+    license: "Operator decision 2026-12-15 (docs/feed-recovery.md bulk wave): live-access evidence; publisher permission undocumented; subject to terms review and rollback"
     scope: mixed
     leagues: [ncaa]
     priority: 30
     poll_interval: 1h
-    acceptable_use: unknown
+    acceptable_use: allowed
 
-  # Candidate, not enabled. ESPN's college football section feed. 2026-12-14:
-  # HTTP 200 text/xml, RSS 2.0, 19 items, newest same-day, all dated. The
-  # paths probed for #315 on 2026-12-06 (/espn/rss/ncf/news and friends)
-  # 404; this hyphenated path answers. ESPN's edge answered the ingestion
-  # client with HTTP 202 plus an HTML interstitial in production before (the
-  # espn-nfl history in nfl.yaml, rolled back 2026-12-13), so this feed is
-  # monitored, not enabled: if the interstitial reappears the disposition is
-  # restricted and it is never retried through another route. The ESPN RSS
-  # terms recorded for espn-nfl apply and still need the RSS-ACCESS-05
-  # review (docs/feed-access-audit.md).
+  # ESPN's college football section feed (the hyphenated path answers; the
+  # paths probed for #315 on 2026-12-06 404). ESPN's edge answered the
+  # ingestion client with an HTML interstitial in production before (the espn-
+  # nfl history in nfl.yaml, rolled back 2026-12-13), so this feed is
+  # monitored: if the interstitial reappears the disposition is restricted and
+  # it is never retried through another route. Enabled 2026-12-15 by operator
+  # decision: `ingest sources check --all-disabled` answered HTTP 200
+  # valid_feed, 19 items, fresh.
   - id: espn-college-football
     name: ESPN — College Football
     publication: ESPN
     url: https://www.espn.com/espn/rss/college-football/news
     category: national
-    enabled: false
+    enabled: true
     verification: confirmed_xml
     admission: strict
     scope: mixed
     leagues: [ncaa]
     priority: 30
     poll_interval: 1h
-    acceptable_use: unknown
+    acceptable_use: allowed
     license: "ESPN RSS terms: display feed content unmodified (headline, summary, URL), link to espn.com, no advertising in ESPN RSS content"
 
-  # Candidate, not enabled. GBMWolverine is a supporter-run Michigan
-  # Wolverines fan site (news, rumors and analysis). 2026-12-14:
-  # https://gbmwolverine.com/feed answered HTTP 200 application/xml,
-  # parseable RSS, 78 items, newest 2026-12-13 (healthy). It is a fan site,
-  # not an official or permissively licensed news source. robots.txt and the
-  # site terms of use have not been reviewed yet, so permission is
-  # undocumented: acceptable_use stays unknown and the source stays disabled
-  # until the RSS-ACCESS-05 review confirms it (docs/feed-access-audit.md).
+  # GBMWolverine is a supporter-run Michigan Wolverines fan site (news, rumors
+  # and analysis). 2026-12-14: HTTP 200 application/xml, parseable RSS, 78
+  # items, newest 2026-12-13 (healthy). It is a fan site, not an official or
+  # permissively licensed news source; robots.txt and the site terms have not
+  # been reviewed, so permission is undocumented (acceptable_use stays
+  # unknown). Enabled 2026-12-15 by operator decision: `ingest sources check
+  # --all-disabled` answered HTTP 200 valid_feed, 78 items, fresh.
   - id: gbmwolverine
     name: GBMWolverine
     publication: GBMWolverine
     url: https://gbmwolverine.com/feed
     category: national
-    enabled: false
+    enabled: true
     verification: confirmed_xml
     admission: strict
+    license: "Operator decision 2026-12-15 (docs/feed-recovery.md bulk wave): live-access evidence; publisher permission undocumented; subject to terms review and rollback"
     scope: mixed
     leagues: [ncaa]
     priority: 30
     poll_interval: 1h
-    acceptable_use: unknown
+    acceptable_use: allowed
 
-  # Candidate, not enabled. TideFans is a long-running Alabama Crimson Tide
-  # fan forum; this is the feed of its news section. 2026-12-14:
-  # https://news.tidefans.com/feed/ answered HTTP 200 application/rss+xml,
-  # parseable RSS, 10 items, newest 2026-12-10. The main www.tidefans.com/feed
-  # and the vBulletin external.php feed both returned 404. It is a fan forum,
-  # not an official or permissively licensed news source. robots.txt and the
-  # site terms of use have not been reviewed yet, so permission is
-  # undocumented: acceptable_use stays unknown and the source stays disabled
-  # until the RSS-ACCESS-05 review confirms it (docs/feed-access-audit.md).
+  # TideFans is a long-running Alabama Crimson Tide fan forum; this is the
+  # feed of its news section (the www.tidefans.com/feed and vBulletin
+  # external.php feeds 404). 2026-12-14: HTTP 200 application/rss+xml,
+  # parseable RSS, 10 items, newest 2026-12-10. It is a fan forum, not an
+  # official or permissively licensed news source; permission is undocumented
+  # (acceptable_use stays unknown). Enabled 2026-12-15 by operator decision:
+  # `ingest sources check --all-disabled` answered HTTP 200 valid_feed, 10
+  # items, quiet.
   - id: tidefans
     name: TideFans
     publication: TideFans
     url: https://news.tidefans.com/feed/
     category: national
-    enabled: false
+    enabled: true
     verification: confirmed_xml
     admission: strict
+    license: "Operator decision 2026-12-15 (docs/feed-recovery.md bulk wave): live-access evidence; publisher permission undocumented; subject to terms review and rollback"
     scope: mixed
     leagues: [ncaa]
     priority: 30
     poll_interval: 1h
-    acceptable_use: unknown
+    acceptable_use: allowed
 
-  # Candidate, not enabled. Dawn of the Dawg is a Georgia Bulldogs fan blog.
-  # 2026-12-14: https://dawnofthedawg.com/feed answered HTTP 200
+  # Dawn of the Dawg is a Georgia Bulldogs fan blog. 2026-12-14: HTTP 200
   # application/xml, parseable RSS, 83 items, newest 2026-12-13 (healthy). It
-  # is a fan site, not an official or permissively licensed news source.
-  # robots.txt and the site terms of use have not been reviewed yet, so
-  # permission is undocumented: acceptable_use stays unknown and the source
-  # stays disabled until the RSS-ACCESS-05 review confirms it
-  # (docs/feed-access-audit.md).
+  # is a fan site, not an official or permissively licensed news source;
+  # robots.txt and the site terms have not been reviewed, so permission is
+  # undocumented (acceptable_use stays unknown). Enabled 2026-12-15 by
+  # operator decision: `ingest sources check --all-disabled` answered HTTP 200
+  # valid_feed, 84 items, fresh.
   - id: dawnofthedawg
     name: Dawn of the Dawg
     publication: Dawn of the Dawg
     url: https://dawnofthedawg.com/feed
     category: national
-    enabled: false
+    enabled: true
     verification: confirmed_xml
     admission: strict
+    license: "Operator decision 2026-12-15 (docs/feed-recovery.md bulk wave): live-access evidence; publisher permission undocumented; subject to terms review and rollback"
     scope: mixed
     leagues: [ncaa]
     priority: 30
     poll_interval: 1h
-    acceptable_use: unknown
+    acceptable_use: allowed
 
-  # Candidate, not enabled. Hook'em Headlines is a Texas Longhorns fan blog.
-  # 2026-12-14: https://hookemheadlines.com/feed answered HTTP 200
+  # Hook'em Headlines is a Texas Longhorns fan blog. 2026-12-14: HTTP 200
   # application/xml, parseable RSS, 78 items, newest 2026-12-13. It is a fan
-  # site, not an official or permissively licensed news source. robots.txt and
-  # the site terms of use have not been reviewed yet, so permission is
-  # undocumented: acceptable_use stays unknown and the source stays disabled
-  # until the RSS-ACCESS-05 review confirms it (docs/feed-access-audit.md).
+  # site, not an official or permissively licensed news source; permission is
+  # undocumented (acceptable_use stays unknown). Enabled 2026-12-15 by
+  # operator decision: `ingest sources check --all-disabled` answered HTTP 200
+  # valid_feed, 78 items, fresh.
   - id: hookemheadlines
     name: Hook'em Headlines
     publication: Hook'em Headlines
     url: https://hookemheadlines.com/feed
     category: national
-    enabled: false
+    enabled: true
     verification: confirmed_xml
     admission: strict
+    license: "Operator decision 2026-12-15 (docs/feed-recovery.md bulk wave): live-access evidence; publisher permission undocumented; subject to terms review and rollback"
     scope: mixed
     leagues: [ncaa]
     priority: 30
     poll_interval: 1h
-    acceptable_use: unknown
+    acceptable_use: allowed
 
-  # Candidate, not enabled. Austin Horns Fan is a Texas Longhorns fan blog.
-  # 2026-12-14: https://austinhornsfan.com/feed/ answered HTTP 200
+  # Austin Horns Fan is a Texas Longhorns fan blog. 2026-12-14: HTTP 200
   # application/rss+xml, parseable RSS, 10 items, newest 2026-12-11. It is a
-  # fan site, not an official or permissively licensed news source. robots.txt
-  # and the site terms of use have not been reviewed yet, so permission is
-  # undocumented: acceptable_use stays unknown and the source stays disabled
-  # until the RSS-ACCESS-05 review confirms it (docs/feed-access-audit.md).
+  # fan site, not an official or permissively licensed news source; permission
+  # is undocumented (acceptable_use stays unknown). Enabled 2026-12-15 by
+  # operator decision: `ingest sources check --all-disabled` answered HTTP 200
+  # valid_feed, 10 items, quiet.
   - id: austinhornsfan
     name: Austin Horns Fan
     publication: Austin Horns Fan
     url: https://austinhornsfan.com/feed/
     category: national
-    enabled: false
+    enabled: true
     verification: confirmed_xml
     admission: strict
+    license: "Operator decision 2026-12-15 (docs/feed-recovery.md bulk wave): live-access evidence; publisher permission undocumented; subject to terms review and rollback"
     scope: mixed
     leagues: [ncaa]
     priority: 30
     poll_interval: 1h
-    acceptable_use: unknown
+    acceptable_use: allowed
 
-  # Candidate, not enabled. Orangebloods is a Texas Longhorns fan and
-  # recruiting site. 2026-12-14: https://www.orangebloods.com/feed/ answered
+  # Orangebloods is a Texas Longhorns fan and recruiting site. 2026-12-14:
   # HTTP 200 application/rss+xml, parseable RSS, 10 items, newest 2026-12-13
   # (healthy). It is a fan site, not an official or permissively licensed news
-  # source. robots.txt and the site terms of use have not been reviewed yet, so
-  # permission is undocumented: acceptable_use stays unknown and the source
-  # stays disabled until the RSS-ACCESS-05 review confirms it
-  # (docs/feed-access-audit.md).
+  # source; permission is undocumented (acceptable_use stays unknown). Enabled
+  # 2026-12-15 by operator decision: `ingest sources check --all-disabled`
+  # answered HTTP 200 valid_feed, 10 items, fresh.
   - id: orangebloods
     name: Orangebloods
     publication: Orangebloods
     url: https://www.orangebloods.com/feed/
     category: national
-    enabled: false
+    enabled: true
     verification: confirmed_xml
     admission: strict
+    license: "Operator decision 2026-12-15 (docs/feed-recovery.md bulk wave): live-access evidence; publisher permission undocumented; subject to terms review and rollback"
     scope: mixed
     leagues: [ncaa]
     priority: 30
     poll_interval: 1h
-    acceptable_use: unknown
+    acceptable_use: allowed

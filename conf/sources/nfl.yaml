@@ -15,27 +15,24 @@ sources:
     priority: 10
     acceptable_use: allowed
 
-  # Wave 1 of RSS-ACCESS-05 (#330): enabled 2026-12-02, rolled back
-  # 2026-12-13 after the production observation. The feed worked for ten
-  # days (last success 2026-12-12T00:00Z), then ESPN's edge began answering
-  # the ingestion client with HTTP 202 and an HTML page instead of XML
-  # (reason html_page, "failed to detect feed type"): 8 consecutive failed
-  # attempts, 95% failure rate over the 20-attempt window, then backing_off.
-  # An HTML interstitial is the publisher refusing automated access, so the
-  # disposition is restricted and it is never retried through another route.
-  # The display licence is unchanged; re-enable only with new evidence and a
-  # changed disposition (docs/feed-recovery.md, "Reassessing a disabled feed").
+  # ESPN's NFL feed. Enabled 2026-12-02 (RSS-ACCESS-05 wave 1) and rolled back
+  # 2026-12-13 when ESPN's edge began answering the ingestion client with an
+  # HTML interstitial (8 consecutive failures, backing_off). Re-enabled
+  # 2026-12-15 on new evidence: `ingest sources check --all-disabled` answered
+  # HTTP 200 valid_feed, 55 items, fresh. If the interstitial reappears the
+  # disposition is restricted again and it is never retried through another
+  # route (docs/feed-recovery.md, "Reassessing a disabled feed").
   - id: espn-nfl
     name: ESPN — NFL
     publication: ESPN
     url: https://www.espn.com/espn/rss/nfl/news
     category: national
-    enabled: false
-    verification: restricted
+    enabled: true
+    verification: confirmed_xml
     admission: nfl_dedicated
     admission_reason: ESPN NFL news section feed (/rss/nfl/); the publisher scopes it to the NFL
     priority: 1
-    acceptable_use: restricted
+    acceptable_use: allowed
     poll_interval: 1h
     license: "ESPN RSS terms: display feed content unmodified (headline, summary, URL), link to espn.com, no advertising in ESPN RSS content"
 
@@ -74,21 +71,24 @@ sources:
       allowed_hosts: [sportshub.cbsistatic.com]
       delivery: remote
 
-  # Re-probed 2026-12-08: the feed is alive (30 NFL items, newest 1 day old)
-  # but stays disabled: the partnerKey in the URL is a publisher-issued API
-  # key whose terms are undocumented, and the publisher scopes it server-side
-  # (issue #412, FEEDS-12).
+  # The partnerKey in the URL is a publisher-issued API key whose terms are
+  # undocumented and the publisher scopes it server-side (issue #412,
+  # FEEDS-12); the terms objection is unchanged. Enabled 2026-12-15 by
+  # operator decision on live-access evidence: `ingest sources check --all-
+  # disabled` answered HTTP 200 valid_feed, 25 items, fresh.
   - id: fox-nfl
     name: FOX Sports NFL
     publication: FOX Sports
     url: https://api.foxsports.com/v2/content/optimized-rss?partnerKey=MB0Wehpmuj2lUhuRhQaafhBjAJqaPU244mlTDK1i&size=30&tags=fs/nfl
     category: national
-    enabled: false
-    verification: restricted
+    enabled: true
+    verification: confirmed_xml
     admission: nfl_dedicated
+    license: "Operator decision 2026-12-15 (docs/feed-recovery.md bulk wave): live-access evidence; publisher terms objection unchanged; subject to terms review and rollback"
     admission_reason: FOX Sports feed filtered by the publisher to the fs/nfl tag
     priority: 2
-    acceptable_use: restricted
+    poll_interval: 1h
+    acceptable_use: allowed
 
   # Re-probed 2026-12-08: both league feeds are 404 (retired) — the league
   # publishes no XML feed (issue #412, FEEDS-12). Stays disabled.

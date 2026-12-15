@@ -10,7 +10,7 @@ gaps that remain, and how FBS is rolled out and rolled back. FCS was onboarded a
 | `conf/leagues.yaml` | `ncaa-fbs` enabled, season 2026, `season_months` August–January, 10 conferences and the independents |
 | `conf/teams/` | The 138 programs, `ncaa:<key>` identities, a 2026 affiliation each; `attribution.program_name_leagues` |
 | `conf/competition_rules.yaml` | Ruleset version 3: FBS vocabulary, `team_sport_qualifiers`, other college sports as unsupported |
-| `conf/sources/` | Three new enabled sources, two existing sources extended to `ncaa`, three registered disabled sources |
+| `conf/sources/` | Three new enabled sources, two existing sources extended to `ncaa`, and the three registered sources (enabled 2026-12-15 by the bulk wave, see below) |
 
 ## Contents
 
@@ -137,6 +137,14 @@ All are `admission: strict`, `scope: mixed`, `leagues` include `ncaa`, `poll_int
 the goal of five.
 
 ### Registered, disabled
+
+> **Update 2026-12-15:** the bulk re-enable wave
+> ([feed-recovery.md](feed-recovery.md#wave-bulk-re-enable-of-the-accessible-disabled-feeds-2026-12-15))
+> enabled the feeds listed below and the candidate feeds above, after each
+> one answered a live ingestion request with valid RSS. The terms objections
+> are recorded unchanged in each source's license note and can still lead to
+> a rollback; the table below keeps the findings as they were on the audit
+> dates.
 
 | Source | Endpoint | Finding | Status |
 | --- | --- | --- | --- |

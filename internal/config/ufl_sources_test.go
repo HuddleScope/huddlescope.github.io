@@ -23,9 +23,11 @@ import (
 // through the shared RSS fetcher and classified with the UFL enabled, as
 // the shadow review does (docs/ufl-coverage.md).
 
-// uflEnabledSources are the UFL sources enabled by #392: independent
-// publishers with documented permission and a parseable feed.
-var uflEnabledSources = []string{"uflnewshub", "yahoo-sports-ufl"}
+// uflEnabledSources are the UFL sources with a parseable feed: the two
+// enabled by #392 plus oursportscentral-ufl, enabled on 2026-12-15 by
+// operator decision in the bulk wave (docs/feed-recovery.md) after the feed
+// began parsing on a live request.
+var uflEnabledSources = []string{"oursportscentral-ufl", "uflnewshub", "yahoo-sports-ufl"}
 
 func TestUFL_SourceRegistration(t *testing.T) {
 	cfg := loadUFLEnabledConfig(t)

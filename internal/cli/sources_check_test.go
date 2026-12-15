@@ -385,3 +385,108 @@ func TestSourcesCheck_ImageCoverage(t *testing.T) {
 		t.Errorf("text output lacks the image coverage:\n%s", stdout)
 	}
 }
+
+// runCheckAll runs `ingest sources check --all-disabled` and decodes the
+// batch report.
+func runCheckAll(t *testing.T, d *Deps, cooldownFile string) (sourcesCheckAllJSON, int, string) {
+	t.Helper()
+	stdout, _, err := execIngest(t, d, "sources", "check", "--all-disabled", "--output", "json", "--cooldown-file", cooldownFile)
+	code := 0
+	if err != nil {
+		var ee *ExitError
+		if !errors.As(err, &ee) {
+			t.Fatalf("error is not an ExitError: %v", err)
+		}
+		code = ee.Code
+	}
+	var out sourcesCheckAllJSON
+	if strings.TrimSpace(stdout) != "" {
+		if jerr := json.Unmarshal([]byte(stdout), &out); jerr != nil {
+			t.Fatalf("invalid JSON: %v\n%s", jerr, stdout)
+		}
+		if out.ExitCode != code {
+			t.Errorf("exit_code %d in JSON, process exit %d", out.ExitCode, code)
+		}
+	}
+	return out, code, stdout
+}
+
+// TestSourcesCheckAllDisabled: the batch probes every disabled source with
+// one request each, keeps going after failures and skips sources in
+// cooldown; enabled sources are never touched.
+func TestSourcesCheckAllDisabled(t *testing.T) {
+	healthy := newCheckServer(t, func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/rss+xml")
+		_, _ = w.Write([]byte(checkFeed()))
+	})
+	denied := newCheckServer(t, func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusForbidden)
+	})
+	cfg := memoryCfg(
+		config.Source{ID: "on", URL: healthy.URL + "/on", Enabled: true},
+		config.Source{ID: "good", URL: healthy.URL + "/good", Enabled: false},
+		config.Source{ID: "denied", URL: denied.URL, Enabled: false},
+	)
+	file := filepath.Join(t.TempDir(), "cd.json")
+
+	out, code, raw := runCheckAll(t, checkDeps(cfg, nil), file)
+	if code != checkExitFailed || out.Total != 2 || out.OK != 1 || out.Failed != 1 || out.SkippedCooldown != 0 {
+		t.Fatalf("exit %d, report %+v: %s", code, out, raw)
+	}
+	if healthy.hits.Load() != 1 || denied.hits.Load() != 1 {
+		t.Fatalf("hits: healthy %d, denied %d; want one request each, none for enabled sources",
+			healthy.hits.Load(), denied.hits.Load())
+	}
+
+	// A second run sends nothing more: the denial started a source cooldown;
+	// the healthy source is probed again because it carries no cooldown.
+	out, code, _ = runCheckAll(t, checkDeps(cfg, nil), file)
+	if code != checkExitFailed || out.OK != 1 || out.SkippedCooldown != 1 || out.Failed != 0 {
+		t.Fatalf("second run: %+v", out)
+	}
+	if healthy.hits.Load() != 2 || denied.hits.Load() != 1 {
+		t.Fatalf("cooldown must not resend the denied source (healthy %d, denied %d)",
+			healthy.hits.Load(), denied.hits.Load())
+	}
+}
+
+func TestSourcesCheckAllDisabled_Usage(t *testing.T) {
+	srv := newCheckServer(t, func(w http.ResponseWriter, r *http.Request) { _, _ = w.Write([]byte(checkFeed())) })
+	cfg := memoryCfg(
+		config.Source{ID: "on", URL: srv.URL, Enabled: true},
+		config.Source{ID: "off", URL: srv.URL + "/off", Enabled: false},
+	)
+	file := filepath.Join(t.TempDir(), "cd.json")
+
+	if _, code, _ := runCheck(t, checkDeps(cfg, nil), file, "--source", "off", "--all-disabled"); code != checkExitUsage {
+		t.Errorf("--source with --all-disabled: exit %d, want %d", code, checkExitUsage)
+	}
+	if srv.hits.Load() != 0 {
+		t.Fatalf("usage errors must not send requests (%d)", srv.hits.Load())
+	}
+
+	// No disabled sources: an empty, successful batch.
+	onlyEnabled := memoryCfg(config.Source{ID: "on", URL: srv.URL, Enabled: true})
+	out, code, _ := runCheckAll(t, checkDeps(onlyEnabled, nil), file)
+	if code != checkExitOK || out.Total != 0 || len(out.Sources) != 0 {
+		t.Fatalf("empty batch: exit %d %+v", code, out)
+	}
+}
+
+func TestSourcesCheckAllDisabled_TextOutput(t *testing.T) {
+	srv := newCheckServer(t, func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/rss+xml")
+		_, _ = w.Write([]byte(checkFeed()))
+	})
+	cfg := memoryCfg(config.Source{ID: "off", URL: srv.URL, Enabled: false})
+	stdout, _, err := execIngest(t, checkDeps(cfg, nil), "sources", "check", "--all-disabled",
+		"--cooldown-file", filepath.Join(t.TempDir(), "cd.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"SOURCE", "off", "valid_feed", "1 disabled source(s): 1 ok, 0 failed, 0 skipped"} {
+		if !strings.Contains(stdout, want) {
+			t.Errorf("text output lacks %q:\n%s", want, stdout)
+		}
+	}
+}
