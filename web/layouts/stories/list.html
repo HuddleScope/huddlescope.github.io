@@ -10,7 +10,12 @@
     <header class="page-header">
       <h1 class="content-title" id="stories-heading">{{ .Title }}</h1>
       {{ with .Description }}<p class="content-intro">{{ . }}</p>{{ end }}
+      <p class="page-note">Looking for a time period? <a href="{{ "archive/" | relURL }}">Browse the archives by month</a>.</p>
     </header>
+
+    {{- /* Issue #33 (HS-033): headline search over the precomputed index,
+           a progressive enhancement — hidden without JavaScript. */}}
+    {{ partial "site-search.html" . }}
 
     {{ if $ordered }}
       {{ $pager := .Paginate $ordered $pageSize }}
@@ -32,4 +37,13 @@
     </div>
     {{ end }}
   </section>
+{{ end }}
+
+{{ define "scripts" }}
+  {{- /* Issue #33 (HS-033): the story search binds the form rendered above
+         (partials/site-search.html) and reads /search/index.json. */}}
+  {{- with resources.Get "js/site-search.js" }}
+    {{- $js := . | resources.Minify | resources.Fingerprint }}
+<script src="{{ $js.RelPermalink }}" integrity="{{ $js.Data.Integrity }}" defer></script>
+  {{- end }}
 {{ end }}

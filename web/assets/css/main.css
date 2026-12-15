@@ -2902,3 +2902,78 @@ a.league-label:hover {
   color: var(--hs-muted);
   text-align: center;
 }
+
+/* Date archive and story search (issue #33 / HS-033). /archive/ groups the
+   month pages by year: one heading per year, the months as the entity list
+   of section 9 with the story count on the right. The story search is a
+   progressive enhancement on /stories/: the form is rendered hidden and
+   only shown with JavaScript (web/assets/js/site-search.js), so without it
+   the paginated archive is the complete experience. */
+
+.archive-year {
+  margin: 0 0 var(--hs-space-6);
+}
+
+.archive-year-title {
+  margin: 0 0 var(--hs-space-2);
+  color: var(--hs-heading);
+  font-size: var(--hs-title-group);
+}
+
+.archive-count {
+  color: var(--hs-muted);
+  font-size: var(--hs-text-sm);
+  white-space: nowrap;
+}
+
+.site-search {
+  margin: 0 0 var(--hs-space-6);
+  padding: var(--hs-space-4);
+  border: 1px solid var(--hs-border);
+  border-radius: var(--hs-radius);
+  background: var(--hs-surface);
+}
+
+.site-search-field {
+  display: grid;
+  gap: var(--hs-space-1);
+}
+
+.site-search-label {
+  color: var(--hs-heading);
+  font-size: var(--hs-text-sm);
+  font-weight: 650;
+}
+
+.site-search-input {
+  width: 100%;
+  min-width: 0;
+}
+
+.site-search-status {
+  margin: var(--hs-space-2) 0 0;
+  color: var(--hs-muted);
+  font-size: var(--hs-text-sm);
+}
+
+.site-search-results {
+  margin: var(--hs-space-3) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.site-search-result {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--hs-space-2) var(--hs-space-4);
+  padding: var(--hs-space-2) 0;
+  border-bottom: 1px solid var(--hs-border);
+}
+
+.site-search-result-month {
+  color: var(--hs-muted);
+  font-size: var(--hs-text-sm);
+  white-space: nowrap;
+}

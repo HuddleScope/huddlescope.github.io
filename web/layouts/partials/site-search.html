@@ -1,0 +1,19 @@
+{{- /* Search form of the story archive (issue #33 / HS-033). Rendered
+   hidden and shown by a one-line inline script right after it (the same
+   pattern as the publisher directory filter, issue #409): the reveal
+   happens while the page is still parsing, before the story cards are laid
+   out, so it never shifts them (CLS). web/assets/js/site-search.js — loaded
+   by the page's "scripts" block — binds the form and reads the precomputed
+   index at data-search-index (/search/index.json, built at publication
+   time). Without JavaScript the form stays hidden and the paginated archive
+   is the complete experience; the index itself carries public story data
+   (title, slug, month) only, never credentials. */}}
+<form class="site-search" data-site-search data-search-index="{{ "search/index.json" | relURL }}" data-stories-base="{{ "stories/" | relURL }}" role="search" aria-label="Search stories" hidden>
+  <div class="site-search-field">
+    <label class="site-search-label" for="site-search-input">Search stories</label>
+    <input class="site-search-input" id="site-search-input" name="q" type="search" placeholder="Search recent stories by headline" autocomplete="off" spellcheck="false">
+  </div>
+  <p class="site-search-status" data-site-search-status role="status"></p>
+  <ul class="site-search-results" data-site-search-results></ul>
+</form>
+<script>document.querySelector('form[data-site-search]').hidden = false;</script>
