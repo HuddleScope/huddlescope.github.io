@@ -625,6 +625,27 @@ handful of new items per day in season and fewer in the off-season; each
 stored entry is a headline, summary and link (no media), in line with the
 existing `oursportscentral-ufl` footprint.
 
+## FEEDS-17 independent UFL candidates (2026-12-15, issue #540)
+
+Issue #540 supplied two candidates. Both were probed 2026-12-15; **neither
+was enabled**.
+
+| Candidate | Finding (2026-12-15) | Disposition |
+| --- | --- | --- |
+| Spring Ball Stories `springballstories.substack.com/feed` | 200, parseable RSS, 7 items, UFL-scoped editorial (2027 draft reactions, ownership questions, fandom guides) — but `ingest sources check` flags it **stale** (newest item 2026-11-19; low-cadence newsletter) and the publisher's permission is **undocumented** (`acceptable_use: unknown`) | Registered **disabled**; stale feeds are never enabled (onboarding rule 4) and unknown permission stays disabled pending a terms review, the same disposition as the #536 candidates. Re-probe only if the newsletter demonstrably revives or an operator terms review lands |
+| UFL Blitz `uflblitz.com` (website only, feed discovery required) | No publisher-advertised feed exists: `/feed`, `/rss`, `/rss.xml`, `/feed.xml` and `/atom.xml` all 404; `ingest sources discover` found no advertised links on the homepage or `/news` (no `<link rel="alternate">`, no feed anchors) | Not registered — **an HTML page is never registered as a feed** (ticket rule). The site is a live independent fan site (original news, briefs summarized from @TheUFL on X); if it ever advertises a feed, revisit with a terms read |
+
+Off-season note: the UFL 2026 season ended with the United Bowl on
+2026-06-13; December traffic is draft-cycle only, which is why the
+newsletter's November draft post is its newest item. The three enabled
+UFL sources (`uflnewshub`, `oursportscentral-ufl`, `yahoo-sports-ufl`)
+keep their existing off-season handling; league switches are untouched.
+
+**FEEDS-17 report:** new enabled IDs: none. Deferred candidates:
+`springballstories` (registered disabled — stale + undocumented
+permission). Estimated ingestion impact: zero new requests until either
+re-probe condition above is met.
+
 ## Procedure for repeat audits and new sources (CFL, NCAA)
 
 New-league onboarding (#314 CFL, #315 NCAA FBS, #316 NCAA FCS) uses the same

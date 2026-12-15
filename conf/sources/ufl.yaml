@@ -95,3 +95,33 @@ sources:
     max_entries: 50
     acceptable_use: allowed
     license: "Yahoo RSS terms: display feed content unmodified, attribute and link to the full article, no advertising in Yahoo RSS content"
+
+  # === FEEDS-17 independent UFL candidates (issue #540) ===
+  # Supplied as unverified candidates; probed and dispositioned 2026-12-15
+  # (docs/feed-access-audit.md, "FEEDS-17"). uflblitz.com publishes no
+  # RSS/Atom endpoint anywhere (feed paths 404; the homepage and /news
+  # advertise no feed metadata) and is not registered: an HTML page is
+  # never registered as a feed.
+
+  # Independent UFL newsletter on Substack: draft reactions, ownership
+  # questions, fandom guides — UFL-scoped editorial, not newswire. Stays
+  # DISABLED: `ingest sources check` (2026-12-15) answered HTTP 200
+  # valid_feed but flagged the feed stale (newest item 2026-11-19, the
+  # 2027 draft reactions; 7 items total), and the publisher's permission
+  # is undocumented (acceptable_use unknown). A stale feed is never
+  # enabled (onboarding rule 4) and unknown permission stays disabled
+  # pending a terms review — the same disposition as the #536 candidates.
+  - id: springballstories
+    name: Spring Ball Stories
+    publication: Spring Ball Stories
+    url: https://springballstories.substack.com/feed
+    category: national
+    enabled: false
+    verification: candidate
+    admission: strict
+    scope: dedicated
+    leagues: [ufl]
+    language: en
+    priority: 30
+    poll_interval: 1h
+    acceptable_use: unknown
