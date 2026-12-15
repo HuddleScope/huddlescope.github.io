@@ -31,7 +31,7 @@ func sidearmServer(t *testing.T) *httptest.Server {
 	mux := http.NewServeMux()
 	mux.HandleFunc("/rss_feeds", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		fmt.Fprint(w, `<html><head>
+		_, _ = fmt.Fprint(w, `<html><head>
 <link rel="alternate" type="application/rss+xml" title="Football RSS" href="/rss?path=football">
 </head><body>
 <a href="/rss?path=football" title="Football News">Football News</a>
@@ -46,7 +46,7 @@ func sidearmServer(t *testing.T) *httptest.Server {
 	})
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		fmt.Fprint(w, `<html><head><title>Home</title></head><body><p>no feeds here</p></body></html>`)
+		_, _ = fmt.Fprint(w, `<html><head><title>Home</title></head><body><p>no feeds here</p></body></html>`)
 	})
 	srv := httptest.NewServer(mux)
 	t.Cleanup(srv.Close)
@@ -147,7 +147,7 @@ func TestDiscoverHomepageMetadataOnly(t *testing.T) {
 	})
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		fmt.Fprint(w, `<html><head>
+		_, _ = fmt.Fprint(w, `<html><head>
 <link rel="alternate" type="application/atom+xml" title="Bison Football" href="https://gobison.test/rss?path=football">
 </head><body></body></html>`)
 	})

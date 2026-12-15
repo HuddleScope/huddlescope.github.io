@@ -383,7 +383,7 @@ func fetchPage(ctx context.Context, opts Options, rawURL string) ([]byte, Reques
 		rec.Error = errors.New("request failed: " + err.Error()).Error()
 		return nil, rec
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	rec.FinalURL = resp.Request.URL.String()
 	rec.Redirects = redirectsOf(req, resp)
 	rec.Status = resp.StatusCode
