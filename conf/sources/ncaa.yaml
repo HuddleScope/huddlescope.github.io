@@ -584,3 +584,179 @@ sources:
     license: "Official athletics-department feed published by the school for public
       redistribution; discovered 2026-12-15 with `ingest sources discover` (issue #538,
       docs/feed-access-audit.md FEEDS-15)"
+
+  # Conference official football feeds. The SIDEARM Sports terms (updated
+  # 2023-04-11) explicitly cover RSS and limit content to "personal,
+  # noncommercial use"; that objection is unchanged. Huddlescope is a
+  # non-commercial project, so the operator enabled these 2026-12-15 after
+  # `ingest sources discover` found the football feed each site advertises on
+  # its /rss_feeds.aspx index and `relevance shadow --url` verified HTTP 200
+  # with 10 dated conference-football items (docs/feed-access-audit.md,
+  # docs/ncaa-fbs-coverage.md, docs/ncaa-fcs-coverage.md). Subject to terms
+  # review and rollback.
+  - id: conference-big-ten
+    name: Big Ten football (official conference feed)
+    publication: Big Ten Conference
+    url: https://bigten.org/rss.aspx?path=football
+    category: national
+    enabled: true
+    verification: confirmed_xml
+    admission: strict
+    scope: dedicated
+    leagues: [ncaa-fbs]
+    priority: 20
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Terms: SIDEARM personal, noncommercial use only; project is non-commercial; operator decision 2026-12-15 after discovery and live verification; subject to terms review and rollback"
+
+  - id: conference-acc
+    name: ACC football (official conference feed)
+    publication: Atlantic Coast Conference
+    url: https://theacc.com/rss.aspx?path=football
+    category: national
+    enabled: true
+    verification: confirmed_xml
+    admission: strict
+    scope: dedicated
+    leagues: [ncaa-fbs]
+    priority: 20
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Terms: SIDEARM personal, noncommercial use only; project is non-commercial; operator decision 2026-12-15 after discovery and live verification; subject to terms review and rollback"
+
+  - id: conference-big-12
+    name: Big 12 football (official conference feed)
+    publication: Big 12 Conference
+    url: https://big12sports.com/rss.aspx?path=football
+    category: national
+    enabled: true
+    verification: confirmed_xml
+    admission: strict
+    scope: dedicated
+    leagues: [ncaa-fbs]
+    priority: 20
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Terms: SIDEARM personal, noncommercial use only; project is non-commercial; operator decision 2026-12-15 after discovery and live verification; subject to terms review and rollback"
+
+  - id: conference-sun-belt
+    name: Sun Belt football (official conference feed)
+    publication: Sun Belt Conference
+    url: https://sunbeltsports.org/rss.aspx?path=football
+    category: national
+    enabled: true
+    verification: confirmed_xml
+    admission: strict
+    scope: dedicated
+    leagues: [ncaa-fbs]
+    priority: 20
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Terms: SIDEARM personal, noncommercial use only; project is non-commercial; operator decision 2026-12-15 after discovery and live verification; subject to terms review and rollback"
+
+  - id: conference-cusa
+    name: Conference USA football (official conference feed)
+    publication: Conference USA
+    url: https://conferenceusa.com/rss.aspx?path=football
+    category: national
+    enabled: true
+    verification: confirmed_xml
+    admission: strict
+    scope: dedicated
+    leagues: [ncaa-fbs]
+    priority: 20
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Terms: SIDEARM personal, noncommercial use only; project is non-commercial; operator decision 2026-12-15 after discovery and live verification; subject to terms review and rollback"
+
+  # The MAC site (mac-sports.com) advertises this feed on the conference's
+  # getsomemaction.com host; the advertised URL is used as-is.
+  - id: conference-mac
+    name: Mid-American football (official conference feed)
+    publication: Mid-American Conference
+    url: https://getsomemaction.com/rss.aspx?path=football
+    category: national
+    enabled: true
+    verification: confirmed_xml
+    admission: strict
+    scope: dedicated
+    leagues: [ncaa-fbs]
+    priority: 20
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Terms: SIDEARM personal, noncommercial use only; project is non-commercial; operator decision 2026-12-15 after discovery and live verification; subject to terms review and rollback"
+
+  - id: conference-pac-12
+    name: Pac-12 football (official conference feed)
+    publication: Pac-12 Conference
+    url: https://pac-12.com/rss.aspx?path=football
+    category: national
+    enabled: true
+    verification: confirmed_xml
+    admission: strict
+    scope: dedicated
+    leagues: [ncaa-fbs]
+    priority: 20
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Terms: SIDEARM personal, noncommercial use only; project is non-commercial; operator decision 2026-12-15 after discovery and live verification; subject to terms review and rollback"
+
+  - id: conference-american
+    name: American football (official conference feed)
+    publication: American Conference
+    url: https://theamerican.org/rss.aspx?path=football
+    category: national
+    enabled: true
+    verification: confirmed_xml
+    admission: strict
+    scope: dedicated
+    leagues: [ncaa-fbs]
+    priority: 20
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Terms: SIDEARM personal, noncommercial use only; project is non-commercial; operator decision 2026-12-15 after discovery and live verification; subject to terms review and rollback"
+
+  - id: conference-big-sky
+    name: Big Sky football (official conference feed)
+    publication: Big Sky Conference
+    url: https://bigskyconf.com/rss.aspx?path=football
+    category: national
+    enabled: true
+    verification: confirmed_xml
+    admission: strict
+    scope: dedicated
+    leagues: [ncaa-fcs]
+    priority: 20
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Terms: SIDEARM personal, noncommercial use only; project is non-commercial; operator decision 2026-12-15 after discovery and live verification; subject to terms review and rollback"
+
+  - id: conference-swac
+    name: SWAC football (official conference feed)
+    publication: Southwestern Athletic Conference
+    url: https://swac.org/rss.aspx?path=football
+    category: national
+    enabled: true
+    verification: confirmed_xml
+    admission: strict
+    scope: dedicated
+    leagues: [ncaa-fcs]
+    priority: 20
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Terms: SIDEARM personal, noncommercial use only; project is non-commercial; operator decision 2026-12-15 after discovery and live verification; subject to terms review and rollback"
+
+  - id: conference-ivy-league
+    name: Ivy League football (official conference feed)
+    publication: Ivy League
+    url: https://ivyleague.com/rss.aspx?path=football
+    category: national
+    enabled: true
+    verification: confirmed_xml
+    admission: strict
+    scope: dedicated
+    leagues: [ncaa-fcs]
+    priority: 20
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Terms: SIDEARM personal, noncommercial use only; project is non-commercial; operator decision 2026-12-15 after discovery and live verification; subject to terms review and rollback"

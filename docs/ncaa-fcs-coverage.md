@@ -180,11 +180,27 @@ none**, and `/ncaa/fcs/` shows its "quiet" state until a permitted FCS source is
 | `hbcusports` | `https://hbcusports.com/feed/` | 200 RSS, 10 items, dated, Division II included. Terms (`/terms-conditions/`, Rashad Media): "personal and non-commercial use" | **restricted** |
 | `footballscoop` | `https://www.footballscoop.com/rss` | Advertised (`<link rel="alternate">`), 10 items, dated. Coaching news at every level (2 of 10 FCS on 2026-12-06). robots.txt allows `/rss`. The terms page (`/page/terms`) renders client-side, and no terms text could be read | `unknown` |
 
+### Conference feeds: registered and enabled (2026-12-15)
+
+> **Update 2026-12-15:** the FCS official conference gap is closed for the
+> non-commercial project. `ingest sources discover` read each conference's
+> advertised `/rss_feeds.aspx` index and `relevance shadow --url` verified
+> HTTP 200 with 10 dated conference-football items each. The SIDEARM Sports
+> terms limit content to "personal, noncommercial use"; that objection is
+> recorded unchanged in each license note, and the operator enabled the feeds
+> because Huddlescope is non-commercial. Subject to terms review and rollback.
+> FBS conferences are covered in [ncaa-fbs-coverage.md](ncaa-fbs-coverage.md).
+
+| Source | Endpoint |
+| --- | --- |
+| `conference-big-sky` | `https://bigskyconf.com/rss.aspx?path=football` |
+| `conference-swac` | `https://swac.org/rss.aspx?path=football` |
+| `conference-ivy-league` | `https://ivyleague.com/rss.aspx?path=football` |
+
 ### Candidates not registered
 
 | Candidate | Finding (2026-12-06) |
 | --- | --- |
-| Conference feeds (Big Sky, SWAC, Ivy League and the other SIDEARM sites, `rss.aspx?path=football`) | Live, 10 dated football items each. SIDEARM terms limit content to "personal, noncommercial use" ([ncaa-fbs-coverage.md](ncaa-fbs-coverage.md)): restricted. **Official conference gap** |
 | School athletics sites | SIDEARM-hosted like the conferences: restricted |
 | Andscape (`theundefeated.com/feed`, now andscape.com) | Live, HBCU football features. Disney terms forbid compiling content by automated means: restricted |
 | HERO Sports (`herosports.com/feed/`) | Live XML, but the newest item is from 2026-08-23: stale |

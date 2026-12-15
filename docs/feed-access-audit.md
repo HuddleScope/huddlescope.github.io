@@ -726,6 +726,47 @@ operator PMC review of the 11 enabled SB Nation blogs and the FEEDS-13
 unknown-permission candidates (`profootballmania`, `chiefscrowd`).
 Estimated ingestion impact: zero — no polling change.
 
+## SIDEARM conference football feeds enabled (2026-12-15, operator follow-up)
+
+Operator decision: Huddlescope is a non-commercial project, so the SIDEARM
+Sports restriction (terms updated 2023-04-11, content limited to "personal,
+noncommercial use") does not block ingestion. The objection is recorded
+unchanged in each license note, and every feed stays subject to terms review
+and rollback (same pattern as the 2026-12-15 bulk wave,
+[feed-recovery.md](feed-recovery.md)).
+
+Method (no guessed URLs): `ingest sources discover` read each conference
+site's advertised `/rss_feeds.aspx` index, and `relevance shadow --url`
+verified HTTP 200 with 10 dated conference-football items per feed. Domain
+evidence: Big Ten, ACC, Big 12, Sun Belt, C-USA, Pac-12 and American sites
+confirmed by Google search and probe; the MAC feed is advertised on the
+conference's `getsomemaction.com` host; SWAC is `swac.org` (`swacsports.com`
+is an unrelated parked domain) and Ivy League is `ivyleague.com`.
+
+**Enabled (11):** `conference-big-ten`, `conference-acc`, `conference-big-12`,
+`conference-sun-belt`, `conference-cusa`, `conference-mac`,
+`conference-pac-12`, `conference-american` (FBS); `conference-big-sky`,
+`conference-swac`, `conference-ivy-league` (FCS).
+
+**Not covered:** Mountain West (`mountainwestsports.com` refuses TCP
+connections from the ingestion host on every path, 2026-12-15), SEC
+(`secsports.com/rss` 404, no advertised feed index), American alternative
+`americanathleticsports.com` (expired TLS certificate; the live feed is on
+`theamerican.org`). Every other FBS/FCS conference (SEC, MEAC, CAA, MVFC,
+NEC, OVC, Patriot, Pioneer, SoCon, Southland, UAC, independents) has no
+registered feed yet; the SIDEARM team-site sweep remains available via
+`ingest sources discover --all-teams`.
+
+`ingest sources check` on all 11: HTTP 200 `valid_feed`, 10 items each,
+newest entries 2026-12-04..2026-12-14 (bowl/CFP season). Some answer
+`stale`/`quiet` freshness labels because conference feeds publish sparsely
+in December and go quiet in the offseason; that is expected seasonality for
+conference feeds, not dormancy (contrast the dormant 2026-08-23 candidates
+rejected above).
+
+Estimated ingestion impact: 11 new polled feeds at `poll_interval: 1h`,
+10 items each.
+
 ## Procedure for repeat audits and new sources (CFL, NCAA)
 
 New-league onboarding (#314 CFL, #315 NCAA FBS, #316 NCAA FCS) uses the same
