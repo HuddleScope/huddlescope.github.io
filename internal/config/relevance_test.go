@@ -21,7 +21,7 @@ func writeRelevance(t *testing.T, body string) string {
 // committed teams; a missing file leaves the gate closed (nil ruleset) and an
 // invalid ruleset fails configuration loading.
 func TestParseRelevance(t *testing.T) {
-	c := Config{RelevanceFile: filepath.Join("..", "..", "conf", "nfl_relevance.yaml"), TeamsFile: filepath.Join("..", "..", "conf", "teams.yaml")}
+	c := Config{RelevanceFile: filepath.Join("..", "..", "conf", "nfl_relevance.yaml"), TeamsFile: filepath.Join("..", "..", "conf", "teams")}
 	if err := c.parseTeams(); err != nil {
 		t.Fatal(err)
 	}

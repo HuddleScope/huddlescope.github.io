@@ -201,5 +201,5 @@ and topic listing:
   current conf, so quarantined content committed after that generation never
   reappears.
 - **Rules:** evidence and team roles are derived, so reverting the
-  `conf/evidence.yaml` or `conf/teams.yaml` change and republishing restores
+  `conf/evidence.yaml` or `conf/teams/` change and republishing restores
   the previous labels. No database change is involved.

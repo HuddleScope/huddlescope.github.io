@@ -132,7 +132,7 @@ fi
 log "PASS: HS-016 multi-source story structure (story page exists)"
 
 # Issue #266 / NEWS-05: team pages driven by the snapshot team list
-# (conf/teams.yaml in production; the fixture lists 49ers, cowboys, chiefs).
+# (conf/teams/ in production; the fixture lists 49ers, cowboys, chiefs).
 # Issue #313: the fixture carries league data, so every team page lives in
 # its league section (/nfl/teams/<slug>/) and the all-football index groups
 # the teams by league, then by the conferences of conf/leagues.yaml.

@@ -16,7 +16,7 @@ description = "Independent football news discovery and story aggregation"
 hasCJKLanguage = false
 # Taxonomy/term pages are enabled for the teams taxonomy (issue #266).
 
-# Taxonomies: teams (from conf/teams.yaml), people and topic tags (extracted
+# Taxonomies: teams (from conf/teams/), people and topic tags (extracted
 # dynamically, issues #264/#265). Term pages are created from the snapshot
 # indexes by content/<taxonomy>/_content.gotmpl.
 [taxonomies]

@@ -1494,7 +1494,7 @@ roster. A candidate is a 2-3 word capitalised name in a title or summary. It
 is published when it has a strong signal in sentence-cased text (role prefix
 such as `QB`/`coach`, team possessive such as `Titans' Cam Ward`, or a quote
 attribution), or when at least `min_sources` distinct sources mention it.
-Team names/cities (`conf/teams.yaml`) and publication names
+Team names/cities (`conf/teams/`) and publication names
 (`conf/sources/`) are never people.
 
 To inspect or tune (read-only, needs Turso credentials):
@@ -1531,7 +1531,7 @@ topic), `single_stopwords` (allowed in two-word topics only, e.g. "power" for
 
 ## Team registry
 
-The team registry is now stored in `conf/teams.yaml` and loaded via
+The team registry is now stored in `conf/teams/` and loaded via
 `config.TeamRegistry()`. The former database tables (`teams` and
 `article_teams`) were orphaned and removed in migration 005 (HS-063).
 
@@ -1541,7 +1541,7 @@ archiving and backups to continue working without referencing the dropped
 tables.
 
 To view or interact with team data:
-1. Inspect `conf/teams.yaml` directly
+1. Inspect `conf/teams/` directly
 2. Use the application's team registry API via `config.TeamRegistry()` in code
 3. The ranking system uses team identity from the configuration, not the database
 

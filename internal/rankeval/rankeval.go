@@ -6,7 +6,7 @@
 // and how many teams the top of the homepage covers.
 //
 // Stories are built and ranked with the production pipeline: team
-// attribution (conf/teams.yaml), domain.BuildSnapshot with the configured
+// attribution (conf/teams/), domain.BuildSnapshot with the configured
 // scorer (conf/scoring.yaml, conf/evidence.yaml, outlets from
 // conf/sources/), Scorer.Diversify and domain.RankStories. Nothing is
 // read from a database or the network, so a case gives the same ranking on

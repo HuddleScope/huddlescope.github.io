@@ -21,7 +21,7 @@ var curatedConfigSource = catalog.Source{
 	Name:        "HuddleScope curated configuration",
 	URL:         "https://github.com/HuddleScope/huddlescope.github.io",
 	License:     "MIT",
-	Attribution: "HuddleScope contributors (conf/leagues.yaml, conf/teams.yaml)",
+	Attribution: "HuddleScope contributors (conf/leagues.yaml, conf/teams/)",
 }
 
 // NewCatalogCommand creates the `catalog` command group (issue #312, ML-07).
@@ -42,7 +42,7 @@ func newCatalogBuildCommand(d *Deps) *cobra.Command {
 		Use:   "build",
 		Short: "Build verified per-league catalogs into --out/<league>/",
 		Long: `Build one catalog per league from the curated configuration
-(conf/leagues.yaml, conf/teams.yaml). Offline: no database, no network.
+(conf/leagues.yaml, conf/teams/). Offline: no database, no network.
 
 Each league is built independently into a staging directory, verified, and
 only then swapped in place of --out/<league>/. A league whose provider fails

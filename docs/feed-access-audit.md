@@ -356,7 +356,7 @@ monitored, not enabled, and if the interstitial reappears the disposition is
 
 A follow-up to the league-level search above: do the clubs themselves — official
 sites or dedicated fan blogs — publish feeds, for every team of the active
-leagues (314 teams in `conf/teams.yaml`: NFL 32, CFL 9, NCAA FBS 138, NCAA FCS
+leagues (314 teams in `conf/teams/`: NFL 32, CFL 9, NCAA FBS 138, NCAA FCS
 127, UFL 8)? Probes used the repository validator with the default identity, one
 request per URL, and at least 4 s between requests to the same host.
 

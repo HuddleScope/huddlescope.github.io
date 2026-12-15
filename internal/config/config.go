@@ -71,7 +71,7 @@ type Source struct {
 	// dedicated for a dedicated admission policy, else mixed.
 	Scope domain.SourceScope `json:"Scope,omitempty"`
 	// Team is the team of a team feed (`team:`): an abbreviation, slug or
-	// team ID of conf/teams.yaml, checked against the source's leagues.
+	// team ID of conf/teams/, checked against the source's leagues.
 	Team string `json:"Team,omitempty"`
 	// LeaguePriority is the per-league polling priority (issue #310,
 	// `league_priority:`), keyed by league ID (groupings expanded).
@@ -460,7 +460,7 @@ type Team struct {
 type Config struct {
 	ConfigFile  string
 	SourcesFile string // Path to the YAML sources file or directory (issue #400; optional)
-	TeamsFile   string // Path to YAML teams file (optional)
+	TeamsFile   string // Path to the YAML teams file or directory (issue #515; optional)
 	// New for issue #264: YAML file tuning dynamic people extraction.
 	EntitiesFile string
 	// ClusteringFile holds the story clustering tuning (issue #268,
@@ -635,7 +635,11 @@ const (
 	defaultHugoBaseURL    = "https://huddlescope.github.io/"
 	defaultStorageBackend = "memory"
 	defaultStoragePath    = "data/huddlescope.db"
-	defaultTeamsFile      = "conf/teams.yaml"
+	// Issue #515: the teams registry defaults to a directory, one YAML file per
+	// league (mirroring the sources registry, issue #400). The legacy single-file
+	// path stays valid as a default and for deployments that keep one file.
+	defaultTeamsDir = "conf/teams/"
+	legacyTeamsFile = "conf/teams.yaml"
 	// Issue #400: the sources registry defaults to a directory, one YAML file
 	// per league. The legacy single-file path stays valid as a default and for
 	// deployments that keep one file.
@@ -706,7 +710,7 @@ func LoadWith(configFile string, o Overrides) (Config, error) {
 	cfg := Config{
 		LogLevel:             defaultLogLevel,
 		UserAgent:            defaultUserAgent,
-		TeamsFile:            defaultTeamsFile,
+		TeamsFile:            defaultTeamsDir,
 		EntitiesFile:         defaultEntitiesFile,
 		ClusteringFile:       defaultClusteringFile,
 		RelevanceFile:        defaultRelevanceFile,
@@ -1176,7 +1180,7 @@ func (c *Config) parseEntities() error {
 }
 
 // PersonExtractor builds the people extractor from the entities tuning, the
-// team registry (conf/teams.yaml) and the configured source names (issue #264).
+// team registry (conf/teams/) and the configured source names (issue #264).
 // When the controlled entity registry (issue #32) is configured, it is
 // attached: registry matches resolve to their canonical identity and shared
 // aliases disambiguate by team context and time.
@@ -1220,7 +1224,7 @@ func (c Config) TopicExtractor(teams *domain.TeamRegistry) *domain.TopicExtracto
 // parseTeams parses teams from the Teams field (set by loadFromEnv).
 // Teams are loaded in this priority order:
 //  1. HSC_TEAMS_FILE environment variable (highest priority)
-//  2. Teams file (from TeamsFile or default conf/teams.yaml)
+//  2. Teams registry (from TeamsFile or default conf/teams/)
 //
 // Missing or empty files yield no teams; callers must check and handle that case.
 // Malformed files return an error that Load propagates.
@@ -1231,7 +1235,7 @@ func (c *Config) parseTeams() error {
 
 	// Try HSC_TEAMS_FILE if no env teams
 	if c.TeamsFile == "" {
-		c.TeamsFile = defaultTeamsFile
+		c.TeamsFile = defaultTeamsDir
 	}
 
 	// Try loading from YAML file
@@ -1246,10 +1250,10 @@ func (c *Config) parseTeams() error {
 		// Validate the attribution tables now, so ingest never starts with
 		// a registry it cannot build.
 		if _, err := domain.NewTeamRegistryWithRules(rules, c.ToDomainTeams()...); err != nil {
-			return fmt.Errorf("teams file %q: %w", c.TeamsFile, err)
+			return fmt.Errorf("teams registry %q: %w", c.TeamsFile, err)
 		}
 		if err := domain.ValidateTeamCompetitions(c.Competitions, c.ToDomainTeams()); err != nil {
-			return fmt.Errorf("teams file %q: %w", c.TeamsFile, err)
+			return fmt.Errorf("teams registry %q: %w", c.TeamsFile, err)
 		}
 		return nil
 	}
@@ -1753,67 +1757,168 @@ func (c *Config) defaultTeamLeague(fileLeague string) string {
 	return ""
 }
 
-// loadTeamsFromYAML loads teams from a YAML file.
-// Returns empty slice if file doesn't exist or is empty.
+// teamsFiles resolves c.TeamsFile to the YAML files that hold the teams
+// registry (issue #515). A directory yields every *.yaml/*.yml file inside it,
+// sorted by name for a deterministic merge; a single file yields itself. When
+// the built-in default directory is missing, the legacy single-file layout
+// (conf/teams.yaml) is used instead. A path that does not exist yields no
+// files so callers can fall back.
+func (c *Config) teamsFiles() ([]string, error) {
+	info, err := os.Stat(c.TeamsFile) // #nosec G304: operator-provided config path
+	if err == nil && info.IsDir() {
+		entries, err := os.ReadDir(c.TeamsFile) // #nosec G304: operator-provided config path
+		if err != nil {
+			return nil, fmt.Errorf("failed to read teams dir %q: %w", c.TeamsFile, err)
+		}
+		var files []string
+		for _, e := range entries {
+			if e.IsDir() {
+				continue
+			}
+			name := e.Name()
+			if strings.HasSuffix(name, ".yaml") || strings.HasSuffix(name, ".yml") {
+				files = append(files, filepath.Join(c.TeamsFile, name))
+			}
+		}
+		sort.Strings(files)
+		return files, nil
+	}
+	if err != nil && !os.IsNotExist(err) {
+		return nil, fmt.Errorf("failed to stat teams file %q: %w", c.TeamsFile, err)
+	}
+	// Legacy single-file layout: the default directory replaced the tracked
+	// conf/teams.yaml (issue #515); deployments that still keep one file there
+	// keep working.
+	if err != nil && (c.TeamsFile == defaultTeamsDir || c.TeamsFile == strings.TrimSuffix(defaultTeamsDir, "/")) {
+		legacy := strings.TrimSuffix(c.TeamsFile, "/") + ".yaml"
+		if info, err := os.Stat(legacy); err == nil && !info.IsDir() {
+			return []string{legacy}, nil
+		}
+		return nil, nil
+	}
+	if err != nil {
+		return nil, nil // path not found - return empty slice to allow fallback
+	}
+	return []string{c.TeamsFile}, nil
+}
+
+// loadTeamsFromYAML loads the teams registry from c.TeamsFile (issue #515).
+// The path is a directory (the default conf/teams/, one file per league): every
+// *.yaml file is parsed and its `teams:` list merged, with at most one file
+// defining the global `attribution:` block and the file-level `league:`
+// default. It is also a single YAML file (the legacy layout); that behavior is
+// unchanged. Duplicate slugs and explicit ids are reported with the files that
+// hold them; malformed files and empty directories are rejected with
+// actionable errors. Returns empty if the registry is missing or empty.
 func (c *Config) loadTeamsFromYAML() ([]Team, domain.TeamAttributionRules, error) {
 	var rules domain.TeamAttributionRules
-	data, err := os.ReadFile(c.TeamsFile)
+	files, err := c.teamsFiles()
 	if err != nil {
-		if os.IsNotExist(err) {
-			// File not found - return empty slice to allow fallback
-			return nil, rules, nil
+		return nil, rules, err
+	}
+	if len(files) == 0 {
+		// An existing but empty teams directory is a misconfiguration; a
+		// missing path falls through to the legacy single-file layout.
+		if info, statErr := os.Stat(c.TeamsFile); statErr == nil && info.IsDir() {
+			return nil, rules, fmt.Errorf("teams directory %q contains no YAML files", c.TeamsFile)
 		}
-		return nil, rules, fmt.Errorf("failed to read teams file %q: %w", c.TeamsFile, err)
+		return nil, rules, nil // missing or empty registry
 	}
 
 	type YAMLConfig struct {
 		// League is the default league of teams that name none (#308).
-		League      string              `yaml:"league"`
-		Teams       []YAMLTeam          `yaml:"teams"`
-		Attribution YAMLTeamAttribution `yaml:"attribution"`
+		League      string               `yaml:"league"`
+		Teams       []YAMLTeam           `yaml:"teams"`
+		Attribution *YAMLTeamAttribution `yaml:"attribution"`
 	}
 
-	var cfg YAMLConfig
-	if err := yaml.Unmarshal(data, &cfg); err != nil {
-		return nil, rules, fmt.Errorf("failed to parse teams file %q: %w", c.TeamsFile, err)
+	// Parse every file first, then validate the merged list so duplicate slugs
+	// and identities are detected across files, not just within one of them.
+	var attribution *YAMLTeamAttribution
+	var fileLeague string
+	var yteams []YAMLTeam
+	var teamFile []string // file holding yteams[i], for error messages
+	for _, path := range files {
+		data, err := os.ReadFile(path) // #nosec G304: operator-provided config path
+		if err != nil {
+			return nil, rules, fmt.Errorf("failed to read teams file %q: %w", path, err)
+		}
+		var cfg YAMLConfig
+		if err := yaml.Unmarshal(data, &cfg); err != nil {
+			return nil, rules, fmt.Errorf("failed to parse teams file %q: %w", path, err)
+		}
+		if cfg.Attribution != nil {
+			if attribution != nil {
+				return nil, rules, fmt.Errorf("teams registry %q: attribution block must be defined in exactly one file", c.TeamsFile)
+			}
+			attribution = cfg.Attribution
+		}
+		if league := strings.TrimSpace(cfg.League); league != "" {
+			if fileLeague != "" && fileLeague != league {
+				return nil, rules, fmt.Errorf("teams registry %q: conflicting league defaults %q and %q", c.TeamsFile, fileLeague, league)
+			}
+			fileLeague = league
+		}
+		for _, yt := range cfg.Teams {
+			yteams = append(yteams, yt)
+			teamFile = append(teamFile, path)
+		}
 	}
 
-	if len(cfg.Teams) == 0 {
+	if len(yteams) == 0 {
 		return nil, rules, nil
 	}
 
 	// Validate and convert to Team
-	teams := make([]Team, 0, len(cfg.Teams))
-	seenSlugs := make(map[string]bool)
-	c.teamsFileLeague = strings.TrimSpace(cfg.League)
+	teams := make([]Team, 0, len(yteams))
+	seenSlugs := make(map[string]string) // slug -> file that first defined it
+	seenIDs := make(map[string]string)   // explicit id -> file that first defined it
+	c.teamsFileLeague = fileLeague
 
-	for i, yt := range cfg.Teams {
+	for i, yt := range yteams {
+		where := teamFile[i]
 		if yt.Slug == "" {
-			return nil, rules, fmt.Errorf("team %d: missing required field 'slug'", i+1)
+			return nil, rules, fmt.Errorf("team %d in %s: missing required field 'slug'", i+1, where)
 		}
 		if yt.Name == "" {
-			return nil, rules, fmt.Errorf("team %d (%s): missing required field 'name'", i+1, yt.Slug)
+			return nil, rules, fmt.Errorf("team %d in %s (%s): missing required field 'name'", i+1, where, yt.Slug)
 		}
 		if yt.ShortName == "" {
-			return nil, rules, fmt.Errorf("team %d (%s): missing required field 'short_name'", i+1, yt.Slug)
+			return nil, rules, fmt.Errorf("team %d in %s (%s): missing required field 'short_name'", i+1, where, yt.Slug)
 		}
 		if yt.Abbreviation == "" {
-			return nil, rules, fmt.Errorf("team %d (%s): missing required field 'abbreviation'", i+1, yt.Slug)
+			return nil, rules, fmt.Errorf("team %d in %s (%s): missing required field 'abbreviation'", i+1, where, yt.Slug)
 		}
 
-		if seenSlugs[yt.Slug] {
-			return nil, rules, fmt.Errorf("duplicate team slug %q", yt.Slug)
+		if first, ok := seenSlugs[yt.Slug]; ok {
+			if first == where {
+				return nil, rules, fmt.Errorf("duplicate team slug %q in %s", yt.Slug, where)
+			}
+			return nil, rules, fmt.Errorf("duplicate team slug %q in %s and %s", yt.Slug, first, where)
 		}
-		seenSlugs[yt.Slug] = true
+		seenSlugs[yt.Slug] = where
+
+		if id := strings.TrimSpace(yt.ID); id != "" {
+			if first, ok := seenIDs[id]; ok {
+				if first == where {
+					return nil, rules, fmt.Errorf("duplicate team id %q in %s", id, where)
+				}
+				return nil, rules, fmt.Errorf("duplicate team id %q in %s and %s", id, first, where)
+			}
+			seenIDs[id] = where
+		}
 
 		team := yt.toConfigTeam()
 		if team.League == "" {
-			team.League = c.defaultTeamLeague(strings.TrimSpace(cfg.League))
+			team.League = c.defaultTeamLeague(fileLeague)
 		}
 		teams = append(teams, team)
 	}
 
-	return teams, cfg.Attribution.Rules(), nil
+	if attribution != nil {
+		rules = attribution.Rules()
+	}
+	return teams, rules, nil
 }
 
 // loadEnvFile loads key=value pairs from a file.
@@ -2284,7 +2389,9 @@ func (c Config) Validate() error {
 	if relativeExplicit(c.SourcesFile, defaultSourcesDir) && relativeExplicit(c.SourcesFile, legacySourcesFile) {
 		errs = append(errs, fmt.Errorf("HSC_SOURCES_FILE must be an absolute path when explicitly set; got %q", c.SourcesFile))
 	}
-	if relativeExplicit(c.TeamsFile, defaultTeamsFile) {
+	// Both the directory default (issue #515) and the legacy single-file
+	// default are repo-relative and legal; anything else must be absolute.
+	if relativeExplicit(c.TeamsFile, defaultTeamsDir) && relativeExplicit(c.TeamsFile, legacyTeamsFile) {
 		errs = append(errs, fmt.Errorf("HSC_TEAMS_FILE must be an absolute path when explicitly set; got %q", c.TeamsFile))
 	}
 	if c.Env == "production" {
@@ -2313,7 +2420,7 @@ func (c Config) Validate() error {
 
 // validateSourceRegistration checks the league-aware registration fields
 // (issue #310): the scope, language tag and league priorities of every
-// source, the team of a team feed against conf/teams.yaml and the source's
+// source, the team of a team feed against conf/teams/ and the source's
 // leagues, and that no endpoint is registered twice.
 func (c Config) validateSourceRegistration() []error {
 	var errs []error

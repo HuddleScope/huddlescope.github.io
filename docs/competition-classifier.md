@@ -33,9 +33,9 @@ text. Identical input, ruleset and catalog always give byte-identical results, w
 | `unsupported` | `terms` and `path_segments` of sports and competitions that are never covered: other sports, NCAA basketball and baseball, U Sports. |
 | `competitions` | Per competition (`id` from the registry, league or grouping): explicit `terms`, URL `path_segments`, `weak_terms`, `weak_team_names` and `team_sport_qualifiers` (leagues only). |
 
-Team names come from `conf/teams.yaml` by league. A team's full name is an explicit term, while its short name and aliases
+Team names come from `conf/teams/` by league. A team's full name is an explicit term, while its short name and aliases
 are weak. With `weak_team_names: true` (FBS, FCS) the full name is weak too, because "Kentucky Wildcats" also names a
-basketball team. The ruleset holds vocabulary only. Rosters stay in `conf/teams.yaml`.
+basketball team. The ruleset holds vocabulary only. Rosters stay in `conf/teams/`.
 
 Loading fails on: an unknown competition, vocabulary for the relevance league, a term or segment claimed twice or claimed
 from the NFL ruleset's `nfl_terms` and `nfl_path_segments`, a weak term that is explicit elsewhere or unsupported, and

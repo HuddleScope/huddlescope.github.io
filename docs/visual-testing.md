@@ -197,7 +197,7 @@ script runs, so without JavaScript every team is listed and linked.
 
 - **Complete directory.** `scripts/team-directory-build.sh` (run by
   `scripts/visual-test.sh`) builds `dist/team-directory-site` with every
-  NFL, CFL, FBS and FCS team of `conf/teams.yaml` (through the offline
+  NFL, CFL, FBS and FCS team of `conf/teams/` (through the offline
   `huddlescope catalog build`), served on its own port for
   `tests/visual/team-directory.spec.mjs`. It checks the no-JavaScript list,
   search by name and abbreviation (case, accents and punctuation folded),

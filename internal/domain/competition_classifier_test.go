@@ -160,27 +160,40 @@ func loadTestCompetitionRegistryWith(t *testing.T, enabled func(id string, enabl
 	return r
 }
 
-// loadCompetitionTestTeams reads conf/teams.yaml (NFL and CFL teams).
+// loadCompetitionTestTeams reads the committed teams registry (issue #515:
+// conf/teams/, one file per league) and returns every team.
 func loadCompetitionTestTeams(t *testing.T) []Team {
 	t.Helper()
-	var tf struct {
-		League string `yaml:"league"`
-		Teams  []struct {
-			Name         string   `yaml:"name"`
-			ShortName    string   `yaml:"short_name"`
-			Abbreviation string   `yaml:"abbreviation"`
-			Aliases      []string `yaml:"aliases"`
-			League       string   `yaml:"league"`
-		} `yaml:"teams"`
+	files, err := filepath.Glob(filepath.Join("..", "..", "conf", "teams", "*.yaml"))
+	if err != nil || len(files) == 0 {
+		t.Fatalf("read teams dir: %v (%d files)", err, len(files))
 	}
-	readConfYAML(t, "teams.yaml", &tf)
 	var teams []Team
-	for _, tt := range tf.Teams {
-		league := tt.League
-		if league == "" {
-			league = tf.League
+	for _, f := range files {
+		var tf struct {
+			League string `yaml:"league"`
+			Teams  []struct {
+				Name         string   `yaml:"name"`
+				ShortName    string   `yaml:"short_name"`
+				Abbreviation string   `yaml:"abbreviation"`
+				Aliases      []string `yaml:"aliases"`
+				League       string   `yaml:"league"`
+			} `yaml:"teams"`
 		}
-		teams = append(teams, Team{Name: tt.Name, ShortName: tt.ShortName, Abbreviation: tt.Abbreviation, Aliases: tt.Aliases, League: league})
+		data, err := os.ReadFile(f) //nolint:gosec // committed config
+		if err != nil {
+			t.Fatalf("read %s: %v", f, err)
+		}
+		if err := yaml.Unmarshal(data, &tf); err != nil {
+			t.Fatalf("parse %s: %v", f, err)
+		}
+		for _, tt := range tf.Teams {
+			league := tt.League
+			if league == "" {
+				league = tf.League
+			}
+			teams = append(teams, Team{Name: tt.Name, ShortName: tt.ShortName, Abbreviation: tt.Abbreviation, Aliases: tt.Aliases, League: league})
+		}
 	}
 	return teams
 }

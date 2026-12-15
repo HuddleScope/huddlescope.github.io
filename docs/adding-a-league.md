@@ -31,11 +31,12 @@ today) or in the NFL ruleset's other-sport lists (`ufl` is in `conf/nfl_relevanc
 overlaps rather than guessing. Enabling the league releases its terms from the NFL other-sport lists automatically,
 but not its URL sections ([competition-classifier.md](competition-classifier.md#evidence)).
 
-### 3. Reference data (`conf/teams.yaml`)
+### 3. Reference data (`conf/teams/`)
 
-Add each team with `slug`, `name`, `short_name`, `abbreviation`, `league: <id>`, `aliases` and its `division` or
-season `affiliations` ([team-identity.md](team-identity.md)). A team's full name becomes explicit evidence; its short
-name and aliases stay weak, so a shared nickname ("Lions") never decides a league.
+Add a `conf/teams/<id>.yaml` file for the league (one file per league, issue #515) and add each team with `slug`,
+`name`, `short_name`, `abbreviation`, `league: <id>`, `aliases` and its `division` or season `affiliations`
+([team-identity.md](team-identity.md), [conf/teams/README.md](../conf/teams/README.md)). A team's full name becomes
+explicit evidence; its short name and aliases stay weak, so a shared nickname ("Lions") never decides a league.
 
 Build and verify the league's reference catalog with `huddlescope catalog build --league <id>` and `catalog verify`
 ([reference-catalogs.md](reference-catalogs.md)). It is published as a release asset by `catalog-release.yml`, never

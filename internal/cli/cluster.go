@@ -39,7 +39,7 @@ missed merges) are listed with the clusterer's scores for the pair and the
 JoinDecision that placed the newer article.
 
 Teams and people are attached with the configured extractors
-(conf/teams.yaml, conf/entities.yaml), as in production.
+(conf/teams/, conf/entities.yaml), as in production.
 
 Offline and read-only: no database, no network, nothing written.
 With --gate the command fails when the configured clusterer has a lower F1

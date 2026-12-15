@@ -1,5 +1,5 @@
 // Team directory search and filters (issue #406 / UX-05) on the complete
-// team directory: every team of conf/teams.yaml for the NFL, CFL and NCAA
+// team directory: every team of conf/teams/ for the NFL, CFL and NCAA
 // (FBS and FCS), built by scripts/team-directory-build.sh and served on
 // DIRECTORY_PORT (playwright.config.mjs). Covers the no-JavaScript list,
 // search, combined and dependent filters, FBS/FCS separation, empty
