@@ -108,6 +108,7 @@ runbook: [Publication architecture at a glance](ops-runbook.md#publication-archi
 |----------|----------------|
 | [ops-runbook.md](ops-runbook.md) | **The operations runbook**: architecture, provisioning, refresh, recovery, retention, secrets |
 | [db-perf-01-turso-row-audit.md](db-perf-01-turso-row-audit.md) | Turso row-consumption audit (DB-PERF-01): pre/post-index baseline, query attribution, quota and remediation |
+| [db-perf-07a-turso-usage-sources.md](db-perf-07a-turso-usage-sources.md) | Turso usage-source investigation (DB-PERF-07a): usage surfaces, least-privilege credentials, and the read-consumption telemetry model |
 | [portable-deployment.md](portable-deployment.md) | Running the binary outside the repo (VPS, Raspberry Pi) |
 | [systemd-deployment.md](systemd-deployment.md) | Installing the ingest timer with systemd |
 | [../scripts/deploy/README.md](../scripts/deploy/README.md) | Deployment helper scripts |

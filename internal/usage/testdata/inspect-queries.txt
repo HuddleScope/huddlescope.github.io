@@ -1,0 +1,34 @@
+QUERY                                                                                                                    ROWS WRITTEN  ROWS READ  
+SELECT story_id, story_data, display_title, url_key, first_seen_at, published_at                                         0             711790     
+	FROM stories WHERE NOT EXISTS (                                                                                                                  
+	SELECT 1 FROM admission_quarantine q                                                                                                             
+	WHERE q.story_key = stories.story_key                                                                                                            
+	   OR (q.url <> '' AND q.url = COALESCE(stories.canonical_url, ''))                                                                              
+) AND stories.published_at >= ? AND stories.published_at <= ? ORDER BY published_at DESC, story_id ASC                                            
+COMMIT                                                                                                                   0             0          
+BEGIN                                                                                                                    0             0          
+PRAGMA foreign_keys = ON                                                                                                 0             0          
+SELECT DISTINCT observed_at FROM story_rank_history                                                                      0             419414     
+		WHERE observed_at >= ? AND observed_at < ?                                                                                                      
+		ORDER BY observed_at                                                                                                                            
+SELECT story_id, story_key, COALESCE(dedupe_key, ''),                                                                    0             4990       
+	COALESCE(title, ''), COALESCE(summary, ''), COALESCE(canonical_url, ''), published_at,                                                           
+	COALESCE(headline, ''), COALESCE(guid, ''), display_title, url_key, membership_status,                                                           
+	COALESCE(story_data, '')                                                                                                                         
+	FROM stories WHERE story_key = ?                                                                                                                 
+INSERT INTO stories                                                                                                      17680         2210       
+		(story_id, story_key, title, summary, published_at,                                                                                             
+		 canonical_url, guid, story_data, dedupe_key, status, created_at, first_seen_at, updated_at, headline, display_title,                           
+		 url_key, membership_status)                                                                                                                    
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', ?, ?, ?, ?, ?, ?, ?)                                                                               
+SELECT competition_id, role FROM story_competitions WHERE story_id = ?                                                   0             16906      
+SELECT run_id, origin, started_at, finished_at, status,                                                                  0             53667      
+	sources_checked, sources_succeeded, entries_fetched, stories_created, stories_updated, error_summary,                                            
+	league_outcomes, league_scope, competition_ruleset, catalog_digest                                                                               
+		FROM ingest_runs                                                                                                                                
+		WHERE status IN ('ok', 'partial') AND finished_at IS NOT NULL AND finished_at != ''                                                             
+			AND league_scope = ''                                                                                                                          
+		ORDER BY finished_at DESC, started_at DESC                                                                                                      
+		LIMIT 1                                                                                                                                         
+INSERT OR REPLACE INTO story_competitions (story_id, competition_id, role) VALUES (?, ?, ?)                              5484          0          
+

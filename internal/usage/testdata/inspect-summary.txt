@@ -1,0 +1,4 @@
+Total space used: 96 MB
+Number of rows read: 402019743
+Number of rows written: 565484
+Embedded syncs: 36 MB
