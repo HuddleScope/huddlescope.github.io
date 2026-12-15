@@ -424,6 +424,54 @@ had left 17 of PFF's 32 team feeds untested, probing confirmed all 17, and
 they were registered enabled (see the NFL section above) — closing the
 14-club gap without touching SB Nation. The NCAA club gap stays bounded by
 the network and SIDEARM structure.
+## NCAA team-dedicated fan-site search (2026-12-14)
+
+The league-level gap search above leaves a second question open: do the
+biggest FBS programs have a team-dedicated fan site with a usable feed? A
+search across Alabama, Michigan, Ohio State, Georgia, Texas and LSU found the
+usual structure — a large message-board forum, network sites (247Sports, On3,
+SB Nation) and a few independent fan blogs. Each candidate feed got one
+ingestion request (`rss.Validator`, the same code path `ingest sources check`
+uses, default HuddleScope identity, one request per candidate). Six feeds
+answered and are registered **disabled** with `acceptable_use: unknown`; the
+rest returned 404 or an HTML page. **No `enabled` flag changed.**
+
+| Source | Team | Tested URL | Status | Content type | Parsed | Newest item | Disposition |
+| --- | --- | --- | ---: | --- | --- | --- | --- |
+| `tidefans` | Alabama | `https://news.tidefans.com/feed/` | 200 | `application/rss+xml` | 10 | 2026-12-10 | Candidate, disabled: forum news feed, permission undocumented |
+| `gbmwolverine` | Michigan | `https://gbmwolverine.com/feed` | 200 | `application/xml` | 78 | 2026-12-13 | Candidate, disabled: fan site, permission undocumented |
+| `dawnofthedawg` | Georgia | `https://dawnofthedawg.com/feed` | 200 | `application/xml` | 83 | 2026-12-13 | Candidate, disabled: fan blog, permission undocumented |
+| `hookemheadlines` | Texas | `https://hookemheadlines.com/feed` | 200 | `application/xml` | 78 | 2026-12-13 | Candidate, disabled: fan blog, permission undocumented |
+| `orangebloods` | Texas | `https://www.orangebloods.com/feed/` | 200 | `application/rss+xml` | 10 | 2026-12-13 | Candidate, disabled: fan and recruiting site, permission undocumented |
+| `austinhornsfan` | Texas | `https://austinhornsfan.com/feed/` | 200 | `application/rss+xml` | 10 | 2026-12-11 | Candidate, disabled: fan blog, permission undocumented |
+
+These are fan-run sites, not official or permissively licensed news sources.
+None has had its robots.txt or terms of use reviewed, so `acceptable_use`
+stays `unknown` and each waits for RSS-ACCESS-05 (#330) like every other
+undocumented source. GBMWolverine carries betting advertisements and TideFans
+is the news section of a forum; both are still registered as candidates,
+because the terms review — not the probe — is what decides their fate.
+
+### Not registered (no feed, or not a feed)
+
+| Candidate | Team | Finding (2026-12-14) |
+| --- | --- | --- |
+| Eleven Warriors | Ohio State | `/rss` and `/feed` both HTTP 404 — the site is active but publishes no public feed |
+| And The Valley Shook | LSU | `/feed` answers HTTP 200 but returns an HTML page, not a feed |
+| TigerBait, LSU Fans | LSU | HTTP 404 |
+| Dawg Sports, Dawg Post, The Dawgbone, Dawgs.com, DawgsCentral | Georgia | HTTP 404, an HTML page, or a 403 bot challenge (DawgsCentral) |
+| On Texas Football, Surly Horns | Texas | HTTP 404 or an HTML page |
+
+### Structural conclusion
+
+NCAA admission has no team-dedicated category: no registered NCAA source uses
+a `team:` field or a dedicated admission, so a team-dedicated NCAA source would
+be a new category rather than an extension of an existing one. Team-level NCAA
+coverage therefore stays bounded by networks (On3 is enabled; SB Nation is
+restricted pending the deferred PMC terms review) and by conference feeds
+blocked by SIDEARM terms. The six fan-site feeds above are registered only as
+candidates; whether any becomes a source is an RSS-ACCESS-05 decision, and the
+same probe can be repeated for the remaining programs in a later session.
 
 ## Procedure for repeat audits and new sources (CFL, NCAA)
 
