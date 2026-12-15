@@ -1,0 +1,35 @@
+{{ define "main" }}
+  {{/* Date archive index (issue #33 / HS-033): /archive/ groups the month
+       pages (content/archive/_content.gotmpl) by year, newest month first.
+       The story counts come from the month pages themselves, so the index
+       can never disagree with them; stories without a publication date have
+       no month and live only in the newest-first story archive. */}}
+  {{ $months := sort .Pages "Params.month" "desc" }}
+  <section class="content-list" aria-labelledby="archive-heading">
+    <header class="page-header">
+      <h1 class="content-title" id="archive-heading">{{ .Title }}</h1>
+      {{ with .Description }}<p class="content-intro">{{ . }}</p>{{ end }}
+      <p class="page-note">Looking for the newest coverage? <a href="{{ "stories/" | relURL }}">Browse every story, newest first</a>.</p>
+    </header>
+    {{ if $months }}
+      {{ $years := slice }}
+      {{ range $months }}{{ $y := printf "%.4s" .Params.month }}{{ if not (in $years $y) }}{{ $years = $years | append $y }}{{ end }}{{ end }}
+      {{ range $years }}
+        {{ $year := . }}
+    <section class="archive-year" aria-labelledby="archive-year-{{ $year }}">
+      <h2 class="archive-year-title" id="archive-year-{{ $year }}">{{ $year }}</h2>
+      <ul class="entity-index archive-months">
+        {{ range $months }}{{ if eq (printf "%.4s" .Params.month) $year }}
+        <li><a href="{{ .RelPermalink }}">{{ .Title }}</a><span class="archive-count">{{ .Params.count }} {{ cond (eq (int .Params.count) 1) "story" "stories" }}</span></li>
+        {{ end }}{{ end }}
+      </ul>
+    </section>
+      {{ end }}
+    {{ else }}
+    <div class="no-content">
+      <p>No dated stories yet.</p>
+      <p><a href="{{ "stories/" | relURL }}">Browse all stories</a>.</p>
+    </div>
+    {{ end }}
+  </section>
+{{ end }}

@@ -37,6 +37,13 @@ export const PAGES = [
   // its search, filters and completeness live in team-directory.spec.mjs
   // against the complete directory build.
   { name: 'teams', path: '/teams/', screenshots: [] },
+  // Issue #33 (HS-033): the date archive and the story archive with the
+  // search form. Layout and accessibility checks only — their behaviour
+  // (month pagination, search results, no-JavaScript fallback) lives in
+  // search.spec.mjs, and the fixture has a single month, so screenshot
+  // baselines would add nothing here.
+  { name: 'archive', path: '/archive/', screenshots: [] },
+  { name: 'stories', path: '/stories/', screenshots: [] },
   // Issue #411 (UX-10): every redesigned directory gets desktop, tablet and
   // mobile baselines, on top of the overflow and section-gap checks the
   // PAGES loop already runs at every width.

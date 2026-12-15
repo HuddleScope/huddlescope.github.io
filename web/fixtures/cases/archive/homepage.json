@@ -1,0 +1,457 @@
+{
+ "version": "2",
+ "generatedAt": "2026-11-19T08:00:00Z",
+ "stories": [
+  {
+   "id": "archive-case-march-c",
+   "title": "Archive case: March headline C",
+   "summary": "Archive case: March headline C — summary.",
+   "firstPublishedAt": "2024-03-18T10:00:00Z",
+   "lastPublishedAt": "2024-03-20T09:00:00Z",
+   "score": 90,
+   "evidenceLevel": "reported",
+   "evidenceLevelCSS": "reported",
+   "publishers": [
+    {
+     "id": "espn-nfl",
+     "name": "ESPN",
+     "url": "https://espn.example.com/nfl/archive-case-march-c"
+    },
+    {
+     "id": "nfl-com",
+     "name": "NFL.com",
+     "url": "https://nfl.example.com/news/archive-case-march-c"
+    }
+   ],
+   "teams": [],
+   "storyPath": "/stories/archive-case-march-c/"
+  },
+  {
+   "id": "archive-case-march-b",
+   "title": "Archive case: March headline B",
+   "summary": "Archive case: March headline B — summary.",
+   "firstPublishedAt": "2024-03-08T10:00:00Z",
+   "lastPublishedAt": "2024-03-10T09:00:00Z",
+   "score": 80,
+   "evidenceLevel": "reported",
+   "evidenceLevelCSS": "reported",
+   "publishers": [
+    {
+     "id": "espn-nfl",
+     "name": "ESPN",
+     "url": "https://espn.example.com/nfl/archive-case-march-b"
+    },
+    {
+     "id": "nfl-com",
+     "name": "NFL.com",
+     "url": "https://nfl.example.com/news/archive-case-march-b"
+    }
+   ],
+   "teams": [],
+   "storyPath": "/stories/archive-case-march-b/"
+  },
+  {
+   "id": "archive-case-march-a",
+   "title": "Archive case: March headline A, reprinted",
+   "summary": "Archive case: March headline A, reprinted — summary.",
+   "firstPublishedAt": "2023-04-01T10:00:00Z",
+   "lastPublishedAt": "2023-04-05T08:00:00Z",
+   "score": 70,
+   "evidenceLevel": "reported",
+   "evidenceLevelCSS": "reported",
+   "publishers": [
+    {
+     "id": "espn-nfl",
+     "name": "ESPN",
+     "url": "https://espn.example.com/nfl/archive-case-march-a"
+    },
+    {
+     "id": "nfl-com",
+     "name": "NFL.com",
+     "url": "https://nfl.example.com/news/archive-case-march-a"
+    }
+   ],
+   "teams": [],
+   "storyPath": "/stories/archive-case-march-a/"
+  },
+  {
+   "id": "archive-case-january",
+   "title": "Archive case: January roundup",
+   "summary": "Archive case: January roundup — summary.",
+   "firstPublishedAt": "2024-01-15T10:00:00Z",
+   "lastPublishedAt": "2024-01-20T12:00:00Z",
+   "score": 60,
+   "evidenceLevel": "reported",
+   "evidenceLevelCSS": "reported",
+   "publishers": [
+    {
+     "id": "espn-nfl",
+     "name": "ESPN",
+     "url": "https://espn.example.com/nfl/archive-case-january"
+    },
+    {
+     "id": "nfl-com",
+     "name": "NFL.com",
+     "url": "https://nfl.example.com/news/archive-case-january"
+    }
+   ],
+   "teams": [],
+   "storyPath": "/stories/archive-case-january/"
+  },
+  {
+   "id": "archive-case-2023",
+   "title": "Archive case: April 2023 look back",
+   "summary": "Archive case: April 2023 look back — summary.",
+   "firstPublishedAt": "2023-04-20T10:00:00Z",
+   "lastPublishedAt": "2023-04-28T14:00:00Z",
+   "score": 50,
+   "evidenceLevel": "reported",
+   "evidenceLevelCSS": "reported",
+   "publishers": [
+    {
+     "id": "espn-nfl",
+     "name": "ESPN",
+     "url": "https://espn.example.com/nfl/archive-case-2023"
+    },
+    {
+     "id": "nfl-com",
+     "name": "NFL.com",
+     "url": "https://nfl.example.com/news/archive-case-2023"
+    }
+   ],
+   "teams": [],
+   "storyPath": "/stories/archive-case-2023/"
+  },
+  {
+   "id": "archive-case-flip",
+   "title": "Archive case: flip story, undated owner",
+   "summary": "Archive case: flip story, undated owner — summary.",
+   "firstPublishedAt": "2024-02-10T10:00:00Z",
+   "lastPublishedAt": "2024-02-14T10:00:00Z",
+   "score": 40,
+   "evidenceLevel": "reported",
+   "evidenceLevelCSS": "reported",
+   "publishers": [
+    {
+     "id": "espn-nfl",
+     "name": "ESPN",
+     "url": "https://espn.example.com/nfl/archive-case-flip"
+    },
+    {
+     "id": "nfl-com",
+     "name": "NFL.com",
+     "url": "https://nfl.example.com/news/archive-case-flip"
+    }
+   ],
+   "teams": [],
+   "storyPath": "/stories/archive-case-flip/"
+  },
+  {
+   "id": "archive-case-undated",
+   "title": "Archive case: undated story",
+   "summary": "Archive case: undated story — summary.",
+   "firstPublishedAt": "2024-03-01T08:00:00Z",
+   "lastPublishedAt": "2024-03-01T08:00:00Z",
+   "score": 30,
+   "evidenceLevel": "reported",
+   "evidenceLevelCSS": "reported",
+   "publishers": [
+    {
+     "id": "espn-nfl",
+     "name": "ESPN",
+     "url": "https://espn.example.com/nfl/archive-case-undated"
+    },
+    {
+     "id": "nfl-com",
+     "name": "NFL.com",
+     "url": "https://nfl.example.com/news/archive-case-undated"
+    }
+   ],
+   "teams": [],
+   "storyPath": "/stories/archive-case-undated/"
+  }
+ ],
+ "latest": [],
+ "teams": [
+  {
+   "slug": "49ers",
+   "name": "San Francisco 49ers",
+   "short_name": "49ers",
+   "abbreviation": "SF",
+   "division": "nfc west"
+  },
+  {
+   "slug": "chiefs",
+   "name": "Kansas City Chiefs",
+   "short_name": "Chiefs",
+   "abbreviation": "KC",
+   "division": "afc west"
+  },
+  {
+   "slug": "cowboys",
+   "name": "Dallas Cowboys",
+   "short_name": "Cowboys",
+   "abbreviation": "DAL",
+   "division": "nfc east"
+  }
+ ],
+ "storyPages": [
+  {
+   "storyId": "archive-case-march-a",
+   "slug": "archive-case-march-a",
+   "firstSeenAt": "2024-03-10T10:00:00Z",
+   "title": "Archive case: March headline A",
+   "description": "Archive case: March headline A — summary.",
+   "canonical": "/stories/archive-case-march-a/",
+   "teams": [],
+   "articles": [
+    {
+     "sourceId": "espn",
+     "sourceName": "ESPN",
+     "url": "https://espn.example.com/nfl/archive-case-march-a",
+     "title": "ESPN coverage of archive-case-march-a",
+     "publishedAt": "2024-03-15T14:00:00Z"
+    },
+    {
+     "sourceId": "nfl",
+     "sourceName": "NFL.com",
+     "url": "https://nfl.example.com/nfl/archive-case-march-a",
+     "title": "NFL.com coverage of archive-case-march-a",
+     "publishedAt": "2024-03-15T14:00:00Z"
+    }
+   ],
+   "source": "multi",
+   "pageKey": "archive-case-march-a",
+   "firstPublishedAt": "2024-03-10T10:00:00Z",
+   "lastPublishedAt": "2024-03-15T14:00:00Z"
+  },
+  {
+   "storyId": "archive-case-flip",
+   "slug": "archive-case-flip",
+   "firstSeenAt": "2024-02-10T10:00:00Z",
+   "title": "Archive case: flip story, dated entry",
+   "description": "Archive case: flip story, dated entry — summary.",
+   "canonical": "/stories/archive-case-flip/",
+   "teams": [],
+   "articles": [
+    {
+     "sourceId": "espn",
+     "sourceName": "ESPN",
+     "url": "https://espn.example.com/nfl/archive-case-flip",
+     "title": "ESPN coverage of archive-case-flip",
+     "publishedAt": "2024-02-14T10:00:00Z"
+    },
+    {
+     "sourceId": "nfl",
+     "sourceName": "NFL.com",
+     "url": "https://nfl.example.com/nfl/archive-case-flip",
+     "title": "NFL.com coverage of archive-case-flip",
+     "publishedAt": "2024-02-14T10:00:00Z"
+    }
+   ],
+   "source": "multi",
+   "pageKey": "archive-case-flip",
+   "firstPublishedAt": "2024-02-10T10:00:00Z",
+   "lastPublishedAt": "2024-02-14T10:00:00Z"
+  },
+  {
+   "storyId": "archive-case-january",
+   "slug": "archive-case-january",
+   "firstSeenAt": "2024-01-15T10:00:00Z",
+   "title": "Archive case: January roundup",
+   "description": "Archive case: January roundup — summary.",
+   "canonical": "/stories/archive-case-january/",
+   "teams": [],
+   "articles": [
+    {
+     "sourceId": "espn",
+     "sourceName": "ESPN",
+     "url": "https://espn.example.com/nfl/archive-case-january",
+     "title": "ESPN coverage of archive-case-january",
+     "publishedAt": "2024-01-20T12:00:00Z"
+    },
+    {
+     "sourceId": "nfl",
+     "sourceName": "NFL.com",
+     "url": "https://nfl.example.com/nfl/archive-case-january",
+     "title": "NFL.com coverage of archive-case-january",
+     "publishedAt": "2024-01-20T12:00:00Z"
+    }
+   ],
+   "source": "multi",
+   "pageKey": "archive-case-january",
+   "firstPublishedAt": "2024-01-15T10:00:00Z",
+   "lastPublishedAt": "2024-01-20T12:00:00Z"
+  },
+  {
+   "storyId": "archive-case-2023",
+   "slug": "archive-case-2023",
+   "firstSeenAt": "2023-04-20T10:00:00Z",
+   "title": "Archive case: April 2023 look back",
+   "description": "Archive case: April 2023 look back — summary.",
+   "canonical": "/stories/archive-case-2023/",
+   "teams": [],
+   "articles": [
+    {
+     "sourceId": "espn",
+     "sourceName": "ESPN",
+     "url": "https://espn.example.com/nfl/archive-case-2023",
+     "title": "ESPN coverage of archive-case-2023",
+     "publishedAt": "2023-04-28T14:00:00Z"
+    },
+    {
+     "sourceId": "nfl",
+     "sourceName": "NFL.com",
+     "url": "https://nfl.example.com/nfl/archive-case-2023",
+     "title": "NFL.com coverage of archive-case-2023",
+     "publishedAt": "2023-04-28T14:00:00Z"
+    }
+   ],
+   "source": "multi",
+   "pageKey": "archive-case-2023",
+   "firstPublishedAt": "2023-04-20T10:00:00Z",
+   "lastPublishedAt": "2023-04-28T14:00:00Z"
+  },
+  {
+   "storyId": "archive-case-march-c",
+   "slug": "archive-case-march-c",
+   "firstSeenAt": "2024-03-18T10:00:00Z",
+   "title": "Archive case: March headline C",
+   "description": "Archive case: March headline C — summary.",
+   "canonical": "/stories/archive-case-march-c/",
+   "teams": [],
+   "articles": [
+    {
+     "sourceId": "espn",
+     "sourceName": "ESPN",
+     "url": "https://espn.example.com/nfl/archive-case-march-c",
+     "title": "ESPN coverage of archive-case-march-c",
+     "publishedAt": "2024-03-20T09:00:00Z"
+    },
+    {
+     "sourceId": "nfl",
+     "sourceName": "NFL.com",
+     "url": "https://nfl.example.com/nfl/archive-case-march-c",
+     "title": "NFL.com coverage of archive-case-march-c",
+     "publishedAt": "2024-03-20T09:00:00Z"
+    }
+   ],
+   "source": "multi",
+   "pageKey": "archive-case-march-c",
+   "firstPublishedAt": "2024-03-18T10:00:00Z",
+   "lastPublishedAt": "2024-03-20T09:00:00Z"
+  },
+  {
+   "storyId": "archive-case-march-b",
+   "slug": "archive-case-march-b",
+   "firstSeenAt": "2024-03-08T10:00:00Z",
+   "title": "Archive case: March headline B",
+   "description": "Archive case: March headline B — summary.",
+   "canonical": "/stories/archive-case-march-b/",
+   "teams": [],
+   "articles": [
+    {
+     "sourceId": "espn",
+     "sourceName": "ESPN",
+     "url": "https://espn.example.com/nfl/archive-case-march-b",
+     "title": "ESPN coverage of archive-case-march-b",
+     "publishedAt": "2024-03-10T09:00:00Z"
+    },
+    {
+     "sourceId": "nfl",
+     "sourceName": "NFL.com",
+     "url": "https://nfl.example.com/nfl/archive-case-march-b",
+     "title": "NFL.com coverage of archive-case-march-b",
+     "publishedAt": "2024-03-10T09:00:00Z"
+    }
+   ],
+   "source": "multi",
+   "pageKey": "archive-case-march-b",
+   "firstPublishedAt": "2024-03-08T10:00:00Z",
+   "lastPublishedAt": "2024-03-10T09:00:00Z"
+  },
+  {
+   "storyId": "archive-case-march-a",
+   "slug": "archive-case-march-a",
+   "firstSeenAt": "2023-04-01T10:00:00Z",
+   "title": "Archive case: March headline A, reprinted",
+   "description": "Archive case: March headline A, reprinted — summary.",
+   "canonical": "/stories/archive-case-march-a/",
+   "teams": [],
+   "articles": [
+    {
+     "sourceId": "espn",
+     "sourceName": "ESPN",
+     "url": "https://espn.example.com/nfl/archive-case-march-a",
+     "title": "ESPN coverage of archive-case-march-a",
+     "publishedAt": "2023-04-05T08:00:00Z"
+    },
+    {
+     "sourceId": "nfl",
+     "sourceName": "NFL.com",
+     "url": "https://nfl.example.com/nfl/archive-case-march-a",
+     "title": "NFL.com coverage of archive-case-march-a",
+     "publishedAt": "2023-04-05T08:00:00Z"
+    }
+   ],
+   "source": "multi",
+   "pageKey": "archive-case-march-a",
+   "firstPublishedAt": "2023-04-01T10:00:00Z",
+   "lastPublishedAt": "2023-04-05T08:00:00Z"
+  },
+  {
+   "storyId": "archive-case-flip",
+   "slug": "archive-case-flip",
+   "firstSeenAt": "2024-03-01T08:00:00Z",
+   "title": "Archive case: flip story, undated owner",
+   "description": "Archive case: flip story, undated owner — summary.",
+   "canonical": "/stories/archive-case-flip/",
+   "teams": [],
+   "articles": [
+    {
+     "sourceId": "espn",
+     "sourceName": "ESPN",
+     "url": "https://espn.example.com/nfl/archive-case-flip",
+     "title": "ESPN coverage of archive-case-flip",
+     "publishedAt": null
+    },
+    {
+     "sourceId": "nfl",
+     "sourceName": "NFL.com",
+     "url": "https://nfl.example.com/nfl/archive-case-flip",
+     "title": "NFL.com coverage of archive-case-flip",
+     "publishedAt": null
+    }
+   ],
+   "source": "multi",
+   "pageKey": "archive-case-flip"
+  },
+  {
+   "storyId": "archive-case-undated",
+   "slug": "archive-case-undated",
+   "firstSeenAt": "2024-03-01T08:00:00Z",
+   "title": "Archive case: undated story",
+   "description": "Archive case: undated story — summary.",
+   "canonical": "/stories/archive-case-undated/",
+   "teams": [],
+   "articles": [
+    {
+     "sourceId": "espn",
+     "sourceName": "ESPN",
+     "url": "https://espn.example.com/nfl/archive-case-undated",
+     "title": "ESPN coverage of archive-case-undated",
+     "publishedAt": null
+    },
+    {
+     "sourceId": "nfl",
+     "sourceName": "NFL.com",
+     "url": "https://nfl.example.com/nfl/archive-case-undated",
+     "title": "NFL.com coverage of archive-case-undated",
+     "publishedAt": null
+    }
+   ],
+   "source": "multi",
+   "pageKey": "archive-case-undated"
+  }
+ ]
+}

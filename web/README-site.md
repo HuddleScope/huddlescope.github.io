@@ -15,6 +15,7 @@ data files it renders are described in [README-data.md](README-data.md).
   - [People, topics and the tag cloud (issues #264/#265)](#people-topics-and-the-tag-cloud-issues-264265)
   - [Story photographs (issue #323)](#story-photographs-issue-323)
   - [Homepage and story archive (issue #267)](#homepage-and-story-archive-issue-267)
+  - [Date archive and search (issue #33)](#date-archive-and-search-issue-33)
 - [Commands](#commands)
 - [Brand assets (issue #144)](#brand-assets-issue-144)
   - [Origin](#origin)
@@ -240,6 +241,30 @@ troubleshooting: [docs/rss-publication.md](../docs/rss-publication.md).
   (`/stories/page/N/`, `[params.archive] pageSize`): newest day first, higher
   snapshot score first within a day. The homepage links to it ("More
   stories").
+
+### Date archive and search (issue #33)
+
+- `/archive/` groups the dated stories by publication month: one term page
+  per month (`/archive/<YYYY-MM>/`, paginated with `[params.archive]
+  pageSize`) under a year-grouped index. The months are a Hugo taxonomy
+  (`month = "archive"` in `hugo.toml`) whose terms `content/archive/
+  _content.gotmpl` creates from the same `storyPages` projection the story
+  pages use, so the archive can never disagree with `/stories/`; the last
+  projection entry of a slug owns it (issue #345), exactly like the story
+  pages. Stories without a publication date get no month and live only in
+  the newest-first story archive. See
+  [docs/static-browsing.md](../docs/static-browsing.md).
+- The search on `/stories/` (`partials/site-search.html` +
+  `assets/js/site-search.js`) is a progressive enhancement: the form is
+  rendered hidden and one inline script reveals it, the paginated archive is
+  the complete no-JavaScript experience, and the browser matches queries
+  against the precomputed public index at `/search/index.json` (titles,
+  slugs, months only — never credentials). `[params.search] maxEntries`
+  caps the index (newest first); results are built with
+  `createElement`/`textContent`, so a headline can never inject markup.
+- Neither the archive nor the search page publishes a feed (term outputs are
+  HTML only and `/search/` has no HTML output), and both are deterministic:
+  stable sorts (slug, then date) keep rebuilds byte-identical.
 
 ## Commands
 

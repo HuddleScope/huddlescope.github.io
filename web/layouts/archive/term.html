@@ -1,0 +1,40 @@
+{{ define "main" }}
+  {{/* One month of the date archive (issue #33 / HS-033): the ordered story
+       slugs come from the month page's params (content/archive/_content.gotmpl,
+       newest first); the story pages are resolved here and paginated with
+       [params.archive] pageSize, like every other archive listing. A slug
+       whose story page is gone (a merged identity, issue #345) is skipped,
+       so a month page can never link a missing story. */}}
+  {{ $stories := slice }}
+  {{ range .Params.stories }}
+    {{ with site.GetPage (printf "/stories/%s" .) }}{{ $stories = $stories | append . }}{{ end }}
+  {{ end }}
+  {{ $pageSize := 24 }}{{ with site.Params.archive }}{{ if isset . "pagesize" }}{{ $pageSize = int .pagesize }}{{ end }}{{ end }}
+  <section class="content-list" aria-labelledby="archive-month-heading">
+    <header class="page-header">
+      <h1 class="content-title" id="archive-month-heading">{{ .Title }}</h1>
+      {{ with .Description }}<p class="content-intro">{{ . }}</p>{{ end }}
+    </header>
+    {{ if $stories }}
+      {{ $pager := .Paginate $stories $pageSize }}
+      <div class="list-grid">
+        {{ range $pager.Pages }}
+          {{ partial "story.html" . }}
+        {{ end }}
+      </div>
+      {{ if gt $pager.TotalPages 1 }}
+      <nav class="pager" aria-label="{{ .Title }} pages">
+        {{ with $pager.Prev }}<a class="pager-link" href="{{ .URL }}" rel="prev">Newer stories</a>{{ end }}
+        <span class="pager-status">Page {{ $pager.PageNumber }} of {{ $pager.TotalPages }}</span>
+        {{ with $pager.Next }}<a class="pager-link" href="{{ .URL }}" rel="next">Older stories</a>{{ end }}
+      </nav>
+      {{ end }}
+      <p class="page-note">Looking for another month? <a href="{{ "archive/" | relURL }}">Browse the archives</a>.</p>
+    {{ else }}
+    <div class="no-content">
+      <p>No stories published this month.</p>
+      <p><a href="{{ "archive/" | relURL }}">Browse the archives</a> or <a href="{{ "stories/" | relURL }}">browse all stories</a>.</p>
+    </div>
+    {{ end }}
+  </section>
+{{ end }}

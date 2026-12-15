@@ -19,10 +19,18 @@ hasCJKLanguage = false
 # Taxonomies: teams (from conf/teams/), people and topic tags (extracted
 # dynamically, issues #264/#265). Term pages are created from the snapshot
 # indexes by content/<taxonomy>/_content.gotmpl.
+#
+# Issue #33 (HS-033): the date archive is a taxonomy too — one term per
+# publication month ("2026-12"), created by content/archive/_content.gotmpl
+# from the storyPages projection. The taxonomy gives the month pages their
+# /archive/<month>/ URLs, a pre-rendered pagination (/archive/<month>/page/N/)
+# and an index page at /archive/; the terms carry no story association
+# (the month pages list their stories through params, like the team pages).
 [taxonomies]
   team = "teams"
   person = "people"
   tag = "tags"
+  month = "archive"
 
 # Dates (issue #266): generated story pages carry firstPublished /
 # lastPublished / firstSeen instead of `date`. `date` (display and sorting)
@@ -50,6 +58,20 @@ hasCJKLanguage = false
   section = ["HTML"]
   taxonomy = ["HTML"]
   term = ["HTML"]
+
+# Issue #33 (HS-033): the client-side search index. One JSON output on the
+# dedicated /search/ page (content/search/_index.md, layouts/search/
+# list.searchindex.json): story titles, slugs and months only — public data,
+# never credentials or internal state. The index is capped by
+# [params.search] maxEntries (newest stories first) so the download stays
+# small; the /stories/ search form (assets/js/site-search.js) is revealed
+# only with JavaScript and the archive works without it.
+[outputFormats]
+  [outputFormats.searchIndex]
+    mediaType = "application/json"
+    baseName = "index"
+    isPlainText = true
+    notAlternative = true
 
 # Permalinks
 [permalinks]
@@ -121,10 +143,21 @@ hasCJKLanguage = false
       nfl-afc = "red"
       nfl-nfc = "blue"
 
-  # Story archive (/stories/, /stories/page/N/): newest first, score breaks
-  # ties within the same day.
+  # Story archive (/stories/, /stories/page/N/, /archive/<month>/): newest
+  # first, score breaks ties within the same day. Page size applies to every
+  # paginated archive listing, including the month pages of the date archive
+  # (issue #33).
   [params.archive]
     pageSize = 24
+
+  # Client-side search (issue #33 / HS-033): the precomputed index at
+  # /search/index.json carries the `maxEntries` most recently published
+  # story titles (newest first). Older stories stay reachable through the
+  # date archive, topic pages and the paginated story archive. The index is
+  # public data (title, slug, month); raising the cap grows the JSON
+  # download roughly linearly (see docs/static-browsing.md).
+  [params.search]
+    maxEntries = 2000
 
 # Disable external CDNs
 disableCDN = true
@@ -145,6 +178,14 @@ enableEmoji = false
     name = "Stories"
     url = "/stories/"
     weight = 20
+
+  # Issue #33 (HS-033): browse the coverage by month, next to the
+  # newest-first story archive.
+  [[menu.main]]
+    identifier = "archive"
+    name = "Archives"
+    url = "/archive/"
+    weight = 22
 
   [[menu.main]]
     identifier = "teams"

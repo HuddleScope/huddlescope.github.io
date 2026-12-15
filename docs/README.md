@@ -99,6 +99,7 @@ runbook: [Publication architecture at a glance](ops-runbook.md#publication-archi
 | [../web/README-site.md](../web/README-site.md) | Hugo site: layout, design tokens, components, pages |
 | [site-sections.md](site-sections.md) | One section per competition (`/nfl/`, `/cfl/`, ...) |
 | [story-detail.md](story-detail.md) | The canonical story page |
+| [static-browsing.md](static-browsing.md) | Date archive, directories and the client-side search (issue #33) |
 | [../web/README-heartbeat.md](../web/README-heartbeat.md) | `heartbeat.json`: what it reports and how staleness is checked |
 | [visual-testing.md](visual-testing.md) | Visual regression, accessibility and live smoke tests |
 
