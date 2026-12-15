@@ -66,7 +66,7 @@ func TestReportBudgetDisabledPolicy(t *testing.T) {
 	var out, errOut bytes.Buffer
 	cfg := config.Config{ReadBudget: readbudget.DefaultPolicy()}
 	r := budgetTestRunner(cfg, time.Now(), &out, &errOut)
-	hb := r.reportBudget(context.Background(), cfg, 100, time.Now())
+	hb := r.reportBudget(context.Background(), cfg, 100, time.Now(), nil)
 	if hb != nil {
 		t.Errorf("disabled budget must not produce a heartbeat section, got %+v", hb)
 	}
@@ -80,7 +80,7 @@ func TestReportBudgetNoUsageSource(t *testing.T) {
 	cfg := config.Config{ReadBudget: budgetTestPolicy()} // no UsageOperatorFile
 	now := time.Date(2026, 12, 20, 12, 0, 0, 0, time.UTC)
 	r := budgetTestRunner(cfg, now, &out, &errOut)
-	hb := r.reportBudget(context.Background(), cfg, 100, now)
+	hb := r.reportBudget(context.Background(), cfg, 100, now, nil)
 	if hb != nil {
 		t.Errorf("no usage source must not produce a heartbeat section, got %+v", hb)
 	}
@@ -101,7 +101,7 @@ func TestReportBudgetEmitsAlertAndHeartbeat(t *testing.T) {
 	var out, errOut bytes.Buffer
 	r := budgetTestRunner(cfg, now, &out, &errOut)
 
-	hb := r.reportBudget(context.Background(), cfg, 1_000, now)
+	hb := r.reportBudget(context.Background(), cfg, 1_000, now, nil)
 	if hb == nil {
 		t.Fatal("expected a heartbeat budget section")
 	}
@@ -167,7 +167,7 @@ func TestReportBudgetDeduplicatesAcrossRuns(t *testing.T) {
 	var out, errOut bytes.Buffer
 	r := budgetTestRunner(cfg, now, &out, &errOut)
 
-	if hb := r.reportBudget(context.Background(), cfg, 0, now); hb == nil {
+	if hb := r.reportBudget(context.Background(), cfg, 0, now, nil); hb == nil {
 		t.Fatal("first run must produce a heartbeat section")
 	}
 	first := errOut.String()
@@ -176,7 +176,7 @@ func TestReportBudgetDeduplicatesAcrossRuns(t *testing.T) {
 	}
 
 	errOut.Reset()
-	if hb := r.reportBudget(context.Background(), cfg, 0, now); hb == nil {
+	if hb := r.reportBudget(context.Background(), cfg, 0, now, nil); hb == nil {
 		t.Fatal("second run must still produce a heartbeat section")
 	}
 	second := errOut.String()
@@ -210,7 +210,7 @@ func TestReportBudgetBurnBetweenObservations(t *testing.T) {
 	var out, errOut bytes.Buffer
 	r := budgetTestRunner(cfg, now, &out, &errOut)
 
-	hb := r.reportBudget(context.Background(), cfg, 0, now)
+	hb := r.reportBudget(context.Background(), cfg, 0, now, nil)
 	if hb == nil {
 		t.Fatal("expected a heartbeat section")
 	}
@@ -248,7 +248,7 @@ func TestReportBudgetUsageSourceError(t *testing.T) {
 	}
 	var out, errOut bytes.Buffer
 	r := budgetTestRunner(cfg, now, &out, &errOut)
-	hb := r.reportBudget(context.Background(), cfg, 0, now)
+	hb := r.reportBudget(context.Background(), cfg, 0, now, nil)
 	if hb != nil {
 		t.Errorf("a usage-source failure must not produce a heartbeat section, got %+v", hb)
 	}
@@ -271,7 +271,7 @@ func TestReportBudgetMalformedStateRestarts(t *testing.T) {
 	}
 	var out, errOut bytes.Buffer
 	r := budgetTestRunner(cfg, now, &out, &errOut)
-	hb := r.reportBudget(context.Background(), cfg, 0, now)
+	hb := r.reportBudget(context.Background(), cfg, 0, now, nil)
 	if hb == nil {
 		t.Fatal("malformed state must not block budget reporting")
 	}

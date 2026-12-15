@@ -75,3 +75,35 @@ degradation:
   # skipped_budget and the last-known-good Pages deployment is preserved.
   # Default true. Set false to defer non-essential work but keep ingesting.
   skip_when_exhausted: true
+
+# Telemetry resilience (issue #535, DB-PERF-07e). Unknown usage is never
+# treated as zero: these keys control how often a failed or stale usage
+# fetch is retried and which fallback applies while the metric is missing.
+# The block is inert unless the budget policy is enabled.
+telemetry:
+  # Additional fetch attempts after the first failed or stale one. Bounded
+  # to [0, 5] so a broken usage source cannot stall a cycle; deterministic
+  # errors (missing file, parse failure, permission denied) consume the
+  # retries harmlessly. Default 2.
+  retries: 2
+
+  # Pause between telemetry attempts. Default 2s.
+  retry_delay: 2s
+
+  # Age beyond which a usage metric is downgraded to stale confidence and
+  # the fetch is retried (an operator updater may land a fresh reading
+  # mid-window). Defaults to the rolling-window length: usage data older
+  # than one billing window is stale. Set 0s to disable the staleness
+  # check entirely. Stale data is still used for budget math (it is real,
+  # just old) with a visible warning; it never triggers a fallback by
+  # itself.
+  stale_after: 24h
+
+  # Fallback applied when the metric is unavailable after all retries
+  # (fetch failure, or a snapshot without a rows_read value):
+  #   warn  — visible warning, budget section omitted, cycle runs (default)
+  #   defer — like a tight budget: non-essential work deferred, pipeline runs
+  #   skip  — cycle skipped (skipped_budget run), last-known-good preserved
+  # skip and defer act independently of the degradation block above; each
+  # mechanism is an explicit opt-in.
+  on_unavailable: warn

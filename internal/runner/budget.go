@@ -33,16 +33,22 @@ type budgetEvaluation struct {
 	Status readbudget.Status
 	// Decision is the opt-in degradation decision for this evaluation
 	// (issue #534 / DB-PERF-07d): the zero decision when the budget, the
-	// degradation policy or the status is disabled.
+	// degradation policy or the status is disabled. Issue #535 extends the
+	// same surface to the telemetry fallback: when the usage metric is
+	// unavailable and on_unavailable is defer or skip, the decision carries
+	// that fallback with reason "telemetry_unavailable".
 	Decision readbudget.DegradationDecision
+	// Unavailable reports that the usage metric could not be fetched (or
+	// carries no rows_read value) even after the bounded retries, and the
+	// operator-defined telemetry fallback (issue #535) applied instead of
+	// a status. No budget numbers exist in that case, so no budget section
+	// is written to any surface and nothing is invented.
+	Unavailable bool
 	// Alerts are the alerts that fire now, already deduplicated against
 	// the persisted state (nil for stateless evaluations).
 	Alerts []budgetalert.Alert
 	// Metric is the telemetry provenance of the consumption number.
 	Metric budgetalert.MetricInfo
-	// Heartbeat converts the status to the heartbeat file's budget
-	// section (nil when no evaluation happened).
-	Heartbeat func() *domain.HeartbeatBudget
 }
 
 // evaluateBudget computes the read-consumption budget status for a run,
@@ -96,18 +102,40 @@ func (r *Runner) computeBudget(ctx context.Context, cfg config.Config, pipelineR
 	}
 
 	source := &usage.OperatorSource{Path: cfg.UsageOperatorFile, Now: r.now}
-	snapshot, err := source.Fetch(ctx)
+	tel := cfg.ReadBudget.Telemetry
+	snapshot, stale, err := fetchUsageWithRetries(ctx, source, tel, now)
 	if err != nil {
-		return eval, fmt.Errorf("read usage source %q: %w", cfg.UsageOperatorFile, err)
+		// Telemetry unavailable after the bounded retries: apply the
+		// operator-defined fallback (issue #535). Unknown usage is never
+		// treated as zero — "warn" omits the budget entirely, while
+		// "defer"/"skip" act conservatively on the missing data.
+		return r.budgetUnavailable(cfg, fmt.Errorf("read usage source %q: %w", cfg.UsageOperatorFile, err))
 	}
 	rowsRead, ok := snapshot.Metric(usage.MetricRowsRead)
 	if !ok || rowsRead.Confidence == usage.ConfidenceUnavailable {
-		return eval, fmt.Errorf("usage source %q reports no rows_read metric", cfg.UsageOperatorFile)
+		// Defensive: fetchUsageWithRetries already rejects snapshots
+		// without a usable rows_read metric.
+		return r.budgetUnavailable(cfg, fmt.Errorf("usage source %q reports no rows_read metric", cfg.UsageOperatorFile))
+	}
+	// Staleness (issue #535): a metric older than the operator's
+	// stale_after horizon (or natively reported stale) keeps a visible
+	// warning and honest stale provenance. Stale data is still real data:
+	// the budget math keeps using the last known reading rather than
+	// discarding it or pretending it is zero.
+	confidence := rowsRead.Effective(now, tel.StaleAfter)
+	if confidence == usage.ConfidenceStale || stale {
+		confidence = usage.ConfidenceStale
+		observed := rowsRead.ObservedAt.UTC().Format(time.RFC3339)
+		if tel.StaleAfter > 0 {
+			_, _ = fmt.Fprintf(r.err, "Warning: usage metric is stale (observed %s, older than stale_after %s); budget math uses the last known reading\n", observed, tel.StaleAfter)
+		} else {
+			_, _ = fmt.Fprintf(r.err, "Warning: usage metric is stale (observed %s); budget math uses the last known reading\n", observed)
+		}
 	}
 	eval.Metric = budgetalert.MetricInfo{
 		Source:     rowsRead.Source,
 		ObservedAt: rowsRead.ObservedAt,
-		Confidence: rowsRead.Confidence.String(),
+		Confidence: confidence.String(),
 	}
 
 	// Derive the burn rate between the previous persisted observation and
@@ -139,10 +167,88 @@ func (r *Runner) computeBudget(ctx context.Context, cfg config.Config, pipelineR
 	// here so every consumer (reporting, heartbeat, export) sees the same
 	// decision from the same status.
 	eval.Decision = cfg.ReadBudget.DegradationFor(status)
-	eval.Heartbeat = func() *domain.HeartbeatBudget {
-		return heartbeatBudgetFromStatus(status, eval.Metric, eval.Decision)
-	}
 	return eval, nil
+}
+
+// fetchUsageWithRetries fetches the usage snapshot with bounded retries
+// (issue #535, DB-PERF-07e). A failed fetch or a stale rows_read metric is
+// retried up to tel.Retries additional times with tel.RetryDelay between
+// attempts: deterministic errors (missing file, parse failure, permission
+// denied) consume the retries harmlessly, while a transient failure — or an
+// operator updater landing a fresh reading mid-window — recovers within the
+// same cycle. The bound keeps a broken usage source from stalling a cycle
+// indefinitely.
+//
+// The result distinguishes three outcomes: a fresh snapshot (stale=false,
+// err=nil); a snapshot whose rows_read metric is stale per the telemetry
+// policy (stale=true, err=nil — the reading is real but old, and the caller
+// warns and keeps using it); or no usable snapshot (err set — the caller
+// applies the operator-defined fallback). A stale reading observed on any
+// attempt wins over a later fetch error: the cycle still has usable data.
+func fetchUsageWithRetries(ctx context.Context, source usage.UsageSource, tel readbudget.Telemetry, now time.Time) (snapshot usage.Snapshot, stale bool, err error) {
+	attempts := tel.Retries + 1
+	if attempts < 1 {
+		attempts = 1
+	}
+	var lastErr error
+	for i := 0; i < attempts; i++ {
+		if i > 0 && tel.RetryDelay > 0 {
+			time.Sleep(tel.RetryDelay)
+		}
+		snap, ferr := source.Fetch(ctx)
+		if ferr != nil {
+			lastErr = ferr
+			continue
+		}
+		rowsRead, ok := snap.Metric(usage.MetricRowsRead)
+		if !ok || rowsRead.Confidence == usage.ConfidenceUnavailable {
+			lastErr = fmt.Errorf("usage source %q reports no rows_read metric", source.Name())
+			continue
+		}
+		if rowsRead.Effective(now, tel.StaleAfter) == usage.ConfidenceStale {
+			// Stale: remember it and retry — a fresher reading may land.
+			snapshot, stale, lastErr = snap, true, nil
+			continue
+		}
+		return snap, false, nil
+	}
+	if stale {
+		return snapshot, true, nil
+	}
+	if lastErr == nil {
+		lastErr = fmt.Errorf("usage source %q returned no usable snapshot", source.Name())
+	}
+	return usage.Snapshot{}, false, lastErr
+}
+
+// budgetUnavailable maps a failed usage evaluation onto the operator-defined
+// telemetry fallback (issue #535). The "warn" fallback (the default) keeps
+// the pre-#535 behaviour: the error propagates, the caller prints a visible
+// warning and the cycle runs without a budget section — no number is ever
+// invented. "defer" and "skip" fold into the same degradation-decision
+// surface as budget-driven degradation, with the stable reason
+// "telemetry_unavailable".
+func (r *Runner) budgetUnavailable(cfg config.Config, err error) (budgetEvaluation, error) {
+	switch cfg.ReadBudget.Telemetry.OnUnavailable {
+	case readbudget.TelemetryFallbackDefer:
+		return budgetEvaluation{
+			Unavailable: true,
+			Decision: readbudget.DegradationDecision{
+				Active: true, Defer: true,
+				Reason: readbudget.DegradationReasonTelemetryUnavailable,
+			},
+		}, nil
+	case readbudget.TelemetryFallbackSkip:
+		return budgetEvaluation{
+			Unavailable: true,
+			Decision: readbudget.DegradationDecision{
+				Active: true, Skip: true,
+				Reason: readbudget.DegradationReasonTelemetryUnavailable,
+			},
+		}, nil
+	default:
+		return budgetEvaluation{}, err
+	}
 }
 
 // loadAlertState reads the persisted dedup state. A malformed state file is
@@ -161,13 +267,67 @@ func loadAlertState(errOut io.Writer, store *budgetalert.Store) (budgetalert.Sta
 // the remaining-budget line to the run log, and returns the heartbeat
 // section (nil when the budget is disabled or no usage source is
 // configured). Best-effort: errors are logged as warnings, never fatal.
-func (r *Runner) reportBudget(ctx context.Context, cfg config.Config, pipelineReads int64, now time.Time) *domain.HeartbeatBudget {
+//
+// When pre is non-nil it is the pre-check evaluation already performed for
+// this cycle (issue #535): the alert state machine ran and the observation
+// was persisted exactly once there, so the reporting phase must not re-run
+// them. Re-evaluating would re-feed the state machine (alerts silently
+// consumed without printing, since Step 0 only prints on the skip path)
+// and would recompute the burn against the cycle's own persisted
+// observation (zero span, hence zero burn) — the run-log line and the
+// heartbeat would then carry no projection at all. The status is only
+// re-derived here with this run's pipeline attribution; nothing is
+// re-fetched, re-alerted or re-persisted.
+//
+// When pre is nil (paths without a pre-check, e.g. the export
+// re-projection), a full evaluation is performed as before.
+func (r *Runner) reportBudget(ctx context.Context, cfg config.Config, pipelineReads int64, now time.Time, pre *budgetEvaluation) *domain.HeartbeatBudget {
 	if !cfg.ReadBudget.Enabled {
 		return nil
 	}
-	eval, err := r.evaluateBudget(ctx, cfg, pipelineReads, now)
-	if err != nil {
-		_, _ = fmt.Fprintf(r.err, "Warning: read-consumption budget: %v\n", err)
+	if pre == nil {
+		eval, err := r.evaluateBudget(ctx, cfg, pipelineReads, now)
+		if err != nil {
+			_, _ = fmt.Fprintf(r.err, "Warning: read-consumption budget: %v\n", err)
+			return nil
+		}
+		return r.finishBudgetReport(eval)
+	}
+	eval := *pre
+	if eval.Status.Enabled {
+		// Re-derive the status with this run's pipeline attribution (the
+		// pre-check ran before the pipeline, so its pipeline share was
+		// zero). Burn, metric and window are those of the pre-check
+		// evaluation; the pure engine is deterministic, so the re-derived
+		// status only differs in the attribution fields.
+		consumption := readbudget.Consumption{
+			TotalReads:    eval.Status.Consumed,
+			PipelineReads: pipelineReads,
+		}
+		if consumption.PipelineReads > consumption.TotalReads {
+			// Keep the attribution honest rather than inflating the
+			// pipeline share above the billed window total.
+			consumption.PipelineReads = consumption.TotalReads
+		}
+		if status, err := readbudget.Evaluate(cfg.ReadBudget, eval.Status.EvaluatedAt, consumption, eval.Status.Burn); err == nil {
+			eval.Status = status
+			eval.Decision = cfg.ReadBudget.DegradationFor(status)
+		}
+	}
+	return r.finishBudgetReport(eval)
+}
+
+// finishBudgetReport renders one budget evaluation to the run log and
+// returns the heartbeat section. The alerts are assumed to be already
+// deduplicated against the persisted state: the caller ran the state
+// machine exactly once for this cycle.
+func (r *Runner) finishBudgetReport(eval budgetEvaluation) *domain.HeartbeatBudget {
+	if eval.Unavailable {
+		// Telemetry fallback (issue #535): the run log carries the
+		// degradation marker, but no budget section is written — there are
+		// no numbers to report, and inventing zeros would be a lie. The
+		// heartbeat keeps the last real budget data.
+		printDegradationLine(r.err, eval.Decision)
 		return nil
 	}
 	if !eval.Status.Enabled {
@@ -180,7 +340,7 @@ func (r *Runner) reportBudget(ctx context.Context, cfg config.Config, pipelineRe
 	if eval.Decision.Active {
 		printDegradationLine(r.err, eval.Decision)
 	}
-	return eval.Heartbeat()
+	return heartbeatBudgetFromStatus(eval.Status, eval.Metric, eval.Decision)
 }
 
 // printDegradationLine renders the run-log line for an active budget
@@ -307,6 +467,13 @@ func (r *Runner) showUsage(ctx context.Context, cfg config.Config, usageFile str
 	// Issue #534: the opt-in degradation policy (inert unless enabled).
 	_, _ = fmt.Fprintf(w, "  degradation: enabled=%v defer_fraction=%v skip_when_exhausted=%v\n",
 		p.Degradation.Enabled, p.Degradation.DeferFraction, p.Degradation.SkipWhenExhausted)
+	// Issue #535: the telemetry resilience policy.
+	staleAfter := "disabled"
+	if p.Telemetry.StaleAfter > 0 {
+		staleAfter = p.Telemetry.StaleAfter.String()
+	}
+	_, _ = fmt.Fprintf(w, "  telemetry: retries=%d retry_delay=%s stale_after=%s on_unavailable=%s\n",
+		p.Telemetry.Retries, p.Telemetry.RetryDelay, staleAfter, p.Telemetry.OnUnavailable)
 	window, ok := p.Window()
 	if !ok {
 		_, _ = fmt.Fprintln(w, "  window: not configured")
@@ -329,6 +496,10 @@ func (r *Runner) showUsage(ctx context.Context, cfg config.Config, usageFile str
 	eval, err := r.computeBudget(ctx, evalCfg, 0, r.now(), budgetalert.State{})
 	if err != nil {
 		return err
+	}
+	if eval.Unavailable {
+		_, _ = fmt.Fprintln(w, "budget status: unavailable (usage metric missing; telemetry fallback applied)")
+		return nil
 	}
 	_, _ = fmt.Fprintln(w, "budget status:")
 	printBudgetLine(w, eval.Status, eval.Metric)

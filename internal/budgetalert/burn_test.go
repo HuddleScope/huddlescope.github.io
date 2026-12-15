@@ -46,4 +46,30 @@ func TestBurnFromObservations(t *testing.T) {
 			t.Error("zero now must not yield a rate")
 		}
 	})
+	// Issue #535: partial-day observations must not drive schedule
+	// decisions. A huge burst inside a short span must not extrapolate
+	// into a fictitious daily rate.
+	t.Run("partial-day span yields no rate", func(t *testing.T) {
+		prev := base.Add(-30 * time.Minute)
+		if _, ok := BurnFromObservations(0, prev, 40_000_000, base); ok {
+			t.Error("a 30-minute span must not extrapolate a daily rate")
+		}
+	})
+	t.Run("span just below the minimum yields no rate", func(t *testing.T) {
+		prev := base.Add(-MinBurnSpan + time.Second)
+		if _, ok := BurnFromObservations(0, prev, 1_000_000, base); ok {
+			t.Error("a span below MinBurnSpan must not yield a rate")
+		}
+	})
+	t.Run("span at the minimum yields a rate", func(t *testing.T) {
+		prev := base.Add(-MinBurnSpan)
+		got, ok := BurnFromObservations(0, prev, 2_000_000, base)
+		if !ok {
+			t.Fatal("a span at MinBurnSpan must yield a rate")
+		}
+		// 2M reads per hour = 48M per day.
+		if math.Abs(got-48_000_000) > 1 {
+			t.Errorf("burn = %v, want 48M/day", got)
+		}
+	})
 }
