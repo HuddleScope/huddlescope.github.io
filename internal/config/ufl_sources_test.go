@@ -51,8 +51,14 @@ func TestUFL_SourceRegistration(t *testing.T) {
 		if s.AcceptableUse == "restricted" && s.Enabled {
 			t.Errorf("%s: restricted publisher is enabled", s.ID)
 		}
-		if s.Admission != domain.AdmissionStrict || s.Scope != domain.ScopeMixed || s.PollInterval == 0 {
-			t.Errorf("%s: admission %q scope %q poll_interval %v, want strict, mixed and a poll interval", s.ID, s.Admission, s.Scope, s.PollInterval)
+		// strict admission everywhere; scope is mixed for feeds that also
+		// carry other leagues, dedicated for genuinely league-scoped
+		// publishers (issue #540: springballstories). Every UFL source
+		// keeps an explicit poll interval.
+		if s.Admission != domain.AdmissionStrict ||
+			(s.Scope != domain.ScopeMixed && s.Scope != domain.ScopeDedicated) ||
+			s.PollInterval == 0 {
+			t.Errorf("%s: admission %q scope %q poll_interval %v, want strict, mixed-or-dedicated and a poll interval", s.ID, s.Admission, s.Scope, s.PollInterval)
 		}
 		if !s.Enabled {
 			continue
