@@ -73,7 +73,7 @@ func TestSourcesDiscoverFootballFeedReport(t *testing.T) {
 		switch r.URL.Path {
 		case "/rss_feeds":
 			w.Header().Set("Content-Type", "text/html")
-			fmt.Fprint(w, `<html><body><a href="/rss?path=football">Football News</a>`+
+			_, _ = fmt.Fprint(w, `<html><body><a href="/rss?path=football">Football News</a>`+
 				`<a href="/rss?path=basketball">Basketball</a></body></html>`)
 		case "/rss_feeds.aspx":
 			http.NotFound(w, r)
@@ -113,7 +113,7 @@ func TestSourcesDiscoverTextOutput(t *testing.T) {
 	srv := discoverServer(t, func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == "/rss_feeds" {
 			w.Header().Set("Content-Type", "text/html")
-			fmt.Fprint(w, `<html><body><a href="/rss?path=football">Football News</a></body></html>`)
+			_, _ = fmt.Fprint(w, `<html><body><a href="/rss?path=football">Football News</a></body></html>`)
 			return
 		}
 		http.NotFound(w, r)
@@ -137,7 +137,7 @@ func TestSourcesDiscoverRequestBudget(t *testing.T) {
 		paths = append(paths, r.URL.Path)
 		if r.URL.Path == "/rss_feeds" {
 			w.Header().Set("Content-Type", "text/html")
-			fmt.Fprint(w, `<html><body><a href="/rss?path=football">Football News</a></body></html>`)
+			_, _ = fmt.Fprint(w, `<html><body><a href="/rss?path=football">Football News</a></body></html>`)
 			return
 		}
 		http.NotFound(w, r)
