@@ -219,8 +219,12 @@ func TestFCS_DivisionSeparation(t *testing.T) {
 // a recorded permission note and strict admission. The 2026-12-15 bulk wave
 // (docs/feed-recovery.md) enabled FCS feeds whose publishers object on terms;
 // the objection stays recorded in each source's license note and is reversible,
-// but it no longer forces `enabled: false` on its own. At least five
-// independent publishers are polled for FCS (docs/ncaa-fcs-coverage.md).
+// but it no longer forces `enabled: false` on its own. Official
+// athletics-site team feeds (the 2026-12-15 registry sweep, matching the
+// issue #538 FBS exception) may use the `team_dedicated` admission, but
+// only with a `team:` and the `team-official` category, still scoped to
+// one team. At least five independent publishers are polled for FCS
+// (docs/ncaa-fcs-coverage.md).
 func TestFCS_SourceRegistration(t *testing.T) {
 	cfg := loadCommittedConfig(t)
 	publishers := map[string]bool{}
@@ -233,8 +237,12 @@ func TestFCS_SourceRegistration(t *testing.T) {
 		if !s.Enabled {
 			continue
 		}
-		if s.AcceptableUse != "allowed" || s.License == "" || s.Admission != domain.AdmissionStrict || !cfg.SourceActive(s) {
-			t.Errorf("%s: enabled with acceptable_use %q, license %q, admission %q, active %v", s.ID, s.AcceptableUse, s.License, s.Admission, cfg.SourceActive(s))
+		officialTeamFeed := s.Admission == domain.AdmissionTeamDedicated && s.Category == "team-official" && strings.TrimSpace(s.Team) != ""
+		if s.AcceptableUse != "allowed" || s.License == "" || !cfg.SourceActive(s) {
+			t.Errorf("%s: enabled with acceptable_use %q, license %q, active %v", s.ID, s.AcceptableUse, s.License, cfg.SourceActive(s))
+		}
+		if s.Admission != domain.AdmissionStrict && !officialTeamFeed {
+			t.Errorf("%s: admission %q, want strict (team-official team feeds may use team_dedicated)", s.ID, s.Admission)
 		}
 		publishers[s.Publication] = true
 	}

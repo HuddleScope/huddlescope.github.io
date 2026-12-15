@@ -178,6 +178,29 @@ Not covered: **Mountain West** (`mountainwestsports.com` refuses connections
 from the ingestion host: TCP connection refused on every advertised path,
 2026-12-15) and **SEC** (`secsports.com/rss` 404; no advertised feed index).
 
+### Official team feeds: registered and enabled (2026-12-15 registry sweep)
+
+> **Update 2026-12-15:** the registry sweep
+> `ingest sources discover --all-teams --league ncaa-fbs` probed each
+> FBS team's own athletics site and took only the football feed the site
+> advertises (SIDEARM `rss?path=` convention; no guessed URLs). 96 new
+> `official-*` sources were enabled on top of `official-utah`,
+> `official-ndsu` and `official-haw` (#538): 99 of 138 FBS teams are now
+> covered. The SIDEARM terms objection is recorded in each license note and
+> the feeds stay subject to terms review and rollback. `ingest sources
+> check` verified every feed (HTTP 200, dated football items).
+
+Not covered (no feed advertised on the team site during the sweep): Miami
+(FL), Clemson, Virginia, Stanford, Florida State, Virginia Tech,
+Georgia Tech, UTSA, BYU, UCF, Arizona State, Cincinnati, Kansas, UCLA,
+Iowa, Ohio State, Wisconsin, Penn State, Northwestern, Nebraska, Purdue,
+Liberty, Kennesaw State, Notre Dame, Sacramento State, New Mexico,
+San Jose State, San Diego State, Washington State, Auburn, Kentucky, LSU,
+Missouri, South Carolina, Arkansas, Texas A&M, Vanderbilt, Georgia State
+and Old Dominion. These stay uncovered until a feed is advertised; the
+unpublished-feed list is reproducible with
+`ingest sources discover --all-teams --league ncaa-fbs`.
+
 ### Candidates not registered
 
 | Candidate | Finding (2026-12-06) |
@@ -188,13 +211,14 @@ from the ingestion host: TCP connection refused on every advertised path,
 | The Guardian college football | Feed works (low volume). The terms are personal, non-commercial only and send aggregators to an NLA licence: restricted |
 | College Football News | Feed works. Terms page 403: unknown |
 | FOX Sports, SI, Athlon, Sporting News, Newsweek, footballscoop | No college football feed found (404 or HTML) |
-| University athletics sites | SIDEARM-hosted like the conferences, so the same terms. School feeds are added progressively, never blindly |
+| University athletics sites | SIDEARM-hosted like the conferences, so the same terms. Covered by the 2026-12-15 registry sweep above (see the team-feed section); schools without an advertised feed stay uncovered |
 
 ### Coverage against the goal
 
 - **Independent:** five usable publishers. The goal was at least five.
-- **Official (NCAA.com, conferences, schools): gap.** Every official feed found is restricted by its terms. A written
-  permission would let `ncaa-com-fbs` or a conference feed be enabled with no code change.
+- **Official (NCAA.com, conferences, schools): mostly closed for the non-commercial project.** Conference and team
+  feeds are enabled under the operator decision recorded in each license note; NCAA.com remains restricted. A written
+  permission would let `ncaa-com-fbs` be enabled with no code change.
 - **ESPN: gap.** ESPN's directory still lists a college football feed, but it is gone (404).
 
 ### Pre-existing NFL sources to review (not changed here)

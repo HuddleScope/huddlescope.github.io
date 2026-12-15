@@ -197,11 +197,34 @@ none**, and `/ncaa/fcs/` shows its "quiet" state until a permitted FCS source is
 | `conference-swac` | `https://swac.org/rss.aspx?path=football` |
 | `conference-ivy-league` | `https://ivyleague.com/rss.aspx?path=football` |
 
+### Official team feeds: registered and enabled (2026-12-15 registry sweep)
+
+> **Update 2026-12-15:** the registry sweep
+> `ingest sources discover --all-teams --league ncaa-fcs` probed each FCS
+> team's own athletics site and took only the football feed the site
+> advertises (SIDEARM `rss?path=` convention; no guessed URLs). 108 new
+> `official-*` sources were enabled — 109 of 127 FCS teams advertise a feed,
+> and `official-harvard-crimson` is the exception: the feed is advertised but
+> the site answers automated requests with a bot challenge, so it stays
+> registered with `enabled: false` (a denial is never retried through
+> another route). The SIDEARM terms objection is recorded in each license
+> note and the feeds stay subject to terms review and rollback.
+> `ingest sources check` verified every enabled feed (HTTP 200, dated
+> football items).
+
+Not covered (no feed advertised on the team site during the sweep):
+North Carolina A&T, Chicago State, Delaware State, Morgan State,
+Youngstown State, Central Connecticut, Stonehill, Southeast Missouri State,
+Holy Cross, Colgate (host unreachable during the sweep), Valparaiso,
+Presbyterian, Tennessee Tech, Chattanooga, East Tennessee State, Western
+Carolina, UTRGV and Southern. The list is reproducible with
+`ingest sources discover --all-teams --league ncaa-fcs`.
+
 ### Candidates not registered
 
 | Candidate | Finding (2026-12-06) |
 | --- | --- |
-| School athletics sites | SIDEARM-hosted like the conferences: restricted |
+| School athletics sites | SIDEARM-hosted like the conferences: the same terms. Covered by the 2026-12-15 registry sweep above, except Harvard (bot challenge, kept disabled) |
 | Andscape (`theundefeated.com/feed`, now andscape.com) | Live, HBCU football features. Disney terms forbid compiling content by automated means: restricted |
 | HERO Sports (`herosports.com/feed/`) | Live XML, but the newest item is from 2026-08-23: stale |
 | College Football Network (`collegefootballnetwork.com/feed/`) | 100 items, mostly FBS and NFL, plus tennis. Site and terms answer 403: unknown |
@@ -212,7 +235,8 @@ none**, and `/ncaa/fcs/` shows its "quiet" state until a permitted FCS source is
 - **Independent:** five permitted publishers target FCS through the `ncaa` grouping, but they carry almost no FCS news.
   **Gap: no permitted FCS-specific independent feed was found.** HBCU Gameday and HBCU Sports (restricted), FootballScoop
   and College Football Network (unknown) are the closest candidates.
-- **Official (NCAA.com, conferences, schools): gap.** Every official feed is restricted by its terms. With written
+- **Official (NCAA.com, conferences, schools): mostly closed for the non-commercial project.** Conference and team
+  feeds are enabled under the operator decision recorded in each license note; NCAA.com remains restricted. With written
   permission, `ncaa-com-fcs` can be enabled without a code change.
 
 ## Polling and ranking budgets
