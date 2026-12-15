@@ -63,6 +63,39 @@ type Heartbeat struct {
 	SourcesChecked int             `json:"sources_checked"`
 	SourcesFailed  int             `json:"sources_failed"`
 	Errors         []string        `json:"errors,omitempty"`
+	// Budget is the read-consumption budget status (issue #533), omitted
+	// when the budget policy is disabled or no usage source is configured.
+	Budget *HeartbeatBudget `json:"budget,omitempty"`
+}
+
+// HeartbeatBudget is the read-consumption budget status attached to a
+// heartbeat (issue #533, DB-PERF-07c). It carries budget numbers, times and
+// telemetry provenance only — never credentials — so the heartbeat file
+// stays safe to publish and to serve.
+type HeartbeatBudget struct {
+	Level    string `json:"level"`
+	Consumed int64  `json:"consumed"`
+	// OtherConsumed is the window-to-date billed reads not attributed to
+	// this pipeline (other consumers of the quota, issue #532/#533).
+	OtherConsumed    int64   `json:"other_consumed"`
+	Quota            int64   `json:"quota"`
+	RemainingAllowed int64   `json:"remaining_allowed"`
+	UsedFraction     float64 `json:"used_fraction"`
+	BurnPerDay       float64 `json:"burn_per_day"`
+	Projection       int64   `json:"projection"`
+	// ProjectedExhaustion is RFC 3339 UTC; omitted when the burn does not
+	// exhaust the allowance before the reset.
+	ProjectedExhaustion string `json:"projected_exhaustion,omitempty"`
+	WindowStart         string `json:"window_start"`
+	// WindowEnd is the billing-window reset instant (RFC 3339 UTC).
+	WindowEnd           string `json:"window_end"`
+	ExhaustsBeforeReset bool   `json:"exhausts_before_reset"`
+	// Metric provenance: where the consumption number came from, when it
+	// was observed and how much to trust it (internal/usage confidence).
+	// All omitted when no usage snapshot was available.
+	MetricSource     string `json:"metric_source,omitempty"`
+	MetricObservedAt string `json:"metric_observed_at,omitempty"`
+	MetricConfidence string `json:"metric_confidence,omitempty"`
 }
 
 // NewHeartbeat creates a new heartbeat with the given run ID.
@@ -126,15 +159,16 @@ func (h *Heartbeat) IsStale(now time.Time, threshold time.Duration) bool {
 // field is output as a string instead of an integer.
 func (h *Heartbeat) MarshalJSON() ([]byte, error) {
 	type Alias struct {
-		Version        string   `json:"version"`
-		Status         string   `json:"status"`
-		RunID          string   `json:"run_id"`
-		AttemptedAt    string   `json:"attempted_at"`
-		IngestedAt     *string  `json:"ingested_at,omitempty"`
-		PublishedAt    *string  `json:"published_at,omitempty"`
-		SourcesChecked int      `json:"sources_checked"`
-		SourcesFailed  int      `json:"sources_failed"`
-		Errors         []string `json:"errors,omitempty"`
+		Version        string           `json:"version"`
+		Status         string           `json:"status"`
+		RunID          string           `json:"run_id"`
+		AttemptedAt    string           `json:"attempted_at"`
+		IngestedAt     *string          `json:"ingested_at,omitempty"`
+		PublishedAt    *string          `json:"published_at,omitempty"`
+		SourcesChecked int              `json:"sources_checked"`
+		SourcesFailed  int              `json:"sources_failed"`
+		Errors         []string         `json:"errors,omitempty"`
+		Budget         *HeartbeatBudget `json:"budget,omitempty"`
 	}
 
 	alias := &Alias{
@@ -147,6 +181,7 @@ func (h *Heartbeat) MarshalJSON() ([]byte, error) {
 		SourcesChecked: h.SourcesChecked,
 		SourcesFailed:  h.SourcesFailed,
 		Errors:         h.Errors,
+		Budget:         h.Budget,
 	}
 
 	return json.Marshal(alias)

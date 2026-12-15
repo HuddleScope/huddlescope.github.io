@@ -658,6 +658,12 @@ func (r *Runner) RunIngestLeagues(ctx context.Context, mode string, staleAfter t
 		r.saveSourceHealth(healthStore, domain.ReconcileSourceLogos(app.SourceHealth(), cfg.ToDomain()))
 	}
 
+	// Issue #533 (DB-PERF-07c): evaluate the read-consumption budget from
+	// the configured usage source, emit deduplicated alerts to the run log
+	// and attach the status to the heartbeat. Best-effort: budget reporting
+	// never changes the run's exit code.
+	budgetSection := r.reportBudget(context.Background(), cfg, int64(result.StoryReads), *result.Result.EndedAt)
+
 	// Issue #158 / AC-3, AC-5: gate the site-data writes (heartbeat.json +
 	// feeds.json) on ShouldPublishSiteData(). In production the default ("auto")
 	// is false so a repo-less VPS/Raspberry host never creates web/data; the run
@@ -676,7 +682,7 @@ func (r *Runner) RunIngestLeagues(ctx context.Context, mode string, staleAfter t
 		_ = app.BuildFeedHealth(*result.Result, *result.Result.EndedAt)
 	} else {
 		// Publish heartbeat (best-effort: failures don't affect run exit)
-		r.publishSiteData(context.Background(), cfg, *result.Result, *result.Result.EndedAt, func(rec domain.RunRecord, now time.Time) domain.FeedHealth {
+		r.publishSiteData(context.Background(), cfg, *result.Result, *result.Result.EndedAt, budgetSection, func(rec domain.RunRecord, now time.Time) domain.FeedHealth {
 			return app.BuildFeedHealth(rec, now)
 		})
 	}
@@ -687,7 +693,7 @@ func (r *Runner) RunIngestLeagues(ctx context.Context, mode string, staleAfter t
 	if cfg.ShouldJSONLog() {
 		if line, jerr := buildJSONRunLog(result.Result, cfg.RunnerOrigin, result.ExitCode, runLogExtras{
 			Leagues: runLeagueOutcomes(cfg, *result.Result), Ruleset: catalogRuleset, Catalog: catalogDigest,
-			StoryReads: app.StoryReads(),
+			StoryReads: app.StoryReads(), Budget: budgetSection,
 		}); jerr == nil {
 			_, _ = fmt.Fprintln(r.err, string(line))
 		}
@@ -763,7 +769,7 @@ func runLeagueOutcomes(cfg config.Config, rec domain.RunRecord) []domain.LeagueR
 	return domain.LeagueRunOutcomes(rec, leaguesOf, cfg.Competitions.Leagues())
 }
 
-func (r *Runner) publishSiteData(ctx context.Context, cfg config.Config, rec domain.RunRecord, endedAt time.Time, buildFeedHealth func(domain.RunRecord, time.Time) domain.FeedHealth) {
+func (r *Runner) publishSiteData(ctx context.Context, cfg config.Config, rec domain.RunRecord, endedAt time.Time, budget *domain.HeartbeatBudget, buildFeedHealth func(domain.RunRecord, time.Time) domain.FeedHealth) {
 	// Publish heartbeat (best-effort: failures don't affect run exit)
 	heartbeatPath := cfg.HeartbeatFile
 	if hbPub := heartbeat.NewFilePublisher(heartbeatPath); hbPub != nil {
@@ -774,6 +780,10 @@ func (r *Runner) publishSiteData(ctx context.Context, cfg config.Config, rec dom
 				pubTime := endedAt.UTC().Format(time.RFC3339)
 				hb.PublishedAt = &pubTime
 			}
+			// Issue #533: attach the read-consumption budget status so the
+			// heartbeat/health surface carries remaining budget, reset time
+			// and metric provenance (numbers only — never credentials).
+			hb.Budget = budget
 			if err := hbPub.Publish(ctx, hb); err != nil {
 				_, _ = fmt.Fprintf(r.err, "Warning: failed to publish heartbeat: %v\n", err)
 			}
@@ -891,7 +901,11 @@ func (r *Runner) publishSiteDataFromRepo(ctx context.Context, cfg config.Config)
 		}
 	}
 
-	r.publishSiteData(ctx, cfg, rec, *rec.EndedAt, func(_ domain.RunRecord, _ time.Time) domain.FeedHealth {
+	// Issue #533: re-project the budget status alongside the run indicators
+	// so the heartbeat keeps carrying it between ingest runs. Best-effort.
+	budget := r.reportBudget(ctx, cfg, 0, r.now())
+
+	r.publishSiteData(ctx, cfg, rec, *rec.EndedAt, budget, func(_ domain.RunRecord, _ time.Time) domain.FeedHealth {
 		return feedHealth
 	})
 }
@@ -959,6 +973,10 @@ type runLogExtras struct {
 	Catalog string
 	// StoryReads is the number of content-window story loads (issue #428).
 	StoryReads int
+	// Budget is the read-consumption budget status of the run (issue
+	// #533); nil when the budget is disabled or no usage source is
+	// configured. Numbers and provenance only — never credentials.
+	Budget *domain.HeartbeatBudget
 }
 
 func buildJSONRunLog(rec *domain.RunRecord, origin string, exitCode int, extras runLogExtras) ([]byte, error) {
@@ -980,6 +998,9 @@ func buildJSONRunLog(rec *domain.RunRecord, origin string, exitCode int, extras 
 		Errors    int    `json:"errors"`
 		// Issue #428: content-window story loads of the run (0 for ingest).
 		StoryReads int `json:"story_reads"`
+		// Issue #533: read-consumption budget status; omitted when the
+		// budget is disabled or no usage source is configured.
+		Budget *domain.HeartbeatBudget `json:"budget,omitempty"`
 		// Issue #317: omitted in the legacy single-league mode.
 		Ruleset string                    `json:"competition_ruleset,omitempty"`
 		Catalog string                    `json:"catalog_digest,omitempty"`
@@ -998,6 +1019,7 @@ func buildJSONRunLog(rec *domain.RunRecord, origin string, exitCode int, extras 
 		Skipped:    rec.StoriesSkipped,
 		Errors:     len(rec.Errors),
 		StoryReads: extras.StoryReads,
+		Budget:     extras.Budget,
 		Ruleset:    extras.Ruleset,
 		Catalog:    extras.Catalog,
 		Leagues:    extras.Leagues,
@@ -1606,6 +1628,9 @@ func (r *Runner) CheckHeartbeat(ctx context.Context, heartbeatFile string, stale
 			}
 			_, _ = fmt.Fprintf(r.out, "    %s\n", e)
 		}
+	}
+	if hb.Budget != nil {
+		printHeartbeatBudget(r.out, hb.Budget)
 	}
 
 	// Check staleness

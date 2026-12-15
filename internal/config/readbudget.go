@@ -124,3 +124,13 @@ func parseBudgetInstant(value string) (time.Time, error) {
 	}
 	return time.Time{}, fmt.Errorf("%q is neither RFC 3339 nor a UTC date", value)
 }
+
+// applyBudgetAlertDefault defaults the budget-alert state file when the
+// read-consumption budget is enabled and no file was configured (issue
+// #533). An explicitly configured path is never overridden, and a disabled
+// budget keeps no state file.
+func (c *Config) applyBudgetAlertDefault() {
+	if c.BudgetAlertFile == "" && c.ReadBudget.Enabled {
+		c.BudgetAlertFile = defaultBudgetAlertFile
+	}
+}

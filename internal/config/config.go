@@ -511,6 +511,16 @@ type Config struct {
 	// ReadBudget is the budget policy parsed from ReadBudgetFile; the
 	// disabled readbudget.DefaultPolicy when the file is missing.
 	ReadBudget readbudget.Policy
+	// UsageOperatorFile points at the operator-provided usage telemetry
+	// file (issue #533): the JSON snapshot format of the internal/usage
+	// operator source. When set, runs evaluate the read-consumption budget
+	// from this file and emit deduplicated alerts; when empty, no usage
+	// source is configured and the budget surface reports policy only.
+	UsageOperatorFile string
+	// BudgetAlertFile is the file persisting budget-alert dedup state
+	// between runs (issue #533). Empty and ReadBudget enabled defaults to
+	// data/budget-alerts.json.
+	BudgetAlertFile string
 	// LeaguesFile holds the competition registry (issue #306, default
 	// conf/leagues.yaml).
 	LeaguesFile string
@@ -667,6 +677,7 @@ const (
 	defaultScoringFile          = "conf/scoring.yaml"
 	defaultMediaFile            = "conf/media.yaml"
 	defaultReadBudgetFile       = "conf/read-budget.yaml"
+	defaultBudgetAlertFile      = "data/budget-alerts.json"
 	defaultLeaguesFile          = "conf/leagues.yaml"
 	defaultEnv                  = "dev"
 	defaultLookbackWindow       = 24 * time.Hour
@@ -834,6 +845,10 @@ func LoadWith(configFile string, o Overrides) (Config, error) {
 		return cfg, err
 	}
 
+	// Default the alert-state file when the budget is enabled and no file
+	// was configured (issue #533).
+	cfg.applyBudgetAlertDefault()
+
 	// Validate all fields
 	if err := cfg.Validate(); err != nil {
 		return cfg, err
@@ -912,6 +927,12 @@ func (c *Config) loadFromEnv() {
 	}
 	if v := os.Getenv("HSC_READ_BUDGET_FILE"); v != "" {
 		c.ReadBudgetFile = v
+	}
+	if v := os.Getenv("HSC_USAGE_OPERATOR_FILE"); v != "" {
+		c.UsageOperatorFile = v
+	}
+	if v := os.Getenv("HSC_BUDGET_ALERT_FILE"); v != "" {
+		c.BudgetAlertFile = v
 	}
 	if v := os.Getenv("HSC_LEAGUES_FILE"); v != "" {
 		c.LeaguesFile = v
@@ -2082,6 +2103,10 @@ func loadEnvFile(path string, cfg *Config) error {
 			cfg.MediaFile = value
 		case "HSC_READ_BUDGET_FILE":
 			cfg.ReadBudgetFile = value
+		case "HSC_USAGE_OPERATOR_FILE":
+			cfg.UsageOperatorFile = value
+		case "HSC_BUDGET_ALERT_FILE":
+			cfg.BudgetAlertFile = value
 		case "HSC_LEAGUES_FILE":
 			cfg.LeaguesFile = value
 		case "HSC_PUBLISH_SITE_DATA":
