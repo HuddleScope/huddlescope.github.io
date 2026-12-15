@@ -595,6 +595,57 @@ pattern as the restricted-label follow-ups below).
 that is deliberately the next operator step, batched by league, since it
 hits every athletics website in `conf/teams/`.
 
+## FEEDS-16 additional CFL candidates (2026-12-15, issue #539)
+
+Issue #539 supplied four candidates. All four answered HTTP 200 with
+parseable feeds on 2026-12-15 (relevance shadow) and were then dispositioned
+with `ingest sources check --include-disabled` (dated evidence below).
+**One was enabled; three are not registered.** None duplicates an existing
+endpoint: `oursportscentral.com/feeds/l6.xml` serves no redirect and is the
+CFL league id, distinct from the registered UFL feed `l279.xml`.
+
+| Candidate | Finding (2026-12-15) | Disposition |
+| --- | --- | --- |
+| OurSports Central — CFL `oursportscentral.com/feeds/l6.xml` | 200, 15 items, fresh (newest 2026-12-14): CFL clubs' own press releases (Blue, Lions, Riders, Elks, Redblacks signings and roster moves, Grey Cup schedule items) plus the multi-sport weekly report, so `scope: mixed`. Terms cross-checked against the UFL audit: the same service whose RSS page states feeds are "available for website use, free of charge", robots.txt allows the feed with Crawl-delay: 5 (conf/sources/ufl.yaml, oursportscentral-ufl) | **Enabled** `oursportscentral-cfl` |
+| 613 Sports — CFL tag `613sportsblog.com/tag/cfl/feed/` | 200, 10 items, **stale**: newest 2023-05-25 — a dormant tag archive of Ottawa Redblacks posts from an Ottawa sports blog whose main beat is not CFL league news (the tag mixes club coverage with general Ottawa sport) | Not registered — stale (onboarding rule 4) |
+| CFL Alumni Association `cflaa.ca/feed/` | 200, 10 items, **stale**: newest 2025-10-12; the sample is alumni updates and obituaries ("CFL Alumnus … Passes"), not current league news — the alumni/league distinction the ticket asked for | Not registered — alumni scope plus stale |
+| Ride The Guy `rytheguy.substack.com/feed` | 200, 20 items, **stale**: newest 2025-09-22 — the newsletter is inactive (over a year without a post); the sample also mixes UFL (San Antonio Brahmas) and unrelated sports (March Madness) | Not registered — inactive newsletter plus mixed scope |
+
+Off-season note: December is inside the CFL off-season (after the Grey
+Cup); the enabled feed stays fresh through press-release traffic, and the
+seasonal-gap rule for enabled CFL sources is unchanged.
+
+**FEEDS-16 report:** new enabled ID `oursportscentral-cfl` (league `cfl`,
+strict admission, headline + sanitized summary + link only — no images are
+embedded: the feed carries no image metadata, 0/15). Deferred candidates:
+none — the three rejections are permanent dispositions recorded above and
+are not re-probed. Estimated ingestion impact: one request per hour per
+the feed's own Crawl-delay: 5 allowance, ≤15 items per fetch, typically a
+handful of new items per day in season and fewer in the off-season; each
+stored entry is a headline, summary and link (no media), in line with the
+existing `oursportscentral-ufl` footprint.
+
+## FEEDS-17 independent UFL candidates (2026-12-15, issue #540)
+
+Issue #540 supplied two candidates. Both were probed 2026-12-15; **neither
+was enabled**.
+
+| Candidate | Finding (2026-12-15) | Disposition |
+| --- | --- | --- |
+| Spring Ball Stories `springballstories.substack.com/feed` | 200, parseable RSS, 7 items, UFL-scoped editorial (2027 draft reactions, ownership questions, fandom guides) — but `ingest sources check` flags it **stale** (newest item 2026-11-19; low-cadence newsletter) and the publisher's permission is **undocumented** (`acceptable_use: unknown`) | Registered **disabled**; stale feeds are never enabled (onboarding rule 4) and unknown permission stays disabled pending a terms review, the same disposition as the #536 candidates. Re-probe only if the newsletter demonstrably revives or an operator terms review lands |
+| UFL Blitz `uflblitz.com` (website only, feed discovery required) | No publisher-advertised feed exists: `/feed`, `/rss`, `/rss.xml`, `/feed.xml` and `/atom.xml` all 404; `ingest sources discover` found no advertised links on the homepage or `/news` (no `<link rel="alternate">`, no feed anchors) | Not registered — **an HTML page is never registered as a feed** (ticket rule). The site is a live independent fan site (original news, briefs summarized from @TheUFL on X); if it ever advertises a feed, revisit with a terms read |
+
+Off-season note: the UFL 2026 season ended with the United Bowl on
+2026-06-13; December traffic is draft-cycle only, which is why the
+newsletter's November draft post is its newest item. The three enabled
+UFL sources (`uflnewshub`, `oursportscentral-ufl`, `yahoo-sports-ufl`)
+keep their existing off-season handling; league switches are untouched.
+
+**FEEDS-17 report:** new enabled IDs: none. Deferred candidates:
+`springballstories` (registered disabled — stale + undocumented
+permission). Estimated ingestion impact: zero new requests until either
+re-probe condition above is met.
+
 ## Procedure for repeat audits and new sources (CFL, NCAA)
 
 New-league onboarding (#314 CFL, #315 NCAA FBS, #316 NCAA FCS) uses the same
