@@ -59,6 +59,17 @@ outgoing URL. Articles without a valid URL are omitted, and a failure on one
 story never blocks the others (it is quarantined; see the runbook's
 [Diagnosing a failed refresh](ops-runbook.md#diagnosing-a-failed-refresh)).
 
+Below the source link, the page shows **one short excerpt** (issue #512):
+the publisher's own feed description — the RSS `description` or Atom
+`summary` — sanitized at ingestion, normalized to plain text, and truncated
+at a word boundary to 280 runes. The representative article's excerpt is
+shown first; when it carries none, the next eligible article in the
+chronological listing provides it, each with its own publisher attribution.
+Empty or headline-only descriptions are skipped, a page with no usable
+description renders no excerpt section at all, and the full article body is
+never reproduced. The excerpt travels as the optional `excerpt` key on each
+projected article, so snapshots without descriptions stay valid.
+
 Evidence badges are described in [evidence.md](evidence.md), images in
 [image-policy.md](image-policy.md).
 
@@ -96,9 +107,10 @@ Alias lists are capped at 20 entries.
 
 | Path | Role |
 |------|------|
-| `internal/domain/storypage.go` | Page model, slug and page key |
+| `internal/domain/storypage.go` | Page model, slug, page key and `ArticleExcerpt` (feed-description excerpt rules) |
 | `internal/domain/clustering.go` | `StoryStatus`, `StoryAlias`, status and aliases on `StoryGroup` |
 | `internal/domain/corrections.go` | Lifecycle and alias rule kinds |
 | `internal/application/storypages.go` | Story page projection of a snapshot |
+| `internal/application/snapshotrestore.go` | Restore projection: the article listing carries each article's excerpt |
 | `web/content/stories/_content.gotmpl` | Content adapter: one page per projected story |
 | `web/layouts/stories/single.html` | Story page template |

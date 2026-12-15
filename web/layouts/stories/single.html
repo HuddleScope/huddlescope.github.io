@@ -1,16 +1,34 @@
 {{ define "main" }}
   {{/* Story detail (issues #281, #149): one readable column. HuddleScope
        shows the headline, dates and who reported it, then links to each
-       original article; it never reproduces article text. The internal
-       story key (storyID) stays in the front matter and is never shown.
-       Legacy single-source pages are rendered as a one-entry coverage
-       list. */}}
+       original article; it never reproduces article bodies — the one
+       exception is the short attributed excerpt of the publisher's own feed
+       description (issue #512). The internal story key (storyID) stays in
+       the front matter and is never shown. Legacy single-source pages are
+       rendered as a one-entry coverage list. */}}
   {{ $articles := .Params.articles | default slice }}
   {{ if and (not $articles) .Params.sourceURL }}
     {{ $articles = slice (dict "source" (.Params.publication | default .Params.source | default "Original source") "sourceURL" .Params.sourceURL "title" .Title "published" (cond .Date.IsZero "" (.Date.UTC.Format "2006-01-02T15:04:05Z07:00"))) }}
   {{ end }}
   {{ $names := slice }}
   {{ range $articles }}{{ if and .source (not (in $names .source)) }}{{ $names = $names | append .source }}{{ end }}{{ end }}
+  {{/* Representative article (issue #510): the first article with a URL.
+       The listing is chronological, so this is the article that first
+       reported the story (the domain's pickRepresentative rule); the
+       Coverage list below keeps every article, including several from one
+       publisher. */}}
+  {{ $rep := dict }}
+  {{ range $articles }}{{ if and (not $rep) .sourceURL }}{{ $rep = . }}{{ end }}{{ end }}
+  {{/* Issue #512: one short attributed excerpt, below the source link and
+       before Coverage. The representative article's excerpt wins; when it
+       carries none, the next eligible article in the chronological listing
+       provides it, with its own attribution. The excerpt is the
+       publisher's own feed description, sanitized and truncated at build
+       time — never the article body. No section at all when no article
+       carries one (missing-field compatibility). */}}
+  {{ $excerpt := "" }}
+  {{ $excerptSource := "" }}
+  {{ range $articles }}{{ if and (not $excerpt) .excerpt }}{{ $excerpt = .excerpt }}{{ $excerptSource = .source | default "Original source" }}{{ end }}{{ end }}
   {{ $first := .Params.firstPublished }}
   {{ if and (not $first) (not .Date.IsZero) }}{{ $first = .Date }}{{ end }}
   {{ $last := .Params.lastPublished | default $first }}
@@ -25,6 +43,21 @@
            same badge the homepage card and the listings show. */}}
       {{ partial "evidence-badge.html" (dict "state" (.Params.evidence | default "unknown") "tag" "p") }}
       <h1 class="content-title" id="story-heading">{{ .Title }}</h1>
+      {{/* Issue #510: the original article link directly below the headline,
+           before dates, tags, excerpts and images. A single-publisher story
+           links straight to its article; a multi-publisher story links the
+           representative (first) article plus an anchor to the full Coverage
+           list. The destination is always the article, never the publisher
+           directory. */}}
+      {{ with $rep }}{{ $pub := .source | default "Original source" }}
+      <p class="story-source-line">
+        <a class="story-source-link" href="{{ .sourceURL }}" rel="noopener nofollow">Source · {{ $pub }}<span class="visually-hidden"> (opens the original article)</span><span aria-hidden="true"> ↗</span></a>
+        {{ with $names }}{{ if gt (len .) 1 }}<a class="story-source-all" href="#coverage-heading">View all {{ len . }} sources</a>{{ end }}{{ end }}
+      </p>
+      {{ end }}
+      {{ with $excerpt }}
+      <p class="story-excerpt">{{ . }} <span class="story-excerpt-source">— {{ $excerptSource }}</span></p>
+      {{ end }}
       {{ if not .Params.articles }}{{ with .Description }}<p class="content-intro">{{ . }}</p>{{ end }}{{ end }}
       <p class="story-detail-meta">
         {{ with $names }}<span>{{ if gt (len .) 1 }}Reported by {{ len . }} publishers{{ else }}Reported by {{ index . 0 }}{{ end }}</span>{{ end }}

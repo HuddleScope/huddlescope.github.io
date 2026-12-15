@@ -182,7 +182,7 @@ func mlSources(url string, extra string) string {
 
 // newMLWorkspace builds a hermetic environment with the committed
 // conf/leagues.yaml, conf/competition_rules.yaml, conf/nfl_relevance.yaml and
-// conf/teams.yaml (overridable through confOverride).
+// conf/teams/ (overridable through confOverride).
 func newMLWorkspace(t *testing.T, s *mlServer, confOverride map[string]string, extraSources string) mlWorkspace {
 	t.Helper()
 	work := t.TempDir()
@@ -206,7 +206,7 @@ func newMLWorkspace(t *testing.T, s *mlServer, confOverride map[string]string, e
 		"HSC_STORAGE_BACKEND":        "sqlite-file",
 		"HSC_STORAGE_PATH":           ws.dbPath,
 		"HSC_SOURCES_FILE":           sourcesPath,
-		"HSC_TEAMS_FILE":             conf("HSC_TEAMS_FILE", "conf/teams.yaml"),
+		"HSC_TEAMS_FILE":             conf("HSC_TEAMS_FILE", "conf/teams"),
 		"HSC_LEAGUES_FILE":           conf("HSC_LEAGUES_FILE", "conf/leagues.yaml"),
 		"HSC_RELEVANCE_FILE":         conf("HSC_RELEVANCE_FILE", "conf/nfl_relevance.yaml"),
 		"HSC_COMPETITION_RULES_FILE": conf("HSC_COMPETITION_RULES_FILE", "conf/competition_rules.yaml"),
@@ -771,6 +771,40 @@ func appendConf(t *testing.T, dir, rel, extra string) string {
 	return path
 }
 
+// teamsDirWithExtra builds a temporary teams registry directory (issue #515)
+// from the committed conf/teams/ plus an extra league's teams fragment, and
+// returns the directory path. The fragment is a teams-list body (the items
+// that would follow a "teams:" key).
+func teamsDirWithExtra(t *testing.T, dir, extra string) string {
+	t.Helper()
+	src, err := findRepoFile("conf/teams")
+	if err != nil {
+		t.Fatal(err)
+	}
+	dst := filepath.Join(dir, "teams")
+	if err := os.MkdirAll(dst, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	files, err := filepath.Glob(filepath.Join(src, "*.yaml"))
+	if err != nil || len(files) == 0 {
+		t.Fatalf("read teams dir: %v (%d files)", err, len(files))
+	}
+	for _, f := range files {
+		data, err := os.ReadFile(f) //nolint:gosec // committed config
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(dst, filepath.Base(f)), data, 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	body := "teams:\n" + extra
+	if err := os.WriteFile(filepath.Join(dst, "zz-extra.yaml"), []byte(body), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	return dst
+}
+
 func TestBinaryMultiLeague_SyntheticCompetition(t *testing.T) {
 	t.Parallel()
 	s := newMLServer(t)
@@ -783,7 +817,7 @@ func TestBinaryMultiLeague_SyntheticCompetition(t *testing.T) {
 	ws := newMLWorkspace(t, s, map[string]string{
 		"HSC_LEAGUES_FILE":           appendConf(t, conf, "conf/leagues.yaml", hflLeague),
 		"HSC_COMPETITION_RULES_FILE": appendConf(t, conf, "conf/competition_rules.yaml", hflRules),
-		"HSC_TEAMS_FILE":             appendConf(t, conf, "conf/teams.yaml", hflTeams),
+		"HSC_TEAMS_FILE":             teamsDirWithExtra(t, conf, hflTeams),
 	}, fmt.Sprintf(hflSource, s.URL))
 
 	if res := runBinary(t, ws.env, "config", "check"); res.exitCode != 0 {

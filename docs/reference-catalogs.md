@@ -3,7 +3,7 @@
 Issue #312 (ML-07). Reference catalogs are small per-league datasets: teams with stable IDs, the league's conferences
 and divisions, and seasonal affiliations. They are generated and verified by the `huddlescope catalog` commands and
 published as GitHub Release assets. They are never committed to Git and never loaded into Turso. Git keeps only the
-code, the curated configuration (`conf/leagues.yaml`, `conf/teams.yaml`) and test fixtures.
+code, the curated configuration (`conf/leagues.yaml`, `conf/teams/`) and test fixtures.
 
 ## Files
 

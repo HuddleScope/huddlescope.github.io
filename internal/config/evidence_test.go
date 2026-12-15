@@ -10,7 +10,7 @@ import (
 // the committed teams; a missing file leaves no classifier (every story's
 // evidence is unknown) and an invalid ruleset fails configuration loading.
 func TestParseEvidence(t *testing.T) {
-	c := Config{EvidenceFile: filepath.Join("..", "..", "conf", "evidence.yaml"), TeamsFile: filepath.Join("..", "..", "conf", "teams.yaml")}
+	c := Config{EvidenceFile: filepath.Join("..", "..", "conf", "evidence.yaml"), TeamsFile: filepath.Join("..", "..", "conf", "teams")}
 	if err := c.parseTeams(); err != nil {
 		t.Fatal(err)
 	}

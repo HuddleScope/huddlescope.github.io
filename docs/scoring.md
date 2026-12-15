@@ -112,7 +112,7 @@ copies of one report score like the report alone.
 ### Importance
 
 Based on entity coverage: the group's subject teams (`GroupTeams`,
-issue #342), which are team slugs (from `conf/teams.yaml`). A team named only as a
+issue #342), which are team slugs (from `conf/teams/`). A team named only as a
 contextual opponent, a comparison or a past affiliation never counts; see
 [team-attribution.md](team-attribution.md). People and tags (issue #263)
 are not counted yet; including them is evaluated in NEWS-07 (#268).
@@ -242,7 +242,7 @@ are real-time game coverage and are not demoted.
 
 - Rules are data in `conf/scoring.yaml`, never code, and no cue names a
   team: a test checks every cue against all team names, short names,
-  abbreviations and aliases of `conf/teams.yaml`.
+  abbreviations and aliases of `conf/teams/`.
 - No rule names a source: the same headline from a team's official feed or
   a national outlet gets the same type, and a test checks that every team's
   headlines are classified alike.
@@ -473,7 +473,7 @@ must honour.
 
 The fixtures are synthetic metadata. They hold invented headlines,
 one-sentence summaries, `fixtures.example` URLs and fictional players. Teams
-and outlets are real, because they must resolve through `conf/teams.yaml`
+and outlets are real, because they must resolve through `conf/teams/`
 and `conf/sources/`. No article text is stored.
 
 | Case | Categories | What it protects |

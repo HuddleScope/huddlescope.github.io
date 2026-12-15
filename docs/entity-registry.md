@@ -29,7 +29,7 @@ registry:
       - Mahomes
       - P. Mahomes
     teams:                       # temporal team associations
-      - team: kansas-city-chiefs # team slug (or name/alias) from conf/teams.yaml
+      - team: kansas-city-chiefs # team slug (or name/alias) from conf/teams/
         from: 2017               # first season/year; omit for no lower bound
         # to: 2025               # last season/year; omit for "to this day"
 ```
@@ -41,7 +41,7 @@ Identity rules (validated at load; a malformed registry fails the run):
   not by new entities.
 - Two entities **may share an alias** (e.g. two coaches known as "Smith").
   The alias alone is then ambiguous — see disambiguation below.
-- Team spans reference teams from `conf/teams.yaml` by slug, display name or
+- Team spans reference teams from `conf/teams/` by slug, display name or
   alias; a span that points nowhere is rejected, because it would silently
   break disambiguation.
 

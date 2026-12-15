@@ -13,7 +13,7 @@ func committedCompetitionConfig(t *testing.T) Config {
 	conf := filepath.Join("..", "..", "conf")
 	c := Config{
 		LeaguesFile:          filepath.Join(conf, "leagues.yaml"),
-		TeamsFile:            filepath.Join(conf, "teams.yaml"),
+		TeamsFile:            filepath.Join(conf, "teams"),
 		RelevanceFile:        filepath.Join(conf, "nfl_relevance.yaml"),
 		CompetitionRulesFile: filepath.Join(conf, "competition_rules.yaml"),
 	}

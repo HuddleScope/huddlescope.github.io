@@ -1260,6 +1260,22 @@ main > .breadcrumbs + * {
   }
 }
 
+/* Issue #514: wide desktops fit three equal ranked-story columns. Only the
+   homepage widens -- league section pages reuse .content-home but carry
+   .league-page, so they keep the standard --hs-width like every other page
+   and the article reading measure. Cards stay near the 300px width long
+   headlines wrap at (#148); intermediate widths keep two columns and the
+   40rem rule keeps a single column on phones. */
+@media (min-width: 90rem) {
+  .container:has(.content-home:not(.league-page)) {
+    max-width: clamp(1200px, 93vw, 1520px);
+  }
+
+  .content-home:not(.league-page) .story-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
 @media (max-width: 40rem) {
   .team-headlines {
     grid-template-columns: minmax(0, 1fr);
@@ -1287,6 +1303,53 @@ main > .breadcrumbs + * {
 
 .story-detail-header .eyebrow {
   margin-bottom: var(--hs-space-2);
+}
+
+/* The original article link sits directly below the headline (issue #510):
+   prominent and keyboard-accessible, with the "View all N sources" anchor
+   beside it on multi-publisher stories. */
+.story-source-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--hs-space-1) var(--hs-space-5);
+  margin: var(--hs-space-3) 0 0;
+}
+
+.story-source-link {
+  color: var(--hs-teal-ink);
+  font-weight: 650;
+  line-height: 1.35;
+  text-decoration: none;
+}
+
+.story-source-link:hover {
+  text-decoration: underline;
+}
+
+.story-source-all {
+  color: var(--hs-muted);
+  font-size: var(--hs-text-sm);
+}
+
+.story-source-all:hover {
+  color: var(--hs-teal-ink);
+}
+
+/* Issue #512: one short attributed excerpt of the publisher's own feed
+   description (RSS/Atom), below the source link and before Coverage. The
+   excerpt is plain text truncated at a word boundary; the attribution keeps
+   the publisher credited. No section at all when no article carries one. */
+.story-excerpt {
+  max-width: var(--hs-measure);
+  margin: var(--hs-space-4) 0 0;
+  color: var(--hs-text);
+  font-size: 1.0625rem;
+}
+
+.story-excerpt-source {
+  color: var(--hs-muted);
+  font-size: var(--hs-text-sm);
 }
 
 .story-detail-meta {

@@ -132,7 +132,7 @@ fi
 log "PASS: HS-016 multi-source story structure (story page exists)"
 
 # Issue #266 / NEWS-05: team pages driven by the snapshot team list
-# (conf/teams.yaml in production; the fixture lists 49ers, cowboys, chiefs).
+# (conf/teams/ in production; the fixture lists 49ers, cowboys, chiefs).
 # Issue #313: the fixture carries league data, so every team page lives in
 # its league section (/nfl/teams/<slug>/) and the all-football index groups
 # the teams by league, then by the conferences of conf/leagues.yaml.
@@ -295,14 +295,33 @@ for feed in index.xml nfl/index.xml nfl/teams/chiefs/index.xml; do
   if grep -q '<generator>Hugo</generator>' "$WEB_DIR/public/$feed"; then rss441_fail "$feed must not fall back to the internal Hugo template"; fi
 done
 
-# Items are canonical story pages only: every item link of the global feed
-# is a /stories/ page, never an About/source/status page.
+# Every item is a story (issue #511): its link is the HuddleScope story
+# page for stories with two or more publishers and the representative
+# original article for single-publisher stories — never an
+# About/source/status page, and never a standalone article item.
 rss441_item_links() { awk '/<item>/{i=1} /<\/item>/{i=0} i' "$1" | grep -o '<link>[^<]*</link>'; }
-bad=$(rss441_item_links "$WEB_DIR/public/index.xml" | grep -v '<link>https://huddlescope\.github\.io/stories/[a-z0-9-]*/</link>' || true)
+rest=$(rss441_item_links "$WEB_DIR/public/index.xml" | grep -v '^<link>https://huddlescope\.github\.io/stories/[a-z0-9-]*/</link>$' || true)
+bad=""
+while IFS= read -r line; do
+  [[ -z "$line" ]] && continue
+  if [[ ! "$line" =~ ^\<link\>https?:// ]] || [[ "$line" == *huddlescope.github.io* ]]; then bad="$bad$line "; fi
+done <<< "$rest"
 [[ -z "$bad" ]] || rss441_fail "index.xml has non-story items: $bad"
+# Every eligible story is present, by its stable GUID (the link of a
+# single-publisher story is an article URL, so the GUID is the identity).
 for story in top-free-agents-2024 pro-bowl-2025-format preseason-week-1-overview 2023-draft-mock; do
-  grep -q "<link>https://huddlescope.github.io/stories/$story/</link>" "$WEB_DIR/public/index.xml" || rss441_fail "index.xml is missing the $story story"
+  grep -q "<guid isPermaLink=\"false\">$story</guid>" "$WEB_DIR/public/index.xml" || rss441_fail "index.xml is missing the $story story"
 done
+# Multi-publisher stories link the story page; single-publisher stories
+# (the legacy single-source pages here) link their original article
+# directly, and never their story page.
+for story in top-free-agents-2024 2023-draft-mock; do
+  grep -q "<link>https://huddlescope.github.io/stories/$story/</link>" "$WEB_DIR/public/index.xml" || rss441_fail "index.xml must link the multi-publisher $story story page"
+done
+grep -q '<link>https://www.wbns.com/sports/pro-bowl-format-changes</link>' "$WEB_DIR/public/index.xml" || rss441_fail "the single-publisher pro-bowl-2025-format must link its original article"
+grep -q '<link>https://www.espn.com/nfl/story/_/id/40000002</link>' "$WEB_DIR/public/index.xml" || rss441_fail "the single-publisher preseason-week-1-overview must link its original article"
+if grep -q '<link>https://huddlescope.github.io/stories/pro-bowl-2025-format/</link>' "$WEB_DIR/public/index.xml"; then rss441_fail "the single-publisher pro-bowl-2025-format must not link its story page"; fi
+if grep -q '<link>https://huddlescope.github.io/stories/preseason-week-1-overview/</link>' "$WEB_DIR/public/index.xml"; then rss441_fail "the single-publisher preseason-week-1-overview must not link its story page"; fi
 
 # The configured RSS limit bounds every feed (web/hugo.toml: services.rss.limit = 50).
 for feed in index.xml nfl/index.xml; do
@@ -321,13 +340,14 @@ if grep -q '<guid>http' "$WEB_DIR/public/index.xml"; then rss441_fail "GUIDs mus
 # publication (top-free-agents-2024: first 2024-03-10, not its 03-15 update)
 # and the channel lastBuildDate is the snapshot time, not the wall clock.
 grep -q '<pubDate>[A-Z][a-z][a-z], [0-9][0-9] [A-Z][a-z][a-z] [0-9]\{4\} [0-9][0-9]:[0-9][0-9]:[0-9][0-9] +0000</pubDate>' "$WEB_DIR/public/index.xml" || rss441_fail "pubDate is not RFC 822 UTC"
-rss441_top=$(awk '/<item>/{i=1} /<\/item>/{i=0} i' "$WEB_DIR/public/index.xml" | awk '/top-free-agents-2024/{f=1} f && /<pubDate>/{print; exit}')
+rss441_top=$(awk '/<item>/{i=1} /<\/item>/{i=0} i' "$WEB_DIR/public/index.xml" | awk '/<guid isPermaLink="false">top-free-agents-2024<\/guid>/{f=1} f && /<pubDate>/{print; exit}')
 [[ "$rss441_top" == *"Sun, 10 Mar 2024 10:00:00 +0000"* ]] || rss441_fail "pubDate must be the first publication, not the last update ($rss441_top)"
 grep -q '<lastBuildDate>Fri, 13 Nov 2026 10:00:00 +0000</lastBuildDate>' "$WEB_DIR/public/index.xml" || rss441_fail "lastBuildDate must be the snapshot generatedAt"
 
-# Newest first by last publication, deterministic order.
-pre=$(grep -n 'preseason-week-1-overview/</link>' "$WEB_DIR/public/index.xml" | head -1 | cut -d: -f1)
-pb=$(grep -n 'pro-bowl-2025-format/</link>' "$WEB_DIR/public/index.xml" | head -1 | cut -d: -f1)
+# Newest first by last publication, deterministic order (located by GUID:
+# the two legacy stories below link their articles, not story pages).
+pre=$(grep -n '<guid isPermaLink="false">preseason-week-1-overview</guid>' "$WEB_DIR/public/index.xml" | head -1 | cut -d: -f1)
+pb=$(grep -n '<guid isPermaLink="false">pro-bowl-2025-format</guid>' "$WEB_DIR/public/index.xml" | head -1 | cut -d: -f1)
 (( pre < pb )) || rss441_fail "items must sort newest first"
 
 # Short descriptions with original publisher attribution and links; never
@@ -343,7 +363,7 @@ for feed in people/index.xml teams/index.xml tags/index.xml sources/index.xml nf
             stories/index.xml nfl/stories/index.xml; do
   [[ ! -e "$WEB_DIR/public/$feed" ]] || rss441_fail "feed $feed must not exist (RSS-OUT-02, issue #506)"
 done
-log "PASS: RSS-OUT-01 canonical story RSS feeds (scope, GUIDs, dates, attribution, limits, directory feeds removed)"
+log "PASS: RSS-OUT-01 canonical story RSS feeds (scope, publisher-aware item links, GUIDs, dates, attribution, limits, directory feeds removed)"
 
 # Issue #442 (RSS-OUT-02): scoped feeds for competitions, conferences and
 # divisions. cases/rss ships NFL (AFC East/West, NFC North), CFL (East with
@@ -638,11 +658,141 @@ grep -q 'class="rss-feed-link" href="/hs/index.xml"' "$RSS_SUB/rss/index.html" |
 if grep -q 'class="rss-feed-link" href="/index.xml"' "$RSS_SUB/rss/index.html"; then rss444_fail "a directory feed link ignores the base path"; fi
 log "PASS: RSS-OUT-04 discovery (absolute alternates, no duplicates or directory tags), subscription directory (scope coverage, no dead links, instructions) and coverage-page links"
 
+# Issue #511: one item per story, and the item link is the story identity
+# in URL form. A story with a single public publisher links the
+# representative (earliest) original article directly — even when that
+# outlet has several articles; a story with two or more publishers links
+# the HuddleScope story page with the full Coverage. The GUID never
+# depends on the link, so an outlet joining or leaving a story changes the
+# link but not the identity. The rss-links fixture carries the cases: two
+# articles from one outlet, duplicate article URLs, a two-publisher story,
+# a legacy single-source page, a story whose articles carry no public
+# http(s) URL, and one story identity split over two pages.
+rss511_fail() { log "FAIL: #511: $*"; exit 1; }
+log "TEST: #511 one item per story and publisher-aware item links"
+RSS511_WS="$WORK_DIR/case-rss-links"
+fixture_workspace "$RSS511_WS" rss-links
+rm -rf "$RSS511_WS/public" "$RSS511_WS/resources"
+if ! hugo -s "$RSS511_WS" >> "$LOG_FILE" 2>&1; then
+  rss511_fail "the rss-links snapshot must build"
+fi
+if ! python3 scripts/rss-validate.py check "$RSS511_WS/public" >> "$LOG_FILE" 2>&1; then
+  rss511_fail "the rss-links feeds must parse and satisfy the RSS contract"
+fi
+rss511_items() { awk '/<item>/{i=1} /<\/item>/{i=0} i' "$1"; }
+rss511_guids() { rss511_items "$1" | grep -o '<guid isPermaLink="false">[^<]*</guid>' | sed 's/<[^>]*>//g'; }
+rss511_item_for() { # feed, story id -> the whole item block carrying that GUID
+  awk -v id="$2" '
+    /<item>/ { block = ""; inblock = 1 }
+    inblock { block = block $0 "\n" }
+    /<\/item>/ {
+      inblock = 0
+      if (index(block, "<guid isPermaLink=\"false\">" id "</guid>")) printf "%s", block
+    }' "$1"
+}
+rss511_field() { # feed, story id, element -> that element's text in the item
+  rss511_item_for "$1" "$2" | grep -o "<$3>[^<]*</$3>" | head -1 | sed 's/<[^>]*>//g'
+}
+rss511_expect_link() { # feed, story id, expected link
+  local got
+  got=$(rss511_field "$1" "$2" link)
+  [[ "$got" == "$3" ]] || rss511_fail "$2 must link '$3', got '$got'"
+}
+
+# The global feed is the five eligible stories, newest first, once each:
+# the duplicated identity is a single item and the story without a public
+# article is not a feed item at all.
+got=$(rss511_guids "$RSS511_WS/public/index.xml" | tr '\n' ' ')
+[[ "$got" == "rss-links-shared rss-links-two-pubs rss-links-solo rss-links-dupe rss-links-legacy " ]] \
+  || rss511_fail "the global feed must carry the five eligible stories newest first, got: $got"
+if rss511_guids "$RSS511_WS/public/index.xml" | grep -q "rss-links-nopublic"; then
+  rss511_fail "a story without a public article must not be a feed item"
+fi
+# The deduplicated identity carries the last projection entry.
+[[ "$(rss511_field "$RSS511_WS/public/index.xml" rss-links-shared title)" == "Shared story (later page)" ]] \
+  || rss511_fail "the shared identity must carry the last projection entry"
+
+# Item links: a single-publisher story links its representative original
+# article (the earliest of the outlet's articles) directly, a
+# two-publisher story links the HuddleScope story page, and the legacy
+# single-source page links its source URL.
+rss511_expect_link "$RSS511_WS/public/index.xml" rss-links-solo "https://example.com/rss-links/solo-early"
+rss511_expect_link "$RSS511_WS/public/index.xml" rss-links-dupe "https://example.com/rss-links/dupe"
+rss511_expect_link "$RSS511_WS/public/index.xml" rss-links-two-pubs "https://huddlescope.github.io/stories/rss-links-two-pubs/"
+rss511_expect_link "$RSS511_WS/public/index.xml" rss-links-legacy "https://legacy.example.com/rss-links-legacy"
+rss511_expect_link "$RSS511_WS/public/index.xml" rss-links-shared "https://example.com/rss-links/shared-b"
+
+# Scoped feeds inherit the same rules: the league feed carries the four
+# eligible league stories, the team and division feeds the stories of
+# their teams — the duplicated identity is one item in every feed that
+# carries it, with the same publisher-aware link.
+got=$(rss511_guids "$RSS511_WS/public/nfl/index.xml" | tr '\n' ' ')
+[[ "$got" == "rss-links-shared rss-links-two-pubs rss-links-solo rss-links-dupe " ]] \
+  || rss511_fail "the NFL feed must carry the four eligible league stories, got: $got"
+got=$(rss511_guids "$RSS511_WS/public/nfl/teams/chiefs/index.xml" | tr '\n' ' ')
+[[ "$got" == "rss-links-shared rss-links-solo rss-links-dupe " ]] \
+  || rss511_fail "the Chiefs feed must carry its three stories, got: $got"
+got=$(rss511_guids "$RSS511_WS/public/nfl/teams/buffalo-bills/index.xml" | tr '\n' ' ')
+[[ "$got" == "rss-links-two-pubs " ]] \
+  || rss511_fail "the Bills feed must carry its one story, got: $got"
+got=$(rss511_guids "$RSS511_WS/public/nfl/conferences/afc/divisions/afc-west/index.xml" | tr '\n' ' ')
+[[ "$got" == "rss-links-shared rss-links-solo rss-links-dupe " ]] \
+  || rss511_fail "the AFC West feed must carry its three stories, got: $got"
+got=$(rss511_guids "$RSS511_WS/public/nfl/conferences/afc/divisions/afc-east/index.xml" | tr '\n' ' ')
+[[ "$got" == "rss-links-two-pubs " ]] \
+  || rss511_fail "the AFC East feed must carry its one story, got: $got"
+rss511_expect_link "$RSS511_WS/public/nfl/index.xml" rss-links-solo "https://example.com/rss-links/solo-early"
+rss511_expect_link "$RSS511_WS/public/nfl/teams/chiefs/index.xml" rss-links-shared "https://example.com/rss-links/shared-b"
+
+# One publisher becoming two: the GUID and the pubDate never change and the
+# story stays one item — only the link switches to the story page.
+rss511_two="$WORK_DIR/case-rss-links-two-pubs"
+rm -rf "$rss511_two"; cp -R "$RSS511_WS" "$rss511_two"
+rm -rf "$rss511_two/public" "$rss511_two/resources"
+jq '.storyPages |= map(if .slug == "rss-links-solo" then
+       .articles += [{"sourceId": "outlet-b", "sourceName": "Outlet B",
+                      "url": "https://example.com/rss-links/solo-second",
+                      "title": "Another outlet reports the signing",
+                      "publishedAt": "2024-03-15T11:00:00Z"}]
+     else . end) |
+     .stories |= map(if .id == "rss-links-solo" then
+       .publishers += [{"id": "outlet-b", "name": "Outlet B",
+                        "url": "https://example.com/rss-links/solo-second"}]
+     else . end)' "$RSS511_WS/data/homepage.json" > "$rss511_two/data/homepage.json"
+if ! hugo -s "$rss511_two" >> "$LOG_FILE" 2>&1; then
+  rss511_fail "the two-publisher transition must build"
+fi
+n=$(rss511_guids "$rss511_two/public/index.xml" | grep -c '^rss-links-solo$')
+[[ "$n" == 1 ]] || rss511_fail "the story must stay one item when a publisher joins (found $n)"
+[[ "$(rss511_field "$rss511_two/public/index.xml" rss-links-solo pubDate)" == "Fri, 15 Mar 2024 10:00:00 +0000" ]] \
+  || rss511_fail "the pubDate must not change when a publisher joins"
+rss511_expect_link "$rss511_two/public/index.xml" rss-links-solo "https://huddlescope.github.io/stories/rss-links-solo/"
+
+# The item cap applies after the dedup: with a cap of two the duplicated
+# identity's losing page never consumes a slot.
+rss511_capped="$WORK_DIR/case-rss-links-capped"
+rm -rf "$rss511_capped"; cp -R "$RSS511_WS" "$rss511_capped"
+rm -rf "$rss511_capped/public" "$rss511_capped/resources"
+sed -E 's/^( +)limit = 50$/\1limit = 2/' "$rss511_capped/hugo.toml" > "$rss511_capped/hugo.toml.new"
+mv "$rss511_capped/hugo.toml.new" "$rss511_capped/hugo.toml"
+if ! hugo -s "$rss511_capped" >> "$LOG_FILE" 2>&1; then
+  rss511_fail "the capped rss-links build must build"
+fi
+got=$(rss511_guids "$rss511_capped/public/index.xml" | tr '\n' ' ')
+[[ "$got" == "rss-links-shared rss-links-two-pubs " ]] \
+  || rss511_fail "the cap must apply after the dedup, got: $got"
+if ! python3 scripts/rss-validate.py check "$rss511_capped/public" >> "$LOG_FILE" 2>&1; then
+  rss511_fail "the capped feed must satisfy the RSS contract"
+fi
+log "PASS: #511 one item per story, publisher-aware item links (direct article vs story page), GUID stable across publisher changes, dedup before the cap"
+
 # Issue #445 (RSS-OUT-05): validate the published RSS with a real XML parser
 # instead of grep. scripts/rss-validate.py checks the RSS 2.0 structure, the
-# self URL, RFC 822 dates, the item cap, unique non-URL GUIDs, absolute
-# links that resolve to rendered pages, UTF-8 and — against the rendered
-# HTML itself — that every feed matches its scope's eligible coverage set.
+# self URL, RFC 822 dates, the item cap, unique non-URL GUIDs, item links
+# (issue #511: story pages that resolve to rendered pages, original articles
+# for single-publisher stories), UTF-8 and — against the rendered HTML
+# itself, joined on the stable GUID — that every feed matches its scope's
+# eligible coverage set.
 # The negative fixtures below prove the validator actually fails on broken
 # output, and the variant snapshot covers malicious characters, duplicate
 # titles, future-dated and ancient stories and an over-limit universe.
@@ -708,7 +858,7 @@ rss445_expect_fail "a duplicated GUID" "$neg_feed" "guid"
 rss445_mutate "$rss445_neg_dir" url-guid
 rss445_expect_fail "a URL GUID" "$neg_feed" "must not be a URL"
 rss445_mutate "$rss445_neg_dir" relative-link
-rss445_expect_fail "a relative item link" "$neg_feed" "not an absolute page URL"
+rss445_expect_fail "a relative item link" "$neg_feed" "item link is not an absolute URL"
 rss445_mutate "$rss445_neg_dir" dead-link
 rss445_expect_fail "an item link that resolves to no page" "$neg_feed" "does not resolve"
 rss445_mutate "$rss445_neg_dir" non-utf8
@@ -1768,6 +1918,130 @@ check_story_links "$WEB_DIR/public/index.html" "$WEB_DIR/public" "/"
 grep -q '<a class="story-media-link" href="/stories/top-free-agents-2024/" tabindex="-1" aria-hidden="true" aria-label="Top free agents 2024: Complete player movement tracker"><img' "$IMG_HOME" || link_fail "a multi-publisher photo must link to the story page"
 grep -q '<a class="story-media-link" href="https://www.wbns.com/sports/pro-bowl-format-changes" tabindex="-1" aria-hidden="true" aria-label="Pro Bowl Game 2025 format changes" rel="noopener nofollow"><img' "$IMG_HOME" || link_fail "a single-publisher photo must link to the article"
 log "PASS: HOME-LINK-01 multi-publisher stories open their story page (cards, by team, latest, coverage links, fallbacks, base path)"
+
+# Issue #510 (UX): the original article link directly below the story
+# headline. The source-link case (web/fixtures/cases/source-link) ships a
+# single-publisher story with two articles from it and a three-publisher
+# story. The link must sit between the H1 and the meta line, open the
+# representative (earliest) article — never a publisher directory — and a
+# multi-publisher story must also offer a "View all N sources" anchor to
+# the Coverage list, which keeps every article link, including several
+# articles from one publisher.
+s510_fail() { log "FAIL: issue #510: $*"; exit 1; }
+# pos510 FILE PATTERN: byte offset of the first match, empty when absent.
+pos510() { grep -bo -- "$2" "$1" | head -1 | cut -d: -f1; }
+S510_WS="$WORK_DIR/case-source-link"
+fixture_workspace "$S510_WS" source-link
+if ! hugo -s "$S510_WS" > "$WORK_DIR/source-link-build.log" 2>&1; then
+  cat "$WORK_DIR/source-link-build.log" >> "$LOG_FILE"
+  s510_fail "the source-link snapshot must build"
+fi
+
+# Single publisher with two articles: one Source link to the earliest
+# article, no "View all" anchor, both articles stay in Coverage.
+S510_SINGLE="$S510_WS/public/stories/miami-dolphins-week-13/index.html"
+[[ -f "$S510_SINGLE" ]] || s510_fail "the single-publisher story page is missing"
+S510_H1="$(pos510 "$S510_SINGLE" 'id="story-heading"')"
+S510_SRC="$(pos510 "$S510_SINGLE" 'class="story-source-link"')"
+S510_META="$(pos510 "$S510_SINGLE" 'class="story-detail-meta"')"
+[[ -n "$S510_H1" && -n "$S510_SRC" && -n "$S510_META" ]] || s510_fail "single-publisher page needs the H1, the source link and the meta line"
+(( S510_H1 < S510_SRC && S510_SRC < S510_META )) || s510_fail "the source link must sit between the H1 and the meta line"
+grep -q 'class="story-source-link" href="https://www.phinsider.example.com/dolphins-week-13-five-things"' "$S510_SINGLE" || s510_fail "the source link must open the earliest article"
+grep -q 'Source · The Phinsider' "$S510_SINGLE" || s510_fail "the source link must name the publisher"
+if grep -q 'class="story-source-all"' "$S510_SINGLE"; then s510_fail "a single publisher must not show the View all anchor"; fi
+S510_COV="$(grep -c 'class="coverage-headline"' "$S510_SINGLE")"
+[[ "$S510_COV" == 2 ]] || s510_fail "Coverage must keep both articles from the publisher (found $S510_COV)"
+
+# Three publishers: the representative (earliest) article plus the
+# "View all 3 sources" anchor to the Coverage heading.
+S510_MULTI="$S510_WS/public/stories/three-outlets-trade-window/index.html"
+[[ -f "$S510_MULTI" ]] || s510_fail "the multi-publisher story page is missing"
+S510_H1="$(pos510 "$S510_MULTI" 'id="story-heading"')"
+S510_SRC="$(pos510 "$S510_MULTI" 'class="story-source-link"')"
+S510_META="$(pos510 "$S510_MULTI" 'class="story-detail-meta"')"
+[[ -n "$S510_H1" && -n "$S510_SRC" && -n "$S510_META" ]] || s510_fail "multi-publisher page needs the H1, the source link and the meta line"
+(( S510_H1 < S510_SRC && S510_SRC < S510_META )) || s510_fail "the source link must sit between the H1 and the meta line"
+grep -q 'class="story-source-link" href="https://www.theathletic.example.com/trade-window"' "$S510_MULTI" || s510_fail "the source link must open the representative (earliest) article"
+grep -q 'class="story-source-all" href="#coverage-heading">View all 3 sources</a>' "$S510_MULTI" || s510_fail "the multi-publisher page needs the View all 3 sources anchor"
+S510_COV="$(grep -c 'class="coverage-headline"' "$S510_MULTI")"
+[[ "$S510_COV" == 3 ]] || s510_fail "Coverage must keep all three article links (found $S510_COV)"
+
+# The full sample: the legacy single-source page and the four-publisher
+# page render the link below the headline too.
+S510_LEGACY="$WEB_DIR/public/stories/pro-bowl-2025-format/index.html"
+grep -q 'class="story-source-link" href="https://www.wbns.com/sports/pro-bowl-format-changes"' "$S510_LEGACY" || s510_fail "the legacy single-source page must link its article"
+S510_FOUR="$WEB_DIR/public/stories/top-free-agents-2024/index.html"
+grep -q 'class="story-source-link" href="https://www.espn.com/nfl/story/_/id/40000001"' "$S510_FOUR" || s510_fail "the four-publisher page must link its earliest article"
+grep -q 'class="story-source-all" href="#coverage-heading">View all 4 sources</a>' "$S510_FOUR" || s510_fail "the four-publisher page needs the View all 4 sources anchor"
+
+# The destination is always the article, never the publisher directory: no
+# source link may point at a bare host root.
+for S510_PAGE in "$S510_SINGLE" "$S510_MULTI" "$S510_LEGACY" "$S510_FOUR"; do
+  if grep -o 'class="story-source-link" href="[^"]*"' "$S510_PAGE" | grep -qE 'href="https://[^/"]+/"?"'; then
+    s510_fail "the source link points at a publisher directory, not an article ($S510_PAGE)"
+  fi
+done
+
+log "PASS: issue #510 source link below the headline (single publisher with two articles, multi publisher, legacy page, article destinations)"
+
+# Issue #512 (UX): a short attributed excerpt on story pages. The excerpt
+# is the publisher's own feed description (RSS/Atom), sanitized and
+# truncated at a word boundary at build time, shown once below the source
+# link and before Coverage: the representative article's excerpt wins, the
+# next eligible article provides it in the deterministic (chronological)
+# order with its own attribution, and a story without any usable
+# description renders no section at all (no empty section).
+s512_fail() { log "FAIL: issue #512: $*"; exit 1; }
+# pos512 FILE PATTERN: byte offset of the first match, empty when absent.
+pos512() { grep -bo -- "$2" "$1" | head -1 | cut -d: -f1; }
+PUB512="$WEB_DIR/public"
+
+# The representative article carries the excerpt: it sits below the source
+# line and before the Coverage section, attributed to its publisher, and a
+# page with four articles shows exactly one excerpt.
+S512_FOUR="$PUB512/stories/top-free-agents-2024/index.html"
+[[ -f "$S512_FOUR" ]] || s512_fail "the four-publisher story page is missing"
+S512_SRC="$(pos512 "$S512_FOUR" 'class="story-source-line"')"
+S512_EX="$(pos512 "$S512_FOUR" 'class="story-excerpt"')"
+S512_COV="$(pos512 "$S512_FOUR" '<h2 id="coverage-heading">')"
+[[ -n "$S512_SRC" && -n "$S512_EX" && -n "$S512_COV" ]] || s512_fail "four-publisher page needs the source line, the excerpt and Coverage"
+(( S512_SRC < S512_EX && S512_EX < S512_COV )) || s512_fail "the excerpt must sit below the source link and before Coverage"
+grep -q 'class="story-excerpt">Kansas City agreed a five-year deal' "$S512_FOUR" || s512_fail "the representative article's excerpt must render"
+grep -q 'class="story-excerpt-source">— ESPN</span>' "$S512_FOUR" || s512_fail "the excerpt must be attributed to its publisher"
+[[ "$(grep -o 'class="story-excerpt"' "$S512_FOUR" | wc -l | tr -d ' ')" == "1" ]] || s512_fail "the page must show exactly one excerpt"
+
+# Fallback: the representative (ESPN) carries no excerpt; the next eligible
+# article provides it in the deterministic order, with its own attribution
+# — and only that one.
+S512_MOCK="$PUB512/stories/2023-draft-mock/index.html"
+[[ -f "$S512_MOCK" ]] || s512_fail "the archived draft-mock story page is missing"
+grep -q 'class="story-excerpt">NBC' "$S512_MOCK" || s512_fail "the fallback excerpt must come from the next eligible article"
+grep -q 'class="story-excerpt-source">— NBC Sports</span>' "$S512_MOCK" || s512_fail "the fallback excerpt must carry its own publisher attribution"
+if grep -q 'big board has the edge rusher' "$S512_MOCK"; then s512_fail "only the first eligible article's excerpt may render"; fi
+
+# No usable description: no section at all (no empty section). The legacy
+# single-source page and the single-article legacy page are the cases.
+for S512_PAGE in "$PUB512/stories/pro-bowl-2025-format/index.html" "$PUB512/stories/preseason-week-1-overview/index.html"; do
+  if grep -q 'story-excerpt' "$S512_PAGE"; then s512_fail "$S512_PAGE must not render an excerpt section"; fi
+done
+
+# Missing-field compatibility: a snapshot whose articles carry no excerpt
+# key at all renders no excerpt section anywhere (the key is optional).
+S512_WS="$WORK_DIR/case-no-excerpt"
+fixture_workspace "$S512_WS"
+# The excerpt key is optional: legacy pages carry no articles at all, hence
+# the []? guards.
+if ! jq 'del(.storyPages[].articles[]?.excerpt)' "$S512_WS/data/homepage.json" > "$S512_WS/data/homepage.json.tmp" \
+  || ! mv "$S512_WS/data/homepage.json.tmp" "$S512_WS/data/homepage.json"; then
+  s512_fail "the no-excerpt fixture rewrite failed"
+fi
+if ! hugo -s "$S512_WS" > "$WORK_DIR/no-excerpt-build.log" 2>&1; then
+  cat "$WORK_DIR/no-excerpt-build.log" >> "$LOG_FILE"
+  s512_fail "the no-excerpt snapshot must build"
+fi
+if grep -rq 'story-excerpt' "$S512_WS/public/stories/"; then s512_fail "a snapshot without excerpts must render no excerpt section"; fi
+
+log "PASS: issue #512 attributed excerpt on story pages (representative article, deterministic fallback with its own attribution, no empty section, missing-field compatibility)"
 
 # Issue #149 (BRAND-06): archive, story detail, sources, feed status and
 # About share the design system: breadcrumbs, one readable column, labelled

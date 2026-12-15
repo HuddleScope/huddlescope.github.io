@@ -242,11 +242,11 @@ func binaryEnvWithFixtures(t *testing.T, ts *httptest.Server, fixtures []Fixture
 		t.Fatalf("write sources.yaml: %v", err)
 	}
 
-	// Teams file: reuse the repo's conf/teams.yaml (absolute path required by
-	// config validation when explicitly set).
-	teamsFile, err := findRepoFile("conf/teams.yaml")
+	// Teams registry: reuse the repo's conf/teams/ directory (absolute path
+	// required by config validation when explicitly set).
+	teamsFile, err := findRepoFile("conf/teams")
 	if err != nil {
-		t.Fatalf("find conf/teams.yaml: %v", err)
+		t.Fatalf("find conf/teams: %v", err)
 	}
 	// Issue #334: every entry passes the admission gate, so the binary needs
 	// the committed ruleset (the default path is relative to the cwd).

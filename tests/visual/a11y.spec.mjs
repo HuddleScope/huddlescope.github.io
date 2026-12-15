@@ -56,26 +56,31 @@ for (const { name, path } of PAGES) {
     });
 
     test('keyboard focus is always visible', async ({ page }) => {
-      await page.setViewportSize({ width: 1440, height: 900 });
-      await page.goto(path);
+      // Issue #510: focus stays visible on story pages at mobile and
+      // desktop widths, where the source link under the headline is the
+      // first content stop.
       const invisible = [];
-      for (let i = 0; i < 25; i++) {
-        await page.keyboard.press('Tab');
-        const info = await page.evaluate(() => {
-          const el = document.activeElement;
-          if (!el || el === document.body) return null;
-          const cs = getComputedStyle(el);
-          const outline = cs.outlineStyle !== 'none' && parseFloat(cs.outlineWidth) > 0;
-          const shadow = cs.boxShadow && cs.boxShadow !== 'none';
-          const r = el.getBoundingClientRect();
-          return {
-            label: `${el.tagName.toLowerCase()} ${el.getAttribute('href') ?? el.id ?? ''}`.trim(),
-            visible: outline || shadow,
-            sized: r.width > 0 && r.height > 0,
-          };
-        });
-        if (!info) break;
-        if (!info.visible || !info.sized) invisible.push(info.label);
+      for (const width of [375, 1440]) {
+        await page.setViewportSize({ width, height: 900 });
+        await page.goto(path);
+        for (let i = 0; i < 25; i++) {
+          await page.keyboard.press('Tab');
+          const info = await page.evaluate(() => {
+            const el = document.activeElement;
+            if (!el || el === document.body) return null;
+            const cs = getComputedStyle(el);
+            const outline = cs.outlineStyle !== 'none' && parseFloat(cs.outlineWidth) > 0;
+            const shadow = cs.boxShadow && cs.boxShadow !== 'none';
+            const r = el.getBoundingClientRect();
+            return {
+              label: `${el.tagName.toLowerCase()} ${el.getAttribute('href') ?? el.id ?? ''}`.trim(),
+              visible: outline || shadow,
+              sized: r.width > 0 && r.height > 0,
+            };
+          });
+          if (!info) break;
+          if (!info.visible || !info.sized) invisible.push(`${width}px: ${info.label}`);
+        }
       }
       expect(invisible, 'focused elements without a visible focus indicator').toEqual([]);
     });

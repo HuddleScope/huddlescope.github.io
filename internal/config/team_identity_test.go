@@ -117,7 +117,7 @@ func TestTeams_IdentityValidation(t *testing.T) {
 	cases := []struct{ name, teams, want string }{
 		{"unknown league", "teams:\n  - { slug: x, name: X Y, short_name: Y, abbreviation: X, league: xfl }\n", "not a league"},
 		{"namespace outside league", "teams:\n  - { slug: x, name: X Y, short_name: Y, abbreviation: X, league: nfl, id: \"cfl:x\" }\n", "namespaced by its league"},
-		{"duplicate id", "league: nfl\nteams:\n  - { slug: x, name: X Y, short_name: Y, abbreviation: X, id: \"nfl:x\" }\n  - { slug: z, name: Z Y, short_name: Y, abbreviation: Z, id: \"nfl:x\" }\n", "already used"},
+		{"duplicate id", "league: nfl\nteams:\n  - { slug: x, name: X Y, short_name: Y, abbreviation: X, id: \"nfl:x\" }\n  - { slug: z, name: Z Y, short_name: Y, abbreviation: Z, id: \"nfl:x\" }\n", "duplicate team id"},
 		{"unknown conference", "league: nfl\nteams:\n  - slug: x\n    name: X Y\n    short_name: Y\n    abbreviation: X\n    affiliations: [{ season: \"2026\", league: nfl, conference: afc }]\n", "conference"},
 	}
 	for _, tc := range cases {
@@ -130,14 +130,14 @@ func TestTeams_IdentityValidation(t *testing.T) {
 	}
 }
 
-// The committed teams file keeps every NFL slug and gives each team an
+// The committed teams registry keeps every NFL slug and gives each team an
 // nfl: identity (migration of the pre-#308 table), registers the nine CFL
 // clubs under cfl: identities (issue #314), and the 138 FBS (issue #315) and
 // 127 FCS (issue #316) programs under ncaa: identities with a 2026
 // affiliation, and the eight 2027 UFL teams (issue #391) under ufl:
 // identities with a 2027 affiliation.
 func TestTeams_CommittedFileHasNFLIdentities(t *testing.T) {
-	teamsFile, _ := filepath.Abs("../../conf/teams.yaml")
+	teamsFile, _ := filepath.Abs("../../conf/teams")
 	leaguesFile, _ := filepath.Abs("../../conf/leagues.yaml")
 	t.Setenv("HSC_TEAMS_FILE", teamsFile)
 	t.Setenv("HSC_LEAGUES_FILE", leaguesFile)

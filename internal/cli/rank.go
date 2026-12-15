@@ -34,7 +34,7 @@ func newRankEvalCommand(d *Deps) *cobra.Command {
 		Short: "Check homepage ranking against the editorial fixtures (offline, read-only)",
 		Long: `Rank every case of the editorial fixtures with the configured scorer
 (conf/scoring.yaml via HSC_SCORING_FILE, conf/evidence.yaml, outlets from
-conf/sources.yaml, teams from conf/teams.yaml) and check each case's
+conf/sources.yaml, teams from conf/teams/) and check each case's
 expectations: which story ranks above which, rumor (unverified) labels,
 independent origins, and team diversity at the top of the homepage.
 

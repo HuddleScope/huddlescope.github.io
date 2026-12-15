@@ -132,7 +132,7 @@ func loadRepo(t *testing.T) (Corpus, [][]domain.Article, config.Config) {
 	for k, v := range map[string]string{
 		"HSC_SOURCES_FILE":    filepath.Join(conf, "sources.yaml"),
 		"HSC_LEAGUES_FILE":    filepath.Join(conf, "leagues.yaml"),
-		"HSC_TEAMS_FILE":      filepath.Join(conf, "teams.yaml"),
+		"HSC_TEAMS_FILE":      filepath.Join(conf, "teams"),
 		"HSC_ENTITIES_FILE":   filepath.Join(conf, "entities.yaml"),
 		"HSC_CLUSTERING_FILE": filepath.Join(conf, "clustering.yaml"),
 	} {

@@ -1,0 +1,460 @@
+{
+  "version": "1",
+  "generatedAt": "2026-11-13T10:00:00Z",
+  "stories": [
+    {
+      "id": "rss-links-solo",
+      "title": "Sample outlet reports two updates on one signing",
+      "summary": "A single outlet carries both updates.",
+      "firstPublishedAt": "2024-03-15T10:00:00Z",
+      "lastPublishedAt": "2024-03-15T12:00:00Z",
+      "score": 70,
+      "evidenceLevel": 3,
+      "evidenceLevelCSS": "confirmed",
+      "publishers": [
+        {
+          "id": "sample-outlet",
+          "name": "Sample Outlet",
+          "url": "https://example.com/rss-links/solo-early"
+        }
+      ],
+      "teams": [
+        "chiefs"
+      ],
+      "tags": [],
+      "storyPath": "/stories/rss-links-solo/",
+      "leagues": [
+        "nfl"
+      ]
+    },
+    {
+      "id": "rss-links-dupe",
+      "title": "Duplicate URL from one outlet stays one item",
+      "summary": "The same article URL arrives twice.",
+      "firstPublishedAt": "2024-03-14T12:00:00Z",
+      "lastPublishedAt": "2024-03-14T12:00:00Z",
+      "score": 70,
+      "evidenceLevel": 3,
+      "evidenceLevelCSS": "confirmed",
+      "publishers": [
+        {
+          "id": "dupe-outlet",
+          "name": "Dupe Outlet",
+          "url": "https://example.com/rss-links/dupe"
+        }
+      ],
+      "teams": [
+        "chiefs"
+      ],
+      "tags": [],
+      "storyPath": "/stories/rss-links-dupe/",
+      "leagues": [
+        "nfl"
+      ]
+    },
+    {
+      "id": "rss-links-two-pubs",
+      "title": "Two outlets report the same trade",
+      "summary": "Two different outlets report the trade.",
+      "firstPublishedAt": "2024-03-15T09:00:00Z",
+      "lastPublishedAt": "2024-03-16T10:00:00Z",
+      "score": 70,
+      "evidenceLevel": 3,
+      "evidenceLevelCSS": "confirmed",
+      "publishers": [
+        {
+          "id": "outlet-a",
+          "name": "Outlet A",
+          "url": "https://example.com/rss-links/two-a"
+        },
+        {
+          "id": "outlet-b",
+          "name": "Outlet B",
+          "url": "https://example.com/rss-links/two-b"
+        }
+      ],
+      "teams": [
+        "buffalo-bills"
+      ],
+      "tags": [],
+      "storyPath": "/stories/rss-links-two-pubs/",
+      "leagues": [
+        "nfl"
+      ]
+    },
+    {
+      "id": "rss-links-legacy",
+      "title": "Legacy single-source story",
+      "summary": "A page from before the article-listing projection.",
+      "firstPublishedAt": "2024-03-13T08:00:00Z",
+      "lastPublishedAt": "2024-03-13T08:00:00Z",
+      "score": 70,
+      "evidenceLevel": 3,
+      "evidenceLevelCSS": "confirmed",
+      "publishers": [
+        {
+          "id": "legacy-wire",
+          "name": "Legacy Wire",
+          "url": "https://legacy.example.com/rss-links-legacy"
+        }
+      ],
+      "teams": [],
+      "tags": [],
+      "storyPath": "/stories/rss-links-legacy/",
+      "leagues": []
+    },
+    {
+      "id": "rss-links-shared",
+      "title": "Shared story (later page)",
+      "summary": "One story identity on two projected pages.",
+      "firstPublishedAt": "2024-03-16T11:00:00Z",
+      "lastPublishedAt": "2024-03-16T12:00:00Z",
+      "score": 70,
+      "evidenceLevel": 3,
+      "evidenceLevelCSS": "confirmed",
+      "publishers": [
+        {
+          "id": "shared-a",
+          "name": "Shared Outlet A",
+          "url": "https://example.com/rss-links/shared-a"
+        },
+        {
+          "id": "shared-b",
+          "name": "Shared Outlet B",
+          "url": "https://example.com/rss-links/shared-b"
+        }
+      ],
+      "teams": [
+        "chiefs"
+      ],
+      "tags": [],
+      "storyPath": "/stories/rss-links-dup-b/",
+      "leagues": [
+        "nfl"
+      ]
+    },
+    {
+      "id": "rss-links-nopublic",
+      "title": "No public article to link",
+      "summary": "Its articles carry no public http(s) URL.",
+      "firstPublishedAt": "2024-03-16T11:00:00Z",
+      "lastPublishedAt": "2024-03-16T11:30:00Z",
+      "score": 70,
+      "evidenceLevel": 3,
+      "evidenceLevelCSS": "confirmed",
+      "publishers": [
+        {
+          "id": "locked-outlet",
+          "name": "Locked Outlet",
+          "url": "ftp://example.com/rss-links/locked"
+        }
+      ],
+      "teams": [
+        "chiefs"
+      ],
+      "tags": [],
+      "storyPath": "/stories/rss-links-nopublic/",
+      "leagues": [
+        "nfl"
+      ]
+    }
+  ],
+  "latest": [],
+  "teams": [
+    {
+      "slug": "chiefs",
+      "name": "Kansas City Chiefs",
+      "short_name": "Chiefs",
+      "abbreviation": "KC",
+      "division": "afc west",
+      "league": "nfl",
+      "conference": "afc",
+      "divisionId": "afc-west"
+    },
+    {
+      "slug": "buffalo-bills",
+      "name": "Buffalo Bills",
+      "short_name": "Bills",
+      "abbreviation": "BUF",
+      "division": "afc east",
+      "league": "nfl",
+      "conference": "afc",
+      "divisionId": "afc-east"
+    }
+  ],
+  "people": [],
+  "tags": [],
+  "tagCloud": [],
+  "leagues": [
+    {
+      "id": "nfl",
+      "stories": [
+        "rss-links-solo",
+        "rss-links-dupe",
+        "rss-links-two-pubs",
+        "rss-links-shared"
+      ],
+      "latest": [
+        {
+          "source_id": "outlet-b",
+          "source_name": "Outlet B",
+          "title": "Two outlets report the same trade",
+          "url": "https://example.com/rss-links/two-b",
+          "published_at": "2024-03-16T10:00:00Z"
+        }
+      ]
+    }
+  ],
+  "competitions": [
+    {
+      "id": "nfl",
+      "name": "National Football League",
+      "shortName": "NFL",
+      "kind": "league",
+      "path": "/nfl/",
+      "section": true,
+      "leagues": [
+        "nfl"
+      ],
+      "active": true,
+      "inSeason": true,
+      "state": "active",
+      "stories": 4,
+      "teams": 2,
+      "lastPublishedAt": "2024-03-16T12:00:00Z",
+      "conferences": [
+        {
+          "id": "afc",
+          "name": "American Football Conference",
+          "shortName": "AFC",
+          "divisions": [
+            {
+              "id": "afc-east",
+              "name": "AFC East"
+            },
+            {
+              "id": "afc-west",
+              "name": "AFC West"
+            }
+          ]
+        }
+      ],
+      "tags": []
+    }
+  ],
+  "storyPages": [
+    {
+      "storyId": "rss-links-solo",
+      "slug": "rss-links-solo",
+      "firstSeenAt": "2024-03-15T10:00:00Z",
+      "title": "Sample outlet reports two updates on one signing",
+      "description": "A single outlet carries both updates.",
+      "canonical": "/stories/rss-links-solo/",
+      "teams": [
+        "chiefs"
+      ],
+      "leagues": [
+        "nfl"
+      ],
+      "tags": [],
+      "evidence": "confirmed",
+      "firstPublishedAt": "2024-03-15T10:00:00Z",
+      "lastPublishedAt": "2024-03-15T12:00:00Z",
+      "articles": [
+        {
+          "sourceId": "sample-outlet",
+          "sourceName": "Sample Outlet",
+          "url": "https://example.com/rss-links/solo-early",
+          "title": "Sample outlet reports two updates on one signing",
+          "publishedAt": "2024-03-15T10:00:00Z"
+        },
+        {
+          "sourceId": "sample-outlet",
+          "sourceName": "Sample Outlet",
+          "url": "https://example.com/rss-links/solo-late",
+          "title": "Sample outlet updates the signing",
+          "publishedAt": "2024-03-15T12:00:00Z"
+        }
+      ],
+      "pageKey": "rss-links-solo"
+    },
+    {
+      "storyId": "rss-links-dupe",
+      "slug": "rss-links-dupe",
+      "firstSeenAt": "2024-03-14T12:00:00Z",
+      "title": "Duplicate URL from one outlet stays one item",
+      "description": "The same article URL arrives twice.",
+      "canonical": "/stories/rss-links-dupe/",
+      "teams": [
+        "chiefs"
+      ],
+      "leagues": [
+        "nfl"
+      ],
+      "tags": [],
+      "evidence": "confirmed",
+      "firstPublishedAt": "2024-03-14T12:00:00Z",
+      "lastPublishedAt": "2024-03-14T12:00:00Z",
+      "articles": [
+        {
+          "sourceId": "dupe-outlet",
+          "sourceName": "Dupe Outlet",
+          "url": "https://example.com/rss-links/dupe",
+          "title": "Duplicate URL from one outlet stays one item",
+          "publishedAt": "2024-03-14T12:00:00Z"
+        },
+        {
+          "sourceId": "dupe-outlet",
+          "sourceName": "Dupe Outlet",
+          "url": "https://example.com/rss-links/dupe",
+          "title": "Duplicate URL from one outlet stays one item",
+          "publishedAt": "2024-03-14T12:00:00Z"
+        }
+      ],
+      "pageKey": "rss-links-dupe"
+    },
+    {
+      "storyId": "rss-links-two-pubs",
+      "slug": "rss-links-two-pubs",
+      "firstSeenAt": "2024-03-15T09:00:00Z",
+      "title": "Two outlets report the same trade",
+      "description": "Two different outlets report the trade.",
+      "canonical": "/stories/rss-links-two-pubs/",
+      "teams": [
+        "buffalo-bills"
+      ],
+      "leagues": [
+        "nfl"
+      ],
+      "tags": [],
+      "evidence": "confirmed",
+      "firstPublishedAt": "2024-03-15T09:00:00Z",
+      "lastPublishedAt": "2024-03-16T10:00:00Z",
+      "articles": [
+        {
+          "sourceId": "outlet-a",
+          "sourceName": "Outlet A",
+          "url": "https://example.com/rss-links/two-a",
+          "title": "Two outlets report the same trade",
+          "publishedAt": "2024-03-15T09:00:00Z"
+        },
+        {
+          "sourceId": "outlet-b",
+          "sourceName": "Outlet B",
+          "url": "https://example.com/rss-links/two-b",
+          "title": "Two outlets report the same trade",
+          "publishedAt": "2024-03-16T10:00:00Z"
+        }
+      ],
+      "pageKey": "rss-links-two-pubs"
+    },
+    {
+      "storyId": "rss-links-legacy",
+      "slug": "rss-links-legacy",
+      "firstSeenAt": "2024-03-13T08:00:00Z",
+      "title": "Legacy single-source story",
+      "description": "A page from before the article-listing projection.",
+      "canonical": "/stories/rss-links-legacy/",
+      "teams": [],
+      "leagues": [],
+      "tags": [],
+      "evidence": "confirmed",
+      "articles": [],
+      "source": "Legacy Wire",
+      "pageKey": "rss-links-legacy",
+      "publication": "Legacy Wire Sports",
+      "sourceURL": "https://legacy.example.com/rss-links-legacy"
+    },
+    {
+      "storyId": "rss-links-nopublic",
+      "slug": "rss-links-nopublic",
+      "firstSeenAt": "2024-03-16T11:00:00Z",
+      "title": "No public article to link",
+      "description": "Its articles carry no public http(s) URL.",
+      "canonical": "/stories/rss-links-nopublic/",
+      "teams": [
+        "chiefs"
+      ],
+      "leagues": [
+        "nfl"
+      ],
+      "tags": [],
+      "evidence": "confirmed",
+      "firstPublishedAt": "2024-03-16T11:00:00Z",
+      "lastPublishedAt": "2024-03-16T11:00:00Z",
+      "articles": [
+        {
+          "sourceId": "locked-outlet",
+          "sourceName": "Locked Outlet",
+          "url": "ftp://example.com/rss-links/locked",
+          "title": "No public article to link",
+          "publishedAt": "2024-03-16T11:00:00Z"
+        },
+        {
+          "sourceId": "locked-outlet",
+          "sourceName": "Locked Outlet",
+          "url": "mailto:news@locked.example",
+          "title": "No public article to link (update)",
+          "publishedAt": "2024-03-16T11:30:00Z"
+        }
+      ],
+      "pageKey": "rss-links-nopublic"
+    },
+    {
+      "storyId": "rss-links-shared",
+      "slug": "rss-links-dup-a",
+      "firstSeenAt": "2024-03-16T11:00:00Z",
+      "title": "Shared story (earlier page)",
+      "description": "The earlier projection entry of the shared identity.",
+      "canonical": "/stories/rss-links-dup-a/",
+      "teams": [
+        "chiefs"
+      ],
+      "leagues": [
+        "nfl"
+      ],
+      "tags": [],
+      "evidence": "confirmed",
+      "firstPublishedAt": "2024-03-16T11:00:00Z",
+      "lastPublishedAt": "2024-03-16T11:00:00Z",
+      "articles": [
+        {
+          "sourceId": "shared-a",
+          "sourceName": "Shared Outlet A",
+          "url": "https://example.com/rss-links/shared-a",
+          "title": "Shared story (earlier page)",
+          "publishedAt": "2024-03-16T11:00:00Z"
+        }
+      ],
+      "pageKey": "rss-links-dup-a"
+    },
+    {
+      "storyId": "rss-links-shared",
+      "slug": "rss-links-dup-b",
+      "firstSeenAt": "2024-03-16T11:30:00Z",
+      "title": "Shared story (later page)",
+      "description": "The later projection entry of the shared identity.",
+      "canonical": "/stories/rss-links-dup-b/",
+      "teams": [
+        "chiefs"
+      ],
+      "leagues": [
+        "nfl"
+      ],
+      "tags": [],
+      "evidence": "confirmed",
+      "firstPublishedAt": "2024-03-16T11:30:00Z",
+      "lastPublishedAt": "2024-03-16T12:00:00Z",
+      "articles": [
+        {
+          "sourceId": "shared-b",
+          "sourceName": "Shared Outlet B",
+          "url": "https://example.com/rss-links/shared-b",
+          "title": "Shared story (later page)",
+          "publishedAt": "2024-03-16T11:30:00Z"
+        }
+      ],
+      "pageKey": "rss-links-dup-b"
+    }
+  ]
+}

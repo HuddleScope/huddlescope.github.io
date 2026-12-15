@@ -7,7 +7,7 @@
   the homepage card and no Markdown is ever written to the content tree.
 
   Structured params only (issue #456): the page lists each original
-  article (source, URL, title, publication time) and never reproduces
+  article (source, publisher ID, URL, title, publication time) and never reproduces
   publisher text or raw HTML. The canonical link, the redirect set of
   merged identities (aliases) and the taxonomy terms travel with the page;
   the layouts order listings by `lastPublished`, the publication time the
@@ -38,9 +38,11 @@
     {{ range $p.articles }}
       {{ $articles = $articles | append (dict
         "source" .sourceName
+        "sourceID" .sourceId
         "sourceURL" .url
         "title" .title
         "published" .publishedAt
+        "excerpt" .excerpt
       ) }}
     {{ end }}
     {{ $params := dict

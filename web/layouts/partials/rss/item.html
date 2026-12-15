@@ -1,11 +1,11 @@
 {{- /*
-  One story's RSS item record (issue #441). Called only by rss/index.html,
-  once per story per build (issue #481), with (dict "page" <story page>
-  "skewEnd" <Unix second>), where skewEnd is the last valid publication
-  second: the snapshot clock (homepage.json generatedAt) plus the shared
-  24h ingestion futureSkew window (mirrors futureSkew in
-  internal/adapters/rss). Every feed reuses the record from the index.
-  Returns dict "page" "id" "firstT" "last" "key":
+  One story's RSS item record (issue #441, refined by issue #511). Called
+  only by rss/index.html, once per story per build (issue #481), with
+  (dict "page" <story page> "skewEnd" <Unix second>), where skewEnd is the
+  last valid publication second: the snapshot clock (homepage.json
+  generatedAt) plus the shared 24h ingestion futureSkew window (mirrors
+  futureSkew in internal/adapters/rss). Every feed reuses the record from
+  the index. Returns dict "page" "id" "firstT" "last" "key" "link" "omit":
 
   - id: the stable identity — storyID (the representative-derived page
     key, preserved across merges) or, for legacy single-source pages
@@ -22,6 +22,18 @@
     without relying on sort stability and a ranking or metadata update
     never reorders or renames an item; items without a valid stamp sort
     last.
+  - link (issue #511): the item URL. The number of distinct publishers
+    across the story's articles decides it: one publisher links the
+    representative original article directly — the earliest publication,
+    ties on the smallest URL, the same rule as the domain's
+    pickRepresentative — even when the outlet has several articles; two or
+    more link the HuddleScope story page with the full Coverage. Legacy
+    single-source pages (sourceURL, no article listing) are one publisher.
+    The link never feeds the GUID: an outlet joining or leaving a story
+    changes the link but never the identity.
+  - omit (issue #511): true when the story has no article with a public
+    http(s) URL. Such a story is never a feed item: the feeds publish
+    stories, never standalone article items.
 */ -}}
 {{- $skewEnd := .skewEnd }}
 {{- $p := .page }}
@@ -32,4 +44,37 @@
 {{- with $p.Params.lastPublished }}{{ $t := (time.AsTime .).UTC }}{{ if le (int $t.Unix) $skewEnd }}{{ $last = int $t.Unix }}{{ end }}{{ end }}
 {{- if eq $last 0 }}{{ with $firstOut }}{{ $last = int ((time.AsTime .).Unix) }}{{ end }}{{ end }}
 {{- $id := $p.Params.storyID | default $p.Params.slug | default "" }}
-{{- return dict "page" $p "id" $id "firstT" $firstOut "last" $last "key" (printf "%012d|%s" (sub 999999999999 $last) $id) }}
+{{- /* Issue #511: the publisher-aware item link. The article listing is
+       chronological (the projection's order); a legacy single-source page
+       without one synthesizes its single article exactly like the feed
+       description does. Only articles with a public http(s) URL count:
+       one distinct publisher (sourceID, falling back to the URL for legacy
+       articles) links the representative article, two or more link the
+       story page, and a story without a public article is omitted. */ -}}
+{{- $arts := $p.Params.articles | default slice }}
+{{- if not $arts }}{{ with $p.Params.sourceURL }}{{ $arts = slice (dict "source" ($p.Params.publication | default $p.Params.source | default "the publisher") "sourceURL" .) }}{{ end }}{{ end }}
+{{- $public := slice }}
+{{- range $arts }}
+  {{- $u := .sourceURL | default "" }}
+  {{- if or (hasPrefix $u "https://") (hasPrefix $u "http://") }}{{ $public = $public | append . }}{{ end }}
+{{- end }}
+{{- $link := $p.Permalink }}
+{{- $omit := not $public }}
+{{- if $public }}
+  {{- $pubs := newScratch }}
+  {{- /* The representative article: earliest publication (an article
+         without a valid stamp counts as the zero time, the domain's rule),
+         ties on the smallest URL. */ -}}
+  {{- $repT := 9223372036854775807 }}{{- $repU := "" }}
+  {{- range $public }}
+    {{- $u := .sourceURL }}
+    {{- $pid := .sourceID | default "" }}
+    {{- if not $pid }}{{ $pid = printf "url:%s" $u }}{{ end }}
+    {{- $pubs.SetInMap "set" $pid true }}
+    {{- $t := -62135596801 }}{{- /* one second below the zero time: an article without a valid stamp is the oldest */ -}}
+    {{- with .published }}{{ $t = int ((time.AsTime .).UTC.Unix) }}{{ end }}
+    {{- if or (lt $t $repT) (and (eq $t $repT) (lt $u $repU)) }}{{ $repT = $t }}{{ $repU = $u }}{{ end }}
+  {{- end }}
+  {{- if eq (len ($pubs.Get "set")) 1 }}{{ $link = $repU }}{{ end }}
+{{- end }}
+{{- return dict "page" $p "id" $id "firstT" $firstOut "last" $last "key" (printf "%012d|%s" (sub 999999999999 $last) $id) "link" $link "omit" $omit }}

@@ -39,25 +39,44 @@ func loadRelevanceTestClassifier(t *testing.T) *RelevanceClassifier {
 		IncidentalPrefixes []string `yaml:"incidental_prefixes"`
 	}
 	read("nfl_relevance.yaml", &rf)
-	var tf struct {
-		League string `yaml:"league"`
-		Teams  []struct {
-			Name         string   `yaml:"name"`
-			ShortName    string   `yaml:"short_name"`
-			Abbreviation string   `yaml:"abbreviation"`
-			Aliases      []string `yaml:"aliases"`
-			League       string   `yaml:"league"`
-		} `yaml:"teams"`
+	// Issue #515: the teams registry is conf/teams/, one file per league.
+	// Merge every file; only the NFL's teams are NFL evidence (issue #314): a
+	// team of another competition is not, exactly as in production. The NFL
+	// file sets a file-level `league: nfl` default; the other league files
+	// name each team's league explicitly.
+	teamFiles, err := filepath.Glob(filepath.Join(root, "teams", "*.yaml"))
+	if err != nil || len(teamFiles) == 0 {
+		t.Fatalf("read teams dir: %v (%d files)", err, len(teamFiles))
 	}
-	read("teams.yaml", &tf)
-	teams := make([]Team, 0, len(tf.Teams))
-	for _, tt := range tf.Teams {
-		// Only the NFL's teams are NFL evidence (issue #314): a CFL club
-		// is another competition's team, exactly as in production.
-		if tt.League != "" && tt.League != tf.League {
-			continue
+	var teams []Team
+	for _, f := range teamFiles {
+		var tf struct {
+			League string `yaml:"league"`
+			Teams  []struct {
+				Name         string   `yaml:"name"`
+				ShortName    string   `yaml:"short_name"`
+				Abbreviation string   `yaml:"abbreviation"`
+				Aliases      []string `yaml:"aliases"`
+				League       string   `yaml:"league"`
+			} `yaml:"teams"`
 		}
-		teams = append(teams, Team{Name: tt.Name, ShortName: tt.ShortName, Abbreviation: tt.Abbreviation, Aliases: tt.Aliases, League: tf.League})
+		data, rerr := os.ReadFile(f) //nolint:gosec
+		if rerr != nil {
+			t.Fatalf("read %s: %v", f, rerr)
+		}
+		if uerr := yaml.Unmarshal(data, &tf); uerr != nil {
+			t.Fatalf("parse %s: %v", f, uerr)
+		}
+		for _, tt := range tf.Teams {
+			league := tt.League
+			if league == "" {
+				league = tf.League
+			}
+			if league != "nfl" {
+				continue
+			}
+			teams = append(teams, Team{Name: tt.Name, ShortName: tt.ShortName, Abbreviation: tt.Abbreviation, Aliases: tt.Aliases, League: "nfl"})
+		}
 	}
 	c, err := NewRelevanceClassifier(RelevanceRules{
 		Version:            rf.Version,

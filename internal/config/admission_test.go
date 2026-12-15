@@ -100,7 +100,7 @@ func TestPFTReportedLeaksWithheld(t *testing.T) {
 	c := Config{
 		SourcesFile:   filepath.Join("..", "..", "conf", "sources"),
 		RelevanceFile: filepath.Join("..", "..", "conf", "nfl_relevance.yaml"),
-		TeamsFile:     filepath.Join("..", "..", "conf", "teams.yaml"),
+		TeamsFile:     filepath.Join("..", "..", "conf", "teams"),
 	}
 	sources, err := c.loadSourcesFromYAML()
 	if err != nil {

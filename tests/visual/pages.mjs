@@ -17,14 +17,19 @@ const storyPath = (id) => homepage.stories.find((s) => s.id === id)?.storyPath ?
 
 export const VIEWPORTS = [320, 375, 768, 1024, 1440];
 
-// The core flows: home, story (long headline and multi-source), sources,
-// About, feed status, the teams index and a team page (issue #31: ranked
-// stories and recent coverage). `screenshots` lists the widths captured as visual
-// baselines (every width for the two busiest templates).
+// The core flows: home, story (long headline, multi-source and
+// single-publisher), sources, About, feed status, the teams index and a
+// team page (issue #31: ranked stories and recent coverage). `screenshots`
+// lists the widths captured as visual baselines (every width for the two
+// busiest templates).
 export const PAGES = [
   { name: 'home', path: '/', screenshots: VIEWPORTS },
   { name: 'story-long-headline', path: storyPath('visual-long-headline'), screenshots: VIEWPORTS },
   { name: 'story-multi-source', path: storyPath('visual-multi-source-trade'), screenshots: [375, 1440] },
+  // Issue #510: the single-publisher story page carries the "Source ·
+  // <publisher>" link below the headline; it gets mobile and desktop
+  // baselines and the full accessibility checks of the PAGES loop.
+  { name: 'story-single-publisher', path: storyPath('visual-short-story'), screenshots: [375, 1440] },
   { name: 'sources', path: '/sources/', screenshots: [375, 1440] },
   { name: 'about', path: '/about/', screenshots: [375, 1440] },
   { name: 'feed-status', path: '/status/feeds/', screenshots: [375, 1440] },
@@ -42,7 +47,7 @@ export const PAGES = [
   { name: 'league-fcs', path: '/ncaa/fcs/', screenshots: [375, 768, 1440] },
   // Issue #313: team pages live in their league section; the league
   // overview gets the same layout and accessibility checks. The team
-  // identity is the registry slug (conf/teams.yaml): the fixture
+  // identity is the registry slug (conf/teams/): the fixture
   // projection re-creates the team list from the registry, so the term page
   // lives at the registry slug, not at a hand-written short slug (#459).
   { name: 'league', path: '/nfl/', screenshots: [375, 1440] },

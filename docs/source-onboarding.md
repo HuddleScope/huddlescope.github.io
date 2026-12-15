@@ -11,7 +11,7 @@ failure backoff. A new league never gets its own fetch code.
 | --- | --- |
 | `leagues:` | The competitions the source may cover: league IDs or groupings (`ncaa` = FBS and FCS). Omitted = the registry `default`. They are classification hints, never a classification ([leagues.md](leagues.md)). |
 | `scope:` | `dedicated`: the publisher scopes the endpoint to exactly one competition (one `leagues:` entry). `mixed`: several competitions or sports; every entry is classified on its own ([competition-classifier.md](competition-classifier.md)). Omitted = `dedicated` for a dedicated `admission`, else `mixed`. |
-| `team:` | The team of a team feed: abbreviation, slug or team ID from `conf/teams.yaml`. It must name exactly one team of the source's leagues. |
+| `team:` | The team of a team feed: abbreviation, slug or team ID from `conf/teams/`. It must name exactly one team of the source's leagues. |
 | `language:` | BCP-47 tag (`en`, `en-CA`, `fr-CA`). |
 | `publication:` | The publisher name readers know, shown on cards. |
 | `priority:` / `league_priority:` | Polling order (lower first). `league_priority: {cfl: 1}` overrides `priority` when that league is polled. |

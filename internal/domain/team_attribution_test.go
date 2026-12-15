@@ -11,62 +11,81 @@ import (
 )
 
 // loadAttributionTestRegistry builds the team registry from the committed
-// conf/teams.yaml (teams, other-sport names and attribution rules).
+// teams registry (issue #515: conf/teams/, one file per league). Teams come
+// from every file; the attribution block lives in exactly one of them.
 func loadAttributionTestRegistry(t *testing.T) *TeamRegistry {
 	t.Helper()
-	data, err := os.ReadFile(filepath.Join("..", "..", "conf", "teams.yaml")) //nolint:gosec
-	if err != nil {
+	files, err := filepath.Glob(filepath.Join("..", "..", "conf", "teams", "*.yaml"))
+	if err != nil || len(files) == 0 {
 		t.Fatal(err)
 	}
-	var tf struct {
-		League string `yaml:"league"`
-		Teams  []struct {
-			League          string   `yaml:"league"`
-			Slug            string   `yaml:"slug"`
-			Name            string   `yaml:"name"`
-			ShortName       string   `yaml:"short_name"`
-			Abbreviation    string   `yaml:"abbreviation"`
-			Aliases         []string `yaml:"aliases"`
-			OtherSportNames []string `yaml:"other_sport_names"`
-		} `yaml:"teams"`
-		Attribution struct {
-			BackgroundPrefixes []string `yaml:"background_prefixes"`
-			BackgroundClauses  []string `yaml:"background_clauses"`
-			MaxClauseGap       int      `yaml:"max_clause_gap"`
-			OpponentCues       []string `yaml:"opponent_cues"`
-			ComparisonCues     []string `yaml:"comparison_cues"`
-			MaxCueGap          int      `yaml:"max_cue_gap"`
-			EventCues          struct {
-				Game        []string `yaml:"game"`
-				Injury      []string `yaml:"injury"`
-				Transaction []string `yaml:"transaction"`
-			} `yaml:"event_cues"`
-			ProgramNameLeagues []string `yaml:"program_name_leagues"`
-		} `yaml:"attribution"`
+	type attributionBlock struct {
+		BackgroundPrefixes []string `yaml:"background_prefixes"`
+		BackgroundClauses  []string `yaml:"background_clauses"`
+		MaxClauseGap       int      `yaml:"max_clause_gap"`
+		OpponentCues       []string `yaml:"opponent_cues"`
+		ComparisonCues     []string `yaml:"comparison_cues"`
+		MaxCueGap          int      `yaml:"max_cue_gap"`
+		EventCues          struct {
+			Game        []string `yaml:"game"`
+			Injury      []string `yaml:"injury"`
+			Transaction []string `yaml:"transaction"`
+		} `yaml:"event_cues"`
+		ProgramNameLeagues []string `yaml:"program_name_leagues"`
 	}
-	if err := yaml.Unmarshal(data, &tf); err != nil {
-		t.Fatal(err)
-	}
-	teams := make([]Team, 0, len(tf.Teams))
-	for _, tt := range tf.Teams {
-		league := tt.League
-		if league == "" {
-			league = tf.League
+	var (
+		teams   []Team
+		rules   attributionBlock
+		ruleSet bool
+	)
+	for _, f := range files {
+		data, err := os.ReadFile(f) //nolint:gosec // committed config
+		if err != nil {
+			t.Fatal(err)
 		}
-		teams = append(teams, Team{Slug: tt.Slug, Name: tt.Name, ShortName: tt.ShortName, Abbreviation: tt.Abbreviation,
-			Aliases: tt.Aliases, OtherSportNames: tt.OtherSportNames, League: league})
+		var tf struct {
+			League string `yaml:"league"`
+			Teams  []struct {
+				League          string   `yaml:"league"`
+				Slug            string   `yaml:"slug"`
+				Name            string   `yaml:"name"`
+				ShortName       string   `yaml:"short_name"`
+				Abbreviation    string   `yaml:"abbreviation"`
+				Aliases         []string `yaml:"aliases"`
+				OtherSportNames []string `yaml:"other_sport_names"`
+			} `yaml:"teams"`
+			Attribution *attributionBlock `yaml:"attribution"`
+		}
+		if err := yaml.Unmarshal(data, &tf); err != nil {
+			t.Fatal(err)
+		}
+		for _, tt := range tf.Teams {
+			league := tt.League
+			if league == "" {
+				league = tf.League
+			}
+			teams = append(teams, Team{Slug: tt.Slug, Name: tt.Name, ShortName: tt.ShortName, Abbreviation: tt.Abbreviation,
+				Aliases: tt.Aliases, OtherSportNames: tt.OtherSportNames, League: league})
+		}
+		if tf.Attribution != nil {
+			if ruleSet {
+				t.Fatal("attribution block defined in more than one file")
+			}
+			rules = *tf.Attribution
+			ruleSet = true
+		}
 	}
 	reg, err := NewTeamRegistryWithRules(TeamAttributionRules{
-		BackgroundPrefixes:   tf.Attribution.BackgroundPrefixes,
-		BackgroundClauses:    tf.Attribution.BackgroundClauses,
-		MaxClauseGap:         tf.Attribution.MaxClauseGap,
-		OpponentCues:         tf.Attribution.OpponentCues,
-		ComparisonCues:       tf.Attribution.ComparisonCues,
-		MaxCueGap:            tf.Attribution.MaxCueGap,
-		GameEventCues:        tf.Attribution.EventCues.Game,
-		InjuryEventCues:      tf.Attribution.EventCues.Injury,
-		ProgramNameLeagues:   tf.Attribution.ProgramNameLeagues,
-		TransactionEventCues: tf.Attribution.EventCues.Transaction,
+		BackgroundPrefixes:   rules.BackgroundPrefixes,
+		BackgroundClauses:    rules.BackgroundClauses,
+		MaxClauseGap:         rules.MaxClauseGap,
+		OpponentCues:         rules.OpponentCues,
+		ComparisonCues:       rules.ComparisonCues,
+		MaxCueGap:            rules.MaxCueGap,
+		GameEventCues:        rules.EventCues.Game,
+		InjuryEventCues:      rules.EventCues.Injury,
+		ProgramNameLeagues:   rules.ProgramNameLeagues,
+		TransactionEventCues: rules.EventCues.Transaction,
 	}, teams...)
 	if err != nil {
 		t.Fatal(err)

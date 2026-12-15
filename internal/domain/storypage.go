@@ -60,13 +60,20 @@ type StoryDetailPage struct {
 }
 
 // PublisherArticle is a metadata-only representation of a source article.
-// It intentionally omits full article body/content to avoid publishing copyrighted material.
+// It intentionally omits full article body/content to avoid publishing
+// copyrighted material.
 type PublisherArticle struct {
 	SourceID    string
 	SourceName  string // resolved via SourceNameResolver
 	Title       string
 	URL         string
 	PublishedAt time.Time
+	// Excerpt is a short plain-text excerpt of the article's publisher-
+	// provided feed description (issue #512): sanitized, whitespace-
+	// normalized and truncated at a word boundary. Empty when the feed
+	// carried no usable description (missing, empty or headline-only).
+	// Never article body text.
+	Excerpt string
 }
 
 // SourceNameResolver resolves a source ID to its display name.
@@ -171,6 +178,7 @@ func PublisherArticleList(group StoryGroup, resolver SourceNameResolver) []Publi
 			Title:       art.Display(),
 			URL:         art.URL,
 			PublishedAt: art.ParsePublishedAtOrZero(),
+			Excerpt:     articleExcerpt(art),
 		})
 	}
 	sort.Slice(articles, func(i, j int) bool {
@@ -180,6 +188,67 @@ func PublisherArticleList(group StoryGroup, resolver SourceNameResolver) []Publi
 		return articles[i].URL < articles[j].URL
 	})
 	return articles
+}
+
+// maxExcerptRunes is the suggested maximum excerpt length (issue #512): the
+// excerpt, ellipsis included, never exceeds this many runes.
+const maxExcerptRunes = 280
+
+// ArticleExcerpt returns the short plain-text excerpt of an article's feed
+// description (issue #512). The ingestion already sanitizes the summary
+// (SanitizeHTML at the feed entry); this re-sanitizes defensively for rows
+// written before that rule, normalizes whitespace, skips empty or
+// headline-only text, and truncates at a word boundary to maxExcerptRunes
+// runes (ellipsis included). It never returns article body text: the
+// summary field is the publisher's own feed description, the text the
+// publisher chose to distribute for aggregation. The headline argument is
+// the article's display headline: text that only repeats it carries no
+// context and yields no excerpt.
+func ArticleExcerpt(summary, headline string) string {
+	text := collapseWhitespace(SanitizeHTML(summary, 4096))
+	if text == "" {
+		return ""
+	}
+	if normalizeExcerptCompare(text) == normalizeExcerptCompare(headline) {
+		return "" // headline-only text carries no context (AC3)
+	}
+	runes := []rune(text)
+	if len(runes) <= maxExcerptRunes {
+		return text
+	}
+	// Truncate at a word boundary: back up from the budget to the last
+	// whitespace so the last shown word is complete, then append the
+	// ellipsis. A single word longer than the budget is cut hard.
+	// collapseWhitespace already normalized every whitespace to ' '.
+	budget := maxExcerptRunes - 1 // room for the ellipsis
+	cut := -1
+	for i := budget; i > 0; i-- {
+		if runes[i] == ' ' {
+			cut = i
+			break
+		}
+	}
+	if cut < 0 {
+		return string(runes[:budget]) + "\u2026"
+	}
+	end := cut
+	for end > 0 && runes[end-1] == ' ' {
+		end--
+	}
+	return string(runes[:end]) + "\u2026"
+}
+
+// articleExcerpt derives the excerpt from an article's own summary and
+// display headline.
+func articleExcerpt(art Article) string {
+	return ArticleExcerpt(art.Summary, art.Display())
+}
+
+// normalizeExcerptCompare normalizes text for the headline-only comparison:
+// lower case and without surrounding punctuation or whitespace.
+func normalizeExcerptCompare(s string) string {
+	s = strings.ToLower(strings.TrimSpace(s))
+	return strings.Trim(s, " .-\u2014\u2013:;!?,\"")
 }
 
 // StoryPageRef is the public identity of a story's detail page (issue

@@ -7,7 +7,7 @@ here is configuration. No CFL-specific code exists.
 | File | What it holds for the CFL |
 | --- | --- |
 | `conf/leagues.yaml` | `cfl` enabled, season 2026, `season_months` May–November, East and West Division |
-| `conf/teams.yaml` | The nine clubs, `cfl:<slug>` identities, English and French names |
+| `conf/teams/` | The nine clubs, `cfl:<slug>` identities, English and French names |
 | `conf/competition_rules.yaml` | CFL vocabulary (English and French) and U Sports exclusions, ruleset version 2 |
 | `conf/sources/` | One enabled source (wave 1) and three registered, disabled sources |
 
@@ -58,7 +58,7 @@ model is involved.
 The NFL relevance gate only counts the relevance league's teams. The competition classifier always filtered the teams
 it passes to the gate. The NFL classifier that `config` builds for export, `relevance trace` and `relevance reclassify`
 now does the same (`Config.relevanceTeams`). Without that filter, "Toronto Argonauts extend Jonathan Kongbo" would have
-been explicit NFL evidence once the CFL clubs were in `conf/teams.yaml`. `TestCFL_ClubsAreNotNFLEvidence` pins this.
+been explicit NFL evidence once the CFL clubs were in `conf/teams/`. `TestCFL_ClubsAreNotNFLEvidence` pins this.
 
 ## Source audit (2026-12-05)
 
@@ -184,6 +184,12 @@ This run proves the pipeline end to end. It is not a substitute for the deployme
   blocker), `radio-canada-football` (written permission required from
   distribution@radio-canada.ca), `journaldemontreal-alouettes` (terms forbid
   compiling extracts).
+- **Re-probed 2026-12-14:** the nine club domains were re-checked across six
+  feed paths (54 requests, at least 4 s apart per host): all 404, so the "no
+  official club feed" conclusion holds. No dedicated CFL team blog with a feed
+  exists either — the fan directories list only league-level outlets and
+  `cflfan.com` is league-level and stale since 2026-06-05
+  ([feed-access-audit.md](feed-access-audit.md#team-level-feed-search-2026-12-14)).
 
 ## New candidates (2026-12-14)
 

@@ -8,7 +8,7 @@
 # The team directory search and filters (web/assets/js/team-directory.js)
 # are tested and measured against every configured team, not a sample:
 #   1. `huddlescope catalog build` (offline: no database, no network) turns
-#      conf/leagues.yaml and conf/teams.yaml into one catalog per league;
+#      conf/leagues.yaml and conf/teams/ into one catalog per league;
 #   2. the leagues case snapshot (web/fixtures/cases/leagues: NFL, CFL,
 #      NCAA with FBS and FCS sections) gets every catalog team of those
 #      leagues, placed by its catalog conference and division, and each

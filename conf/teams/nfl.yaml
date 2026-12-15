@@ -1,0 +1,617 @@
+# HuddleScope NFL teams (issue #308)
+#
+# The 32 NFL clubs. The file-level `league: nfl` default below gives
+# each an nfl:<slug> identity. This file also carries the global
+# `attribution:` block the merged conf/teams/ registry reads once
+# (issue #336). Field reference and how to add a team or a league:
+# conf/teams/README.md.
+attribution:
+  # Leagues whose teams are named after a program, not a city (issues #315
+  # and #316, FBS and FCS):
+  # in a story of that league the school name alone ("Indiana defeats
+  # UCLA") attributes the team, like a nickname. In any other story it stays
+  # a city alias that only corroborates, so an NFL story about an "Alabama
+  # product" never lands on Alabama's FBS page through the school name.
+  program_name_leagues:
+    - ncaa-fbs
+    - ncaa-fcs
+  # Words immediately before a team that make it a past affiliation.
+  background_prefixes:
+    - former
+    - formerly
+    - ex
+    - onetime
+    - one time
+    - retired
+    - previously
+  # Clauses followed (within max_clause_gap tokens) by a past affiliation.
+  background_clauses:
+    - who coached
+    - who also coached
+    - who played for
+    - who played with
+    - who spent
+    - spent
+    - previously coached
+    - previously played for
+    - formerly with
+    - was drafted by
+    - began his career with
+  max_clause_gap: 4
+  # Phrases followed (within max_cue_gap tokens, no other team in between) by
+  # the opponent of a game.
+  opponent_cues:
+    - against
+    - vs
+    - versus
+    - loss to
+    - losses to
+    - lost to
+    - losing to
+    - fell to
+    - fall to
+    - falls to
+    - loss at
+    - win over
+    - wins over
+    - win against
+    - win at
+    - victory over
+    - upset of
+    - beat
+    - beats
+    - beating
+    - defeat
+    - defeats
+    - defeated
+    - face
+    - faces
+    - facing
+    - host
+    - hosts
+    - hosting
+    - game with
+    - game at
+    - matchup with
+    - rematch with
+    - showdown with
+  # Phrases followed (within max_cue_gap tokens) by a team named only for
+  # comparison.
+  comparison_cues:
+    - like
+    - unlike
+    - than
+    - compared to
+    - compared with
+    - similar to
+  max_cue_gap: 2
+  # The event a story reports.
+  event_cues:
+    game:
+      - recap
+      - takeaways
+      - takeaway
+      - final score
+      - grades
+      - report card
+      - instant analysis
+      - postgame
+      - post game
+      - preview
+      - prediction
+      - predictions
+      - picks
+      - odds
+      - how to watch
+      - what to watch
+      - things to watch
+      - keys to the game
+      - live updates
+      - game day
+      - gameday
+      - snap counts
+      - beat
+      - beats
+      - defeat
+      - defeats
+      - defeated
+      - win over
+      - victory over
+      - loss to
+      - lost to
+      - fall to
+      - falls to
+      - fell to
+      - rout
+      - routs
+      - routed
+      - edge
+      - edges
+      - edged
+      - stun
+      - stuns
+      - rally past
+      - rallies past
+      - hold off
+      - holds off
+      - outlast
+      - outlasts
+      - blowout
+      - shutout
+    injury:
+      - injury
+      - injuries
+      - injured
+      - injury report
+      - injured reserve
+      - on ir
+      - concussion
+      - sprain
+      - sprained
+      - strain
+      - torn
+      - fracture
+      - fractured
+      - surgery
+      - out indefinitely
+      - out for the season
+      - season ending
+      - ruled out
+      - week to week
+      - day to day
+      - questionable
+      - doubtful
+      - did not practice
+      - limited practice
+      - hamstring
+      - ankle
+      - knee
+      - ac joint
+    transaction:
+      - sign
+      - signs
+      - signed
+      - signing
+      - re sign
+      - re signs
+      - release
+      - releases
+      - released
+      - waive
+      - waives
+      - waived
+      - trade
+      - trades
+      - traded
+      - acquire
+      - acquires
+      - acquired
+      - extension
+      - extends
+      - practice squad
+      - hire
+      - hires
+      - hired
+      - fire
+      - fires
+      - fired
+      - agree to terms
+      - agrees to terms
+      - promote
+      - promotes
+      - promoted
+      - restructure
+      - restructures
+
+# Default league of the teams below (issue #308): their ids are nfl:<slug>.
+league: nfl
+
+teams:
+  # === AFC East ===
+  - slug: buffalo-bills
+    name: Buffalo Bills
+    short_name: Bills
+    abbreviation: BUF
+    aliases:
+      - bills
+      - buff bills
+    division: afc east
+
+  - slug: miami-dolphins
+    name: Miami Dolphins
+    short_name: Dolphins
+    abbreviation: MIA
+    aliases:
+      - miami dflns
+      - miami dolphins
+      - dolphins
+    division: afc east
+
+  - slug: new-england-patriots
+    name: New England Patriots
+    short_name: Patriots
+    abbreviation: NE
+    aliases:
+      - n e patriots
+      - n epatriots
+      - new england
+      - patriots
+    other_sport_names:
+      - new england revolution
+    division: afc east
+
+  - slug: new-york-jets
+    name: New York Jets
+    short_name: Jets
+    abbreviation: NYJ
+    aliases:
+      - ny jets
+      - n y jets
+      - new york jets
+      - jets
+    other_sport_names:
+      - winnipeg jets
+    division: afc east
+
+  # === AFC North ===
+  - slug: baltimore-ravens
+    name: Baltimore Ravens
+    short_name: Ravens
+    abbreviation: BAL
+    aliases:
+      - balt ravs
+      - balt ravens
+      - ravens
+    division: afc north
+
+  - slug: cincinnati-bengals
+    name: Cincinnati Bengals
+    short_name: Bengals
+    abbreviation: CIN
+    aliases:
+      - cincy bengals
+      - cincinnati
+      - bengals
+    other_sport_names:
+      - idaho state bengals
+      - cincinnati reds
+      - cincinnati bearcats
+    division: afc north
+
+  - slug: cleveland-browns
+    name: Cleveland Browns
+    short_name: Browns
+    abbreviation: CLE
+    aliases:
+      - cle browns
+      - cleveland
+      - browns
+    other_sport_names:
+      - cleveland guardians
+      - cleveland cavaliers
+      - cleveland state
+    division: afc north
+
+  - slug: pittsburgh-steelers
+    name: Pittsburgh Steelers
+    short_name: Steelers
+    abbreviation: PIT
+    aliases:
+      - pittsburgh steelers
+      - steelers
+    division: afc north
+
+  # === AFC South ===
+  - slug: houston-texans
+    name: Houston Texans
+    short_name: Texans
+    abbreviation: HOU
+    aliases:
+      - hou texans
+      - houston texans
+      - texans
+    division: afc south
+
+  - slug: indianapolis-colts
+    name: Indianapolis Colts
+    short_name: Colts
+    abbreviation: IND
+    aliases:
+      - ind colts
+      - indianapolis colts
+      - colts
+    division: afc south
+
+  - slug: jacksonville-jaguars
+    name: Jacksonville Jaguars
+    short_name: Jaguars
+    abbreviation: JAX
+    aliases:
+      - jax jaguars
+      - jacksonville jaguars
+      - jaguars
+    other_sport_names:
+      - south alabama jaguars
+    division: afc south
+
+  - slug: tennessee-titans
+    name: Tennessee Titans
+    short_name: Titans
+    abbreviation: TEN
+    aliases:
+      - ten titans
+      - tennessee titans
+      - titans
+    division: afc south
+
+  # === AFC West ===
+  - slug: denver-broncos
+    name: Denver Broncos
+    short_name: Broncos
+    abbreviation: DEN
+    aliases:
+      - den broncos
+      - denver broncos
+      - broncos
+    other_sport_names:
+      - boise state broncos
+      - western michigan broncos
+    division: afc west
+
+  - slug: kansas-city-chiefs
+    name: Kansas City Chiefs
+    short_name: Chiefs
+    abbreviation: KC
+    aliases:
+      - k c chiefs
+      - kansascity chiefs
+      - kansas city
+      - chiefs
+    other_sport_names:
+      - kansas city royals
+      - kansas city current
+    division: afc west
+
+  - slug: las-vegas-raiders
+    name: Las Vegas Raiders
+    short_name: Raiders
+    abbreviation: LV
+    aliases:
+      - lv raiders
+      - lasvegas raiders
+      - vegas raiders
+      - oakland raiders
+      - raiders
+    other_sport_names:
+      - red raiders
+    division: afc west
+
+  - slug: los-angeles-chargers
+    name: Los Angeles Chargers
+    short_name: Chargers
+    abbreviation: LAC
+    aliases:
+      - la chargers
+      - losangeles chargers
+      - san diego chargers
+      - chargers
+    division: afc west
+
+  # === NFC East ===
+  - slug: dallas-cowboys
+    name: Dallas Cowboys
+    short_name: Cowboys
+    abbreviation: DAL
+    aliases:
+      - dallas cowboys
+      - cowboys
+    other_sport_names:
+      - oklahoma state cowboys
+      - wyoming cowboys
+    division: nfc east
+
+  - slug: new-york-giants
+    name: New York Giants
+    short_name: Giants
+    abbreviation: NYG
+    aliases:
+      - ny giants
+      - n y giants
+      - new york giants
+      - giants
+    other_sport_names:
+      - san francisco giants
+      - sf giants
+    division: nfc east
+
+  - slug: philadelphia-eagles
+    name: Philadelphia Eagles
+    short_name: Eagles
+    abbreviation: PHI
+    aliases:
+      - philly eagles
+      - philadelphia eagles
+      - eagles
+    other_sport_names:
+      - boston college eagles
+      - eastern michigan eagles
+      - eastern washington eagles
+      - georgia southern eagles
+    division: nfc east
+
+  - slug: washington-commanders
+    name: Washington Commanders
+    short_name: Commanders
+    abbreviation: WSH
+    aliases:
+      - washington
+      - wsh commanders
+      - washington commanders
+      - redskins
+    other_sport_names:
+      - washington state
+      - washington huskies
+      - washington nationals
+      - washington wizards
+      - washington capitals
+      - washington mystics
+      - george washington
+    division: nfc east
+
+  # === NFC North ===
+  - slug: chicago-bears
+    name: Chicago Bears
+    short_name: Bears
+    abbreviation: CHI
+    aliases:
+      - chi bears
+      - chicago bears
+      - bears
+    other_sport_names:
+      - baylor bears
+      - golden bears
+      - missouri state bears
+    division: nfc north
+
+  - slug: detroit-lions
+    name: Detroit Lions
+    short_name: Lions
+    abbreviation: DET
+    aliases:
+      - detroit lions
+      - lions
+    other_sport_names:
+      - nittany lions
+      - columbia lions
+    division: nfc north
+
+  - slug: green-bay-packers
+    name: Green Bay Packers
+    short_name: Packers
+    abbreviation: GB
+    aliases:
+      - gb packers
+      - greenbay packers
+      - green bay
+      - packers
+    other_sport_names:
+      - green bay phoenix
+    division: nfc north
+
+  - slug: minnesota-vikings
+    name: Minnesota Vikings
+    short_name: Vikings
+    abbreviation: MIN
+    aliases:
+      - min vikings
+      - minnesota vikings
+      - vikings
+    division: nfc north
+
+  # === NFC South ===
+  - slug: atlanta-falcons
+    name: Atlanta Falcons
+    short_name: Falcons
+    abbreviation: ATL
+    aliases:
+      - atl falcons
+      - atlanta falcons
+      - falcons
+    other_sport_names:
+      - air force falcons
+      - bowling green falcons
+    division: nfc south
+
+  - slug: carolina-panthers
+    name: Carolina Panthers
+    short_name: Panthers
+    abbreviation: CAR
+    aliases:
+      - car panthers
+      - carolina panthers
+      - panthers
+    other_sport_names:
+      - florida panthers
+      - pitt panthers
+      - georgia state panthers
+    division: nfc south
+
+  - slug: new-orleans-saints
+    name: New Orleans Saints
+    short_name: Saints
+    abbreviation: NO
+    aliases:
+      - no saints
+      - neworleans saints
+      - new orleans saints
+      - saints
+    division: nfc south
+
+  - slug: tampa-bay-buccaneers
+    name: Tampa Bay Buccaneers
+    short_name: Buccaneers
+    abbreviation: TB
+    aliases:
+      - tb bucs
+      - tb buccaneers
+      - tampabay bucs
+      - tampa bay bucs
+      - bucs
+      - buccaneers
+    division: nfc south
+
+  # === NFC West ===
+  - slug: arizona-cardinals
+    name: Arizona Cardinals
+    short_name: Cardinals
+    abbreviation: ARI
+    aliases:
+      - ari cardinals
+      - arizona cardinals
+      - cardinals
+    other_sport_names:
+      - st louis cardinals
+      - louisville cardinals
+      - ball state cardinals
+    division: nfc west
+
+  - slug: los-angeles-rams
+    name: Los Angeles Rams
+    short_name: Rams
+    abbreviation: LAR
+    aliases:
+      - la rams
+      - losangeles rams
+      - st louis rams
+      - rams
+    other_sport_names:
+      - colorado state rams
+      - rhode island rams
+      - fordham rams
+      - vcu rams
+    division: nfc west
+
+  - slug: san-francisco-49ers
+    name: San Francisco 49ers
+    short_name: 49ers
+    abbreviation: SF
+    aliases:
+      - sf 49ers
+      - sanfrancisco 49ers
+      - san francisco 49ers
+      - niners
+      - 49ers
+    other_sport_names:
+      - charlotte 49ers
+      - long beach state 49ers
+    division: nfc west
+
+  - slug: seattle-seahawks
+    name: Seattle Seahawks
+    short_name: Seahawks
+    abbreviation: SEA
+    aliases:
+      - sea seahawks
+      - seattle seahawks
+      - seahawks
+    division: nfc west

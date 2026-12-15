@@ -106,7 +106,7 @@ article's **primary subject**:
 | `url_nfl_section` / `url_non_nfl_section` | a URL path segment in `nfl_path_segments` / `non_nfl_path_segments` | NFL: secondary; non-NFL: exclusion |
 | `tag_nfl` / `tag_non_nfl` | a feed category containing an NFL / non-NFL term, a full team name or another sport's team | primary |
 | `text_nfl_term` / `text_non_nfl_term` | `nfl_terms` / `non_nfl_terms` | primary in the headline, secondary in the summary |
-| `text_nfl_team` | a full team name from `conf/teams.yaml` ("Buffalo Bills") | primary in the headline, secondary in the summary |
+| `text_nfl_team` | a full team name from `conf/teams/` ("Buffalo Bills") | primary in the headline, secondary in the summary |
 | `text_other_sport_team` | `other_sport_teams` ("Lakers", "Dodgers") | primary in the headline, secondary in the summary |
 | `college_context` | `college_terms` in the headline or a feed category | primary (college subject) |
 | `url_slug_nfl` / `url_slug_non_nfl` | an NFL / non-NFL phrase in the URL slug | secondary |

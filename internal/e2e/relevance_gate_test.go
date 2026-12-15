@@ -155,7 +155,7 @@ func newGateWorkspace(t *testing.T, ts *httptest.Server, withMixed, mixedEnabled
 		sourcesPath: filepath.Join(work, "sources.yaml"),
 	}
 	writeGateSources(t, ws.sourcesPath, ts, withMixed, mixedEnabled)
-	teamsFile, err := findRepoFile("conf/teams.yaml")
+	teamsFile, err := findRepoFile("conf/teams")
 	if err != nil {
 		t.Fatal(err)
 	}
