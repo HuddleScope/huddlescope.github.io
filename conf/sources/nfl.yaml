@@ -37,7 +37,11 @@ sources:
     license: "ESPN RSS terms: display feed content unmodified (headline, summary, URL), link to espn.com, no advertising in ESPN RSS content"
 
   # Retired feed: re-probed 2026-12-08, the URL is a 404. Stays disabled
-  # (issue #412, FEEDS-12).
+  # (issue #412, FEEDS-12). Alternative searched 2026-12-15: ESPN's
+  # /espn/rss/fantasy path answers 200 (53 items) but serves the
+  # Spanish-language international edition (Liga MX, F1, basquetbol) to the
+  # ingestion client, so it is not an English fantasy feed and is not a
+  # replacement; no English ESPN fantasy feed is advertised anywhere.
   - id: espn-fantasy
     name: ESPN Fantasy
     publication: ESPN Fantasy
@@ -92,6 +96,9 @@ sources:
 
   # Re-probed 2026-12-08: both league feeds are 404 (retired) — the league
   # publishes no XML feed (issue #412, FEEDS-12). Stays disabled.
+  # Alternatives searched 2026-12-15: nfl.com/feeds/ answers 404 and
+  # nfl.com/rss redirects to /international; no feed path is advertised on
+  # nfl.com. No replacement exists.
   - id: nfl-com
     name: NFL.com News
     publication: NFL.com
@@ -224,6 +231,11 @@ sources:
 
   # Re-probed 2026-12-08: 402 — the feed rejects non-browser clients
   # (bot check / paywall). Stays disabled (issue #412, FEEDS-12).
+  # Alternatives searched 2026-12-15: usatoday.com/rss/ redirects to the
+  # homepage and every feed-shaped path (/rss/sports, /rss/sports/nfl,
+  # rssfeeds.usatoday.com) answers HTTP 402 behind the paywall; no
+  # <link rel="alternate"> is advertised on the NFL section page. No
+  # replacement exists.
   - id: usa-today-nfl
     name: USA Today Sports NFL
     publication: USA Today Sports
@@ -237,7 +249,9 @@ sources:
     acceptable_use: unknown
 
   # Re-probed 2026-12-08: 404 (retired). Stays disabled (issue #412,
-  # FEEDS-12).
+  # FEEDS-12). Alternatives searched 2026-12-15: theScore relaunched under
+  # Penn Entertainment as an app-first scores/sportsbook site; no RSS link
+  # is advertised and /rss paths answer 404. No replacement exists.
   - id: the-score
     name: The Score NFL
     publication: theScore
@@ -250,23 +264,37 @@ sources:
     priority: 4
     acceptable_use: unknown
 
-  # Re-probed 2026-12-08: 404 — The Athletic publishes no public XML feed
-  # (subscription service). Stays disabled (issue #412, FEEDS-12).
+  # Re-probed 2026-12-08: 404 on the theathletic.com path — the earlier
+  # conclusion "no public feed" was wrong: the section page advertises the
+  # Atom feed at nytimes.com/athletic/rss/nfl/ (<link rel="alternate">),
+  # found while searching alternatives 2026-12-15. `ingest sources check`
+  # answered HTTP 200 application/xml, 100 items, fresh, and
+  # `relevance shadow --items` accepted 97 of 100 as NFL with 0 anomalies
+  # among the accepted. nytimes.com robots.txt does not disallow the feed
+  # path (it blocks /athletic/rss-feed/, a different path); the blanket
+  # data-mining note in its robots header is recorded and can still lead
+  # to a rollback. Only headline, summary and link are published, never
+  # the subscription-gated article body. Enabled 2026-12-15 (operator
+  # decision, docs/feed-recovery.md bulk wave).
   - id: the-athletic-nfl
     name: The Athletic NFL
     publication: The Athletic
-    url: https://theathletic.com/nfl/rss
+    url: https://www.nytimes.com/athletic/rss/nfl/
     category: national
-    enabled: false
-    verification: requires_subscription
+    enabled: true
+    verification: confirmed_xml
     admission: nfl_dedicated
-    admission_reason: The Athletic NFL section feed (/nfl/rss)
+    admission_reason: The Athletic NFL section feed advertised at nytimes.com/athletic/rss/nfl/ via link rel alternate
     priority: 5
-    acceptable_use: restricted
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "The Athletic advertises this Atom feed publicly (link rel alternate on the section page); nytimes.com robots.txt allows the feed path; blanket data-mining note recorded; operator decision 2026-12-15 (docs/feed-recovery.md bulk wave); subject to terms review and rollback"
 
   # Re-probed 2026-12-08: 429 — Reddit rate-limits non-logged-in .rss
   # clients (bot block), and UGC licensing for a published site is unclear.
-  # Stays disabled (issue #412, FEEDS-12).
+  # Stays disabled (issue #412, FEEDS-12). Re-checked 2026-12-15: reddit.com
+  # robots.txt now carries a blanket `Disallow: /` for every agent, so the
+  # feed is refused by policy and no alternative exists; never worked around.
   - id: reddit-r-nfl
     name: Reddit r/nfl
     publication: Reddit r/nfl

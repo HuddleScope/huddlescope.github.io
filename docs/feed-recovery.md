@@ -288,3 +288,29 @@ Deliberately still disabled (9):
 Sources enabled on undocumented permission inherit the standing caveat: a
 terms review may still lead to a rollback, following the record and
 re-enabling rules above.
+
+### Alternatives for the dead feeds (searched 2026-12-15)
+
+After the bulk wave, the remaining disabled NFL sources were searched for
+replacement feeds. The registry keeps every entry (a source id is never
+deleted), so each finding is recorded in the source's comment.
+
+- **Recovered: `the-athletic-nfl`.** The 2026-12-08 conclusion "no public
+  feed" was wrong: the section page advertises an Atom feed at
+  `nytimes.com/athletic/rss/nfl/` (`<link rel="alternate">`). Live check:
+  HTTP 200 application/xml, 100 items, fresh; `relevance shadow --items`
+  accepted 97 of 100 as NFL. nytimes.com robots.txt allows the feed path
+  (it blocks `/athletic/rss-feed/`, a different path). Enabled with the
+  subscription-gated body never published (headline, summary, link only).
+- **`espn-fantasy`: no replacement.** `/espn/rss/fantasy` answers 200 but
+  serves the Spanish international edition (Liga MX, F1) to the ingestion
+  client; no English fantasy feed is advertised.
+- **`nfl-com`, `nfl-com-boxscore`: no replacement.** nfl.com/feeds/ is 404
+  and nfl.com/rss redirects to /international; no feed path is advertised.
+- **`usa-today-nfl`: no replacement.** Every feed-shaped path answers HTTP
+  402 behind the Gannett paywall; no feed link on the section page.
+- **`the-score`: no replacement.** theScore relaunched under Penn
+  Entertainment as an app-first site; no RSS is advertised.
+- **`reddit-r-nfl`: refused by policy.** reddit.com robots.txt now carries
+  a blanket `Disallow: /`; the feed is never worked around and no
+  alternative exists.
