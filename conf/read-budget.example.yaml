@@ -1,0 +1,52 @@
+# HuddleScope read-consumption budget policy (issue #532, DB-PERF-07b).
+#
+# Copy this file to conf/read-budget.yaml (or point HSC_READ_BUDGET_FILE at
+# it) to enable budget evaluation. Without the file the policy stays
+# disabled and no behaviour changes.
+#
+# Every value here is an operator input; none of them is a provider limit.
+# The billing window is an input, never a hardcoded date: when the provider
+# resets, change window_end/window_start here — no code change.
+#
+# Documented planning targets (see
+# docs/db-perf-07b-read-consumption-budgets.md):
+#   - Temporary ceiling: 2,000,000 billed reads per day (~41,666 per
+#     nominal 30-minute cycle).
+#   - Long-term ceiling: 100,000,000 reads per 30-day month (~3,333,333 per
+#     day, ~69,444 per nominal 30-minute cycle).
+
+version: 1
+
+# Turn budget evaluation on. Leave false (or delete the file) to disable.
+enabled: true
+
+# Billed row-reads allowed inside the billing window, all consumers
+# combined. Must be positive when enabled.
+quota: 100000000
+
+# Row-reads-per-day target the pipeline steers towards. The temporary
+# ceiling is 2000000; the long-term ceiling is 3333333. Planning input, not
+# a provider limit.
+target_per_day: 2000000
+
+# Safety reserve held back for other consumers of the quota (dashboards,
+# ad-hoc queries, future services). The pipeline's share is quota - reserve.
+reserve: 10000000
+
+# Nominal interval between pipeline cycles. The 30-minute cadence stays
+# viable only while the budget allows (degradation is issue #534).
+cadence: 30m
+
+# Span the rolling burn rate averages over.
+rolling_window: 24h
+
+# Alert thresholds as fractions of the quota (proposed: 60/75/90%).
+warn_fraction: 0.60
+danger_fraction: 0.75
+critical_fraction: 0.90
+
+# Billing window the quota applies to, half-open [window_start, window_end),
+# in UTC. RFC 3339 instants or bare UTC dates (midnight). Update these when
+# the provider resets; the engine never derives them from a hardcoded date.
+window_start: "2026-12-15T00:00:00Z"
+window_end: "2027-01-01T00:00:00Z"
