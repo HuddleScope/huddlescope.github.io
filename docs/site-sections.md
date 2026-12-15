@@ -48,7 +48,7 @@ renders no section.
 - `leagues[]`: the ranked story IDs and latest articles of every section (issue #311). A grouping (NCAA) gets a
   section over all its leagues, built from theirs.
 - `teams[].league`, `teams[].conference`, `teams[].divisionId`: where each team plays. A season affiliation in
-  `conf/teams.yaml` wins over the division label.
+  `conf/teams/` wins over the division label.
 - `stories[].leagues`: the leagues a story concerns, primary first. Story pages carry the same list as `leagues:` front
   matter.
 

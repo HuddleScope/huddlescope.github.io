@@ -224,7 +224,7 @@ Each file has a `HSC_*_FILE` variable. A missing file keeps the behavior noted.
 | Variable | Default | Contents | If missing |
 |----------|---------|----------|------------|
 | `HSC_SOURCES_FILE` | `conf/sources/` | Feed registry, one YAML per league ([conf/sources/README.md](conf/sources/README.md)) | `ingest` fails |
-| `HSC_TEAMS_FILE` | `conf/teams.yaml` | Teams of every competition ([team-identity](docs/team-identity.md)) | — |
+| `HSC_TEAMS_FILE` | `conf/teams/` | Teams of every competition, one YAML per league ([conf/teams/README.md](conf/teams/README.md), [team-identity](docs/team-identity.md)) | — |
 | `HSC_LEAGUES_FILE` | `conf/leagues.yaml` | Competition registry ([leagues](docs/leagues.md)) | Legacy NFL-only mode |
 | `HSC_RELEVANCE_FILE` | `conf/nfl_relevance.yaml` | NFL relevance ruleset ([nfl-relevance](docs/nfl-relevance.md)) | Every entry is withheld |
 | `HSC_COMPETITION_RULES_FILE` | `conf/competition_rules.yaml` | Competition classifier ([competition-classifier](docs/competition-classifier.md)) | NFL gate only |
@@ -299,7 +299,7 @@ reference: [conf/sources/README.md](conf/sources/README.md).** The legacy
 | `verification` | | How access was verified (never content scope); `requires_nfl_filter` forces `strict` |
 | `publication` | | Publisher name for display |
 | `priority`, `league_priority` | | Polling order (lower first; ties by ID), optionally per league (`{cfl: 1}`) |
-| `team` | | Team of a team feed (abbreviation, slug or ID from `conf/teams.yaml`) |
+| `team` | | Team of a team feed (abbreviation, slug or ID from `conf/teams/`) |
 | `leagues`, `scope` | | Competitions the source may cover; `dedicated` or `mixed` |
 | `language` | | BCP-47 tag (default `en`) |
 | `timeout` | | HTTP timeout in seconds (0 = global) |

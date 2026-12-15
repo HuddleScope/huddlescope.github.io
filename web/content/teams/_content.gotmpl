@@ -1,6 +1,6 @@
 {{/*
   Team term pages (issue #266 / NEWS-05). One page per team in the snapshot
-  team list, which the export builds from conf/teams.yaml — no team data lives
+  team list, which the export builds from conf/teams/ — no team data lives
   in templates or Go code. Creating the term pages here (instead of relying on
   stories that mention a team) gives every configured team a page, including
   teams with no recent stories.
@@ -23,7 +23,7 @@
     {{ $comp := false }}
     {{ with .league }}{{ $comp = index $sections . }}{{ end }}
     {{/* Division label: the conf/leagues.yaml name of the team's division,
-         else its conf/teams.yaml label. */}}
+         else its conf/teams/ label. */}}
     {{ $division := "" }}
     {{ with .division }}{{ $division = partial "division-name.html" . }}{{ end }}
     {{ with $comp }}

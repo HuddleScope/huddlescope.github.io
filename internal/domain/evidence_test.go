@@ -37,25 +37,32 @@ func loadEvidenceTestRules(t *testing.T) EvidenceRules {
 	return rules
 }
 
-// loadRelevanceTestTeams reads the team names from conf/teams.yaml.
+// loadRelevanceTestTeams reads the team names from the committed teams
+// registry (issue #515: conf/teams/, one file per league).
 func loadRelevanceTestTeams(t *testing.T) []Team {
 	t.Helper()
-	data, err := os.ReadFile(filepath.Join("..", "..", "conf", "teams.yaml"))
-	if err != nil {
-		t.Fatalf("read teams.yaml: %v", err)
+	files, err := filepath.Glob(filepath.Join("..", "..", "conf", "teams", "*.yaml"))
+	if err != nil || len(files) == 0 {
+		t.Fatalf("read teams dir: %v (%d files)", err, len(files))
 	}
-	var tf struct {
-		Teams []struct {
-			Name      string `yaml:"name"`
-			ShortName string `yaml:"short_name"`
-		} `yaml:"teams"`
-	}
-	if err := yaml.Unmarshal(data, &tf); err != nil {
-		t.Fatalf("parse teams.yaml: %v", err)
-	}
-	teams := make([]Team, 0, len(tf.Teams))
-	for _, tt := range tf.Teams {
-		teams = append(teams, Team{Name: tt.Name, ShortName: tt.ShortName})
+	var teams []Team
+	for _, f := range files {
+		var tf struct {
+			Teams []struct {
+				Name      string `yaml:"name"`
+				ShortName string `yaml:"short_name"`
+			} `yaml:"teams"`
+		}
+		data, err := os.ReadFile(f) //nolint:gosec // committed config
+		if err != nil {
+			t.Fatalf("read %s: %v", f, err)
+		}
+		if err := yaml.Unmarshal(data, &tf); err != nil {
+			t.Fatalf("parse %s: %v", f, err)
+		}
+		for _, tt := range tf.Teams {
+			teams = append(teams, Team{Name: tt.Name, ShortName: tt.ShortName})
+		}
 	}
 	return teams
 }

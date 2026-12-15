@@ -25,7 +25,7 @@ func loadCommittedConfig(t *testing.T) Config {
 	}
 	for k, v := range map[string]string{
 		"HSC_SOURCES_FILE":           "sources", // conf/sources/ directory (issue #400),
-		"HSC_TEAMS_FILE":             "teams.yaml",
+		"HSC_TEAMS_FILE":             "teams",   // conf/teams/ directory (issue #515),
 		"HSC_LEAGUES_FILE":           "leagues.yaml",
 		"HSC_ENTITIES_FILE":          "entities.yaml",
 		"HSC_CLUSTERING_FILE":        "clustering.yaml",

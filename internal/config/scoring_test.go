@@ -193,7 +193,7 @@ func repoContent(t *testing.T) (*domain.ContentClassifier, []domain.Team) {
 	t.Helper()
 	c := Config{
 		ScoringFile: filepath.Join("..", "..", "conf", "scoring.yaml"),
-		TeamsFile:   filepath.Join("..", "..", "conf", "teams.yaml"),
+		TeamsFile:   filepath.Join("..", "..", "conf", "teams"),
 	}
 	if err := c.parseTeams(); err != nil {
 		t.Fatal(err)

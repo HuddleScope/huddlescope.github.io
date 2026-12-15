@@ -8,7 +8,7 @@ league is enabled and when it is rolled back, the audited news sources, and what
 | File | What it holds for the UFL |
 | --- | --- |
 | `conf/leagues.yaml` | `ufl` **enabled** (#393), seasons 2026 and 2027, `season_months` March–June, no conferences |
-| `conf/teams.yaml` | The eight 2027 teams, `ufl:<slug>` identities, season affiliations |
+| `conf/teams/` | The eight 2027 teams, `ufl:<slug>` identities, season affiliations |
 | `conf/competition_rules.yaml` | UFL vocabulary, ruleset version 5 |
 | `conf/sources/` | Two enabled sources (wave 1) and one staged, disabled source, all `leagues: [ufl]` ([Sources](#sources)) |
 

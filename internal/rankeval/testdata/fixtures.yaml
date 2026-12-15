@@ -2,7 +2,7 @@ description: >-
   Editorial ranking fixtures for issue #30 (HS-030). Every article is
   synthetic metadata written for these tests: an invented headline, a
   one-sentence summary and an example.com-style URL. Teams and outlets are
-  real (they must resolve through conf/teams.yaml and conf/sources.yaml);
+  real (they must resolve through conf/teams/ and conf/sources/);
   every player and coach is fictional. No article body is stored. Each case
   is ranked at its own `now` with the configured scorer; see
   docs/scoring.md#ranking-evaluation for the rules behind each expectation.

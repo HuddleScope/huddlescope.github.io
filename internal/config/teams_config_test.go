@@ -277,8 +277,8 @@ func TestParseTeamsDefaultFilePath(t *testing.T) {
 
 	cfg := Config{}
 	cfg.TeamsFile = ""
-	// parseTeams only uses c.TeamsFile, not env directly; set default
-	cfg.TeamsFile = defaultTeamsFile
+	// parseTeams only uses c.TeamsFile, not env directly; set the default
+	cfg.TeamsFile = defaultTeamsDir
 	// Point to a nonexistent path so it yields empty without error
 	cfg.TeamsFile = "/nonexistent/teams.yaml"
 	if err := cfg.parseTeams(); err != nil {
@@ -640,9 +640,9 @@ teams:
 		t.Errorf("TeamAttribution = %+v; want %+v", cfg.TeamAttribution, want)
 	}
 
-	committed := Config{TeamsFile: filepath.Join("..", "..", "conf", "teams.yaml")}
+	committed := Config{TeamsFile: filepath.Join("..", "..", "conf", "teams")}
 	if err := committed.parseTeams(); err != nil {
-		t.Fatalf("committed teams.yaml: %v", err)
+		t.Fatalf("committed teams registry: %v", err)
 	}
 	r := committed.TeamAttribution
 	if len(r.OpponentCues) == 0 || len(r.ComparisonCues) == 0 || len(r.GameEventCues) == 0 ||

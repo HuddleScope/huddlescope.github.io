@@ -55,7 +55,7 @@ never produces rumor warnings.
 
 **Official actors** are the configured `official_actors` (team, league, NFL,
 head coach, spokesperson, …) and the team names and short names from
-`conf/teams.yaml`. The actor must be the subject of the confirmation verb.
+`conf/teams/`. The actor must be the subject of the confirmation verb.
 The following are never official:
 
 - A source ("a team source confirmed")

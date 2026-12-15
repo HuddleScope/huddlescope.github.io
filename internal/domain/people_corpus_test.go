@@ -36,18 +36,31 @@ func loadPeopleTestConfig(t *testing.T) *PersonExtractor {
 		} `yaml:"people"`
 	}
 	read("entities.yaml", &ent)
-	var tf struct {
-		Teams []struct {
-			Slug      string   `yaml:"slug"`
-			Name      string   `yaml:"name"`
-			ShortName string   `yaml:"short_name"`
-			Aliases   []string `yaml:"aliases"`
-		} `yaml:"teams"`
+	// Issue #515: the teams registry is a directory, one file per league.
+	teamFiles, err := filepath.Glob(filepath.Join(root, "teams", "*.yaml"))
+	if err != nil || len(teamFiles) == 0 {
+		t.Fatalf("read teams dir: %v (%d files)", err, len(teamFiles))
 	}
-	read("teams.yaml", &tf)
 	var teams []Team
-	for _, tt := range tf.Teams {
-		teams = append(teams, Team{Slug: tt.Slug, Name: tt.Name, ShortName: tt.ShortName, Aliases: tt.Aliases})
+	for _, f := range teamFiles {
+		var tf struct {
+			Teams []struct {
+				Slug      string   `yaml:"slug"`
+				Name      string   `yaml:"name"`
+				ShortName string   `yaml:"short_name"`
+				Aliases   []string `yaml:"aliases"`
+			} `yaml:"teams"`
+		}
+		data, err := os.ReadFile(f) //nolint:gosec // committed config
+		if err != nil {
+			t.Fatalf("read %s: %v", f, err)
+		}
+		if err := yaml.Unmarshal(data, &tf); err != nil {
+			t.Fatalf("parse %s: %v", f, err)
+		}
+		for _, tt := range tf.Teams {
+			teams = append(teams, Team{Slug: tt.Slug, Name: tt.Name, ShortName: tt.ShortName, Aliases: tt.Aliases})
+		}
 	}
 	var sf struct {
 		Sources []struct {

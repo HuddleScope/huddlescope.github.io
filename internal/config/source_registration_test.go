@@ -122,7 +122,7 @@ func TestRegistration_Rejects(t *testing.T) {
 }
 
 func TestRegistration_TeamMustBelongToTheSourceLeagues(t *testing.T) {
-	teams, err := filepath.Abs("../../conf/teams.yaml")
+	teams, err := filepath.Abs("../../conf/teams")
 	if err != nil {
 		t.Fatal(err)
 	}

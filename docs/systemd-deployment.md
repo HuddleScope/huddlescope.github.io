@@ -84,14 +84,17 @@ sudo chown huddlescope:huddlescope /etc/huddlescope/huddlescope.env
 sudo install -d -m 0750 /etc/huddlescope/sources
 sudo cp conf/sources/*.yaml /etc/huddlescope/sources/
 sudo chown huddlescope:huddlescope /etc/huddlescope/sources
-sudo install -m 0640 conf/teams.yaml   /etc/huddlescope/teams.yaml
+# The teams registry is a directory, one YAML file per league (issue #515).
+sudo install -d -m 0750 /etc/huddlescope/teams
+sudo cp conf/teams/*.yaml /etc/huddlescope/teams/
+sudo chown huddlescope:huddlescope /etc/huddlescope/teams
 sudo install -m 0640 conf/entities.yaml   /etc/huddlescope/entities.yaml
 sudo install -m 0640 conf/clustering.yaml /etc/huddlescope/clustering.yaml
 sudo install -m 0640 conf/nfl_relevance.yaml /etc/huddlescope/nfl_relevance.yaml
 sudo install -m 0640 conf/evidence.yaml /etc/huddlescope/evidence.yaml
 sudo install -m 0640 conf/scoring.yaml /etc/huddlescope/scoring.yaml
 sudo install -m 0640 conf/leagues.yaml /etc/huddlescope/leagues.yaml
-sudo chown huddlescope:huddlescope /etc/huddlescope/sources /etc/huddlescope/teams.yaml \
+sudo chown huddlescope:huddlescope /etc/huddlescope/sources \
   /etc/huddlescope/entities.yaml /etc/huddlescope/clustering.yaml \
   /etc/huddlescope/nfl_relevance.yaml /etc/huddlescope/evidence.yaml \
   /etc/huddlescope/scoring.yaml /etc/huddlescope/leagues.yaml
@@ -103,7 +106,7 @@ update the values:
 | Variable | Path | Contents |
 |----------|------|----------|
 | `HSC_SOURCES_FILE` | `/etc/huddlescope/sources` | Source registry directory (issue #400) |
-| `HSC_TEAMS_FILE` | `/etc/huddlescope/teams.yaml` | Teams |
+| `HSC_TEAMS_FILE` | `/etc/huddlescope/teams` | Teams registry directory, one YAML per league (issue #515) |
 | `HSC_ENTITIES_FILE` | `/etc/huddlescope/entities.yaml` | People extraction tuning |
 | `HSC_CLUSTERING_FILE` | `/etc/huddlescope/clustering.yaml` | Clustering tuning ([clustering.md](clustering.md)) |
 | `HSC_RELEVANCE_FILE` | `/etc/huddlescope/nfl_relevance.yaml` | NFL relevance gate ([nfl-relevance.md](nfl-relevance.md)) |

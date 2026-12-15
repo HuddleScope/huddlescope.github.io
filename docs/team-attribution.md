@@ -1,7 +1,7 @@
 # Team attribution (issue #336, GATE-03)
 
 A story is listed on a team page only when the team is part of the news.
-Before #336 every alias of `conf/teams.yaml` was matched on lower-cased text,
+Before #336 every alias of `conf/teams/` was matched on lower-cased text,
 so "Colorado State fires Jim Mora" reached the Falcons page through "a former
 Atlanta Falcons head coach" in its summary, a lower-case "no" mapped to the
 Saints and "Parker Washington" (a Jaguars receiver) to the Commanders.
@@ -52,7 +52,7 @@ qualifier in upper case. `other_sport_names` of a team ("Florida Panthers",
 "Colorado State Rams", "Air Force Falcons") are masked before matching, so
 the NFL nickname inside them never matches.
 
-`attribution.program_name_leagues` in `conf/teams.yaml` lists the leagues whose teams are named after a program, not a
+`attribution.program_name_leagues` in `conf/teams/` lists the leagues whose teams are named after a program, not a
 city (`ncaa-fbs`, and since issue #316 `ncaa-fcs`). In a story of that league, the school part of the name in the headline attributes the team on its own,
 so "Indiana defeats UCLA" lands on both team pages. In any other story, or in a summary ("in Charlotte, North
 Carolina"), it stays a city alias that only corroborates: "Bears sign Alabama product" never reaches Alabama's FBS
@@ -80,7 +80,7 @@ the NFL team, as it does at ingest. Ingest does the same for a story that has no
 
 A list joined by "and"/"or" after an opponent, comparison or background cue
 takes the cue's role as a whole. The cue lists live in the `attribution:`
-block of `conf/teams.yaml`.
+block of `conf/teams/`.
 
 ## Contextual opponents (issue #342, EVID-03)
 
