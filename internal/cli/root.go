@@ -108,6 +108,7 @@ For more information, visit https://huddlescope.github.io/
 	rootCmd.AddCommand(NewStorageCommand(d))
 	rootCmd.AddCommand(NewCatalogCommand(d))
 	rootCmd.AddCommand(NewVersionCommand(d))
+	rootCmd.AddCommand(NewUsageCommand(d))
 
 	return rootCmd
 }

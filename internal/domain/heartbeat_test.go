@@ -1,7 +1,9 @@
 package domain
 
 import (
+	"encoding/json"
 	"fmt"
+	"strings"
 	"testing"
 	"time"
 )
@@ -500,4 +502,74 @@ func TestHeartbeat_MergePublication(t *testing.T) {
 
 func strPtr(s string) *string {
 	return &s
+}
+
+// TestHeartbeat_BudgetSection (issue #533, DB-PERF-07c): the read-consumption
+// budget status serialises as an optional budget section carrying budget
+// numbers, times and telemetry provenance only. It is omitted when unset, so
+// heartbeats from runs without a budget keep the previous shape.
+func TestHeartbeat_BudgetSection(t *testing.T) {
+	t.Run("omitted when unset", func(t *testing.T) {
+		hb := NewHeartbeat("run-1")
+		hb.AttemptedAt = "2026-12-20T12:00:00Z"
+		data, err := json.Marshal(hb)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if strings.Contains(string(data), "budget") {
+			t.Errorf("unset budget must be omitted: %s", data)
+		}
+	})
+
+	t.Run("included when set", func(t *testing.T) {
+		hb := NewHeartbeat("run-1")
+		hb.AttemptedAt = "2026-12-20T12:00:00Z"
+		hb.Budget = &HeartbeatBudget{
+			Level:            "warn",
+			Consumed:         62_000_000,
+			OtherConsumed:    61_999_000,
+			Quota:            100_000_000,
+			RemainingAllowed: 28_000_000,
+			UsedFraction:     0.62,
+			BurnPerDay:       2_000_000,
+			Projection:       85_000_000,
+			WindowStart:      "2026-12-01T00:00:00Z",
+			WindowEnd:        "2027-01-01T00:00:00Z",
+			MetricSource:     "operator",
+			MetricObservedAt: "2026-12-20T06:00:00Z",
+			MetricConfidence: "observed",
+		}
+		data, err := json.Marshal(hb)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, want := range []string{
+			`"budget":`, `"level":"warn"`, `"consumed":62000000`, `"other_consumed":61999000`,
+			`"remaining_allowed":28000000`, `"window_end":"2027-01-01T00:00:00Z"`,
+			`"metric_source":"operator"`, `"metric_confidence":"observed"`,
+		} {
+			if !strings.Contains(string(data), want) {
+				t.Errorf("heartbeat JSON missing %s: %s", want, data)
+			}
+		}
+		// The section carries numbers and provenance only — never credentials.
+		lower := strings.ToLower(string(data))
+		for _, secret := range []string{"token", "secret", "password", "auth"} {
+			if strings.Contains(lower, secret) {
+				t.Errorf("heartbeat JSON must not carry %q: %s", secret, data)
+			}
+		}
+		// Round-trip: unmarshal preserves the section and the heartbeat still
+		// validates.
+		var got Heartbeat
+		if err := json.Unmarshal(data, &got); err != nil {
+			t.Fatal(err)
+		}
+		if got.Budget == nil || got.Budget.Level != "warn" || got.Budget.RemainingAllowed != 28_000_000 {
+			t.Errorf("round-trip lost the budget section: %+v", got.Budget)
+		}
+		if err := got.Validate(); err != nil {
+			t.Errorf("heartbeat with budget must validate: %v", err)
+		}
+	})
 }
