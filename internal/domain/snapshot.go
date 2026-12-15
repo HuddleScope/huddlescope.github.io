@@ -241,6 +241,10 @@ type SnapshotTeam struct {
 	League     string `json:"league,omitempty"`
 	Conference string `json:"conference,omitempty"`
 	DivisionID string `json:"divisionId,omitempty"`
+	// Website is the team's official website (https URL) from conf/teams/.,
+	// linked from the team's page. omitempty: a team without one marshals
+	// as before.
+	Website string `json:"website,omitempty"`
 }
 
 // Validate checks a single snapshot story (issue #262). It is used both by
@@ -756,6 +760,7 @@ func buildTeams(registry *TeamRegistry) []SnapshotTeam {
 			Abbreviation: t.Abbreviation,
 			Division:     t.Division,
 			League:       t.League,
+			Website:      t.Website,
 		})
 	}
 
@@ -1062,7 +1067,8 @@ func (st SnapshotTeam) equal(other SnapshotTeam) bool {
 		st.Division == other.Division &&
 		st.League == other.League &&
 		st.Conference == other.Conference &&
-		st.DivisionID == other.DivisionID
+		st.DivisionID == other.DivisionID &&
+		st.Website == other.Website
 }
 
 // PublicationResult captures the outcome of a snapshot publication.

@@ -123,6 +123,7 @@ func (a *Application) buildJSONState(ctx context.Context, snap domain.Snapshot, 
 			Slug: team.Slug, Name: team.Name, ShortName: team.ShortName,
 			Abbreviation: team.Abbreviation, CompetitionID: team.League,
 			Conference: team.Conference, Division: team.Division,
+			Website: team.Website,
 		})
 	}
 	sort.Slice(st.Teams.Teams, func(i, j int) bool { return st.Teams.Teams[i].Slug < st.Teams.Teams[j].Slug })

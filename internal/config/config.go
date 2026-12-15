@@ -348,6 +348,9 @@ type YAMLTeam struct {
 	// OtherSportNames are other leagues' teams sharing this nickname
 	// (issue #336); they never attribute this team.
 	OtherSportNames []string `yaml:"other_sport_names,omitempty"`
+	// Website is the team's official website (https URL), shown as a link
+	// on the team's page. Optional.
+	Website string `yaml:"website,omitempty"`
 	// Issue #308 (ML-03): league-aware identity. ID is the stable
 	// namespaced identity ("nfl:detroit-lions"; default <league>:<slug>),
 	// League the competition the team plays in (default: the file's
@@ -418,6 +421,7 @@ func (yt YAMLTeam) toConfigTeam() Team {
 		Division:     yt.Division,
 
 		OtherSportNames: yt.OtherSportNames,
+		Website:         strings.TrimSpace(yt.Website),
 		ID:              strings.TrimSpace(yt.ID),
 		League:          strings.TrimSpace(yt.League),
 		Affiliations:    yamlAffiliations(yt.Affiliations),
@@ -450,6 +454,8 @@ type Team struct {
 	Division     string   // NFL division (optional)
 	// OtherSportNames are other leagues' teams sharing the nickname (#336).
 	OtherSportNames []string
+	// Website is the team's official website (https URL), shown on its page.
+	Website string
 	// ID, League and Affiliations are the league-aware identity (#308).
 	ID           string
 	League       string
@@ -1889,6 +1895,9 @@ func (c *Config) loadTeamsFromYAML() ([]Team, domain.TeamAttributionRules, error
 		if yt.Abbreviation == "" {
 			return nil, rules, fmt.Errorf("team %d in %s (%s): missing required field 'abbreviation'", i+1, where, yt.Slug)
 		}
+		if w := strings.TrimSpace(yt.Website); w != "" && !strings.HasPrefix(w, "https://") {
+			return nil, rules, fmt.Errorf("team %d in %s (%s): 'website' must be an https URL, got %q", i+1, where, yt.Slug, w)
+		}
 
 		if first, ok := seenSlugs[yt.Slug]; ok {
 			if first == where {
@@ -2627,6 +2636,7 @@ func (c Config) ToDomainTeams() []domain.Team {
 			Division:     t.Division,
 
 			OtherSportNames: t.OtherSportNames,
+			Website:         t.Website,
 			ID:              t.ID,
 			League:          t.League,
 			Affiliations:    t.Affiliations,
