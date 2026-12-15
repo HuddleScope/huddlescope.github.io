@@ -25,7 +25,7 @@ type ExecCommandRunner struct{}
 
 // Run executes name with args and returns combined stdout+stderr.
 func (ExecCommandRunner) Run(ctx context.Context, name string, args ...string) ([]byte, error) {
-	cmd := exec.CommandContext(ctx, name, args...)
+	cmd := exec.CommandContext(ctx, name, args...) // #nosec G204: name is the operator-configured turso CLI path, not user input; args go to exec directly, no shell
 	var buf bytes.Buffer
 	cmd.Stdout = &buf
 	cmd.Stderr = &buf
