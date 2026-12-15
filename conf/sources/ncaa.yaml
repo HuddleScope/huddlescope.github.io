@@ -477,3 +477,39 @@ sources:
     priority: 30
     poll_interval: 1h
     acceptable_use: allowed
+
+  # === FEEDS-14 national college football candidates (issue #537) ===
+  # Supplied as unverified candidates; each was probed and the publisher's
+  # terms and robots.txt read on 2026-12-15 (docs/feed-access-audit.md,
+  # "FEEDS-14"). None is enabled. ClutchPoints NCAA and The Athletic college
+  # football were rejected on terms 2026-12-14 and are not re-probed;
+  # cfbnewsnow.com is stale (documented 2026-12-14); gamedaycole.com is a
+  # picks/betting blog with four items and is not registered.
+
+  # Yardbarker's college football merged feed (sport ID 5; the site's NCAAF
+  # section is /college_football, and the 20-item sample is college
+  # football with occasional NFL crossover, no betting content). Probed
+  # 2026-12-15: HTTP 200 RSS, 20 items, fresh. Rejected on terms: the YB
+  # Media terms of service (2022-09-16) Restrictions clause forbids using
+  # "any automated tool (e.g., robots, spiders) to use the Service or
+  # store, copy, modify, distribute, or resell any Content" and compiling
+  # content into a database — the same clause family that rejected NFL
+  # Spinzone, Heavy and ClutchPoints. Its robots.txt allows the feed path,
+  # but a reachable feed is not permission. Stays disabled; never retried
+  # through another route. Follow-up: yardbarker-nfl (enabled since #52)
+  # carries the same terms and `acceptable_use: allowed`; flagged for an
+  # operator terms review, not changed here.
+  - id: yardbarker-cfb
+    name: Yardbarker — College Football
+    publication: Yardbarker
+    url: https://www.yardbarker.com/rss/sport_merged/5
+    category: national
+    enabled: false
+    verification: restricted
+    admission: strict
+    scope: mixed
+    leagues: [ncaa]
+    priority: 200
+    poll_interval: 1h
+    acceptable_use: restricted
+    license: "YB Media terms of service (2022-09-16) forbid automated collection and redistribution of content; see docs/feed-access-audit.md"

@@ -503,6 +503,26 @@ Deferred (usable feeds, undocumented permission): `profootballmania`,
 `chiefscrowd`. Both stay disabled until a terms review (RSS-ACCESS-05-style)
 confirms acceptable use; neither needs an access workaround.
 
+## FEEDS-14 national college football candidates (2026-12-15, issue #537)
+
+Issue #537 supplied five national college football candidates. Three were
+already dispositioned by the 2026-12-14 gap search and were not re-probed;
+the other two were probed on 2026-12-15 with the relevance shadow and their
+terms and robots.txt read. **None was enabled.**
+
+| Candidate | Finding (2026-12-15 unless noted) | Disposition |
+| --- | --- | --- |
+| ClutchPoints — NCAA `clutchpoints.com/ncaa-football/feed` | Rejected on terms 2026-12-14 (above); a denial is never retried through another route | Not re-probed, not registered |
+| The Athletic — College Football `nytimes.com/athletic/rss/college-football/` | Rejected on terms 2026-12-14 (above) | Not re-probed, not registered |
+| CFB News Now `cfbnewsnow.com/feed/` | Stale: newest item 2025-12-01, documented 2026-12-14 (above) | Not registered (onboarding rule 4) |
+| GameDay Cole `gamedaycole.com/feed/` | 200 RSS, 4 items only; sample is graded betting picks and celebrity-pick columns ("CFB gambling picks are graded", "WINNERS from Scott Van Pelt"), not reported news | Not registered — editorial fit fails, as with the SportsBettingDime rejection (2026-12-14) |
+| Yardbarker — College Football `yardbarker.com/rss/sport_merged/5` | Sport ID confirmed: 5 is the site's NCAAF section (`/college_football`); 200 RSS, 20 items, fresh, college football with occasional NFL crossover and no betting content. YB Media terms (2022-09-16) Restrictions forbid "any automated tool (e.g., robots, spiders) to use the Service or store, copy, modify, distribute, or resell any Content" and database compilation; robots.txt allows the feed path | Registered disabled, `verification: restricted` |
+
+**Follow-up flagged:** `yardbarker-nfl` (enabled since #52, `acceptable_use:
+allowed`) is governed by the same YB Media terms read here. It is out of
+scope for #537 and was left untouched; it needs an operator terms review
+(RSS-ACCESS-05-style) and rollback if the restrictions stand.
+
 ## Procedure for repeat audits and new sources (CFL, NCAA)
 
 New-league onboarding (#314 CFL, #315 NCAA FBS, #316 NCAA FCS) uses the same
