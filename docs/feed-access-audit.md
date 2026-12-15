@@ -473,6 +473,36 @@ blocked by SIDEARM terms. The six fan-site feeds above are registered only as
 candidates; whether any becomes a source is an RSS-ACCESS-05 decision, and the
 same probe can be repeated for the remaining programs in a later session.
 
+## FEEDS-13 NFL candidate publishers (2026-12-15, issue #536)
+
+Issue #536 supplied seven NFL publisher candidates. Each was probed with
+`ingest sources check` (ingestion identity, one request) on 2026-12-15 and the
+relevance shadow read the samples; publisher terms and robots.txt were read
+in a browser. **None was enabled.**
+
+| Candidate | Probe (2026-12-15) | Terms / robots | Disposition |
+| --- | --- | --- | --- |
+| SB Nation NFL index `sbnation.com/rss/nfl/index.xml` | 200 Atom, 10 items, fresh, 10/10 NFL | PMC terms (2026-08-21) forbid aggregating tools; index also cross-posts the per-team SB Nation blogs already registered | Registered disabled, `verification: restricted` |
+| NFL Spinzone `nflspinzone.com/feed` | 200 RSS, 90 items, fresh, 90/90 NFL, thumbnails on all items | FanSided/Minute Media terms forbid redistribution without written consent and any automated gathering ("Bots, Crawlers, Spiders, Robots"); robots.txt allows crawling, but a reachable feed is not permission | Registered disabled, `verification: restricted` |
+| Heavy NFL `heavy.com/sports/nfl/feed/` | 200 RSS, 30 items, fresh, 28/30 NFL (2 celebrity items withheld) | Terms of service (2026-04-25) §4–§5 forbid copying/republishing without permission and automated extraction; footer RSS link advertises the feed, not a reuse licence; sample quality is prediction/listicle framing | Registered disabled, `verification: restricted` |
+| The Cold Wire NFL `thecoldwire.com/sports/nfl/feed/` | 200 RSS but **stale**: newest item 2025-11-30 | n/a — fails the dates rule before terms | **Not registered** (stale, onboarding rule 4) |
+| Pro Football Mania `profootballmania.com/feed/` | 200 RSS, 10 items, quiet (newest 2026-12-09), 6/10 accepted (fantasy columns withheld) | robots.txt allows all; **no terms of use published** (About/Contact/Privacy only) | Registered disabled, `acceptable_use: unknown` pending terms review |
+| ClutchPoints NFL `clutchpoints.com/nfl/feed` | not re-probed | The publisher's terms were audited on its NCAA feed 2026-12-14 (forbid scraping and redistribution); the terms are site-wide and a denial is never retried through another route | **Not registered** (restricted, see "Rejected on terms") |
+| Chiefs Crowd (website only; discovered `chiefscrowd.com/feed/`) | 200 RSS, 4 items, fresh, all Kansas City scope | robots.txt allows all; **no terms of use published** | Registered disabled, `acceptable_use: unknown`, eligible as `team_dedicated` (KC) once permission is documented |
+
+On the #536 question about SB Nation syndication: the network index answers
+with network-level columns under `sbnation.com/nfl/...`, and the per-team SB
+Nation blogs (11, enabled) already cover team-level reporting; registering the
+index would double-count publishers as well as violating the PMC terms.
+Reported transactions vs speculation: the enabled strict sources already gate
+this at classification; among the candidates only Heavy and NFL Spinzone serve
+speculation-heavy content, and both are rejected on terms before editorial fit
+matters.
+
+Deferred (usable feeds, undocumented permission): `profootballmania`,
+`chiefscrowd`. Both stay disabled until a terms review (RSS-ACCESS-05-style)
+confirms acceptable use; neither needs an access workaround.
+
 ## Procedure for repeat audits and new sources (CFL, NCAA)
 
 New-league onboarding (#314 CFL, #315 NCAA FBS, #316 NCAA FCS) uses the same

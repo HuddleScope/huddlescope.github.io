@@ -1780,3 +1780,123 @@ sources:
     admission_reason: PFF per-team NFL feed
     priority: 150
     acceptable_use: allowed
+
+  # === FEEDS-13 candidate publishers (issue #536) ===
+  # Supplied as unverified candidates; each was probed with the ingestion
+  # validator and the publisher's terms and robots.txt were read on
+  # 2026-12-15 (docs/feed-access-audit.md, "FEEDS-13"). None is enabled:
+  # three publishers refuse automated aggregation in their terms, one feed
+  # is stale, and two have usable feeds but undocumented permission.
+
+  # SB Nation's network-level NFL index. Probed 2026-12-15: HTTP 200 Atom,
+  # 10 items, newest same-day, 10/10 accepted as NFL in the relevance
+  # shadow. Rejected on terms: sbnation.com is governed by the PMC terms
+  # (updated 2026-08-21) that forbid tools which "aggregate" content — the
+  # same conclusion the repository recorded for the college football index
+  # (docs/ncaa-fbs-coverage.md). The index also cross-posts the per-team SB
+  # Nation blogs already registered above (publisher-independence rule 7),
+  # so it adds no independent coverage. Stays disabled; never retried
+  # through another route.
+  - id: sbnation-nfl
+    name: SB Nation — NFL
+    publication: SB Nation
+    url: https://www.sbnation.com/rss/nfl/index.xml
+    category: national
+    enabled: false
+    verification: restricted
+    admission: strict
+    scope: mixed
+    priority: 200
+    poll_interval: 1h
+    acceptable_use: restricted
+    license: "PMC terms (2026-08-21) forbid aggregating tools; recorded in docs/ncaa-fbs-coverage.md and docs/feed-access-audit.md"
+
+  # NFL Spinzone, a FanSided Network site owned by Minute Media. Probed
+  # 2026-12-15: HTTP 200 RSS, 90 items, newest same-day, 90/90 accepted as
+  # NFL, thumbnails on every item. Rejected on terms: the FanSided/Minute
+  # Media terms (fansided.com/terms, modified March 2024) forbid
+  # redistribution "unless specifically and explicitly allowed ... in a
+  # prior written consent" and "any automatic use which is intended or
+  # designed to gather information about or from the Service, including
+  # without limitation Bots, Crawlers, Spiders, Robots". Its robots.txt
+  # allows crawling but a reachable feed is not permission. Stays disabled.
+  - id: nflspinzone
+    name: NFL Spinzone
+    publication: NFL Spinzone
+    url: https://nflspinzone.com/feed
+    category: national
+    enabled: false
+    verification: restricted
+    admission: strict
+    priority: 200
+    poll_interval: 1h
+    acceptable_use: restricted
+    license: "Minute Media terms (fansided.com/terms) forbid redistribution without written consent and automated collection; see docs/feed-access-audit.md"
+
+  # Heavy's NFL section feed. Probed 2026-12-15: HTTP 200 RSS, 30 items,
+  # newest same-day, 28/30 accepted (2 withheld: celebrity items). Rejected
+  # on terms: the Heavy terms of service (effective 2026-04-25) §4-§5
+  # forbid copying, republishing or distributing content "without
+  # permission", using "automated tools (e.g., scraping, bots) to extract
+  # data" and using "AI or automated tools to systematically extract,
+  # reproduce, or repurpose Content". The footer RSS link advertises the
+  # feed, not a reuse licence. Sample quality is also low for a headline
+  # aggregator (prediction/listicle framing rather than reported news).
+  # Stays disabled.
+  - id: heavy-nfl
+    name: Heavy — NFL
+    publication: Heavy
+    url: https://heavy.com/sports/nfl/feed/
+    category: national
+    enabled: false
+    verification: restricted
+    admission: strict
+    scope: mixed
+    priority: 200
+    poll_interval: 1h
+    acceptable_use: restricted
+    license: "Heavy terms of service (2026-04-25) forbid automated extraction and redistribution; see docs/feed-access-audit.md"
+
+  # Deferred candidate, not enabled. Pro Football Mania is an independent
+  # NFL analytics/editorial site. Probed 2026-12-15: HTTP 200 RSS, 10
+  # items, quiet (newest 2026-12-09), 6/10 accepted — the rest are fantasy
+  # start/sit columns the gate withholds. robots.txt allows everything, but
+  # the site publishes no terms of use (footer: About, Contact, Privacy),
+  # so permission is undocumented: acceptable_use stays unknown and the
+  # source stays disabled until a terms review confirms it
+  # (docs/feed-access-audit.md).
+  - id: profootballmania
+    name: Pro Football Mania
+    publication: Pro Football Mania
+    url: https://profootballmania.com/feed/
+    category: national
+    enabled: false
+    verification: confirmed_xml
+    admission: strict
+    priority: 200
+    poll_interval: 1h
+    acceptable_use: unknown
+
+  # Candidate, not enabled. Chiefs Crowd is an independent Kansas City
+  # Chiefs fan site (WordPress); the ticket supplied the website only and
+  # asked for feed discovery. The WordPress-standard /feed/ path answers:
+  # probed 2026-12-15, HTTP 200 RSS, 4 items, newest same-day, all Kansas
+  # City scope. robots.txt allows everything and every item is Chiefs-only,
+  # so it is eligible as a team_dedicated source — but the site publishes no
+  # terms of use, so permission is undocumented and it stays disabled until
+  # a terms review confirms it (docs/feed-access-audit.md). Kansas City
+  # already has Arrowhead Pride and PFF; this would add an independent fan
+  # voice, not a duplicate endpoint.
+  - id: chiefscrowd
+    name: Chiefs Crowd
+    publication: Chiefs Crowd
+    url: https://chiefscrowd.com/feed/
+    category: national
+    team: KC
+    enabled: false
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Team-focused independent site covering one NFL team
+    priority: 200
+    poll_interval: 1h
+    acceptable_use: unknown
