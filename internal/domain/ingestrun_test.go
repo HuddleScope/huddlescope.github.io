@@ -19,6 +19,7 @@ func TestIngestRunStatus_String(t *testing.T) {
 		{IngestRunFailed, "failed"},
 		{IngestRunSkippedLocked, "skipped_locked"},
 		{IngestRunSkippedFresh, "skipped_fresh"},
+		{IngestRunSkippedBudget, "skipped_budget"},
 		{IngestRunStatus(99), "unknown(99)"},
 	}
 	for _, c := range cases {
@@ -39,6 +40,7 @@ func TestParseIngestRunStatus(t *testing.T) {
 		{"failed", IngestRunFailed},
 		{"skipped_locked", IngestRunSkippedLocked},
 		{"skipped_fresh", IngestRunSkippedFresh},
+		{"skipped_budget", IngestRunSkippedBudget},
 	}
 	for _, c := range cases {
 		if s, err := ParseIngestRunStatus(c.in); err != nil || s != c.want {
@@ -50,9 +52,10 @@ func TestParseIngestRunStatus(t *testing.T) {
 	}
 }
 
-// TestIngestRunSkippedStatusesNotSuccess (issue #160): the two skipped_*
+// TestIngestRunSkippedStatusesNotSuccess (issue #160): the skipped_*
 // statuses are non-success by construction, so they are invisible to
 // LastSuccess / DecideShouldRun and never update last_successful_ingest_at.
+// Issue #534 adds skipped_budget with the same semantics.
 func TestIngestRunSkippedStatusesNotSuccess(t *testing.T) {
 	if IngestRunSkippedLocked.IsSuccess() {
 		t.Error("skipped_locked must not be a success")
@@ -60,13 +63,16 @@ func TestIngestRunSkippedStatusesNotSuccess(t *testing.T) {
 	if IngestRunSkippedFresh.IsSuccess() {
 		t.Error("skipped_fresh must not be a success")
 	}
+	if IngestRunSkippedBudget.IsSuccess() {
+		t.Error("skipped_budget must not be a success")
+	}
 	if IngestRunOK.IsSuccess() != true || IngestRunPartial.IsSuccess() != true {
 		t.Error("ok/partial must remain success")
 	}
 }
 
 func TestIngestRunStatus_JSONRoundTrip(t *testing.T) {
-	for _, s := range []IngestRunStatus{IngestRunRunning, IngestRunOK, IngestRunPartial, IngestRunFailed, IngestRunSkippedLocked, IngestRunSkippedFresh} {
+	for _, s := range []IngestRunStatus{IngestRunRunning, IngestRunOK, IngestRunPartial, IngestRunFailed, IngestRunSkippedLocked, IngestRunSkippedFresh, IngestRunSkippedBudget} {
 		var round IngestRunStatus
 		if err := jsonUnmarshal(`"`+s.String()+`"`, &round); err != nil || round != s {
 			t.Errorf("JSON round trip %v failed: %v %v", s, round, err)

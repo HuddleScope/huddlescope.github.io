@@ -300,3 +300,158 @@ func TestApplyBudgetAlertDefault(t *testing.T) {
 		t.Errorf("disabled budget must keep no state file, got %q", disabled.BudgetAlertFile)
 	}
 }
+
+// TestParseReadBudgetDegradation (issue #534): the opt-in degradation block
+// configures defer_fraction and skip_when_exhausted; omitted keys keep the
+// documented defaults (disabled, 0.90, true).
+func TestParseReadBudgetDegradation(t *testing.T) {
+	base := `
+version: 1
+enabled: true
+quota: 100000000
+target_per_day: 3333333
+reserve: 10000000
+cadence: 30m
+rolling_window: 24h
+warn_fraction: 0.6
+danger_fraction: 0.75
+critical_fraction: 0.9
+window_start: "2026-12-01T00:00:00Z"
+window_end: "2027-01-01T00:00:00Z"
+`
+	t.Run("full block", func(t *testing.T) {
+		c := Config{ReadBudgetFile: writeReadBudget(t, base+`
+degradation:
+  enabled: true
+  defer_fraction: 0.85
+  skip_when_exhausted: false
+`)}
+		if err := c.parseReadBudget(); err != nil {
+			t.Fatal(err)
+		}
+		d := c.ReadBudget.Degradation
+		if !d.Enabled || d.DeferFraction != 0.85 || d.SkipWhenExhausted {
+			t.Errorf("degradation block not parsed: %+v", d)
+		}
+		if err := c.ReadBudget.Validate(); err != nil {
+			t.Errorf("parsed policy must validate: %v", err)
+		}
+	})
+	t.Run("absent block keeps defaults", func(t *testing.T) {
+		c := Config{ReadBudgetFile: writeReadBudget(t, base)}
+		if err := c.parseReadBudget(); err != nil {
+			t.Fatal(err)
+		}
+		d := c.ReadBudget.Degradation
+		if d.Enabled || d.DeferFraction != readbudget.DefaultDeferFraction || !d.SkipWhenExhausted {
+			t.Errorf("absent degradation block must keep defaults: %+v", d)
+		}
+	})
+	t.Run("empty block keeps defaults", func(t *testing.T) {
+		c := Config{ReadBudgetFile: writeReadBudget(t, base+"\ndegradation:\n")}
+		if err := c.parseReadBudget(); err != nil {
+			t.Fatal(err)
+		}
+		d := c.ReadBudget.Degradation
+		if d.Enabled || d.DeferFraction != readbudget.DefaultDeferFraction || !d.SkipWhenExhausted {
+			t.Errorf("empty degradation block must keep defaults: %+v", d)
+		}
+	})
+	t.Run("partial keys keep defaults", func(t *testing.T) {
+		c := Config{ReadBudgetFile: writeReadBudget(t, base+"\ndegradation:\n  enabled: true\n")}
+		if err := c.parseReadBudget(); err != nil {
+			t.Fatal(err)
+		}
+		d := c.ReadBudget.Degradation
+		if !d.Enabled || d.DeferFraction != readbudget.DefaultDeferFraction || !d.SkipWhenExhausted {
+			t.Errorf("partial degradation block must keep defaults: %+v", d)
+		}
+	})
+}
+
+// TestParseReadBudgetDegradationInvalid: a malformed degradation block is
+// rejected at config load time (unknown keys, out-of-range fraction).
+func TestParseReadBudgetDegradationInvalid(t *testing.T) {
+	base := `
+version: 1
+enabled: true
+quota: 100000000
+reserve: 10000000
+cadence: 30m
+rolling_window: 24h
+window_start: "2026-12-01T00:00:00Z"
+window_end: "2027-01-01T00:00:00Z"
+`
+	cases := map[string]string{
+		"fraction above one": base + "\ndegradation:\n  enabled: true\n  defer_fraction: 1.5\n",
+		"fraction zero":      base + "\ndegradation:\n  enabled: true\n  defer_fraction: 0\n", // zero keeps the default -> valid; see below
+		"unknown key":        base + "\ndegradation:\n  enabled: true\n  defer_always: true\n",
+		"unknown top key":    base + "\ndegrade:\n  enabled: true\n",
+		"fraction two":       base + "\ndegradation:\n  defer_fraction: 2\n",
+	}
+	for name, body := range cases {
+		t.Run(name, func(t *testing.T) {
+			c := Config{ReadBudgetFile: writeReadBudget(t, body)}
+			err := c.parseReadBudget()
+			if name == "fraction zero" {
+				// An explicit zero keeps the documented default (never
+				// rejected): the zero value means "unset".
+				if err != nil {
+					t.Fatalf("explicit zero defer_fraction must keep the default: %v", err)
+				}
+				if c.ReadBudget.Degradation.DeferFraction != readbudget.DefaultDeferFraction {
+					t.Errorf("explicit zero must keep the default, got %v", c.ReadBudget.Degradation.DeferFraction)
+				}
+				return
+			}
+			if err == nil {
+				t.Errorf("malformed degradation block %q must be rejected", name)
+			}
+		})
+	}
+}
+
+// TestParseReadBudgetDegradationInertWithoutPolicy: a degradation block in
+// a disabled policy parses but stays inert (DegradationFor yields the zero
+// decision), so degradation is strictly opt-in (issue #534 AC-1).
+func TestParseReadBudgetDegradationInertWithoutPolicy(t *testing.T) {
+	c := Config{ReadBudgetFile: writeReadBudget(t, `
+version: 1
+enabled: false
+quota: 100000000
+reserve: 10000000
+cadence: 30m
+rolling_window: 24h
+window_start: "2026-12-01T00:00:00Z"
+window_end: "2027-01-01T00:00:00Z"
+degradation:
+  enabled: true
+  defer_fraction: 0.9
+`)}
+	if err := c.parseReadBudget(); err != nil {
+		t.Fatal(err)
+	}
+	if !c.ReadBudget.Degradation.Enabled {
+		t.Fatal("degradation block should parse even under a disabled policy")
+	}
+	d := c.ReadBudget.DegradationFor(readbudget.Status{Enabled: true, RemainingAllowed: -1})
+	if d.Active || d.Defer || d.Skip {
+		t.Errorf("degradation under a disabled policy must be inert: %+v", d)
+	}
+}
+
+// TestExampleReadBudgetDegradation (issue #534): the example file documents
+// the opt-in degradation block as a working template.
+func TestExampleReadBudgetDegradation(t *testing.T) {
+	c := Config{ReadBudgetFile: filepath.Join("..", "..", "conf", "read-budget.example.yaml")}
+	if err := c.parseReadBudget(); err != nil {
+		t.Fatal(err)
+	}
+	d := c.ReadBudget.Degradation
+	if !d.Enabled {
+		t.Error("the example degradation block should be enabled to serve as a template")
+	}
+	if d.DeferFraction != 0.90 || !d.SkipWhenExhausted {
+		t.Errorf("example degradation defaults drifted: %+v", d)
+	}
+}

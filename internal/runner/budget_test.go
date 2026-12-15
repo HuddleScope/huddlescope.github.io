@@ -358,9 +358,12 @@ func TestHeartbeatBudgetFromStatus(t *testing.T) {
 		t.Fatal(err)
 	}
 	metric := budgetalert.MetricInfo{Source: "operator", ObservedAt: now.Add(-6 * time.Hour), Confidence: "observed"}
-	hb := heartbeatBudgetFromStatus(st, metric)
+	hb := heartbeatBudgetFromStatus(st, metric, readbudget.DegradationDecision{})
 	if hb.Level != "warn" || hb.Consumed != 62_000_000 || hb.RemainingAllowed != 28_000_000 {
 		t.Errorf("unexpected conversion: %+v", hb)
+	}
+	if hb.Degraded || hb.DegradationReason != "" {
+		t.Errorf("healthy budget must not be marked degraded: %+v", hb)
 	}
 	if hb.OtherConsumed != 61_999_000 {
 		t.Errorf("other-consumer accounting missing: %+v", hb)
@@ -377,6 +380,11 @@ func TestHeartbeatBudgetFromStatus(t *testing.T) {
 	}
 	if !strings.Contains(string(data), `"budget":`) || !strings.Contains(string(data), `"remaining_allowed":28000000`) {
 		t.Errorf("heartbeat JSON missing the budget section: %s", data)
+	}
+	// Issue #534: the degraded marker is omitted when the budget is healthy,
+	// so an undegraded heartbeat stays byte-identical to the pre-#534 shape.
+	if strings.Contains(string(data), `"degraded"`) || strings.Contains(string(data), `"degradation_reason"`) {
+		t.Errorf("healthy heartbeat must omit the degradation markers: %s", data)
 	}
 	for _, secret := range []string{"token", "secret", "password"} {
 		if strings.Contains(strings.ToLower(string(data)), secret) {

@@ -27,6 +27,13 @@ const (
 	// re-check found the data already fresh, so it omitted the work (AC-3).
 	// This is NOT a success either (it did not produce a stored result).
 	IngestRunSkippedFresh
+	// IngestRunSkippedBudget: the opt-in read-consumption budget
+	// degradation (issue #534 / DB-PERF-07d) found the allowance exhausted
+	// and deferred the whole cycle before any fetch or lease work, so the
+	// pipeline spent no story reads and the last-known-good site is
+	// preserved. This is NOT a success: it never updates
+	// last_successful_ingest_at, exactly like the other skipped_* values.
+	IngestRunSkippedBudget
 )
 
 // String returns the stable persistence/JSON string form.
@@ -44,6 +51,8 @@ func (s IngestRunStatus) String() string {
 		return "skipped_locked"
 	case IngestRunSkippedFresh:
 		return "skipped_fresh"
+	case IngestRunSkippedBudget:
+		return "skipped_budget"
 	default:
 		return fmt.Sprintf("unknown(%d)", s)
 	}
@@ -64,6 +73,8 @@ func ParseIngestRunStatus(s string) (IngestRunStatus, error) {
 		return IngestRunSkippedLocked, nil
 	case "skipped_fresh":
 		return IngestRunSkippedFresh, nil
+	case "skipped_budget":
+		return IngestRunSkippedBudget, nil
 	default:
 		return 0, fmt.Errorf("unknown ingest run status %q", s)
 	}
@@ -90,10 +101,12 @@ func (s *IngestRunStatus) UnmarshalJSON(data []byte) error {
 
 // IsSuccess reports whether the run counts as a successful ingest for
 // freshness purposes: ok and partial both produced a completed, stored
-// result. Running (never finished), failed, and the two skipped_* statuses
-// never do. The skipped_* values are non-success by construction, so they are
+// result. Running (never finished), failed, and the skipped_* statuses
+// (skipped_locked, skipped_fresh, skipped_budget) never do. The skipped_*
+// values are non-success by construction, so they are
 // invisible to LastSuccess / DecideShouldRun and never update
-// last_successful_ingest_at (issue #160 requirement).
+// last_successful_ingest_at (issue #160 requirement; issue #534 adds
+// skipped_budget with the same semantics).
 func (s IngestRunStatus) IsSuccess() bool {
 	return s == IngestRunOK || s == IngestRunPartial
 }

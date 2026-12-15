@@ -48,6 +48,14 @@ func (c *Config) parseReadBudget() error {
 		CriticalFraction float64 `yaml:"critical_fraction"`
 		WindowStart      string  `yaml:"window_start"`
 		WindowEnd        string  `yaml:"window_end"`
+		// Degradation is the opt-in degradation block (issue #534). A
+		// pointer keeps "block absent" distinguishable from "block present
+		// but empty": absent leaves the policy disabled (never degrade).
+		Degradation *struct {
+			Enabled           *bool   `yaml:"enabled"`
+			DeferFraction     float64 `yaml:"defer_fraction"`
+			SkipWhenExhausted *bool   `yaml:"skip_when_exhausted"`
+		} `yaml:"degradation"`
 	}
 	dec := yaml.NewDecoder(bytes.NewReader(data))
 	dec.KnownFields(true)
@@ -101,6 +109,29 @@ func (c *Config) parseReadBudget() error {
 		return fmt.Errorf("read-budget file %q: invalid window_end: %w", c.ReadBudgetFile, err)
 	}
 	policy.WindowEnd = end
+
+	// Issue #534: the opt-in degradation block. Absent block (or absent
+	// keys) keep the documented defaults: degradation disabled, defer
+	// fraction 0.90, skip when exhausted true. An explicit zero defer
+	// fraction keeps the default (Validate rejects it); a malformed
+	// fraction is rejected by Policy.Validate below.
+	if raw.Degradation != nil {
+		if raw.Degradation.Enabled != nil {
+			policy.Degradation.Enabled = *raw.Degradation.Enabled
+		}
+		if raw.Degradation.DeferFraction != 0 {
+			policy.Degradation.DeferFraction = raw.Degradation.DeferFraction
+		}
+		if raw.Degradation.SkipWhenExhausted != nil {
+			policy.Degradation.SkipWhenExhausted = *raw.Degradation.SkipWhenExhausted
+		}
+		// An out-of-range fraction is a config error even when the block is
+		// not enabled yet: a typo must fail at load time, not stay latent.
+		// (An explicit zero keeps the default and is never rejected.)
+		if df := policy.Degradation.DeferFraction; df <= 0 || df > 1 {
+			return fmt.Errorf("read-budget file %q: degradation defer_fraction must be in (0, 1] (got %v)", c.ReadBudgetFile, df)
+		}
+	}
 
 	if err := policy.Validate(); err != nil {
 		return fmt.Errorf("read-budget file %q: %w", c.ReadBudgetFile, err)

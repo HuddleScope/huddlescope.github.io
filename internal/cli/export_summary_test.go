@@ -125,3 +125,21 @@ func TestBuildExportSummary_ImageCoverage(t *testing.T) {
 	require.NoError(t, err)
 	assert.Contains(t, string(b), `"image_coverage":{"stories":0,"stories_with_image":0}`)
 }
+
+// TestBuildExportSummary_BudgetDegraded (#534): an export that deferred
+// non-essential work under the opt-in budget degradation records the reason
+// in the summary; a normal export omits the field entirely.
+func TestBuildExportSummary_BudgetDegraded(t *testing.T) {
+	res := &runner.RunExportResult{BudgetDegraded: "tight_budget"}
+	s := buildExportSummary(res)
+	assert.Equal(t, "tight_budget", s.BudgetDegraded)
+
+	b, err := json.Marshal(s)
+	require.NoError(t, err)
+	assert.Contains(t, string(b), `"budget_degraded":"tight_budget"`)
+
+	// A normal export omits the marker (byte-identical to the pre-#534 shape).
+	b, err = json.Marshal(buildExportSummary(&runner.RunExportResult{}))
+	require.NoError(t, err)
+	assert.NotContains(t, string(b), "budget_degraded")
+}

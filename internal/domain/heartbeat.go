@@ -90,6 +90,16 @@ type HeartbeatBudget struct {
 	// WindowEnd is the billing-window reset instant (RFC 3339 UTC).
 	WindowEnd           string `json:"window_end"`
 	ExhaustsBeforeReset bool   `json:"exhausts_before_reset"`
+	// Degraded reports that the cycle ran under budget degradation (issue
+	// #534 / DB-PERF-07d): the opt-in policy deferred non-essential work
+	// (media preparation) or the allowance was exhausted. Omitted (false)
+	// when the budget is healthy or degradation is not enabled, so an
+	// undegraded heartbeat file is byte-identical to the pre-#534 shape.
+	Degraded bool `json:"degraded,omitempty"`
+	// DegradationReason is the stable, secret-free reason degradation is
+	// active ("exhausted" or "tight_budget"); omitted when not degraded.
+	// Budget numbers, times and provenance only — never credentials.
+	DegradationReason string `json:"degradation_reason,omitempty"`
 	// Metric provenance: where the consumption number came from, when it
 	// was observed and how much to trust it (internal/usage confidence).
 	// All omitted when no usage snapshot was available.
