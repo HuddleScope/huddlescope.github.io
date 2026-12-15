@@ -8,8 +8,6 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
-
-	"github.com/HuddleScope/huddlescope.github.io/internal/config"
 )
 
 // Issue #538 (FEEDS-15): `ingest sources discover`. Every server is a
@@ -160,5 +158,3 @@ func TestSourcesDiscoverRequestBudget(t *testing.T) {
 		t.Errorf("report requests = %d, want 2", len(out.Domains[0].Requests))
 	}
 }
-
-var _ = config.Config{}
