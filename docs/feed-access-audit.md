@@ -523,6 +523,78 @@ allowed`) is governed by the same YB Media terms read here. It is out of
 scope for #537 and was left untouched; it needs an operator terms review
 (RSS-ACCESS-05-style) and rollback if the restrictions stand.
 
+## FEEDS-15 official NCAA team football feeds (2026-12-15, issue #538)
+
+Issue #538 (FEEDS-15) asks for a repeatable way to discover the official
+feeds university athletics sites publish, not a one-off probe. This ticket
+adds the tooling and enables the pilot batch.
+
+**New tooling — `ingest sources discover`** (new package
+`internal/feeddiscovery`, CLI `internal/cli/sources_discover.go`): a manual,
+read-only audit command. It reads the feed locations an athletics site
+*advertises* — the SIDEARM feed indexes `/rss_feeds` and
+`/rss_feeds.aspx`, plus the homepage `<link rel="alternate">` feed
+metadata — resolves and deduplicates the links, classifies each by sport
+evidence (link text and path: `football` vs `other`), and matches the
+probed domain against the team registry (`conf/teams/`, www-stripped and
+case-insensitive) so a feed is only reported for the team that owns the
+website; a domain shared by several registry teams is reported as
+ambiguous and never auto-matched. It never guesses feed URLs from
+patterns. Respectful by construction: a fixed request budget per domain
+(the two index paths, plus the homepage only when no football feed was
+found yet), one request per path, no retries, the standard HuddleScope
+identity, a 1s per-host delay, a 15s per-request timeout, at most 5
+redirects (counted in the report), a 1 MiB body cap, a bounded worker pool
+(default 2, max 8) and deterministic, timestamp-free JSON output. Nothing
+of it ever runs during routine ingestion. Targets: `--domain` (bare host
+or full URL), `--all-teams` and `--league ncaa-fbs|ncaa-fcs`. Exit codes:
+0 probed, 1 request failure, 2 usage.
+
+**Pilot run 2026-12-15** — `ingest sources discover --domain
+gobison.com,utahutes.com,hawaiiathletics.com` found exactly the three
+feeds the ticket named, each on a domain matching one registry team, and
+`relevance shadow` confirmed HTTP 200 with 10 fresh team-scoped football
+items on each:
+
+| Domain | Registry team | Advertised football feed | Evidence | Disposition |
+| --- | --- | --- | --- | --- |
+| gobison.com | `ncaa:north-dakota-state-bison` | `https://gobison.com/rss?path=football` | Discovery matched the team; shadow 200, 10 items (bowl game coverage, conference results); `ingest sources check` valid_feed, 10 items | **Enabled** `official-ndsu` |
+| utahutes.com | `ncaa:utah` | `https://utahutes.com/rss?path=football` | Same chain; items include awards and pros coverage | **Enabled** `official-utah` |
+| hawaiiathletics.com | `ncaa:hawaii` | `https://hawaiiathletics.com/rss.aspx?path=football` | `/rss_feeds` 404, `/rss_feeds.aspx` 200 (the discovery run records the status per path); shadow 200, 10 items | **Enabled** `official-haw` |
+
+All three are official athletics-department feeds published by the school
+itself on its own SIDEARM site, provided for public redistribution:
+`acceptable_use: allowed`, `admission: team_dedicated`,
+`scope: dedicated`, `category: team-official`, league `ncaa-fbs`,
+priority 100. Image embedding stays off for the new sources: the feeds
+carry `media_thumbnail`/`rss_enclosure` images, but the images policy is
+per-source and undocumented here, so `ingest sources check` reports
+`policy_unknown` and withholds embedding until an operator sets it (same
+pattern as the restricted-label follow-ups below).
+
+**Extension procedure** (documented in the sources block comment):
+
+1. `go run ./cmd/huddlescope ingest sources discover --all-teams --league
+   ncaa-fbs --output json` (and `ncaa-fcs`). Start with bounded batches —
+   `--league` keeps each run small; use `--domain` for targeted probes.
+2. For every domain that matched exactly one team and reported a
+   football feed, register it in `conf/sources/ncaa.yaml` following the
+   pilot block: `team:` the matched slug, `admission: team_dedicated`,
+   `scope: dedicated`, `category: team-official`, the team's current
+   league in `leagues:`, then `relevance shadow --url` and
+   `ingest sources check --source` before enabling.
+3. Domains reported **ambiguous** (two registry teams share a website,
+   e.g. a shared athletics hub) or **unmatched** (no registry team lists
+   the website) need an operator decision first: register them disabled,
+   or fix the registry website, before enabling anything.
+4. A domain that advertises no feed is recorded in the audit doc as
+   checked; never retry a site through guessed URL patterns, and never
+   re-probe a source already denied on terms.
+
+**Follow-up:** the full registry sweep (`--all-teams`) has not run yet —
+that is deliberately the next operator step, batched by league, since it
+hits every athletics website in `conf/teams/`.
+
 ## Procedure for repeat audits and new sources (CFL, NCAA)
 
 New-league onboarding (#314 CFL, #315 NCAA FBS, #316 NCAA FCS) uses the same

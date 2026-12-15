@@ -174,8 +174,11 @@ func TestFBS_SportAndDivisionSeparation(t *testing.T) {
 // and a poll interval. The 2026-12-15 bulk wave (docs/feed-recovery.md)
 // enabled feeds whose publishers object on terms: the objection stays
 // recorded in each source's license note and is reversible, but it no
-// longer forces `enabled: false` on its own. At least five independent
-// publishers cover FBS (docs/ncaa-fbs-coverage.md).
+// longer forces `enabled: false` on its own. Official athletics-site team
+// feeds (issue #538, FEEDS-15) are the documented exception to strict:
+// they may use the `team_dedicated` admission, but only with a `team:`
+// and the `team-official` category, still scoped to one team. At least
+// five independent publishers cover FBS (docs/ncaa-fbs-coverage.md).
 func TestFBS_SourceRegistration(t *testing.T) {
 	cfg := loadCommittedConfig(t)
 	publishers := map[string]bool{}
@@ -192,8 +195,9 @@ func TestFBS_SourceRegistration(t *testing.T) {
 		if s.AcceptableUse != "allowed" || s.License == "" {
 			t.Errorf("%s: enabled with acceptable_use %q, license %q", s.ID, s.AcceptableUse, s.License)
 		}
-		if s.Admission != domain.AdmissionStrict {
-			t.Errorf("%s: admission %q, want strict", s.ID, s.Admission)
+		officialTeamFeed := s.Admission == domain.AdmissionTeamDedicated && s.Category == "team-official" && strings.TrimSpace(s.Team) != ""
+		if s.Admission != domain.AdmissionStrict && !officialTeamFeed {
+			t.Errorf("%s: admission %q, want strict (team-official team feeds may use team_dedicated)", s.ID, s.Admission)
 		}
 		if !cfg.SourceActive(s) {
 			t.Errorf("%s: enabled but not polled", s.ID)

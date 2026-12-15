@@ -513,3 +513,74 @@ sources:
     poll_interval: 1h
     acceptable_use: restricted
     license: "YB Media terms of service (2022-09-16) forbid automated collection and redistribution of content; see docs/feed-access-audit.md"
+
+  # === FEEDS-15 official NCAA team football feeds (issue #538) ===
+  # Discovered with the new audit command `ingest sources discover` (issue
+  # #538), which reads the feeds an athletics site advertises at its
+  # SIDEARM feed index (/rss_feeds, /rss_feeds.aspx) and homepage feed
+  # metadata — never guessed URL patterns. Each candidate below was found
+  # by the discovery run on 2026-12-15, matched to its registry team via
+  # the website, and confirmed with `relevance shadow` (HTTP 200, 10
+  # items, fresh, team-scoped football content). Official athletics-site
+  # feeds published for public redistribution by the school's own
+  # athletics department: acceptable_use allowed. Pilot batch; extend by
+  # running `ingest sources discover --all-teams --league ncaa-fbs` (and
+  # ncaa-fcs) and registering the football feed of every domain the run
+  # matches to a team (docs/feed-access-audit.md, "FEEDS-15").
+
+  - id: official-ndsu
+    name: North Dakota State Bison (official)
+    publication: North Dakota State Athletics
+    url: https://gobison.com/rss?path=football
+    category: team-official
+    team: north-dakota-state-bison
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fbs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed published by the school for public
+      redistribution; discovered 2026-12-15 with `ingest sources discover` (issue #538,
+      docs/feed-access-audit.md FEEDS-15)"
+
+  - id: official-utah
+    name: Utah Utes (official)
+    publication: Utah Athletics
+    url: https://utahutes.com/rss?path=football
+    category: team-official
+    team: utah-utes
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fbs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed published by the school for public
+      redistribution; discovered 2026-12-15 with `ingest sources discover` (issue #538,
+      docs/feed-access-audit.md FEEDS-15)"
+
+  - id: official-haw
+    name: Hawaii Rainbow Warriors (official)
+    publication: Hawaii Athletics
+    url: https://hawaiiathletics.com/rss.aspx?path=football
+    category: team-official
+    team: hawaii-rainbow-warriors
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fbs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed published by the school for public
+      redistribution; discovered 2026-12-15 with `ingest sources discover` (issue #538,
+      docs/feed-access-audit.md FEEDS-15)"
