@@ -152,11 +152,36 @@ the goal of five.
 | `cbs-college-football` | `https://www.cbssports.com/rss/headlines/college-football/` | Listed on cbssports.com/xml/rss, 36 items. CBS Interactive terms (effective 2025-05-27): personal, non-commercial viewing; no display, dissemination or "index of any significant portion" without written authorization | **restricted** |
 | `on3` | `https://www.on3.com/feed/` | 30 items, football, basketball and recruiting | `unknown`: the terms pages answered 403 |
 
+### Conference feeds: registered and enabled (2026-12-15)
+
+> **Update 2026-12-15:** the official conference gap is closed for the
+> non-commercial project. `ingest sources discover` read each conference's
+> advertised `/rss_feeds.aspx` index and `relevance shadow --url` verified
+> HTTP 200 with 10 dated conference-football items. The SIDEARM Sports terms
+> (updated 2023-04-11) limit content to "personal, noncommercial use"; that
+> objection is recorded unchanged in each license note, and the operator
+> enabled the feeds because Huddlescope is non-commercial. Subject to terms
+> review and rollback.
+
+| Source | Endpoint |
+| --- | --- |
+| `conference-big-ten` | `https://bigten.org/rss.aspx?path=football` |
+| `conference-acc` | `https://theacc.com/rss.aspx?path=football` |
+| `conference-big-12` | `https://big12sports.com/rss.aspx?path=football` |
+| `conference-sun-belt` | `https://sunbeltsports.org/rss.aspx?path=football` |
+| `conference-cusa` | `https://conferenceusa.com/rss.aspx?path=football` |
+| `conference-mac` | `https://getsomemaction.com/rss.aspx?path=football` (advertised by mac-sports.com on the conference's getsomemaction.com host) |
+| `conference-pac-12` | `https://pac-12.com/rss.aspx?path=football` |
+| `conference-american` | `https://theamerican.org/rss.aspx?path=football` |
+
+Not covered: **Mountain West** (`mountainwestsports.com` refuses connections
+from the ingestion host: TCP connection refused on every advertised path,
+2026-12-15) and **SEC** (`secsports.com/rss` 404; no advertised feed index).
+
 ### Candidates not registered
 
 | Candidate | Finding (2026-12-06) |
 | --- | --- |
-| Conference feeds (Big Ten, ACC, Big 12, Sun Belt, Mountain West, CUSA, American, MAC, Pac-12: `rss.aspx?path=football`) | All answer 200 with dated football items. All run on SIDEARM Sports, whose terms (updated 2023-04-11) explicitly cover RSS and limit content to "personal, noncommercial use". Restricted: **official conference gap**. SEC: `secsports.com/rss` 404 |
 | ESPN college football | `espn.com/espn/rss/ncf/news`, `/espn/rss/ncaa/news`, `/espn/rss/collegefootball/news` and `/college-football/rss` all 404 |
 | Saturday Down South, Saturday Tradition | Feeds work. The Sportradar terms are personal, non-commercial only and forbid republishing: restricted |
 | SB Nation college football | Atom feed works. sbnation.com now links the PMC terms (updated 2026-08-21), which forbid tools that "aggregate" content: restricted |
