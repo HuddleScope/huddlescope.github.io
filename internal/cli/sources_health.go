@@ -66,6 +66,7 @@ To reproduce one source's access problem, use 'ingest sources check'.`,
 	cmd.Flags().String("output", "text", "Output format (text/json)")
 	cmd.Flags().StringSlice("league", nil, "Show only the sources and health of these leagues or groupings (default: every league)")
 	cmd.AddCommand(NewIngestSourcesCheckCommand(d))
+	cmd.AddCommand(NewIngestSourcesDiscoverCommand(d))
 	return cmd
 }
 
