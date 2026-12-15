@@ -165,3 +165,38 @@ sources:
     priority: 30
     poll_interval: 1h
     acceptable_use: allowed
+
+  # === FEEDS-16 additional CFL candidates (issue #539) ===
+  # Supplied as unverified candidates; probed 2026-12-15 with the
+  # relevance shadow and `ingest sources check` (all HTTP 200, parseable)
+  # and dispositioned in docs/feed-access-audit.md ("FEEDS-16"). The
+  # other three candidates are NOT registered: 613sportsblog.com/tag/cfl
+  # is a dormant tag archive (newest 2023-05-25), cflaa.ca carries alumni
+  # updates and obituaries, not league news, and is stale since
+  # 2025-10-12, and the Ride The Guy Substack newsletter has been
+  # inactive since 2025-09-22 and mixes UFL and other sports. Stale
+  # feeds are never registered (onboarding rule 4); the dispositions
+  # stay in the audit doc so they are not re-probed.
+
+  # OurSports Central's CFL league feed: the leagues' and teams' own press
+  # releases (signings, roster moves, Grey Cup coverage), redistributed by
+  # OurSports Central. Permission documented (its RSS page: feeds "are also
+  # available for website use, free of charge"; robots.txt allows the feed
+  # with Crawl-delay: 5) — the same service as oursportscentral-ufl, whose
+  # terms this ticket compared. 2026-12-15: `ingest sources check`
+  # answered HTTP 200 valid_feed, 15 items, fresh (newest 2026-12-14).
+  - id: oursportscentral-cfl
+    name: OurSports Central — CFL
+    publication: OurSports Central
+    url: https://www.oursportscentral.com/feeds/l6.xml
+    category: national
+    enabled: true
+    verification: confirmed_xml
+    admission: strict
+    scope: mixed
+    leagues: [cfl]
+    language: en
+    priority: 20
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "OurSports Central RSS page: feeds available for website use, free of charge; only headline, sanitized summary and link are published"
