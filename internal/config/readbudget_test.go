@@ -455,3 +455,184 @@ func TestExampleReadBudgetDegradation(t *testing.T) {
 		t.Errorf("example degradation defaults drifted: %+v", d)
 	}
 }
+
+// TestParseReadBudgetTelemetry (issue #535): the telemetry block configures
+// bounded retries, the staleness horizon and the operator-defined fallback
+// for unavailable usage telemetry. Absent keys keep the documented defaults;
+// stale_after defaults to the rolling-window length.
+func TestParseReadBudgetTelemetry(t *testing.T) {
+	base := `
+version: 1
+enabled: true
+quota: 100000000
+reserve: 10000000
+cadence: 30m
+rolling_window: 12h
+window_start: "2026-12-01T00:00:00Z"
+window_end: "2027-01-01T00:00:00Z"
+`
+	t.Run("absent block keeps defaults", func(t *testing.T) {
+		c := Config{ReadBudgetFile: writeReadBudget(t, base)}
+		if err := c.parseReadBudget(); err != nil {
+			t.Fatal(err)
+		}
+		tel := c.ReadBudget.Telemetry
+		if tel.Retries != readbudget.DefaultTelemetryRetries {
+			t.Errorf("retries = %d, want the default", tel.Retries)
+		}
+		if tel.RetryDelay != readbudget.DefaultTelemetryRetryDelay {
+			t.Errorf("retry_delay = %s, want the default", tel.RetryDelay)
+		}
+		if tel.StaleAfter != 12*time.Hour {
+			t.Errorf("stale_after = %s, want the rolling-window length (12h)", tel.StaleAfter)
+		}
+		if tel.OnUnavailable != readbudget.TelemetryFallbackWarn {
+			t.Errorf("on_unavailable = %q, want warn", tel.OnUnavailable)
+		}
+	})
+	t.Run("full block", func(t *testing.T) {
+		c := Config{ReadBudgetFile: writeReadBudget(t, base+`
+telemetry:
+  retries: 4
+  retry_delay: 500ms
+  stale_after: 90m
+  on_unavailable: skip
+`)}
+		if err := c.parseReadBudget(); err != nil {
+			t.Fatal(err)
+		}
+		tel := c.ReadBudget.Telemetry
+		if tel.Retries != 4 || tel.RetryDelay != 500*time.Millisecond {
+			t.Errorf("retries/retry_delay not parsed: %+v", tel)
+		}
+		if tel.StaleAfter != 90*time.Minute {
+			t.Errorf("stale_after = %s, want 90m", tel.StaleAfter)
+		}
+		if tel.OnUnavailable != readbudget.TelemetryFallbackSkip {
+			t.Errorf("on_unavailable = %q, want skip", tel.OnUnavailable)
+		}
+	})
+	t.Run("partial block keeps defaults for absent keys", func(t *testing.T) {
+		c := Config{ReadBudgetFile: writeReadBudget(t, base+`
+telemetry:
+  on_unavailable: defer
+`)}
+		if err := c.parseReadBudget(); err != nil {
+			t.Fatal(err)
+		}
+		tel := c.ReadBudget.Telemetry
+		if tel.OnUnavailable != readbudget.TelemetryFallbackDefer {
+			t.Errorf("on_unavailable = %q, want defer", tel.OnUnavailable)
+		}
+		if tel.Retries != readbudget.DefaultTelemetryRetries || tel.RetryDelay != readbudget.DefaultTelemetryRetryDelay {
+			t.Errorf("absent keys must keep defaults: %+v", tel)
+		}
+		if tel.StaleAfter != 12*time.Hour {
+			t.Errorf("stale_after = %s, want the rolling-window default", tel.StaleAfter)
+		}
+	})
+	t.Run("explicit zero stale_after disables the staleness check", func(t *testing.T) {
+		c := Config{ReadBudgetFile: writeReadBudget(t, base+`
+telemetry:
+  stale_after: 0s
+`)}
+		if err := c.parseReadBudget(); err != nil {
+			t.Fatal(err)
+		}
+		if c.ReadBudget.Telemetry.StaleAfter != 0 {
+			t.Errorf("stale_after = %s, want 0 (disabled)", c.ReadBudget.Telemetry.StaleAfter)
+		}
+	})
+	t.Run("explicit zero retries disables retries", func(t *testing.T) {
+		c := Config{ReadBudgetFile: writeReadBudget(t, base+`
+telemetry:
+  retries: 0
+`)}
+		if err := c.parseReadBudget(); err != nil {
+			t.Fatal(err)
+		}
+		if c.ReadBudget.Telemetry.Retries != 0 {
+			t.Errorf("retries = %d, want 0", c.ReadBudget.Telemetry.Retries)
+		}
+	})
+}
+
+// TestParseReadBudgetTelemetryInvalid: malformed telemetry configuration
+// fails at load time, even when the budget policy is disabled — a typo must
+// not stay latent.
+func TestParseReadBudgetTelemetryInvalid(t *testing.T) {
+	cases := []struct {
+		name string
+		body string
+	}{
+		{"retries above the bound", "telemetry:\n  retries: 6\n"},
+		{"negative retries", "telemetry:\n  retries: -1\n"},
+		{"negative retry delay", "telemetry:\n  retry_delay: -1s\n"},
+		{"negative stale_after", "telemetry:\n  stale_after: -5m\n"},
+		{"unknown fallback", "telemetry:\n  on_unavailable: panic\n"},
+		{"unknown telemetry key", "telemetry:\n  retries: 2\n  bogus: 1\n"},
+		{"unknown top-level key", "telemetryz:\n  retries: 2\n"},
+		{"malformed retry_delay", "telemetry:\n  retry_delay: soon\n"},
+		{"malformed stale_after", "telemetry:\n  stale_after: yesterday\n"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			body := "version: 1\nenabled: true\nquota: 100000000\nreserve: 10000000\nwindow_start: \"2026-12-01T00:00:00Z\"\nwindow_end: \"2027-01-01T00:00:00Z\"\n" + tc.body
+			c := Config{ReadBudgetFile: writeReadBudget(t, body)}
+			if err := c.parseReadBudget(); err == nil {
+				t.Error("expected a load-time error")
+			}
+		})
+	}
+}
+
+// TestParseReadBudgetTelemetryInertWithoutPolicy: a telemetry block under a
+// disabled policy is still validated (typos fail) but changes no behaviour.
+func TestParseReadBudgetTelemetryInertWithoutPolicy(t *testing.T) {
+	c := Config{ReadBudgetFile: writeReadBudget(t, `
+version: 1
+enabled: false
+quota: 100000000
+telemetry:
+  on_unavailable: skip
+`)}
+	if err := c.parseReadBudget(); err != nil {
+		t.Fatal(err)
+	}
+	if c.ReadBudget.Enabled {
+		t.Error("policy must stay disabled")
+	}
+	if c.ReadBudget.Telemetry.OnUnavailable != readbudget.TelemetryFallbackSkip {
+		t.Error("telemetry block must still be parsed for validation")
+	}
+
+	bad := Config{ReadBudgetFile: writeReadBudget(t, `
+version: 1
+enabled: false
+quota: 100000000
+telemetry:
+  on_unavailable: bogus
+`)}
+	if err := bad.parseReadBudget(); err == nil {
+		t.Error("a malformed telemetry block must fail even under a disabled policy")
+	}
+}
+
+// TestExampleReadBudgetTelemetry: the example file stays a valid template
+// and documents the telemetry block.
+func TestExampleReadBudgetTelemetry(t *testing.T) {
+	c := Config{ReadBudgetFile: filepath.Join("..", "..", "conf", "read-budget.example.yaml")}
+	if err := c.parseReadBudget(); err != nil {
+		t.Fatal(err)
+	}
+	tel := c.ReadBudget.Telemetry
+	if tel.Retries != readbudget.DefaultTelemetryRetries || tel.RetryDelay != readbudget.DefaultTelemetryRetryDelay {
+		t.Errorf("example telemetry defaults drifted: %+v", tel)
+	}
+	if tel.StaleAfter != c.ReadBudget.RollingWindow {
+		t.Errorf("example stale_after = %s, want the rolling window %s", tel.StaleAfter, c.ReadBudget.RollingWindow)
+	}
+	if tel.OnUnavailable != readbudget.TelemetryFallbackWarn {
+		t.Errorf("example on_unavailable = %q, want warn", tel.OnUnavailable)
+	}
+}

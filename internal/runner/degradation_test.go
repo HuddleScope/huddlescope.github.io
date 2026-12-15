@@ -210,7 +210,12 @@ func TestRunIngestLeagues_BudgetRecovered_ResumesCadence(t *testing.T) {
 	require.Empty(t, calls)
 
 	// The operator corrects/refreshes the usage snapshot (a new window, a
-	// corrected reading): the same runner, the same state file.
+	// corrected reading): the same runner, the same state file. The clock
+	// advances so the resumed run is strictly newer than the skipped one —
+	// LastAttempt orders runs by max(StartedAt, FinishedAt), and a pinned
+	// clock would tie the skipped run (StartedAt=FinishedAt=now) with the
+	// resumed run (StartedAt=now), making the outcome depend on run-ID order.
+	r.now = func() time.Time { return degradationNow.Add(30 * time.Minute) }
 	body, err := json.Marshal(map[string]any{
 		"observed_at": degradationNow.Add(-10 * time.Minute).Format(time.RFC3339),
 		"rows_read":   10_000_000,
@@ -322,7 +327,7 @@ func TestReportBudget_DegradedLine(t *testing.T) {
 	var out, errOut bytes.Buffer
 	r := budgetTestRunner(cfg, degradationNow, &out, &errOut)
 
-	hb := r.reportBudget(context.Background(), cfg, 0, degradationNow)
+	hb := r.reportBudget(context.Background(), cfg, 0, degradationNow, nil)
 	require.NotNil(t, hb)
 	assert.True(t, hb.Degraded)
 	assert.Equal(t, readbudget.DegradationReasonTightBudget, hb.DegradationReason)
@@ -348,7 +353,7 @@ func TestReportBudget_HealthyNoDegradation(t *testing.T) {
 	var out, errOut bytes.Buffer
 	r := budgetTestRunner(cfg, degradationNow, &out, &errOut)
 
-	hb := r.reportBudget(context.Background(), cfg, 0, degradationNow)
+	hb := r.reportBudget(context.Background(), cfg, 0, degradationNow, nil)
 	require.NotNil(t, hb)
 	assert.False(t, hb.Degraded)
 	assert.Empty(t, hb.DegradationReason)

@@ -56,6 +56,17 @@ func (c *Config) parseReadBudget() error {
 			DeferFraction     float64 `yaml:"defer_fraction"`
 			SkipWhenExhausted *bool   `yaml:"skip_when_exhausted"`
 		} `yaml:"degradation"`
+		// Telemetry is the telemetry resilience block (issue #535): bounded
+		// retries for failed or stale usage fetches, the staleness horizon
+		// and the fallback applied while the usage metric is unavailable.
+		// Pointers keep "key absent" (apply the default) distinguishable
+		// from "explicit zero/empty" (an operator choice).
+		Telemetry *struct {
+			Retries       *int    `yaml:"retries"`
+			RetryDelay    *string `yaml:"retry_delay"`
+			StaleAfter    *string `yaml:"stale_after"`
+			OnUnavailable string  `yaml:"on_unavailable"`
+		} `yaml:"telemetry"`
 	}
 	dec := yaml.NewDecoder(bytes.NewReader(data))
 	dec.KnownFields(true)
@@ -131,6 +142,44 @@ func (c *Config) parseReadBudget() error {
 		if df := policy.Degradation.DeferFraction; df <= 0 || df > 1 {
 			return fmt.Errorf("read-budget file %q: degradation defer_fraction must be in (0, 1] (got %v)", c.ReadBudgetFile, df)
 		}
+	}
+
+	// Issue #535: the telemetry resilience block. Absent keys keep the
+	// documented defaults (two bounded retries, two-second delay, warn
+	// fallback). stale_after defaults to the rolling-window length: usage
+	// data older than one billing window is stale; an explicit zero
+	// disables the staleness check.
+	staleAfterUnset := true
+	if raw.Telemetry != nil {
+		if raw.Telemetry.Retries != nil {
+			policy.Telemetry.Retries = *raw.Telemetry.Retries
+		}
+		if raw.Telemetry.RetryDelay != nil {
+			d, err := time.ParseDuration(*raw.Telemetry.RetryDelay)
+			if err != nil {
+				return fmt.Errorf("read-budget file %q: invalid telemetry retry_delay: %w", c.ReadBudgetFile, err)
+			}
+			policy.Telemetry.RetryDelay = d
+		}
+		if raw.Telemetry.StaleAfter != nil {
+			staleAfterUnset = false
+			d, err := time.ParseDuration(*raw.Telemetry.StaleAfter)
+			if err != nil {
+				return fmt.Errorf("read-budget file %q: invalid telemetry stale_after: %w", c.ReadBudgetFile, err)
+			}
+			policy.Telemetry.StaleAfter = d
+		}
+		if raw.Telemetry.OnUnavailable != "" {
+			policy.Telemetry.OnUnavailable = raw.Telemetry.OnUnavailable
+		}
+		// A malformed telemetry block is a config error even when the
+		// budget policy is disabled: a typo must fail at load time.
+		if err := policy.Telemetry.Validate(); err != nil {
+			return fmt.Errorf("read-budget file %q: %w", c.ReadBudgetFile, err)
+		}
+	}
+	if staleAfterUnset {
+		policy.Telemetry.StaleAfter = policy.RollingWindow
 	}
 
 	if err := policy.Validate(); err != nil {

@@ -77,6 +77,12 @@ const (
 	// above the defer fraction, or exhaustion projected before reset).
 	// Non-essential work is deferred; the cycle still runs.
 	DegradationReasonTightBudget = "tight_budget"
+	// DegradationReasonTelemetryUnavailable: the usage metric could not be
+	// fetched (or carries no rows_read value) and the operator-configured
+	// telemetry fallback (issue #535) is defer or skip. Unknown usage is
+	// never treated as zero; the decision acts conservatively on the
+	// missing data.
+	DegradationReasonTelemetryUnavailable = "telemetry_unavailable"
 )
 
 // DegradationDecision is the outcome of evaluating the opt-in degradation
@@ -96,7 +102,8 @@ type DegradationDecision struct {
 	// and the cycle spends no story reads.
 	Skip bool
 	// Reason is the stable, secret-free explanation: "exhausted",
-	// "tight_budget", or "" when no degradation applies.
+	// "tight_budget", "telemetry_unavailable", or "" when no degradation
+	// applies.
 	Reason string
 }
 

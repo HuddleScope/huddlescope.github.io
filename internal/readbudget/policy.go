@@ -81,6 +81,12 @@ type Policy struct {
 	// inert unless Enabled is set, so a policy without the block behaves
 	// exactly as before the ticket.
 	Degradation Degradation
+	// Telemetry is the operator-defined telemetry resilience policy (issue
+	// #535, DB-PERF-07e): bounded retries for failed or stale usage
+	// fetches, the staleness horizon, and the fallback applied while the
+	// usage metric is unavailable. It is inert unless Enabled is set, so a
+	// policy without the block behaves exactly as before the ticket.
+	Telemetry Telemetry
 }
 
 // DefaultPolicy returns the zero-configuration policy: disabled, with the
@@ -98,6 +104,7 @@ func DefaultPolicy() Policy {
 		DangerFraction:   DefaultDangerFraction,
 		CriticalFraction: DefaultCriticalFraction,
 		Degradation:      DefaultDegradation(),
+		Telemetry:        DefaultTelemetry(),
 	}
 }
 
@@ -152,6 +159,9 @@ func (p Policy) Validate() error {
 			p.WindowStart.UTC().Format(time.RFC3339), p.WindowEnd.UTC().Format(time.RFC3339))
 	}
 	if err := p.Degradation.Validate(); err != nil {
+		return err
+	}
+	if err := p.Telemetry.Validate(); err != nil {
 		return err
 	}
 	return nil

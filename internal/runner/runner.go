@@ -26,6 +26,7 @@ import (
 	"github.com/HuddleScope/huddlescope.github.io/internal/budgetalert"
 	"github.com/HuddleScope/huddlescope.github.io/internal/config"
 	"github.com/HuddleScope/huddlescope.github.io/internal/domain"
+	"github.com/HuddleScope/huddlescope.github.io/internal/readbudget"
 	"github.com/HuddleScope/huddlescope.github.io/internal/types"
 )
 
@@ -470,27 +471,44 @@ func (r *Runner) RunIngestLeagues(ctx context.Context, mode string, staleAfter t
 	// the skip with a visible warning. Normal cadence resumes
 	// automatically when the budget allows: the decision is recomputed
 	// from live telemetry every cycle and nothing is sticky.
+	//
+	// Issue #535 (DB-PERF-07e) extends the same pre-check to the telemetry
+	// fallback: with on_unavailable: skip the cycle is skipped while the
+	// usage metric is missing (recorded as skipped_budget, reason
+	// telemetry_unavailable) — unknown usage is never treated as zero. That
+	// fallback is an explicit opt-in independent of the degradation block.
 	// -----------------------------------------------------------------
-	if cfg.ReadBudget.Enabled && cfg.ReadBudget.Degradation.Enabled {
+	// Issue #535: the evaluation is computed exactly once per cycle here;
+	// the reporting phase after the pipeline reuses it (step0Eval) instead
+	// of re-running the alert state machine and the burn observation.
+	var step0Eval *budgetEvaluation
+	if cfg.ReadBudget.Enabled && (cfg.ReadBudget.Degradation.Enabled || cfg.ReadBudget.Telemetry.OnUnavailable == readbudget.TelemetryFallbackSkip) {
 		eval, berr := r.evaluateBudget(ctx, cfg, 0, nowFn())
+		step0Eval = &eval
 		if berr != nil {
 			_, _ = fmt.Fprintf(r.err, "Warning: read-consumption budget: %v\n", berr)
-		} else if eval.Status.Enabled {
-			if eval.Decision.Skip && !force {
-				// The deduplicated alerts (exhaustion) already fired inside
-				// evaluateBudget, and the observation is persisted so the
-				// next cycle's burn rate derives from this reading.
-				for _, alert := range eval.Alerts {
-					_, _ = fmt.Fprintf(r.err, "%s\n", alert)
-				}
-				registerSkip(domain.IngestRunSkippedBudget)
+		} else if eval.Decision.Skip && !force {
+			// The deduplicated alerts (exhaustion) already fired inside
+			// evaluateBudget, and the observation is persisted so the
+			// next cycle's burn rate derives from this reading. The
+			// telemetry-unavailable path has no alerts and no status.
+			for _, alert := range eval.Alerts {
+				_, _ = fmt.Fprintf(r.err, "%s\n", alert)
+			}
+			registerSkip(domain.IngestRunSkippedBudget)
+			if eval.Unavailable {
+				_, _ = fmt.Fprintf(r.out, "Ingest skipped (budget): usage telemetry unavailable after bounded retries; last-known-good site preserved, no overage enabled\n")
+			} else {
 				_, _ = fmt.Fprintf(r.out, "Ingest skipped (budget): allowance exhausted (consumed %d of %d reads, reset %s); last-known-good site preserved, no overage enabled\n",
 					eval.Status.Consumed, eval.Status.Quota, eval.Status.Window.End.UTC().Format(time.RFC3339))
-				result.ExitCode = 0
-				result.Summary = "skipped: budget"
-				return result
 			}
-			if eval.Decision.Skip {
+			result.ExitCode = 0
+			result.Summary = "skipped: budget"
+			return result
+		} else if eval.Decision.Skip {
+			if eval.Unavailable {
+				_, _ = fmt.Fprintf(r.err, "Warning: --force overrides budget degradation: usage telemetry unavailable\n")
+			} else {
 				_, _ = fmt.Fprintf(r.err, "Warning: --force overrides budget degradation: allowance exhausted (consumed %d of %d reads)\n",
 					eval.Status.Consumed, eval.Status.Quota)
 			}
@@ -707,7 +725,12 @@ func (r *Runner) RunIngestLeagues(ctx context.Context, mode string, staleAfter t
 	// the configured usage source, emit deduplicated alerts to the run log
 	// and attach the status to the heartbeat. Best-effort: budget reporting
 	// never changes the run's exit code.
-	budgetSection := r.reportBudget(context.Background(), cfg, int64(result.StoryReads), *result.Result.EndedAt)
+	//
+	// Issue #535: when the Step 0 pre-check already ran for this cycle, its
+	// evaluation is reused here (the alert state machine and the burn
+	// observation ran exactly once); the reporting phase only adds this run's
+	// pipeline attribution and renders the surfaces.
+	budgetSection := r.reportBudget(context.Background(), cfg, int64(result.StoryReads), *result.Result.EndedAt, step0Eval)
 
 	// Issue #158 / AC-3, AC-5: gate the site-data writes (heartbeat.json +
 	// feeds.json) on ShouldPublishSiteData(). In production the default ("auto")
@@ -948,7 +971,9 @@ func (r *Runner) publishSiteDataFromRepo(ctx context.Context, cfg config.Config)
 
 	// Issue #533: re-project the budget status alongside the run indicators
 	// so the heartbeat keeps carrying it between ingest runs. Best-effort.
-	budget := r.reportBudget(ctx, cfg, 0, r.now())
+	// No pre-check ran on this path, so the reporting phase evaluates
+	// (and persists the observation) exactly once, as before.
+	budget := r.reportBudget(ctx, cfg, 0, r.now(), nil)
 
 	r.publishSiteData(ctx, cfg, rec, *rec.EndedAt, budget, func(_ domain.RunRecord, _ time.Time) domain.FeedHealth {
 		return feedHealth
@@ -1326,18 +1351,22 @@ func (r *Runner) RunExportWithMedia(ctx context.Context, dryRun bool, dataDir, d
 	// pre-existing media contract). The evaluation is stateless and
 	// best-effort: it never fires alerts, never writes budget state, and a
 	// failure warns and keeps normal preparation. Degradation resumes
-	// automatically when the budget allows.
+	// automatically when the budget allows. Issue #535 extends the same
+	// gate to the telemetry fallback: with on_unavailable: defer or skip,
+	// image preparation is deferred while the metric is missing (reason
+	// telemetry_unavailable) — the essential snapshot artifact is still
+	// always built.
 	deferMedia := false
-	if cfg.ReadBudget.Enabled && cfg.ReadBudget.Degradation.Enabled {
+	if cfg.ReadBudget.Enabled && (cfg.ReadBudget.Degradation.Enabled ||
+		cfg.ReadBudget.Telemetry.OnUnavailable == readbudget.TelemetryFallbackDefer ||
+		cfg.ReadBudget.Telemetry.OnUnavailable == readbudget.TelemetryFallbackSkip) {
 		eval, berr := r.computeBudget(ctx, cfg, 0, asOf, budgetalert.State{})
 		if berr != nil {
 			_, _ = fmt.Fprintf(r.err, "Warning: read-consumption budget: %v\n", berr)
-		} else if eval.Status.Enabled {
-			if decision := eval.Decision; decision.Defer || decision.Skip {
-				deferMedia = true
-				result.BudgetDegraded = decision.Reason
-				_, _ = fmt.Fprintf(r.err, "Budget degradation: media preparation deferred (%s); images omitted per the media contract\n", decision.Reason)
-			}
+		} else if decision := eval.Decision; decision.Defer || decision.Skip {
+			deferMedia = true
+			result.BudgetDegraded = decision.Reason
+			_, _ = fmt.Fprintf(r.err, "Budget degradation: media preparation deferred (%s); images omitted per the media contract\n", decision.Reason)
 		}
 	}
 
