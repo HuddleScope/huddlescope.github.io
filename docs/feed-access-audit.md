@@ -646,6 +646,86 @@ keep their existing off-season handling; league switches are untouched.
 permission). Estimated ingestion impact: zero new requests until either
 re-probe condition above is met.
 
+## FEEDS-18 NFL team coverage audit for SB Nation (2026-12-15, issue #541)
+
+Issue #541 asked for a 32-team comparison of SB Nation coverage against
+`conf/sources/*.yaml` (including disabled entries) and the prior audits.
+No new source was probed, registered or enabled, for the reasons below.
+
+**Findings**
+
+1. **Every club already has dedicated coverage.** All 32 clubs publish an
+   official club feed (`official-*`, all enabled), and all 32 PFF team
+   feeds are registered and enabled (the 15 verified on 2026-12-08 in
+   #412/FEEDS-12 plus the 17 probed 2026-12-14). Eleven SB Nation team
+   blogs are enabled from the FEEDS-06 rollout. The 14-club third-party
+   gap recorded on 2026-12-14 closed via PFF without touching SB Nation
+   (see "NFL is the one league with team feeds" above).
+2. **The 21 remaining SB Nation blogs are not eligible.** SB Nation sits
+   under PMC's terms of use (updated 2026-08-21), which forbid aggregating
+   tools — the same denial FEEDS-13 recorded for the network index
+   (registered disabled, `verification: restricted`) and
+   [ncaa-fbs-coverage.md](ncaa-fbs-coverage.md) records for SB Nation
+   college football. Registering or probing the remaining club blogs would
+   retry a denied publisher through another route, so none was touched.
+   The existing 11 enabled blogs predate the PMC review and stay under the
+   deferred operator terms review ("Pre-existing NFL sources to review",
+   ncaa-fbs-coverage.md); nothing here relaxes that review.
+3. **Double counting.** The enabled strict sources already gate
+   syndicated items at classification (FEEDS-13), and the network index
+   cross-posts the per-team blogs, so enabling more SB Nation endpoints
+   would double-count one publisher without adding coverage.
+
+**32-team table** (registered NFL sources only; “SB Nation blog” columns
+name the enabled FEEDS-06 blogs):
+
+| Team | Official | PFF team feed | SB Nation blog | Gap reason (SB Nation) |
+| --- | --- | --- | --- | --- |
+| ARI | `official-ari` | `pff-ari-team` | – | PMC terms denial; official + PFF cover the club |
+| ATL | `official-atl` | `pff-atl-team` | – | PMC terms denial; official + PFF cover the club |
+| BAL | `official-bal` | `pff-bal-team` | `baltimorebeatdown` | already covered |
+| BUF | `official-buf` | `pff-buf-team` | `buffalorumblings` | already covered |
+| CAR | `official-car` | `pff-car-team` | – | PMC terms denial; official + PFF cover the club |
+| CHI | `official-chi` | `pff-chi-team` | – | PMC terms denial; official + PFF cover the club |
+| CIN | `official-cin` | `pff-cin-team` | – | PMC terms denial; official + PFF cover the club |
+| CLE | `official-cle` | `pff-cle-team` | – | PMC terms denial; official + PFF cover the club |
+| DAL | `official-dal` | `pff-dal-team` | `bloggingtheboys` | already covered |
+| DEN | `official-den` | `pff-den-team` | – | PMC terms denial; official + PFF cover the club |
+| DET | `official-det` | `pff-det-team` | `prideofdetroit` | already covered |
+| GB | `official-gb` | `pff-gb-team` | `acmepackingcompany` | already covered |
+| HOU | `official-hou` | `pff-hou-team` | – | PMC terms denial; official + PFF cover the club |
+| IND | `official-ind` | `pff-ind-team` | – | PMC terms denial; official + PFF cover the club |
+| JAX | `official-jax` | `pff-jax-team` | – | PMC terms denial; official + PFF cover the club |
+| KC | `official-kc` | `pff-kc-team` | `arrowheadpride` | already covered; `chiefscrowd` (independent KC site) registered disabled, `acceptable_use: unknown` |
+| LAC | `official-lac` | `pff-lac-team` | – | PMC terms denial; official + PFF cover the club |
+| LAR | `official-lar` | `pff-lar-team` | – | PMC terms denial; official + PFF cover the club |
+| LV | `official-lv` | `pff-lv-team` | – | PMC terms denial; official + PFF cover the club |
+| MIA | `official-mia` | `pff-mia-team` | `thephinsider` | already covered |
+| MIN | `official-min` | `pff-min-team` | – | PMC terms denial; official + PFF cover the club |
+| NE | `official-ne` | `pff-ne-team` | – | PMC terms denial; official + PFF cover the club |
+| NO | `official-no` | `pff-no-team` | – | PMC terms denial; official + PFF cover the club |
+| NYG | `official-nyg` | `pff-nyg-team` | `bigblueview` | already covered |
+| NYJ | `official-nyj` | `pff-nyj-team` | `ganggreennation` | already covered |
+| PHI | `official-phi` | `pff-phi-team` | – | PMC terms denial; official + PFF cover the club |
+| PIT | `official-pit` | `pff-pit-team` | – | PMC terms denial; official + PFF cover the club |
+| SEA | `official-sea` | `pff-sea-team` | – | PMC terms denial; official + PFF cover the club |
+| SF | `official-sf` | `pff-sf-team` | `ninersnation` | already covered |
+| TB | `official-tb` | `pff-tb-team` | – | PMC terms denial; official + PFF cover the club |
+| TEN | `official-ten` | `pff-ten-team` | – | PMC terms denial; official + PFF cover the club |
+| WSH | `official-was` | `pff-wsh-team` | `hogshaven` | already covered |
+
+The disabled-entry sweep over `conf/sources/*.yaml` found no other
+club-scoped NFL feed waiting on any of the 21 gap clubs besides
+`chiefscrowd` (KC), whose disposition is unchanged from FEEDS-13.
+
+**FEEDS-18 report:** new enabled IDs: none (no eligible missing feed —
+the publisher is uniformly restricted pending the deferred PMC terms
+review, and every club is already covered by an official feed and a PFF
+team feed). Deferred candidates: none new — the open questions stay the
+operator PMC review of the 11 enabled SB Nation blogs and the FEEDS-13
+unknown-permission candidates (`profootballmania`, `chiefscrowd`).
+Estimated ingestion impact: zero — no polling change.
+
 ## Procedure for repeat audits and new sources (CFL, NCAA)
 
 New-league onboarding (#314 CFL, #315 NCAA FBS, #316 NCAA FCS) uses the same
