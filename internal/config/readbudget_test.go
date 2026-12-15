@@ -241,3 +241,62 @@ func TestExampleReadBudgetFile(t *testing.T) {
 		t.Errorf("example policy must validate: %v", err)
 	}
 }
+
+// TestBudgetExposureEnvAndConfigFile (issue #533): HSC_USAGE_OPERATOR_FILE
+// and HSC_BUDGET_ALERT_FILE are honoured from both the environment and the
+// --config env file.
+func TestBudgetExposureEnvAndConfigFile(t *testing.T) {
+	usagePath := filepath.Join(t.TempDir(), "usage.json")
+	alertPath := filepath.Join(t.TempDir(), "alerts.json")
+
+	t.Run("environment", func(t *testing.T) {
+		t.Setenv("HSC_USAGE_OPERATOR_FILE", usagePath)
+		t.Setenv("HSC_BUDGET_ALERT_FILE", alertPath)
+		c := Config{}
+		c.loadFromEnv()
+		if c.UsageOperatorFile != usagePath {
+			t.Errorf("UsageOperatorFile = %q, want %q", c.UsageOperatorFile, usagePath)
+		}
+		if c.BudgetAlertFile != alertPath {
+			t.Errorf("BudgetAlertFile = %q, want %q", c.BudgetAlertFile, alertPath)
+		}
+	})
+
+	t.Run("config file", func(t *testing.T) {
+		envFile := filepath.Join(t.TempDir(), "app.env")
+		body := "HSC_USAGE_OPERATOR_FILE=" + usagePath + "\nHSC_BUDGET_ALERT_FILE=" + alertPath + "\n"
+		if err := os.WriteFile(envFile, []byte(body), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		c := Config{}
+		if err := loadEnvFile(envFile, &c); err != nil {
+			t.Fatal(err)
+		}
+		if c.UsageOperatorFile != usagePath || c.BudgetAlertFile != alertPath {
+			t.Errorf("env-file keys not honoured: %q / %q", c.UsageOperatorFile, c.BudgetAlertFile)
+		}
+	})
+}
+
+// TestApplyBudgetAlertDefault (issue #533): the alert-state file defaults to
+// data/budget-alerts.json when the budget is enabled and nothing was
+// configured; an explicit path and a disabled budget are left untouched.
+func TestApplyBudgetAlertDefault(t *testing.T) {
+	enabled := Config{ReadBudget: readbudget.Policy{Enabled: true}}
+	enabled.applyBudgetAlertDefault()
+	if enabled.BudgetAlertFile != defaultBudgetAlertFile {
+		t.Errorf("enabled budget: BudgetAlertFile = %q, want %q", enabled.BudgetAlertFile, defaultBudgetAlertFile)
+	}
+
+	explicit := Config{ReadBudget: readbudget.Policy{Enabled: true}, BudgetAlertFile: "/var/lib/huddlescope/alerts.json"}
+	explicit.applyBudgetAlertDefault()
+	if explicit.BudgetAlertFile != "/var/lib/huddlescope/alerts.json" {
+		t.Errorf("explicit path must win, got %q", explicit.BudgetAlertFile)
+	}
+
+	disabled := Config{}
+	disabled.applyBudgetAlertDefault()
+	if disabled.BudgetAlertFile != "" {
+		t.Errorf("disabled budget must keep no state file, got %q", disabled.BudgetAlertFile)
+	}
+}
