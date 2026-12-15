@@ -114,6 +114,7 @@ runbook: [Publication architecture at a glance](ops-runbook.md#publication-archi
 | [db-perf-07c-budget-exposure-alerts.md](db-perf-07c-budget-exposure-alerts.md) | Budget exposure and alerts (DB-PERF-07c): the `usage` CLI, run-log and heartbeat budget surfaces, and deduplicated threshold/exhaustion alerts |
 | [db-perf-07d-budget-degradation.md](db-perf-07d-budget-degradation.md) | Budget degradation (DB-PERF-07d): opt-in deferral and skipping under a constrained budget, `skipped_budget` status, last-known-good preservation and schedule coordination |
 | [db-perf-07e-telemetry-resilience.md](db-perf-07e-telemetry-resilience.md) | Budget telemetry resilience (DB-PERF-07e): unavailable/stale handling with bounded retries and operator fallbacks, the burn-rate guard, quota-stress simulations and the post-hotfix usage report |
+| [db-perf-08-query-performance-regression.md](db-perf-08-query-performance-regression.md) | Query performance regression harness (DB-PERF-08): deterministic 14K fixture, access-pattern regression tests, ingest/bounded-list benchmarks, schema-variant plan parity and the missing-index detector |
 | [portable-deployment.md](portable-deployment.md) | Running the binary outside the repo (VPS, Raspberry Pi) |
 | [systemd-deployment.md](systemd-deployment.md) | Installing the ingest timer with systemd |
 | [../scripts/deploy/README.md](../scripts/deploy/README.md) | Deployment helper scripts |
