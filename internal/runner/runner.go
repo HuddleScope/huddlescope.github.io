@@ -23,6 +23,7 @@ import (
 	"github.com/HuddleScope/huddlescope.github.io/internal/adapters/rss"
 	"github.com/HuddleScope/huddlescope.github.io/internal/adapters/storage"
 	"github.com/HuddleScope/huddlescope.github.io/internal/application"
+	"github.com/HuddleScope/huddlescope.github.io/internal/budgetalert"
 	"github.com/HuddleScope/huddlescope.github.io/internal/config"
 	"github.com/HuddleScope/huddlescope.github.io/internal/domain"
 	"github.com/HuddleScope/huddlescope.github.io/internal/types"
@@ -451,6 +452,50 @@ func (r *Runner) RunIngestLeagues(ctx context.Context, mode string, staleAfter t
 		}
 		_ = runsRepo.Close()
 	}()
+
+	// -----------------------------------------------------------------
+	// Step 0: Budget degradation pre-check (issue #534 / DB-PERF-07d).
+	// Opt-in: only when the read-consumption budget AND its degradation
+	// block are enabled. Once the allowance is exhausted the cycle is
+	// deferred entirely — no freshness DB read, no lease, no RSS fetch,
+	// no commit, no publish — so the pipeline spends no story reads, the
+	// last-known-good site is preserved and no paid overage is enabled
+	// (the decision is a pure function of policy and status: it can never
+	// enable overages or upgrade a plan). The run is recorded as
+	// skipped_budget so a budget-constrained cycle is distinguishable
+	// from a successful ingest in status and health output, and it never
+	// updates last_successful_ingest_at. Best-effort: a budget evaluation
+	// failure warns and the run proceeds normally — degradation must
+	// never brick ingestion. --force is the explicit recovery: it bypasses
+	// the skip with a visible warning. Normal cadence resumes
+	// automatically when the budget allows: the decision is recomputed
+	// from live telemetry every cycle and nothing is sticky.
+	// -----------------------------------------------------------------
+	if cfg.ReadBudget.Enabled && cfg.ReadBudget.Degradation.Enabled {
+		eval, berr := r.evaluateBudget(ctx, cfg, 0, nowFn())
+		if berr != nil {
+			_, _ = fmt.Fprintf(r.err, "Warning: read-consumption budget: %v\n", berr)
+		} else if eval.Status.Enabled {
+			if eval.Decision.Skip && !force {
+				// The deduplicated alerts (exhaustion) already fired inside
+				// evaluateBudget, and the observation is persisted so the
+				// next cycle's burn rate derives from this reading.
+				for _, alert := range eval.Alerts {
+					_, _ = fmt.Fprintf(r.err, "%s\n", alert)
+				}
+				registerSkip(domain.IngestRunSkippedBudget)
+				_, _ = fmt.Fprintf(r.out, "Ingest skipped (budget): allowance exhausted (consumed %d of %d reads, reset %s); last-known-good site preserved, no overage enabled\n",
+					eval.Status.Consumed, eval.Status.Quota, eval.Status.Window.End.UTC().Format(time.RFC3339))
+				result.ExitCode = 0
+				result.Summary = "skipped: budget"
+				return result
+			}
+			if eval.Decision.Skip {
+				_, _ = fmt.Fprintf(r.err, "Warning: --force overrides budget degradation: allowance exhausted (consumed %d of %d reads)\n",
+					eval.Status.Consumed, eval.Status.Quota)
+			}
+		}
+	}
 
 	// -----------------------------------------------------------------
 	// Step 1: Backup pre-check (mode=backup, unless --force).
@@ -1186,6 +1231,10 @@ type RunExportResult struct {
 	// Media reports the image preparation of this export (issue #322);
 	// Enabled is false when no media directory was given.
 	Media domain.MediaReport
+	// BudgetDegraded is the reason non-essential work was deferred by the
+	// opt-in budget degradation (issue #534 / DB-PERF-07d): "exhausted"
+	// or "tight_budget"; empty when the export ran at normal cadence.
+	BudgetDegraded string
 }
 
 // MediaOptions enables image preparation in an export (issue #322).
@@ -1270,10 +1319,32 @@ func (r *Runner) RunExportWithMedia(ctx context.Context, dryRun bool, dataDir, d
 	// Build snapshot publisher (writes to Hugo data directory)
 	snapshotPublisher := hugo.NewDataPublisher(resolvedDataDir, resolvedDataFile)
 
+	// Issue #534 (DB-PERF-07d): opt-in budget degradation. When the budget
+	// is tight, defer the export's non-essential work: image preparation.
+	// The snapshot artifact itself is essential — it is what Pages deploys
+	// — so it is always built; omitted images never fail an export (the
+	// pre-existing media contract). The evaluation is stateless and
+	// best-effort: it never fires alerts, never writes budget state, and a
+	// failure warns and keeps normal preparation. Degradation resumes
+	// automatically when the budget allows.
+	deferMedia := false
+	if cfg.ReadBudget.Enabled && cfg.ReadBudget.Degradation.Enabled {
+		eval, berr := r.computeBudget(ctx, cfg, 0, asOf, budgetalert.State{})
+		if berr != nil {
+			_, _ = fmt.Fprintf(r.err, "Warning: read-consumption budget: %v\n", berr)
+		} else if eval.Status.Enabled {
+			if decision := eval.Decision; decision.Defer || decision.Skip {
+				deferMedia = true
+				result.BudgetDegraded = decision.Reason
+				_, _ = fmt.Fprintf(r.err, "Budget degradation: media preparation deferred (%s); images omitted per the media contract\n", decision.Reason)
+			}
+		}
+	}
+
 	// Issue #322: optional image preparation. A preparer that cannot be
 	// created leaves the export without copied images, never failed.
 	var preparer *media.Preparer
-	if mediaOpts.Dir != "" && !dryRun {
+	if mediaOpts.Dir != "" && !dryRun && !deferMedia {
 		p, perr := media.NewPreparer(media.Options{
 			OutDir:    mediaOpts.Dir,
 			CacheDir:  mediaOpts.CacheDir,

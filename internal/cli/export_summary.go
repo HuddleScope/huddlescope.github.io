@@ -45,6 +45,10 @@ type exportSummary struct {
 	// StoryReads is the number of content-window story loads of the export
 	// (issue #428): one for a normal export.
 	StoryReads int `json:"story_reads"`
+	// BudgetDegraded is the reason non-essential work was deferred by the
+	// opt-in budget degradation (issue #534 / DB-PERF-07d): "exhausted"
+	// or "tight_budget". Omitted when the export ran at normal cadence.
+	BudgetDegraded string `json:"budget_degraded,omitempty"`
 }
 
 // buildExportSummary derives the export summary from a runner result.
@@ -62,6 +66,7 @@ func buildExportSummary(res *runner.RunExportResult) exportSummary {
 		Media:                      mediaSummary(res.Media),
 		ImageCoverage:              res.SnapshotResult.Images,
 		StoryReads:                 res.StoryReads,
+		BudgetDegraded:             res.BudgetDegraded,
 	}
 }
 

@@ -50,3 +50,28 @@ critical_fraction: 0.90
 # the provider resets; the engine never derives them from a hardcoded date.
 window_start: "2026-12-15T00:00:00Z"
 window_end: "2027-01-01T00:00:00Z"
+
+# Opt-in budget degradation (issue #534, DB-PERF-07d). When the budget is
+# constrained, defer non-essential work and, once the allowance is spent,
+# skip cycles entirely so the last-known-good site is preserved and no paid
+# overage is ever enabled. Degradation never disables quarantine,
+# validation or the distributed lease, and never enables paid overages or
+# upgrades the plan. Leave enabled: false (or delete the block) to run at
+# normal cadence regardless of the budget.
+degradation:
+  # Turn degradation on. Default false: nothing is deferred or skipped
+  # without an explicit opt-in.
+  enabled: true
+
+  # Consumed fraction of the pipeline allowance (quota - reserve) at which
+  # non-essential work (media preparation, redundant export work) is
+  # deferred. Must be in (0, 1]; default 0.90 (the critical alert
+  # threshold). Measured against the allowance, so a deferral band exists
+  # before the skip even when a reserve is configured.
+  defer_fraction: 0.90
+
+  # Skip ingest cycles entirely once the remaining allowance is spent:
+  # no fetch, no commit, no publish; the ingest run is recorded as
+  # skipped_budget and the last-known-good Pages deployment is preserved.
+  # Default true. Set false to defer non-essential work but keep ingesting.
+  skip_when_exhausted: true

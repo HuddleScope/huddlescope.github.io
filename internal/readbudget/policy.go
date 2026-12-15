@@ -75,6 +75,12 @@ type Policy struct {
 	// when enabled. The window is never derived from a hardcoded date.
 	WindowStart time.Time
 	WindowEnd   time.Time
+	// Degradation is the opt-in degradation policy (issue #534, DB-PERF-
+	// 07d): when enabled together with the budget, constrained cycles
+	// defer non-essential work and exhausted cycles skip entirely. It is
+	// inert unless Enabled is set, so a policy without the block behaves
+	// exactly as before the ticket.
+	Degradation Degradation
 }
 
 // DefaultPolicy returns the zero-configuration policy: disabled, with the
@@ -91,6 +97,7 @@ func DefaultPolicy() Policy {
 		WarnFraction:     DefaultWarnFraction,
 		DangerFraction:   DefaultDangerFraction,
 		CriticalFraction: DefaultCriticalFraction,
+		Degradation:      DefaultDegradation(),
 	}
 }
 
@@ -143,6 +150,9 @@ func (p Policy) Validate() error {
 	if !p.WindowStart.UTC().Before(p.WindowEnd.UTC()) {
 		return fmt.Errorf("readbudget: window_start %s must be before window_end %s",
 			p.WindowStart.UTC().Format(time.RFC3339), p.WindowEnd.UTC().Format(time.RFC3339))
+	}
+	if err := p.Degradation.Validate(); err != nil {
+		return err
 	}
 	return nil
 }

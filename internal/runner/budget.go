@@ -31,6 +31,10 @@ type budgetEvaluation struct {
 	// Status is the computed budget status; zero when the budget is
 	// disabled or no usage source is configured.
 	Status readbudget.Status
+	// Decision is the opt-in degradation decision for this evaluation
+	// (issue #534 / DB-PERF-07d): the zero decision when the budget, the
+	// degradation policy or the status is disabled.
+	Decision readbudget.DegradationDecision
 	// Alerts are the alerts that fire now, already deduplicated against
 	// the persisted state (nil for stateless evaluations).
 	Alerts []budgetalert.Alert
@@ -131,8 +135,12 @@ func (r *Runner) computeBudget(ctx context.Context, cfg config.Config, pipelineR
 		return eval, fmt.Errorf("evaluate read budget: %w", err)
 	}
 	eval.Status = status
+	// Issue #534: the pure degradation decision for this cycle. Computed
+	// here so every consumer (reporting, heartbeat, export) sees the same
+	// decision from the same status.
+	eval.Decision = cfg.ReadBudget.DegradationFor(status)
 	eval.Heartbeat = func() *domain.HeartbeatBudget {
-		return heartbeatBudgetFromStatus(status, eval.Metric)
+		return heartbeatBudgetFromStatus(status, eval.Metric, eval.Decision)
 	}
 	return eval, nil
 }
@@ -169,7 +177,24 @@ func (r *Runner) reportBudget(ctx context.Context, cfg config.Config, pipelineRe
 		_, _ = fmt.Fprintf(r.err, "%s\n", alert)
 	}
 	printBudgetLine(r.err, eval.Status, eval.Metric)
+	if eval.Decision.Active {
+		printDegradationLine(r.err, eval.Decision)
+	}
 	return eval.Heartbeat()
+}
+
+// printDegradationLine renders the run-log line for an active budget
+// degradation (issue #534 AC-2): the cycle is distinguishable in the run
+// log from a normal one, with the stable reason and no secrets.
+func printDegradationLine(w io.Writer, decision readbudget.DegradationDecision) {
+	action := "defer non-essential work"
+	switch {
+	case decision.Skip:
+		action = "skip the cycle; preserve the last-known-good site"
+	case decision.Defer:
+		action = "defer non-essential work"
+	}
+	_, _ = fmt.Fprintf(w, "budget degradation: active (%s): %s\n", decision.Reason, action)
 }
 
 // printBudgetLine renders the remaining-budget surface line: remaining
@@ -205,6 +230,9 @@ func printHeartbeatBudget(w io.Writer, b *domain.HeartbeatBudget) {
 	if b.ExhaustsBeforeReset {
 		_, _ = fmt.Fprintln(w, "    WARNING: projected to exhaust before reset")
 	}
+	if b.Degraded {
+		_, _ = fmt.Fprintf(w, "    Budget degradation: active (%s)\n", b.DegradationReason)
+	}
 	if b.MetricSource != "" {
 		_, _ = fmt.Fprintf(w, "    Metric: %s observed %s (confidence %s)\n",
 			b.MetricSource, b.MetricObservedAt, b.MetricConfidence)
@@ -213,8 +241,11 @@ func printHeartbeatBudget(w io.Writer, b *domain.HeartbeatBudget) {
 
 // heartbeatBudgetFromStatus converts a budget status to the heartbeat file's
 // budget section. The section carries budget numbers, times and telemetry
-// provenance only — never credentials.
-func heartbeatBudgetFromStatus(status readbudget.Status, metric budgetalert.MetricInfo) *domain.HeartbeatBudget {
+// provenance only — never credentials. decision is the cycle's opt-in
+// degradation decision (issue #534): its Active/Reason fields populate the
+// heartbeat's degraded marker so a budget-constrained cycle is
+// distinguishable in the health output from a successful one.
+func heartbeatBudgetFromStatus(status readbudget.Status, metric budgetalert.MetricInfo, decision readbudget.DegradationDecision) *domain.HeartbeatBudget {
 	hb := &domain.HeartbeatBudget{
 		Level:               status.Level.String(),
 		Consumed:            status.Consumed,
@@ -227,6 +258,8 @@ func heartbeatBudgetFromStatus(status readbudget.Status, metric budgetalert.Metr
 		WindowStart:         status.Window.Start.UTC().Format(time.RFC3339),
 		WindowEnd:           status.Window.End.UTC().Format(time.RFC3339),
 		ExhaustsBeforeReset: status.ExhaustsBeforeReset,
+		Degraded:            decision.Active,
+		DegradationReason:   decision.Reason,
 	}
 	if !status.ProjectedExhaustion.IsZero() {
 		hb.ProjectedExhaustion = status.ProjectedExhaustion.UTC().Format(time.RFC3339)
@@ -271,6 +304,9 @@ func (r *Runner) showUsage(ctx context.Context, cfg config.Config, usageFile str
 	_, _ = fmt.Fprintf(w, "  cycle allowance: %d reads\n", p.CycleAllowance())
 	_, _ = fmt.Fprintf(w, "  thresholds: warn %.0f%% / danger %.0f%% / critical %.0f%%\n",
 		p.WarnFraction*100, p.DangerFraction*100, p.CriticalFraction*100)
+	// Issue #534: the opt-in degradation policy (inert unless enabled).
+	_, _ = fmt.Fprintf(w, "  degradation: enabled=%v defer_fraction=%v skip_when_exhausted=%v\n",
+		p.Degradation.Enabled, p.Degradation.DeferFraction, p.Degradation.SkipWhenExhausted)
 	window, ok := p.Window()
 	if !ok {
 		_, _ = fmt.Fprintln(w, "  window: not configured")
@@ -298,6 +334,9 @@ func (r *Runner) showUsage(ctx context.Context, cfg config.Config, usageFile str
 	printBudgetLine(w, eval.Status, eval.Metric)
 	if eval.Status.ExhaustsBeforeReset {
 		_, _ = fmt.Fprintln(w, "  WARNING: the budget is projected to exhaust before the reset")
+	}
+	if eval.Decision.Active {
+		_, _ = fmt.Fprintf(w, "  budget degradation: active (%s)\n", eval.Decision.Reason)
 	}
 	return nil
 }
