@@ -19,6 +19,8 @@ import "gopkg.in/yaml.v3"
 
 import "github.com/HuddleScope/huddlescope.github.io/internal/domain"
 
+import "github.com/HuddleScope/huddlescope.github.io/internal/readbudget"
+
 // Source represents a news source or feed.
 type Source struct {
 	ID           string
@@ -503,6 +505,12 @@ type Config struct {
 	// Media is the tuning parsed from MediaFile; DefaultMediaPolicy without
 	// it.
 	Media domain.MediaPolicy
+	// ReadBudgetFile holds the read-consumption budget policy (issue #532,
+	// default conf/read-budget.yaml).
+	ReadBudgetFile string
+	// ReadBudget is the budget policy parsed from ReadBudgetFile; the
+	// disabled readbudget.DefaultPolicy when the file is missing.
+	ReadBudget readbudget.Policy
 	// LeaguesFile holds the competition registry (issue #306, default
 	// conf/leagues.yaml).
 	LeaguesFile string
@@ -658,6 +666,7 @@ const (
 	defaultEvidenceFile         = "conf/evidence.yaml"
 	defaultScoringFile          = "conf/scoring.yaml"
 	defaultMediaFile            = "conf/media.yaml"
+	defaultReadBudgetFile       = "conf/read-budget.yaml"
 	defaultLeaguesFile          = "conf/leagues.yaml"
 	defaultEnv                  = "dev"
 	defaultLookbackWindow       = 24 * time.Hour
@@ -820,6 +829,11 @@ func LoadWith(configFile string, o Overrides) (Config, error) {
 		return cfg, err
 	}
 
+	// Parse the read-consumption budget policy (issue #532)
+	if err := cfg.parseReadBudget(); err != nil {
+		return cfg, err
+	}
+
 	// Validate all fields
 	if err := cfg.Validate(); err != nil {
 		return cfg, err
@@ -895,6 +909,9 @@ func (c *Config) loadFromEnv() {
 	}
 	if v := os.Getenv("HSC_MEDIA_FILE"); v != "" {
 		c.MediaFile = v
+	}
+	if v := os.Getenv("HSC_READ_BUDGET_FILE"); v != "" {
+		c.ReadBudgetFile = v
 	}
 	if v := os.Getenv("HSC_LEAGUES_FILE"); v != "" {
 		c.LeaguesFile = v
@@ -2063,6 +2080,8 @@ func loadEnvFile(path string, cfg *Config) error {
 			cfg.ScoringFile = value
 		case "HSC_MEDIA_FILE":
 			cfg.MediaFile = value
+		case "HSC_READ_BUDGET_FILE":
+			cfg.ReadBudgetFile = value
 		case "HSC_LEAGUES_FILE":
 			cfg.LeaguesFile = value
 		case "HSC_PUBLISH_SITE_DATA":
