@@ -767,6 +767,49 @@ rejected above).
 Estimated ingestion impact: 11 new polled feeds at `poll_interval: 1h`,
 10 items each.
 
+## SIDEARM team football feeds enabled (2026-12-15, registry sweep)
+
+The operator follow-up extended the same decision to school athletics sites,
+which the earlier audits also classified as SIDEARM-hosted with the same
+"personal, noncommercial use" terms (ncaa-fcs-coverage.md).
+
+Method (no guessed URLs, no repeated denials): the full registry sweep
+`ingest sources discover --all-teams --league ncaa-fbs` and `--league
+ncaa-fcs` probed only what each school's own site advertises on its
+`/rss_feeds(.aspx)` index or homepage. Every hit uses the SIDEARM
+`rss?path=football` convention, which is platform evidence in itself;
+spring feeds (`?path=sfootball`) were not registered. Teams that the sweep
+could not match were skipped, and no feed was invented for them.
+
+**Sweep results:** FBS 138 teams probed, 99 advertise a football feed, 39
+do not. FCS 127 probed, 109 advertise one, 18 do not (including Colgate,
+whose host was unreachable during the sweep).
+
+**Registered and enabled (204):** 96 new FBS `official-*` sources plus
+`official-utah`, `official-ndsu` and `official-haw` already enabled in #538
+were left untouched, and 108 new FCS `official-*` sources. `ingest sources
+check` on all 205 candidates: 204 answered HTTP 200 `valid_feed` with dated
+football items; December sparsity (`stale`/`quiet`) is treated as the same
+expected seasonality documented for the conference feeds.
+
+**Denied, kept disabled (1):** `official-harvard-crimson`
+(`gocrimson.com/rss.aspx?path=football`) is advertised, but the site answers
+automated requests with a bot challenge instead of the feed. A denial is
+never retried through another route or user agent, so it stays registered
+with `enabled: false` and `verification: restricted`.
+
+**Policy notes:** the sweep changed `internal/config/fcs_coverage_test.go`
+to accept the `team_dedicated` admission for `team-official` sources with a
+`team:` field, mirroring the FBS exception introduced in #538. No other
+admission, scope or attribution policy was relaxed. FBS teams without an
+advertised feed (39, incl. Ohio State, Penn State, Auburn, Kentucky, LSU,
+Missouri, South Carolina, Arkansas, Texas A&M, Vanderbilt) and FCS teams
+without one (18, incl. Colgate, Holy Cross, UTRGV) stay uncovered until a
+feed is actually advertised; see the coverage docs for the full lists.
+
+Estimated ingestion impact: 204 new polled feeds at `poll_interval: 1h`,
+about 10 items each.
+
 ## Procedure for repeat audits and new sources (CFL, NCAA)
 
 New-league onboarding (#314 CFL, #315 NCAA FBS, #316 NCAA FCS) uses the same

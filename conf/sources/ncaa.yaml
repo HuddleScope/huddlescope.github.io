@@ -760,3 +760,4113 @@ sources:
     poll_interval: 1h
     acceptable_use: allowed
     license: "Terms: SIDEARM personal, noncommercial use only; project is non-commercial; operator decision 2026-12-15 after discovery and live verification; subject to terms review and rollback"
+
+  # Official team football feeds from the 2026-12-15 registry sweep
+  # (`ingest sources discover --all-teams`). Every URL below is a feed the
+  # school's own athletics site advertises on its /rss_feeds(.aspx) index or
+  # homepage (the SIDEARM `rss?path=` convention); no URL patterns were
+  # guessed. The SIDEARM terms limit content to "personal, noncommercial
+  # use"; that objection is recorded unchanged in each license note, and the
+  # operator enabled the feeds because Huddlescope is non-commercial
+  # (docs/feed-access-audit.md, docs/ncaa-fbs-coverage.md,
+  # docs/ncaa-fcs-coverage.md). Subject to terms review and rollback.
+  - id: official-wake-forest-demon-deacons
+    name: Wake Forest Demon Deacons (official)
+    publication: Wake Forest Demon Deacons Athletics
+    url: https://godeacs.com/rss?path=football
+    category: team-official
+    team: wake-forest-demon-deacons
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fbs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-louisville-cardinals
+    name: Louisville Cardinals (official)
+    publication: Louisville Cardinals Athletics
+    url: https://gocards.com/rss?path=football
+    category: team-official
+    team: louisville-cardinals
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fbs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-smu-mustangs
+    name: SMU Mustangs (official)
+    publication: SMU Mustangs Athletics
+    url: https://smumustangs.com/rss?path=football
+    category: team-official
+    team: smu-mustangs
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fbs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-duke-blue-devils
+    name: Duke Blue Devils (official)
+    publication: Duke Blue Devils Athletics
+    url: https://goduke.com/rss?path=football
+    category: team-official
+    team: duke-blue-devils
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fbs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-north-carolina-tar-heels
+    name: North Carolina Tar Heels (official)
+    publication: North Carolina Tar Heels Athletics
+    url: https://goheels.com/rss?path=football
+    category: team-official
+    team: north-carolina-tar-heels
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fbs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-boston-college-eagles
+    name: Boston College Eagles (official)
+    publication: Boston College Eagles Athletics
+    url: https://bceagles.com/rss?path=football
+    category: team-official
+    team: boston-college-eagles
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fbs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-pittsburgh-panthers
+    name: Pittsburgh Panthers (official)
+    publication: Pittsburgh Panthers Athletics
+    url: https://pittsburghpanthers.com/rss?path=football
+    category: team-official
+    team: pittsburgh-panthers
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fbs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-syracuse-orange
+    name: Syracuse Orange (official)
+    publication: Syracuse Orange Athletics
+    url: https://cuse.com/rss?path=football
+    category: team-official
+    team: syracuse-orange
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fbs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-nc-state-wolfpack
+    name: NC State Wolfpack (official)
+    publication: NC State Wolfpack Athletics
+    url: https://gopack.com/rss?path=football
+    category: team-official
+    team: nc-state-wolfpack
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fbs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-california-golden-bears
+    name: California Golden Bears (official)
+    publication: California Golden Bears Athletics
+    url: https://calbears.com/rss?path=football
+    category: team-official
+    team: california-golden-bears
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fbs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-north-texas-mean-green
+    name: North Texas Mean Green (official)
+    publication: North Texas Mean Green Athletics
+    url: https://meangreensports.com/rss?path=football
+    category: team-official
+    team: north-texas-mean-green
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fbs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-florida-atlantic-owls
+    name: Florida Atlantic Owls (official)
+    publication: Florida Atlantic Owls Athletics
+    url: https://fausports.com/rss?path=football
+    category: team-official
+    team: florida-atlantic-owls
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fbs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-memphis-tigers
+    name: Memphis Tigers (official)
+    publication: Memphis Tigers Athletics
+    url: https://gotigersgo.com/rss?path=football
+    category: team-official
+    team: memphis-tigers
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fbs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-east-carolina-pirates
+    name: East Carolina Pirates (official)
+    publication: East Carolina Pirates Athletics
+    url: https://ecupirates.com/rss?path=football
+    category: team-official
+    team: east-carolina-pirates
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fbs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-army-black-knights
+    name: Army Black Knights (official)
+    publication: Army Black Knights Athletics
+    url: https://goarmywestpoint.com/rss?path=football
+    category: team-official
+    team: army-black-knights
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fbs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-tulsa-golden-hurricane
+    name: Tulsa Golden Hurricane (official)
+    publication: Tulsa Golden Hurricane Athletics
+    url: https://tulsahurricane.com/rss?path=football
+    category: team-official
+    team: tulsa-golden-hurricane
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fbs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-tulane-green-wave
+    name: Tulane Green Wave (official)
+    publication: Tulane Green Wave Athletics
+    url: https://tulanegreenwave.com/rss?path=football
+    category: team-official
+    team: tulane-green-wave
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fbs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-uab-blazers
+    name: UAB Blazers (official)
+    publication: UAB Blazers Athletics
+    url: https://uabsports.com/rss?path=football
+    category: team-official
+    team: uab-blazers
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fbs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-navy-midshipmen
+    name: Navy Midshipmen (official)
+    publication: Navy Midshipmen Athletics
+    url: http://navysports.com/rss.aspx?path=football
+    category: team-official
+    team: navy-midshipmen
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fbs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-south-florida-bulls
+    name: South Florida Bulls (official)
+    publication: South Florida Bulls Athletics
+    url: https://gousfbulls.com/rss?path=football
+    category: team-official
+    team: south-florida-bulls
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fbs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-temple-owls
+    name: Temple Owls (official)
+    publication: Temple Owls Athletics
+    url: https://owlsports.com/rss?path=football
+    category: team-official
+    team: temple-owls
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fbs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-rice-owls
+    name: Rice Owls (official)
+    publication: Rice Owls Athletics
+    url: https://riceowls.com/rss?path=football
+    category: team-official
+    team: rice-owls
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fbs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-charlotte-49ers
+    name: Charlotte 49ers (official)
+    publication: Charlotte 49ers Athletics
+    url: https://charlotte49ers.com/rss?path=football
+    category: team-official
+    team: charlotte-49ers
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fbs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-texas-tech-red-raiders
+    name: Texas Tech Red Raiders (official)
+    publication: Texas Tech Red Raiders Athletics
+    url: https://texastech.com/rss?path=football
+    category: team-official
+    team: texas-tech-red-raiders
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fbs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-arizona-wildcats
+    name: Arizona Wildcats (official)
+    publication: Arizona Wildcats Athletics
+    url: https://arizonawildcats.com/rss?path=football
+    category: team-official
+    team: arizona-wildcats
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fbs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-houston-cougars
+    name: Houston Cougars (official)
+    publication: Houston Cougars Athletics
+    url: https://uhcougars.com/rss?path=football
+    category: team-official
+    team: houston-cougars
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fbs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-oklahoma-state-cowboys
+    name: Oklahoma State Cowboys (official)
+    publication: Oklahoma State Cowboys Athletics
+    url: https://okstate.com/rss?path=football
+    category: team-official
+    team: oklahoma-state-cowboys
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fbs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-iowa-state-cyclones
+    name: Iowa State Cyclones (official)
+    publication: Iowa State Cyclones Athletics
+    url: https://cyclones.com/rss?path=football
+    category: team-official
+    team: iowa-state-cyclones
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fbs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-baylor-bears
+    name: Baylor Bears (official)
+    publication: Baylor Bears Athletics
+    url: https://baylorbears.com/rss?path=football
+    category: team-official
+    team: baylor-bears
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fbs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-colorado-buffaloes
+    name: Colorado Buffaloes (official)
+    publication: Colorado Buffaloes Athletics
+    url: https://cubuffs.com/rss?path=football
+    category: team-official
+    team: colorado-buffaloes
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fbs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-tcu-horned-frogs
+    name: TCU Horned Frogs (official)
+    publication: TCU Horned Frogs Athletics
+    url: https://gofrogs.com/rss?path=football
+    category: team-official
+    team: tcu-horned-frogs
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fbs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-west-virginia-mountaineers
+    name: West Virginia Mountaineers (official)
+    publication: West Virginia Mountaineers Athletics
+    url: https://wvusports.com/rss?path=football
+    category: team-official
+    team: west-virginia-mountaineers
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fbs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-kansas-state-wildcats
+    name: Kansas State Wildcats (official)
+    publication: Kansas State Wildcats Athletics
+    url: https://kstatesports.com/rss?path=football
+    category: team-official
+    team: kansas-state-wildcats
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fbs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-indiana-hoosiers
+    name: Indiana Hoosiers (official)
+    publication: Indiana Hoosiers Athletics
+    url: https://iuhoosiers.com/rss?path=football
+    category: team-official
+    team: indiana-hoosiers
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fbs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-usc-trojans
+    name: USC Trojans (official)
+    publication: USC Trojans Athletics
+    url: https://usctrojans.com/rss?path=football
+    category: team-official
+    team: usc-trojans
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fbs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-oregon-ducks
+    name: Oregon Ducks (official)
+    publication: Oregon Ducks Athletics
+    url: https://goducks.com/rss?path=football
+    category: team-official
+    team: oregon-ducks
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fbs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-washington-huskies
+    name: Washington Huskies (official)
+    publication: Washington Huskies Athletics
+    url: https://gohuskies.com/rss?path=football
+    category: team-official
+    team: washington-huskies
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fbs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-illinois-fighting-illini
+    name: Illinois Fighting Illini (official)
+    publication: Illinois Fighting Illini Athletics
+    url: https://fightingillini.com/rss?path=football
+    category: team-official
+    team: illinois-fighting-illini
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fbs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-minnesota-golden-gophers
+    name: Minnesota Golden Gophers (official)
+    publication: Minnesota Golden Gophers Athletics
+    url: https://gophersports.com/rss?path=football
+    category: team-official
+    team: minnesota-golden-gophers
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fbs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-michigan-wolverines
+    name: Michigan Wolverines (official)
+    publication: Michigan Wolverines Athletics
+    url: https://mgoblue.com/rss?path=football
+    category: team-official
+    team: michigan-wolverines
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fbs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-maryland-terrapins
+    name: Maryland Terrapins (official)
+    publication: Maryland Terrapins Athletics
+    url: https://umterps.com/rss?path=football
+    category: team-official
+    team: maryland-terrapins
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fbs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-michigan-state-spartans
+    name: Michigan State Spartans (official)
+    publication: Michigan State Spartans Athletics
+    url: https://msuspartans.com/rss?path=football
+    category: team-official
+    team: michigan-state-spartans
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fbs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-rutgers-scarlet-knights
+    name: Rutgers Scarlet Knights (official)
+    publication: Rutgers Scarlet Knights Athletics
+    url: https://scarletknights.com/rss?path=football
+    category: team-official
+    team: rutgers-scarlet-knights
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fbs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-jacksonville-state-gamecocks
+    name: Jacksonville State Gamecocks (official)
+    publication: Jacksonville State Gamecocks Athletics
+    url: https://jaxstatesports.com/rss?path=football
+    category: team-official
+    team: jacksonville-state-gamecocks
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fbs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-middle-tennessee-blue-raiders
+    name: Middle Tennessee Blue Raiders (official)
+    publication: Middle Tennessee Blue Raiders Athletics
+    url: https://goblueraiders.com/rss?path=football
+    category: team-official
+    team: middle-tennessee-blue-raiders
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fbs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-delaware-blue-hens
+    name: Delaware Blue Hens (official)
+    publication: Delaware Blue Hens Athletics
+    url: https://bluehens.com/rss?path=football
+    category: team-official
+    team: delaware-blue-hens
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fbs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-fiu-panthers
+    name: FIU Panthers (official)
+    publication: FIU Panthers Athletics
+    url: https://fiusports.com/rss.aspx?path=football
+    category: team-official
+    team: fiu-panthers
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fbs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-missouri-state-bears
+    name: Missouri State Bears (official)
+    publication: Missouri State Bears Athletics
+    url: https://missouristatebears.com/rss?path=football
+    category: team-official
+    team: missouri-state-bears
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fbs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-western-kentucky-hilltoppers
+    name: Western Kentucky Hilltoppers (official)
+    publication: Western Kentucky Hilltoppers Athletics
+    url: https://wkusports.com/rss?path=football
+    category: team-official
+    team: western-kentucky-hilltoppers
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fbs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-new-mexico-state-aggies
+    name: New Mexico State Aggies (official)
+    publication: New Mexico State Aggies Athletics
+    url: http://nmstatesports.com/rss.aspx?path=football
+    category: team-official
+    team: new-mexico-state-aggies
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fbs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-sam-houston-bearkats
+    name: Sam Houston Bearkats (official)
+    publication: Sam Houston Bearkats Athletics
+    url: https://gobearkats.com/rss?path=football
+    category: team-official
+    team: sam-houston-bearkats
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fbs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-uconn-huskies
+    name: UConn Huskies (official)
+    publication: UConn Huskies Athletics
+    url: https://uconnhuskies.com/rss?path=football
+    category: team-official
+    team: uconn-huskies
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fbs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-toledo-rockets
+    name: Toledo Rockets (official)
+    publication: Toledo Rockets Athletics
+    url: https://utrockets.com/rss?path=football
+    category: team-official
+    team: toledo-rockets
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fbs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-buffalo-bulls
+    name: Buffalo Bulls (official)
+    publication: Buffalo Bulls Athletics
+    url: https://ubbulls.com/rss?path=football
+    category: team-official
+    team: buffalo-bulls
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fbs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-ohio-bobcats
+    name: Ohio Bobcats (official)
+    publication: Ohio Bobcats Athletics
+    url: https://ohiobobcats.com/rss?path=football
+    category: team-official
+    team: ohio-bobcats
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fbs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-western-michigan-broncos
+    name: Western Michigan Broncos (official)
+    publication: Western Michigan Broncos Athletics
+    url: http://wmubroncos.com/rss.aspx?path=football
+    category: team-official
+    team: western-michigan-broncos
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fbs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-miami-oh-redhawks
+    name: Miami (OH) RedHawks (official)
+    publication: Miami (OH) RedHawks Athletics
+    url: https://miamiredhawks.com/rss?path=football
+    category: team-official
+    team: miami-oh-redhawks
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fbs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-central-michigan-chippewas
+    name: Central Michigan Chippewas (official)
+    publication: Central Michigan Chippewas Athletics
+    url: https://cmuchippewas.com/rss?path=football
+    category: team-official
+    team: central-michigan-chippewas
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fbs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-eastern-michigan-eagles
+    name: Eastern Michigan Eagles (official)
+    publication: Eastern Michigan Eagles Athletics
+    url: https://emueagles.com/rss?path=football
+    category: team-official
+    team: eastern-michigan-eagles
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fbs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-umass-minutemen
+    name: UMass Minutemen (official)
+    publication: UMass Minutemen Athletics
+    url: https://umassathletics.com/rss?path=football
+    category: team-official
+    team: umass-minutemen
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fbs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-bowling-green-falcons
+    name: Bowling Green Falcons (official)
+    publication: Bowling Green Falcons Athletics
+    url: https://bgsufalcons.com/rss?path=football
+    category: team-official
+    team: bowling-green-falcons
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fbs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-ball-state-cardinals
+    name: Ball State Cardinals (official)
+    publication: Ball State Cardinals Athletics
+    url: https://ballstatesports.com/rss?path=football
+    category: team-official
+    team: ball-state-cardinals
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fbs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-kent-state-golden-flashes
+    name: Kent State Golden Flashes (official)
+    publication: Kent State Golden Flashes Athletics
+    url: https://kentstatesports.com/rss?path=football
+    category: team-official
+    team: kent-state-golden-flashes
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fbs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-akron-zips
+    name: Akron Zips (official)
+    publication: Akron Zips Athletics
+    url: https://gozips.com/rss?path=football
+    category: team-official
+    team: akron-zips
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fbs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-unlv-rebels
+    name: UNLV Rebels (official)
+    publication: UNLV Rebels Athletics
+    url: https://unlvrebels.com/rss?path=football
+    category: team-official
+    team: unlv-rebels
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fbs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-wyoming-cowboys
+    name: Wyoming Cowboys (official)
+    publication: Wyoming Cowboys Athletics
+    url: https://gowyo.com/rss?path=football
+    category: team-official
+    team: wyoming-cowboys
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fbs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-air-force-falcons
+    name: Air Force Falcons (official)
+    publication: Air Force Falcons Athletics
+    url: https://goairforcefalcons.com/rss?path=football
+    category: team-official
+    team: air-force-falcons
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fbs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-nevada-wolf-pack
+    name: Nevada Wolf Pack (official)
+    publication: Nevada Wolf Pack Athletics
+    url: http://nevadawolfpack.com/rss.aspx?path=football
+    category: team-official
+    team: nevada-wolf-pack
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fbs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-northern-illinois-huskies
+    name: Northern Illinois Huskies (official)
+    publication: Northern Illinois Huskies Athletics
+    url: https://niuhuskies.com/rss.aspx?path=football
+    category: team-official
+    team: northern-illinois-huskies
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fbs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-utep-miners
+    name: UTEP Miners (official)
+    publication: UTEP Miners Athletics
+    url: https://utepminers.com/rss.aspx?path=football
+    category: team-official
+    team: utep-miners
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fbs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-boise-state-broncos
+    name: Boise State Broncos (official)
+    publication: Boise State Broncos Athletics
+    url: https://broncosports.com/rss?path=football
+    category: team-official
+    team: boise-state-broncos
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fbs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-texas-state-bobcats
+    name: Texas State Bobcats (official)
+    publication: Texas State Bobcats Athletics
+    url: http://txst.com/rss.aspx?path=football
+    category: team-official
+    team: texas-state-bobcats
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fbs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-oregon-state-beavers
+    name: Oregon State Beavers (official)
+    publication: Oregon State Beavers Athletics
+    url: https://osubeavers.com/rss?path=football
+    category: team-official
+    team: oregon-state-beavers
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fbs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-fresno-state-bulldogs
+    name: Fresno State Bulldogs (official)
+    publication: Fresno State Bulldogs Athletics
+    url: https://gobulldogs.com/rss?path=football
+    category: team-official
+    team: fresno-state-bulldogs
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fbs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-utah-state-aggies
+    name: Utah State Aggies (official)
+    publication: Utah State Aggies Athletics
+    url: http://utahstateaggies.com/rss.aspx?path=football
+    category: team-official
+    team: utah-state-aggies
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fbs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-colorado-state-rams
+    name: Colorado State Rams (official)
+    publication: Colorado State Rams Athletics
+    url: https://csurams.com/rss?path=football
+    category: team-official
+    team: colorado-state-rams
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fbs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-georgia-bulldogs
+    name: Georgia Bulldogs (official)
+    publication: Georgia Bulldogs Athletics
+    url: https://georgiadogs.com/rss?path=football
+    category: team-official
+    team: georgia-bulldogs
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fbs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-tennessee-volunteers
+    name: Tennessee Volunteers (official)
+    publication: Tennessee Volunteers Athletics
+    url: https://utsports.com/rss?path=football
+    category: team-official
+    team: tennessee-volunteers
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fbs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-texas-longhorns
+    name: Texas Longhorns (official)
+    publication: Texas Longhorns Athletics
+    url: https://texaslonghorns.com/rss?path=football
+    category: team-official
+    team: texas-longhorns
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fbs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-alabama-crimson-tide
+    name: Alabama Crimson Tide (official)
+    publication: Alabama Crimson Tide Athletics
+    url: https://rolltide.com/rss?path=football
+    category: team-official
+    team: alabama-crimson-tide
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fbs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-oklahoma-sooners
+    name: Oklahoma Sooners (official)
+    publication: Oklahoma Sooners Athletics
+    url: https://soonersports.com/rss?path=football
+    category: team-official
+    team: oklahoma-sooners
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fbs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-ole-miss-rebels
+    name: Ole Miss Rebels (official)
+    publication: Ole Miss Rebels Athletics
+    url: https://olemisssports.com/rss?path=football
+    category: team-official
+    team: ole-miss-rebels
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fbs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-florida-gators
+    name: Florida Gators (official)
+    publication: Florida Gators Athletics
+    url: https://floridagators.com/rss?path=football
+    category: team-official
+    team: florida-gators
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fbs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-mississippi-state-bulldogs
+    name: Mississippi State Bulldogs (official)
+    publication: Mississippi State Bulldogs Athletics
+    url: https://hailstate.com/rss?path=football
+    category: team-official
+    team: mississippi-state-bulldogs
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fbs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-georgia-southern-eagles
+    name: Georgia Southern Eagles (official)
+    publication: Georgia Southern Eagles Athletics
+    url: https://gseagles.com/rss?path=football
+    category: team-official
+    team: georgia-southern-eagles
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fbs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-james-madison-dukes
+    name: James Madison Dukes (official)
+    publication: James Madison Dukes Athletics
+    url: https://jmusports.com/rss?path=football
+    category: team-official
+    team: james-madison-dukes
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fbs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-app-state-mountaineers
+    name: App State Mountaineers (official)
+    publication: App State Mountaineers Athletics
+    url: http://appstatesports.com/rss.aspx?path=football
+    category: team-official
+    team: app-state-mountaineers
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fbs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-marshall-thundering-herd
+    name: Marshall Thundering Herd (official)
+    publication: Marshall Thundering Herd Athletics
+    url: https://herdzone.com/rss?path=football
+    category: team-official
+    team: marshall-thundering-herd
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fbs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-coastal-carolina-chanticleers
+    name: Coastal Carolina Chanticleers (official)
+    publication: Coastal Carolina Chanticleers Athletics
+    url: https://goccusports.com/rss?path=football
+    category: team-official
+    team: coastal-carolina-chanticleers
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fbs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-louisiana-tech-bulldogs
+    name: Louisiana Tech Bulldogs (official)
+    publication: Louisiana Tech Bulldogs Athletics
+    url: https://latechsports.com/rss?path=football
+    category: team-official
+    team: louisiana-tech-bulldogs
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fbs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-louisiana-ragin-cajuns
+    name: Louisiana Ragin' Cajuns (official)
+    publication: Louisiana Ragin' Cajuns Athletics
+    url: https://ragincajuns.com/rss?path=football
+    category: team-official
+    team: louisiana-ragin-cajuns
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fbs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-south-alabama-jaguars
+    name: South Alabama Jaguars (official)
+    publication: South Alabama Jaguars Athletics
+    url: https://usajaguars.com/rss.aspx?path=football
+    category: team-official
+    team: south-alabama-jaguars
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fbs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-arkansas-state-red-wolves
+    name: Arkansas State Red Wolves (official)
+    publication: Arkansas State Red Wolves Athletics
+    url: https://astateredwolves.com/rss.aspx?path=football
+    category: team-official
+    team: arkansas-state-red-wolves
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fbs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-southern-miss-golden-eagles
+    name: Southern Miss Golden Eagles (official)
+    publication: Southern Miss Golden Eagles Athletics
+    url: https://southernmiss.com/rss?path=football
+    category: team-official
+    team: southern-miss-golden-eagles
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fbs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-troy-trojans
+    name: Troy Trojans (official)
+    publication: Troy Trojans Athletics
+    url: https://troytrojans.com/rss?path=football
+    category: team-official
+    team: troy-trojans
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fbs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-ul-monroe-warhawks
+    name: UL Monroe Warhawks (official)
+    publication: UL Monroe Warhawks Athletics
+    url: https://ulmwarhawks.com/rss.aspx?path=football
+    category: team-official
+    team: ul-monroe-warhawks
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fbs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-montana-state-bobcats
+    name: Montana State Bobcats (official)
+    publication: Montana State Bobcats Athletics
+    url: https://msubobcats.com/rss?path=football
+    category: team-official
+    team: montana-state-bobcats
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fcs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-northern-arizona-lumberjacks
+    name: Northern Arizona Lumberjacks (official)
+    publication: Northern Arizona Lumberjacks Athletics
+    url: https://nauathletics.com/rss.aspx?path=football
+    category: team-official
+    team: northern-arizona-lumberjacks
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fcs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-weber-state-wildcats
+    name: Weber State Wildcats (official)
+    publication: Weber State Wildcats Athletics
+    url: https://weberstatesports.com/rss?path=football
+    category: team-official
+    team: weber-state-wildcats
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fcs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-uc-davis-aggies
+    name: UC Davis Aggies (official)
+    publication: UC Davis Aggies Athletics
+    url: https://ucdavisaggies.com/rss.aspx?path=football
+    category: team-official
+    team: uc-davis-aggies
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fcs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-montana-grizzlies
+    name: Montana Grizzlies (official)
+    publication: Montana Grizzlies Athletics
+    url: https://gogriz.com/rss?path=football
+    category: team-official
+    team: montana-grizzlies
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fcs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-idaho-vandals
+    name: Idaho Vandals (official)
+    publication: Idaho Vandals Athletics
+    url: http://govandals.com/rss.aspx?path=football
+    category: team-official
+    team: idaho-vandals
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fcs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-southern-utah-thunderbirds
+    name: Southern Utah Thunderbirds (official)
+    publication: Southern Utah Thunderbirds Athletics
+    url: https://suutbirds.com/rss.aspx?path=football
+    category: team-official
+    team: southern-utah-thunderbirds
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fcs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-idaho-state-bengals
+    name: Idaho State Bengals (official)
+    publication: Idaho State Bengals Athletics
+    url: https://isubengals.com/rss.aspx?path=football
+    category: team-official
+    team: idaho-state-bengals
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fcs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-cal-poly-mustangs
+    name: Cal Poly Mustangs (official)
+    publication: Cal Poly Mustangs Athletics
+    url: https://gopoly.com/rss?path=football
+    category: team-official
+    team: cal-poly-mustangs
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fcs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-portland-state-vikings
+    name: Portland State Vikings (official)
+    publication: Portland State Vikings Athletics
+    url: https://goviks.com/rss.aspx?path=football
+    category: team-official
+    team: portland-state-vikings
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fcs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-eastern-washington-eagles
+    name: Eastern Washington Eagles (official)
+    publication: Eastern Washington Eagles Athletics
+    url: https://goeags.com/rss.aspx?path=football
+    category: team-official
+    team: eastern-washington-eagles
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fcs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-northern-colorado-bears
+    name: Northern Colorado Bears (official)
+    publication: Northern Colorado Bears Athletics
+    url: https://uncbears.com/rss?path=football
+    category: team-official
+    team: northern-colorado-bears
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fcs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-utah-tech-trailblazers
+    name: Utah Tech Trailblazers (official)
+    publication: Utah Tech Trailblazers Athletics
+    url: https://utahtechtrailblazers.com/rss.aspx?path=football
+    category: team-official
+    team: utah-tech-trailblazers
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fcs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-monmouth-hawks
+    name: Monmouth Hawks (official)
+    publication: Monmouth Hawks Athletics
+    url: https://monmouthhawks.com/rss.aspx?path=football
+    category: team-official
+    team: monmouth-hawks
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fcs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-bryant-bulldogs
+    name: Bryant Bulldogs (official)
+    publication: Bryant Bulldogs Athletics
+    url: https://bryantbulldogs.com/rss.aspx?path=football
+    category: team-official
+    team: bryant-bulldogs
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fcs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-ualbany-great-danes
+    name: UAlbany Great Danes (official)
+    publication: UAlbany Great Danes Athletics
+    url: https://ualbanysports.com/rss.aspx?path=football
+    category: team-official
+    team: ualbany-great-danes
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fcs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-campbell-fighting-camels
+    name: Campbell Fighting Camels (official)
+    publication: Campbell Fighting Camels Athletics
+    url: https://gocamels.com/rss.aspx?path=football
+    category: team-official
+    team: campbell-fighting-camels
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fcs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-stony-brook-seawolves
+    name: Stony Brook Seawolves (official)
+    publication: Stony Brook Seawolves Athletics
+    url: https://stonybrookathletics.com/rss.aspx?path=football
+    category: team-official
+    team: stony-brook-seawolves
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fcs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-elon-phoenix
+    name: Elon Phoenix (official)
+    publication: Elon Phoenix Athletics
+    url: https://elonphoenix.com/rss.aspx?path=football
+    category: team-official
+    team: elon-phoenix
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fcs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-sacred-heart-pioneers
+    name: Sacred Heart Pioneers (official)
+    publication: Sacred Heart Pioneers Athletics
+    url: https://sacredheartpioneers.com/rss?path=football
+    category: team-official
+    team: sacred-heart-pioneers
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fcs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-new-hampshire-wildcats
+    name: New Hampshire Wildcats (official)
+    publication: New Hampshire Wildcats Athletics
+    url: https://unhwildcats.com/rss?path=football
+    category: team-official
+    team: new-hampshire-wildcats
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fcs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-towson-tigers
+    name: Towson Tigers (official)
+    publication: Towson Tigers Athletics
+    url: https://towsontigers.com/rss.aspx?path=football
+    category: team-official
+    team: towson-tigers
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fcs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-rhode-island-rams
+    name: Rhode Island Rams (official)
+    publication: Rhode Island Rams Athletics
+    url: https://gorhody.com/rss.aspx?path=football
+    category: team-official
+    team: rhode-island-rams
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fcs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-maine-black-bears
+    name: Maine Black Bears (official)
+    publication: Maine Black Bears Athletics
+    url: https://goblackbears.com/rss?path=football
+    category: team-official
+    team: maine-black-bears
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fcs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-hampton-pirates
+    name: Hampton Pirates (official)
+    publication: Hampton Pirates Athletics
+    url: https://hamptonpirates.com/rss?path=football
+    category: team-official
+    team: hampton-pirates
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fcs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-merrimack-warriors
+    name: Merrimack Warriors (official)
+    publication: Merrimack Warriors Athletics
+    url: https://merrimackathletics.com/rss.aspx?path=football
+    category: team-official
+    team: merrimack-warriors
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fcs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-harvard-crimson
+    name: Harvard Crimson (official)
+    publication: Harvard Crimson Athletics
+    url: https://gocrimson.com/rss.aspx?path=football
+    category: team-official
+    team: harvard-crimson
+    enabled: false
+    verification: restricted
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fcs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Registered from the 2026-12-15 discovery sweep (feed advertised on
+      gocrimson.com) but the site answers automated requests with a bot
+      challenge instead of the feed; kept disabled because a denial is not
+      retried through another route or user agent (access policy), and SIDEARM
+      terms limit content to personal, noncommercial use"
+
+  - id: official-yale-bulldogs
+    name: Yale Bulldogs (official)
+    publication: Yale Bulldogs Athletics
+    url: http://yalebulldogs.com/rss.aspx?path=football
+    category: team-official
+    team: yale-bulldogs
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fcs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-brown-bears
+    name: Brown Bears (official)
+    publication: Brown Bears Athletics
+    url: https://brownbears.com/rss?path=football
+    category: team-official
+    team: brown-bears
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fcs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-princeton-tigers
+    name: Princeton Tigers (official)
+    publication: Princeton Tigers Athletics
+    url: https://goprincetontigers.com/rss?path=football
+    category: team-official
+    team: princeton-tigers
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fcs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-dartmouth-big-green
+    name: Dartmouth Big Green (official)
+    publication: Dartmouth Big Green Athletics
+    url: https://dartmouthsports.com/rss?path=football
+    category: team-official
+    team: dartmouth-big-green
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fcs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-penn-quakers
+    name: Penn Quakers (official)
+    publication: Penn Quakers Athletics
+    url: https://pennathletics.com/rss.aspx?path=football
+    category: team-official
+    team: penn-quakers
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fcs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-columbia-lions
+    name: Columbia Lions (official)
+    publication: Columbia Lions Athletics
+    url: https://gocolumbialions.com/rss?path=football
+    category: team-official
+    team: columbia-lions
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fcs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-cornell-big-red
+    name: Cornell Big Red (official)
+    publication: Cornell Big Red Athletics
+    url: https://cornellbigred.com/rss.aspx?path=football
+    category: team-official
+    team: cornell-big-red
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fcs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-south-carolina-state-bulldogs
+    name: South Carolina State Bulldogs (official)
+    publication: South Carolina State Bulldogs Athletics
+    url: https://scsuathletics.com/rss.aspx?path=football
+    category: team-official
+    team: south-carolina-state-bulldogs
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fcs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-north-carolina-central-eagles
+    name: North Carolina Central Eagles (official)
+    publication: North Carolina Central Eagles Athletics
+    url: https://nccueaglepride.com/rss.aspx?path=football
+    category: team-official
+    team: north-carolina-central-eagles
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fcs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-howard-bison
+    name: Howard Bison (official)
+    publication: Howard Bison Athletics
+    url: http://hubison.com/rss.aspx?path=football
+    category: team-official
+    team: howard-bison
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fcs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-norfolk-state-spartans
+    name: Norfolk State Spartans (official)
+    publication: Norfolk State Spartans Athletics
+    url: https://nsuspartans.com/rss.aspx?path=football
+    category: team-official
+    team: norfolk-state-spartans
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fcs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-south-dakota-state-jackrabbits
+    name: South Dakota State Jackrabbits (official)
+    publication: South Dakota State Jackrabbits Athletics
+    url: https://gojacks.com/rss?path=football
+    category: team-official
+    team: south-dakota-state-jackrabbits
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fcs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-south-dakota-coyotes
+    name: South Dakota Coyotes (official)
+    publication: South Dakota Coyotes Athletics
+    url: https://goyotes.com/rss.aspx?path=football
+    category: team-official
+    team: south-dakota-coyotes
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fcs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-north-dakota-fighting-hawks
+    name: North Dakota Fighting Hawks (official)
+    publication: North Dakota Fighting Hawks Athletics
+    url: http://fightinghawks.com/rss.aspx?path=football
+    category: team-official
+    team: north-dakota-fighting-hawks
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fcs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-illinois-state-redbirds
+    name: Illinois State Redbirds (official)
+    publication: Illinois State Redbirds Athletics
+    url: https://goredbirds.com/rss.aspx?path=football
+    category: team-official
+    team: illinois-state-redbirds
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fcs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-southern-illinois-salukis
+    name: Southern Illinois Salukis (official)
+    publication: Southern Illinois Salukis Athletics
+    url: https://siusalukis.com/rss?path=football
+    category: team-official
+    team: southern-illinois-salukis
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fcs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-northern-iowa-panthers
+    name: Northern Iowa Panthers (official)
+    publication: Northern Iowa Panthers Athletics
+    url: https://unipanthers.com/rss?path=football
+    category: team-official
+    team: northern-iowa-panthers
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fcs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-murray-state-racers
+    name: Murray State Racers (official)
+    publication: Murray State Racers Athletics
+    url: https://goracers.com/rss?path=football
+    category: team-official
+    team: murray-state-racers
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fcs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-indiana-state-sycamores
+    name: Indiana State Sycamores (official)
+    publication: Indiana State Sycamores Athletics
+    url: https://gosycamores.com/rss.aspx?path=football
+    category: team-official
+    team: indiana-state-sycamores
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fcs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-duquesne-dukes
+    name: Duquesne Dukes (official)
+    publication: Duquesne Dukes Athletics
+    url: https://goduquesne.com/rss?path=football
+    category: team-official
+    team: duquesne-dukes
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fcs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-liu-sharks
+    name: LIU Sharks (official)
+    publication: LIU Sharks Athletics
+    url: https://liuathletics.com/rss.aspx?path=football
+    category: team-official
+    team: liu-sharks
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fcs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-robert-morris-colonials
+    name: Robert Morris Colonials (official)
+    publication: Robert Morris Colonials Athletics
+    url: https://rmucolonials.com/rss.aspx?path=football
+    category: team-official
+    team: robert-morris-colonials
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fcs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-wagner-seahawks
+    name: Wagner Seahawks (official)
+    publication: Wagner Seahawks Athletics
+    url: https://wagnerathletics.com/rss.aspx?path=football
+    category: team-official
+    team: wagner-seahawks
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fcs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-mercyhurst-lakers
+    name: Mercyhurst Lakers (official)
+    publication: Mercyhurst Lakers Athletics
+    url: https://hurstathletics.com/rss.aspx?path=football
+    category: team-official
+    team: mercyhurst-lakers
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fcs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-saint-francis-red-flash
+    name: Saint Francis Red Flash (official)
+    publication: Saint Francis Red Flash Athletics
+    url: https://sfuathletics.com/rss.aspx?path=football
+    category: team-official
+    team: saint-francis-red-flash
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fcs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-western-illinois-leathernecks
+    name: Western Illinois Leathernecks (official)
+    publication: Western Illinois Leathernecks Athletics
+    url: https://goleathernecks.com/rss.aspx?path=football
+    category: team-official
+    team: western-illinois-leathernecks
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fcs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-ut-martin-skyhawks
+    name: UT Martin Skyhawks (official)
+    publication: UT Martin Skyhawks Athletics
+    url: https://utmsports.com/rss?path=football
+    category: team-official
+    team: ut-martin-skyhawks
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fcs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-lindenwood-lions
+    name: Lindenwood Lions (official)
+    publication: Lindenwood Lions Athletics
+    url: https://lindenwoodlions.com/rss.aspx?path=football
+    category: team-official
+    team: lindenwood-lions
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fcs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-eastern-illinois-panthers
+    name: Eastern Illinois Panthers (official)
+    publication: Eastern Illinois Panthers Athletics
+    url: https://eiupanthers.com/rss.aspx?path=football
+    category: team-official
+    team: eastern-illinois-panthers
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fcs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-tennessee-state-tigers
+    name: Tennessee State Tigers (official)
+    publication: Tennessee State Tigers Athletics
+    url: https://tsutigers.com/rss?path=football
+    category: team-official
+    team: tennessee-state-tigers
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fcs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-gardner-webb-runnin-bulldogs
+    name: Gardner-Webb Runnin' Bulldogs (official)
+    publication: Gardner-Webb Runnin' Bulldogs Athletics
+    url: https://gwusports.com/rss?path=football
+    category: team-official
+    team: gardner-webb-runnin-bulldogs
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fcs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-charleston-southern-buccaneers
+    name: Charleston Southern Buccaneers (official)
+    publication: Charleston Southern Buccaneers Athletics
+    url: https://csusports.com/rss?path=football
+    category: team-official
+    team: charleston-southern-buccaneers
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fcs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-lehigh-mountain-hawks
+    name: Lehigh Mountain Hawks (official)
+    publication: Lehigh Mountain Hawks Athletics
+    url: https://lehighsports.com/rss?path=football
+    category: team-official
+    team: lehigh-mountain-hawks
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fcs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-villanova-wildcats
+    name: Villanova Wildcats (official)
+    publication: Villanova Wildcats Athletics
+    url: http://villanova.com/rss.aspx?path=football
+    category: team-official
+    team: villanova-wildcats
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fcs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-richmond-spiders
+    name: Richmond Spiders (official)
+    publication: Richmond Spiders Athletics
+    url: https://richmondspiders.com/rss?path=football
+    category: team-official
+    team: richmond-spiders
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fcs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-fordham-rams
+    name: Fordham Rams (official)
+    publication: Fordham Rams Athletics
+    url: https://fordhamsports.com/rss.aspx?path=football
+    category: team-official
+    team: fordham-rams
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fcs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-lafayette-leopards
+    name: Lafayette Leopards (official)
+    publication: Lafayette Leopards Athletics
+    url: https://goleopards.com/rss.aspx?path=football
+    category: team-official
+    team: lafayette-leopards
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fcs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-georgetown-hoyas
+    name: Georgetown Hoyas (official)
+    publication: Georgetown Hoyas Athletics
+    url: http://guhoyas.com/rss.aspx?path=football
+    category: team-official
+    team: georgetown-hoyas
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fcs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-william-mary-tribe
+    name: William & Mary Tribe (official)
+    publication: William & Mary Tribe Athletics
+    url: https://tribeathletics.com/rss.aspx?path=football
+    category: team-official
+    team: william-mary-tribe
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fcs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-bucknell-bison
+    name: Bucknell Bison (official)
+    publication: Bucknell Bison Athletics
+    url: https://bucknellbison.com/rss?path=football
+    category: team-official
+    team: bucknell-bison
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fcs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-stetson-hatters
+    name: Stetson Hatters (official)
+    publication: Stetson Hatters Athletics
+    url: http://gohatters.com/rss.aspx?path=football
+    category: team-official
+    team: stetson-hatters
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fcs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-marist-red-foxes
+    name: Marist Red Foxes (official)
+    publication: Marist Red Foxes Athletics
+    url: https://goredfoxes.com/rss.aspx?path=football
+    category: team-official
+    team: marist-red-foxes
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fcs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-butler-bulldogs
+    name: Butler Bulldogs (official)
+    publication: Butler Bulldogs Athletics
+    url: http://butlersports.com/rss.aspx?path=football
+    category: team-official
+    team: butler-bulldogs
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fcs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-dayton-flyers
+    name: Dayton Flyers (official)
+    publication: Dayton Flyers Athletics
+    url: http://daytonflyers.com/rss.aspx?path=football
+    category: team-official
+    team: dayton-flyers
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fcs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-st-thomas-tommies
+    name: St. Thomas Tommies (official)
+    publication: St. Thomas Tommies Athletics
+    url: https://tommiesports.com/rss?path=football
+    category: team-official
+    team: st-thomas-tommies
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fcs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-san-diego-toreros
+    name: San Diego Toreros (official)
+    publication: San Diego Toreros Athletics
+    url: http://usdtoreros.com/rss.aspx?path=football
+    category: team-official
+    team: san-diego-toreros
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fcs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-drake-bulldogs
+    name: Drake Bulldogs (official)
+    publication: Drake Bulldogs Athletics
+    url: http://godrakebulldogs.com/rss.aspx?path=football
+    category: team-official
+    team: drake-bulldogs
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fcs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-davidson-wildcats
+    name: Davidson Wildcats (official)
+    publication: Davidson Wildcats Athletics
+    url: https://davidsonwildcats.com/rss?path=football
+    category: team-official
+    team: davidson-wildcats
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fcs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-morehead-state-eagles
+    name: Morehead State Eagles (official)
+    publication: Morehead State Eagles Athletics
+    url: https://msueagles.com/rss.aspx?path=football
+    category: team-official
+    team: morehead-state-eagles
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fcs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-mercer-bears
+    name: Mercer Bears (official)
+    publication: Mercer Bears Athletics
+    url: https://mercerbears.com/rss?path=football
+    category: team-official
+    team: mercer-bears
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fcs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-samford-bulldogs
+    name: Samford Bulldogs (official)
+    publication: Samford Bulldogs Athletics
+    url: https://samfordsports.com/rss?path=football
+    category: team-official
+    team: samford-bulldogs
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fcs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-wofford-terriers
+    name: Wofford Terriers (official)
+    publication: Wofford Terriers Athletics
+    url: http://woffordterriers.com/rss.aspx?path=football
+    category: team-official
+    team: wofford-terriers
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fcs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-furman-paladins
+    name: Furman Paladins (official)
+    publication: Furman Paladins Athletics
+    url: http://furmanpaladins.com/rss.aspx?path=football
+    category: team-official
+    team: furman-paladins
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fcs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-the-citadel-bulldogs
+    name: The Citadel Bulldogs (official)
+    publication: The Citadel Bulldogs Athletics
+    url: https://citadelsports.com/rss?path=football
+    category: team-official
+    team: the-citadel-bulldogs
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fcs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-vmi-keydets
+    name: VMI Keydets (official)
+    publication: VMI Keydets Athletics
+    url: https://vmikeydets.com/rss.aspx?path=football
+    category: team-official
+    team: vmi-keydets
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fcs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-stephen-f-austin-lumberjacks
+    name: Stephen F. Austin Lumberjacks (official)
+    publication: Stephen F. Austin Lumberjacks Athletics
+    url: https://sfajacks.com/rss?path=football
+    category: team-official
+    team: stephen-f-austin-lumberjacks
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fcs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-lamar-cardinals
+    name: Lamar Cardinals (official)
+    publication: Lamar Cardinals Athletics
+    url: https://lamarcardinals.com/rss.aspx?path=football
+    category: team-official
+    team: lamar-cardinals
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fcs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-incarnate-word-cardinals
+    name: Incarnate Word Cardinals (official)
+    publication: Incarnate Word Cardinals Athletics
+    url: https://uiwcardinals.com/rss.aspx?path=football
+    category: team-official
+    team: incarnate-word-cardinals
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fcs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-southeastern-louisiana-lions
+    name: Southeastern Louisiana Lions (official)
+    publication: Southeastern Louisiana Lions Athletics
+    url: https://lionsports.net/rss.aspx?path=football
+    category: team-official
+    team: southeastern-louisiana-lions
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fcs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-houston-christian-huskies
+    name: Houston Christian Huskies (official)
+    publication: Houston Christian Huskies Athletics
+    url: https://hcuhuskies.com/rss.aspx?path=football
+    category: team-official
+    team: houston-christian-huskies
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fcs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-mcneese-cowboys
+    name: McNeese Cowboys (official)
+    publication: McNeese Cowboys Athletics
+    url: https://mcneesesports.com/rss.aspx?path=football
+    category: team-official
+    team: mcneese-cowboys
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fcs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-nicholls-colonels
+    name: Nicholls Colonels (official)
+    publication: Nicholls Colonels Athletics
+    url: https://geauxcolonels.com/rss.aspx?path=football
+    category: team-official
+    team: nicholls-colonels
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fcs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-east-texas-a-m-lions
+    name: East Texas A&M Lions (official)
+    publication: East Texas A&M Lions Athletics
+    url: https://lionathletics.com/rss.aspx?path=football
+    category: team-official
+    team: east-texas-a-m-lions
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fcs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-northwestern-state-demons
+    name: Northwestern State Demons (official)
+    publication: Northwestern State Demons Athletics
+    url: https://nsudemons.com/rss.aspx?path=football
+    category: team-official
+    team: northwestern-state-demons
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fcs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-alabama-a-m-bulldogs
+    name: Alabama A&M Bulldogs (official)
+    publication: Alabama A&M Bulldogs Athletics
+    url: https://aamusports.com/rss.aspx?path=football
+    category: team-official
+    team: alabama-a-m-bulldogs
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fcs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-jackson-state-tigers
+    name: Jackson State Tigers (official)
+    publication: Jackson State Tigers Athletics
+    url: https://gojsutigers.com/rss.aspx?path=football
+    category: team-official
+    team: jackson-state-tigers
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fcs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-alabama-state-hornets
+    name: Alabama State Hornets (official)
+    publication: Alabama State Hornets Athletics
+    url: https://bamastatesports.com/rss.aspx?path=football
+    category: team-official
+    team: alabama-state-hornets
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fcs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-bethune-cookman-wildcats
+    name: Bethune-Cookman Wildcats (official)
+    publication: Bethune-Cookman Wildcats Athletics
+    url: https://bcuathletics.com/rss.aspx?path=football
+    category: team-official
+    team: bethune-cookman-wildcats
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fcs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-florida-a-m-rattlers
+    name: Florida A&M Rattlers (official)
+    publication: Florida A&M Rattlers Athletics
+    url: https://famuathletics.com/rss.aspx?path=football
+    category: team-official
+    team: florida-a-m-rattlers
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fcs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-mississippi-valley-state-delta-devils
+    name: Mississippi Valley State Delta Devils (official)
+    publication: Mississippi Valley State Delta Devils Athletics
+    url: https://mvsusports.com/rss.aspx?path=football
+    category: team-official
+    team: mississippi-valley-state-delta-devils
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fcs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-prairie-view-a-m-panthers
+    name: Prairie View A&M Panthers (official)
+    publication: Prairie View A&M Panthers Athletics
+    url: https://pvpanthers.com/rss.aspx?path=football
+    category: team-official
+    team: prairie-view-a-m-panthers
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fcs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-arkansas-pine-bluff-golden-lions
+    name: Arkansas-Pine Bluff Golden Lions (official)
+    publication: Arkansas-Pine Bluff Golden Lions Athletics
+    url: https://uapblionsroar.com/rss.aspx?path=football
+    category: team-official
+    team: arkansas-pine-bluff-golden-lions
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fcs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-alcorn-state-braves
+    name: Alcorn State Braves (official)
+    publication: Alcorn State Braves Athletics
+    url: https://alcornsports.com/rss.aspx?path=football
+    category: team-official
+    team: alcorn-state-braves
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fcs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-grambling-state-tigers
+    name: Grambling State Tigers (official)
+    publication: Grambling State Tigers Athletics
+    url: http://gsutigers.com/rss.aspx?path=football
+    category: team-official
+    team: grambling-state-tigers
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fcs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-texas-southern-tigers
+    name: Texas Southern Tigers (official)
+    publication: Texas Southern Tigers Athletics
+    url: http://tsusports.com/rss.aspx?path=football
+    category: team-official
+    team: texas-southern-tigers
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fcs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-tarleton-state-texans
+    name: Tarleton State Texans (official)
+    publication: Tarleton State Texans Athletics
+    url: https://tarletonsports.com/rss.aspx?path=football
+    category: team-official
+    team: tarleton-state-texans
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fcs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-abilene-christian-wildcats
+    name: Abilene Christian Wildcats (official)
+    publication: Abilene Christian Wildcats Athletics
+    url: https://acusports.com/rss?path=football
+    category: team-official
+    team: abilene-christian-wildcats
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fcs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-austin-peay-governors
+    name: Austin Peay Governors (official)
+    publication: Austin Peay Governors Athletics
+    url: https://letsgopeay.com/rss.aspx?path=football
+    category: team-official
+    team: austin-peay-governors
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fcs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-north-alabama-lions
+    name: North Alabama Lions (official)
+    publication: North Alabama Lions Athletics
+    url: https://roarlions.com/rss.aspx?path=football
+    category: team-official
+    team: north-alabama-lions
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fcs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-central-arkansas-bears
+    name: Central Arkansas Bears (official)
+    publication: Central Arkansas Bears Athletics
+    url: https://ucasports.com/rss.aspx?path=football
+    category: team-official
+    team: central-arkansas-bears
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fcs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-eastern-kentucky-colonels
+    name: Eastern Kentucky Colonels (official)
+    publication: Eastern Kentucky Colonels Athletics
+    url: https://ekusports.com/rss.aspx?path=football
+    category: team-official
+    team: eastern-kentucky-colonels
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fcs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
+
+  - id: official-west-georgia-wolves
+    name: West Georgia Wolves (official)
+    publication: West Georgia Wolves Athletics
+    url: https://uwgathletics.com/rss.aspx?path=football
+    category: team-official
+    team: west-georgia-wolves
+    enabled: true
+    verification: confirmed_xml
+    admission: team_dedicated
+    admission_reason: Official athletics site football feed
+    scope: dedicated
+    leagues: [ncaa-fcs]
+    priority: 100
+    poll_interval: 1h
+    acceptable_use: allowed
+    license: "Official athletics-department feed (SIDEARM platform) published by
+      the school; SIDEARM terms limit content to personal, noncommercial use,
+      and the project is non-commercial; operator decision 2026-12-15 after the
+      registry discovery sweep; subject to terms review and rollback"
