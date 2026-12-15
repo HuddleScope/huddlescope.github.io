@@ -565,6 +565,10 @@ before the policy is applied. Every source is currently `unknown`, so
 > `cbs-college-football`, `hbcugameday`, `fox-nfl`) are all
 > `acceptable_use: restricted`, so their policies cannot be `allowed`; they
 > need a terms review before any re-enablement.
+>
+> Update 2026-12-15: the bulk wave ([feed-recovery.md](feed-recovery.md))
+> enabled several of these feeds on operator decision; their image policies
+> stay as recorded here until a terms review says otherwise.
 
 | Source | Items | Items with images | Found in | Credit / licence | Notes |
 |---|---:|---:|---|---|---|

@@ -9,7 +9,7 @@ here is configuration. No CFL-specific code exists.
 | `conf/leagues.yaml` | `cfl` enabled, season 2026, `season_months` May–November, East and West Division |
 | `conf/teams/` | The nine clubs, `cfl:<slug>` identities, English and French names |
 | `conf/competition_rules.yaml` | CFL vocabulary (English and French) and U Sports exclusions, ruleset version 2 |
-| `conf/sources/` | One enabled source (wave 1) and three registered, disabled sources |
+| `conf/sources/` | Four enabled sources (wave 1 plus the 2026-12-15 bulk wave) and the two French sources registered, disabled |
 
 ## Contents
 
@@ -184,6 +184,13 @@ This run proves the pipeline end to end. It is not a substitute for the deployme
   blocker), `radio-canada-football` (written permission required from
   distribution@radio-canada.ca), `journaldemontreal-alouettes` (terms forbid
   compiling extracts).
+- **Update 2026-12-15:** the bulk re-enable wave
+  ([feed-recovery.md](feed-recovery.md#wave-bulk-re-enable-of-the-accessible-disabled-feeds-2026-12-15))
+  enabled `sportsnet-cfl`, `cflnewshub` and `cflpa` after each answered a
+  live ingestion request with valid RSS; the terms caveats are recorded in
+  each source's license note. `radio-canada-football` and
+  `journaldemontreal-alouettes` stay disabled: the wave is English-only and
+  both sources are French.
 - **Re-probed 2026-12-14:** the nine club domains were re-checked across six
   feed paths (54 requests, at least 4 s apart per host): all 404, so the "no
   official club feed" conclusion holds. No dedicated CFL team blog with a feed

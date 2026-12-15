@@ -17,31 +17,24 @@
 # switching it off again stops all of them. Never mark a source verified
 # without a dated probe.
 sources:
-  # Staged, not enabled: malformed XML. OurSports Central's United Football
-  # League feed: the league's and the teams' own press releases (signings,
-  # draft, showcases, schedule), redistributed by OurSports Central. Also
-  # carries its multi-sport "Weekly Sports League and Franchise Report", so
-  # mixed. 2026-12-06: HTTP 200 application/xml, RSS 2.0, 15 items, all
-  # dated, newest 1 day old; advertised by the league page's <link
-  # rel="alternate">. Permission is documented (its RSS page: feeds "are
-  # also available for website use, free of charge"; robots.txt allows the
-  # feed with Crawl-delay: 5), but the feed does not parse: a release
-  # description carries an unescaped "<" (a quoted e-mail header) and
-  # `ingest sources check` reports malformed_feed ("XML syntax error on line
-  # 85"). The publisher does not escape descriptions, so any release can
-  # break the whole feed. A malformed feed is never repaired by hand: enable
-  # it only after repeated probes parse (docs/ufl-coverage.md). Re-probed
-  # 2026-12-08 (issue #412, FEEDS-12) with `huddlescope ingest sources check
-  # --source oursportscentral-ufl --include-disabled`: still
-  # malformed_feed ("XML syntax error on line 91: expected element name
-  # after <") — stays disabled.
+  # OurSports Central's United Football League feed: the league's and the
+  # teams' own press releases (signings, draft, showcases, schedule),
+  # redistributed by OurSports Central. Also carries its multi-sport "Weekly
+  # Sports League and Franchise Report", so mixed. Permission is documented
+  # (its RSS page: feeds "are also available for website use, free of charge";
+  # robots.txt allows the feed with Crawl-delay: 5). It stayed disabled
+  # because an unescaped "<" in a release description broke the whole feed,
+  # and a malformed feed is never repaired by hand (docs/ufl-coverage.md).
+  # Enabled 2026-12-15 after the feed parsed on a real request: `ingest
+  # sources check --all-disabled` answered HTTP 200 valid_feed, 15 items,
+  # fresh.
   - id: oursportscentral-ufl
     name: OurSports Central — UFL
     publication: OurSports Central
     url: https://www.oursportscentral.com/feeds/l279.xml
     category: national
-    enabled: false
-    verification: malformed_xml
+    enabled: true
+    verification: confirmed_xml
     admission: strict
     scope: mixed
     leagues: [ufl]
