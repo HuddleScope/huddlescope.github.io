@@ -15,6 +15,7 @@ data files it renders are described in [README-data.md](README-data.md).
   - [Interior page rhythm (issue #402)](#interior-page-rhythm-issue-402)
   - [Publisher directory (issue #409)](#publisher-directory-issue-409)
   - [Team pages (issue #266)](#team-pages-issue-266)
+  - [Team directory search with aliases (issue #564)](#team-directory-search-with-aliases-issue-564)
   - [League sections (issue #313)](#league-sections-issue-313)
   - [Scoped RSS feeds (issues #441/#442/#443/#444/#445)](#scoped-rss-feeds-issues-441442443444445)
   - [People, topics and the tag cloud (issues #264/#265)](#people-topics-and-the-tag-cloud-issues-264265)
@@ -295,6 +296,38 @@ for before/after comparisons of a layout change.
 - `partials/team-chips.html` renders team links on homepage cards, story
   cards and story pages.
 - RSS feeds are capped at the 50 most recent entries (`[services.rss]`).
+
+### Team directory search with aliases (issue #564)
+
+The searchable team directories (`/teams/` and `/<league>/teams/`, issue
+#406) also match the **aliases** of `conf/teams/`: "stamps" finds the
+Calgary Stampeders, "canes" the Miami Hurricanes, and an ambiguous name
+like "miami" lists every Miami team, each on its canonical league-section
+page.
+
+- The snapshot team entries carry a sorted, deduplicated `aliases` list
+  (`domain.sortedAliases`; omitempty, so teams without aliases marshal
+  byte-identically). The projection resolves team metadata from the
+  configured registry, so the committed visual fixture carries the aliases
+  too.
+- `partials/league/team-list.html` appends the aliases to each entry's
+  `data-terms` after the name, abbreviation and short name;
+  `assets/js/team-directory.js` indexes them like the other terms (no
+  change to the matcher). The form is rendered hidden, so the complete
+  directory and its canonical links work without JavaScript.
+- **Keyboard focus**: a filter that hides the team entry a keyboard user
+  is standing on returns focus to the search input instead of dropping it
+  on `<body>`.
+- League switching stays a local filter: it never pushes a history entry,
+  so Back restores the unfiltered directory, and the official site link
+  (#526), the team RSS link and the story counts are untouched. The
+  separate star control for following teams arrives with the My teams
+  work (#567); nothing in the directory claims it.
+- Contract tests: the HS-RD-07 block in `scripts/site-test.sh` (rendered
+  `data-terms`), `tests/visual/team-directory.spec.mjs` (alias and
+  ambiguous-name search, focus return, history/scroll behaviour on the
+  complete 300+ team directory built by `scripts/team-directory-build.sh`
+  from the live catalog).
 
 ### League sections (issue #313)
 

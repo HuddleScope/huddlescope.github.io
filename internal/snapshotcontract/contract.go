@@ -177,7 +177,10 @@ type Team struct {
 	CompetitionID string `json:"competitionId"`
 	Conference    string `json:"conference,omitempty"`
 	Division      string `json:"division,omitempty"`
-	Website       string `json:"website,omitempty"`
+	// Aliases carries the alternative names of conf/teams/ (issue #564);
+	// the team directory search reads them from the rendered pages.
+	Aliases []string `json:"aliases,omitempty"`
+	Website string   `json:"website,omitempty"`
 }
 
 // Teams is teams.json.

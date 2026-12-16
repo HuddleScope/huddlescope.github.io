@@ -230,3 +230,83 @@ test('responsiveness: filtering the complete directory stays fast', async ({ pag
   console.log(`team directory: ${total} teams, worst filter update ${worst.toFixed(1)} ms`);
   expect(worst).toBeLessThan(100);
 });
+
+// Issue #564 (HS-RD-07): aliases and ambiguous names, keyboard focus
+// return, and history/scroll behaviour of the searchable directory.
+test.describe('aliases, ambiguous names and focus (HS-RD-07)', () => {
+  test('search matches conf/teams/ aliases, including accents and apostrophes', async ({ page }) => {
+    await page.goto(BASE + '/cfl/teams/');
+    await expect(page.locator('form[data-team-filter]')).toBeVisible();
+    const search = page.getByLabel('Search teams', { exact: true });
+
+    await search.fill('stamps');
+    expect(await visibleNames(page)).toContain('Calgary Stampeders');
+    await search.fill('b c lions');
+    expect(await visibleNames(page)).toContain('BC Lions');
+    // The registry normalizes nothing: the apostrophe is matched as typed.
+    await search.fill("elks d'edmonton");
+    expect(await visibleNames(page)).toContain('Edmonton Elks');
+  });
+
+  test('an ambiguous name lists every Miami, each on its canonical page', async ({ page }) => {
+    await page.goto(BASE + '/teams/');
+    await expect(page.locator('form[data-team-filter]')).toBeVisible();
+    await page.getByLabel('Search teams', { exact: true }).fill('miami');
+
+    const names = await visibleNames(page);
+    expect(names).toContain('Miami Dolphins');
+    expect(names).toContain('Miami Hurricanes');
+    expect(names).toContain('Miami (OH) RedHawks');
+    const links = await page.locator('[data-team-directory] [data-team]:not([hidden]) a.teams-link')
+      .evaluateAll((els) => els.map((el) => el.getAttribute('href')));
+    expect(links).toContain('/nfl/teams/miami-dolphins/');
+    expect(links).toContain('/ncaa/fbs/teams/miami-hurricanes/');
+  });
+
+  test('filtering never pushes history; Back restores the directory and scroll', async ({ page }) => {
+    await page.goto(BASE + '/teams/');
+    await expect(page.locator('form[data-team-filter]')).toBeVisible();
+
+    // Switching league is a local filter: no navigation, no history entry.
+    const before = await page.evaluate(() => history.length);
+    await page.getByLabel('League', { exact: true }).selectOption('nfl');
+    await expect(visibleTeams(page)).not.toHaveCount(0);
+    expect(await page.evaluate(() => history.length)).toBe(before);
+
+    // A team link followed and returned with Back keeps the scroll.
+    const link = page.locator('[data-team-directory] [data-team]:not([hidden]) a.teams-link').first();
+    // The site scrolls smoothly; jump so the position is final when read.
+    const scroll = await page.evaluate(() => {
+      window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' });
+      return window.scrollY;
+    });
+    expect(scroll).toBeGreaterThan(0);
+    await link.click();
+    await expect(page).toHaveURL(/\/(nfl\/)?teams\/[a-z-]+\/$/);
+    await page.goBack();
+    await expect(page.locator('form[data-team-filter]')).toBeVisible();
+    // Back restores the unfiltered directory (the filter was never part of
+    // the URL) at the position the user left: not reset to the top. The
+    // exact offset is the browser's history-restoration business; the
+    // contract here is that it does not lose the place.
+    await expect(visibleTeams(page)).toHaveCount(await teams(page).count());
+    expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+  });
+
+  test('a filter that hides the focused team returns focus to the search field', async ({ page }) => {
+    await page.goto(BASE + '/ncaa/teams/');
+    await expect(page.locator('form[data-team-filter]')).toBeVisible();
+
+    // Focus a team link, then filter it away without moving focus by hand
+    // (the value is set through the DOM, so activeElement stays the link).
+    const moved = await page.evaluate(() => {
+      const link = document.querySelector('[data-team-directory] [data-team] a.teams-link');
+      link.focus();
+      const search = document.querySelector('[data-team-filter-search]');
+      search.value = 'zzzz no such team';
+      search.dispatchEvent(new Event('input', { bubbles: true }));
+      return document.activeElement === search;
+    });
+    expect(moved).toBe(true);
+  });
+});

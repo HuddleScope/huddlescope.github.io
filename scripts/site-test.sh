@@ -2823,6 +2823,38 @@ check_internal_links "$IND"
 log "PASS: UX-05 team directory search and filters"
 
 # =============================================================================
+# Issue #564 / HS-RD-07: searchable directory with aliases
+# =============================================================================
+# The directory search index must include the conf/teams/ aliases: the
+# snapshot team entries carry them as a sorted, deduplicated `aliases` list
+# (Go: domain.sortedAliases, the snapshotcontract Team), and team-list.html
+# appends them to data-terms after the name, abbreviation and short name.
+# Browsers test the search behaviour and the no-JS list in
+# tests/visual/team-directory.spec.mjs; here the rendered index contract.
+rd07_fail() { log "FAIL: HS-RD-07: $*"; exit 1; }
+log "TEST: HS-RD-07 team directory alias terms"
+RD07_WS="$WORK_DIR/case-rd07"
+fixture_workspace "$RD07_WS" teams
+jq '.teams |= map(if .slug == "chiefs" then . + {aliases: ["kc", "kansascity"]} else . end)' \
+  "$RD07_WS/data/homepage.json" > "$RD07_WS/data/homepage.json.tmp" \
+  && mv "$RD07_WS/data/homepage.json.tmp" "$RD07_WS/data/homepage.json" \
+  || rd07_fail "the alias fixture must be written"
+RD07_OUT="$WORK_DIR/case-rd07-out"
+if ! hugo -s "$RD07_WS" --destination "$RD07_OUT" >> "$LOG_FILE" 2>&1; then
+  rd07_fail "the aliased directory snapshot must build"
+fi
+grep -q '<li data-team data-terms="Kansas City Chiefs|KC|Chiefs|kc|kansascity"' "$RD07_OUT/teams/index.html" \
+  || rd07_fail "the entry must append the snapshot aliases to its searchable terms"
+grep -q '<li data-team data-terms="Dallas Cowboys|DAL|Cowboys"' "$RD07_OUT/teams/index.html" \
+  || rd07_fail "a team without aliases must keep its name, abbreviation and short name only"
+# The alias terms are inert markup: the entry link, league and count are
+# unchanged, so the directory works without the script.
+grep -q '<a class="teams-link" href="/teams/chiefs/">' "$RD07_OUT/teams/index.html" \
+  || rd07_fail "the aliased entry must keep its canonical team link"
+check_internal_links "$RD07_OUT"
+log "PASS: HS-RD-07 team directory alias terms"
+
+# =============================================================================
 # Issue #409 / UX-08: publisher directory
 # =============================================================================
 # /sources/ is built from data/sources.json (issue #408): one card per
