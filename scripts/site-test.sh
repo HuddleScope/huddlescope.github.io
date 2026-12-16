@@ -1683,8 +1683,9 @@ grep -q 'story-evidence-unverified">Unverified' "$CARDS" || card_fail "unverifie
 grep -q 'Rumor/speculation' "$CARDS" || card_fail "unverified disclaimer missing"
 grep -q '>Original source</a>' "$CARDS" || card_fail "a publisher without a name must read 'Original source'"
 # Count inside the card column only: the small-feed latest fallback (issue
-# #132) lists the same headline again in the sidebar newswire.
-[[ "$(sed -n '/class="home-primary"/,/class="home-sidebar"/p' "$CARDS" | grep -c 'Chiefs activate veteran tackle from injured reserve')" == "1" ]] || card_fail "a summary equal to the headline must not be repeated"
+# #132) lists the same headline again in the sidebar newswire. The feed
+# column carries the stable data-feed-container hook (issue #558).
+[[ "$(sed -n '/data-feed-container/,/class="home-sidebar"/p' "$CARDS" | grep -c 'Chiefs activate veteran tackle from injured reserve')" == "1" ]] || card_fail "a summary equal to the headline must not be repeated"
 [[ "$(grep -c '<p class="story-summary">' "$CARDS")" == "4" ]] || card_fail "empty summaries must render no summary paragraph"
 sed -n '/Cowboys open the 21-day practice window/,/<\/article>/p' "$CARDS" > "$WORK_DIR/card-no-publishers.html"
 if grep -q '<a href=""' "$CARDS" || grep -q 'class="story-source"' "$WORK_DIR/card-no-publishers.html"; then
