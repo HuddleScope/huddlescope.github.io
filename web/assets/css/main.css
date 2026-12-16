@@ -908,12 +908,6 @@ main > .breadcrumbs + * {
   margin-bottom: var(--hs-space-3);
 }
 
-.read-more,
-.story-original {
-  font-size: var(--hs-text-sm);
-  font-weight: 650;
-}
-
 .story-archived-label {
   padding: 0.0625rem 0.4rem;
   border-radius: var(--hs-radius-sm);
@@ -1077,36 +1071,16 @@ main > .breadcrumbs + * {
   aspect-ratio: 16 / 9;
 }
 
-/* Compact cards: a small thumbnail beside the headline; the summary,
-   sources and metadata run the full card width underneath. */
-.story-card[data-has-media]:not(.story-card-featured) .story-body {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-content: start;
-  column-gap: var(--hs-space-4);
-}
-
-.story-card[data-has-media]:not(.story-card-featured) .story-body > * {
-  grid-column: 1 / -1;
-}
-
-.story-card[data-has-media]:not(.story-card-featured) .story-header {
-  grid-column: 1;
-  grid-row: 2;
-}
-
-.story-card[data-has-media]:not(.story-card-featured) .story-media-thumb {
-  grid-column: 2;
-  grid-row: 2;
-}
-
+/* Issue #560 (HS-RD-03): the compact card leads with its approved
+   thumbnail at full card width; a card without one is text only and no
+   space is reserved. */
 .story-media-thumb {
-  width: clamp(4.5rem, 22vw, 6rem);
+  width: 100%;
   margin-bottom: var(--hs-space-3);
 }
 
 .story-media-thumb img {
-  max-height: 8rem;
+  max-height: 12rem;
 }
 
 .story-media-crop.story-media-thumb img {
@@ -1115,6 +1089,22 @@ main > .breadcrumbs + * {
 
 .story-media-thumb .story-media-credit {
   font-size: 0.6875rem;
+}
+
+/* Issue #560 (HS-RD-03): the relative-time row and the team links sit
+   between the badges and the headline. The bookmark slot (#567) stays
+   hidden and reserves nothing until it has a control. */
+.story-when {
+  margin: 0 0 var(--hs-space-2);
+}
+
+.story-body > .team-chips {
+  margin-top: 0;
+  margin-bottom: var(--hs-space-2);
+}
+
+.story-bookmark[hidden] {
+  display: none;
 }
 
 /* Story page: one photo under the header, within the reading column. */
@@ -1127,8 +1117,8 @@ main > .breadcrumbs + * {
 }
 
 @media (min-width: 40rem) {
-  .story-media-thumb {
-    width: 8rem;
+  .story-media-thumb img {
+    max-height: 14rem;
   }
 }
 

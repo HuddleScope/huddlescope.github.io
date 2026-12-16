@@ -1,0 +1,114 @@
+{{- /* The story card (issue #560 / HS-RD-03). The one card partial shared
+       by the homepage, league and team lists, the story archive and every
+       other story listing: home-story.html adapts a snapshot story and
+       story.html adapts a story page, and both render through here.
+
+       Input (dict):
+         title      the headline (required)
+         level      heading level, 2 (listing cards) or 3 (homepage cards,
+                    default)
+         href       where the headline links; "" renders plain text
+         internal   true when href is a page of this site (no external rel)
+         media      pre-rendered story-media HTML ("" when the story has
+                    no image it may show); featured cards place it above
+                    the body, compact cards at the top of the body
+         featured   true for the featured card (hero treatment)
+         badges     pre-rendered overline HTML (league labels, evidence
+                    badge, section labels)
+         teams      team slugs for the team chips
+         publishedAt publication time (optional; skipped when zero)
+         summary    the excerpt ("" renders no paragraph)
+         publishers distinct publishers with an http(s) URL, export order
+         page       the canonical story page (optional coverage target)
+         rankHTML   pre-rendered trend/score note ("" renders no meta row)
+         evidence   the evidence state CSS ("unknown" renders no badge and
+                    no unverified treatment; the caller passes the final
+                    state)
+         disclaimer true for the unverified cautionary note
+         archived   true for archived/closed stories
+         storyID    the snapshot story ID (data-story)
+
+       Card order (issue #560): approved thumbnail, league badge, team
+       links, relative time, headline, attributed excerpt, publisher and
+       coverage count. The hidden bookmark slot is the hook #567 fills for
+       Saved stories; nothing renders in it today. Source and team links
+       stay distinct, keyboard reachable and never nested. */ -}}
+{{- $title := .title }}
+{{- $href := .href | default "" }}
+{{- $media := .media | default "" }}
+{{- $publishers := .publishers | default slice }}
+{{- $page := .page }}
+{{- $count := len $publishers }}
+{{- $maxTags := 4 }}
+{{- $primary := dict }}
+{{- with $publishers }}{{ $primary = index . 0 }}{{ end }}
+{{- $evidence := .evidence | default "unknown" }}
+<article class="story-card{{ if .featured }} story-card-featured{{ end }}{{ if eq $evidence "unverified" }} story-card-unverified{{ end }}{{ if .archived }} story-card-archived{{ end }}" data-evidence="{{ $evidence }}"{{ with .storyID }} data-story="{{ . }}"{{ end }}{{ if $media }} data-has-media{{ end }}>
+  {{- if .featured }}{{ $media | safeHTML }}{{ end }}
+  <div class="story-body">
+    {{- if not .featured }}{{ $media | safeHTML }}{{ end }}
+    {{- with .badges }}
+    <div class="story-overline">{{ . | safeHTML }}</div>
+    {{- end }}
+    {{ partial "team-chips.html" .teams }}
+    {{- with .publishedAt }}
+    <p class="story-when">{{ partial "relative-time.html" (dict "time" . "reference" $.reference) }}</p>
+    {{- end }}
+    <header class="story-header">
+      {{- $titleLink := "" }}
+      {{- with $href }}{{ $titleLink = printf "<a href=\"%s\"%s>%s</a>" . (cond $.internal "" " rel=\"noopener nofollow\"") $title }}{{ else }}{{ $titleLink = $title }}{{ end }}
+      {{- if eq (.level | default 3) 2 }}
+      <h2 class="story-title{{ if .featured }} story-title-featured{{ end }}">{{ $titleLink | safeHTML }}</h2>
+      {{- else }}
+      <h3 class="story-title{{ if .featured }} story-title-featured{{ end }}">{{ $titleLink | safeHTML }}</h3>
+      {{- end }}
+    </header>
+    {{- with .summary }}
+    <p class="story-summary">{{ . }}</p>
+    {{- end }}
+    {{- /* Publisher chips always open the original articles. The coverage
+           affordance opens the story page: the "+N more" link when more
+           publishers exist than chips, else the coverage count, so a card
+           has one coverage link besides its headline (issue #345). */}}
+    {{- if gt $count 0 }}
+    <div class="story-source">
+      {{- if gt $count 1 }}
+        {{- if and $page (le $count $maxTags) }}
+      <p class="story-publishers-count"><a href="{{ $page.RelPermalink }}">Covered by {{ $count }} sources<span class="visually-hidden">: see all coverage</span></a></p>
+        {{- else }}
+      <p class="story-publishers-count">Covered by {{ $count }} sources</p>
+        {{- end }}
+      <ul class="story-coverage" aria-label="Publishers covering this story">
+        {{- range first $maxTags $publishers }}
+        <li class="story-coverage-item"><a href="{{ .url }}" rel="noopener nofollow">{{ .name | default "Original source" }}</a></li>
+        {{- end }}
+        {{- if gt $count $maxTags }}
+        {{- $more := sub $count $maxTags }}
+        <li class="story-coverage-more">
+          {{- with $page }}
+          {{- /* WCAG 2.5.3 (issue #150): the accessible name starts with the
+                 visible text, so speech users can say what they see. */}}
+          <a href="{{ .RelPermalink }}">+{{ $more }} more<span class="visually-hidden">: see all {{ $count }} sources</span></a>
+          {{- else }}
+          +{{ $more }} more
+          {{- end }}
+        </li>
+        {{- end }}
+      </ul>
+      {{- else }}
+      <p class="story-source-single">From <a href="{{ $primary.url }}" rel="noopener nofollow">{{ $primary.name | default "Original source" }}</a></p>
+      {{- end }}
+    </div>
+    {{- end }}
+    {{- with .rankHTML }}
+    <div class="story-meta">{{ . | safeHTML }}</div>
+    {{- end }}
+    {{- /* Bookmark slot (issue #560 / HS-RD-03): the hook the Saved
+           stories work (#567) fills with its control. Hidden and empty
+           until then, so no card reserves dead space. */}}
+    <div class="story-bookmark" data-story-bookmark hidden></div>
+    {{- with .disclaimer }}
+    <p class="story-disclaimer">{{ . }}</p>
+    {{- end }}
+  </div>
+</article>

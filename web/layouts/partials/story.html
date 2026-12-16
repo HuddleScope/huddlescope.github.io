@@ -1,50 +1,100 @@
-{{- /* Archive card (issues #148, #149): story archive, team, people and
-   topic lists. Same visual vocabulary as the homepage card. The headline
-   opens the grouped story page; a single-source story also links straight
-   to the publisher. Publisher names come from the page's front matter. */ -}}
-{{- $names := slice }}
-{{- range .Params.articles }}{{ if and .source (not (in $names .source)) }}{{ $names = $names | append .source }}{{ end }}{{ end }}
-{{- $single := and (not .Params.articles) .Params.sourceURL }}
-{{- $archived := in (slice "archived" "closed") .Params.status }}
-{{- /* Optional thumbnail (issue #323): same partial and rules as the
-       homepage cards; nothing at all when the story has no image. */}}
-{{- $media := partial "story-media.html" (dict "image" .Params.image "role" "thumb") | strings.TrimSpace | safeHTML }}
-<article class="story-card{{ if $archived }} story-card-archived{{ end }}" data-evidence="{{ .Params.evidence | default "unknown" }}"{{ if $media }} data-has-media{{ end }}>
-  <div class="story-body">
-  <div class="story-overline">
-    <span class="story-overline-label">{{ if gt (len $names) 1 }}{{ len $names }} publishers{{ else }}Single source{{ end }}</span>
-    {{- if $archived }}<span class="story-archived-label">Archived</span>{{ end }}
-    {{- partial "league/labels.html" (dict "leagues" .Params.leagues "link" false) }}
-    {{- /* Same evidence badge as the homepage card and the story page
-           (issue #343), so team and archive listings agree with them. */}}
-    {{- partial "evidence-badge.html" (dict "state" .Params.evidence) }}
-  </div>
-  <header class="story-header">
-    <h2 class="story-title"><a href="{{ .RelPermalink }}">{{ .Title }}</a></h2>
-  </header>
-  {{- $media }}
-  {{- with $names }}
-    {{- /* Generated multi-source story (#266): who covered it, never the
-           page body. */}}
-  <p class="story-summary">
-    {{- if gt (len .) 1 }}Covered by {{ delimit (first 3 .) ", " }}{{ if gt (len .) 3 }} and {{ sub (len .) 3 }} more{{ end }}.
-    {{- else }}From {{ index . 0 }}.{{ end -}}
-  </p>
-  {{- else }}
-    {{- with .Description }}
-  <p class="story-summary">{{ . }}</p>
+{{- /* Archive card (issues #148, #149, #560 / HS-RD-03): story archive,
+   team, people and topic listings. This adapter reads a story page and
+   renders the shared card (partials/story-card.html) — the same partial
+   the homepage and league lists use — so every listing agrees.
+
+   Publisher names come from the page's front matter. Link rule (#510–
+   #513, kept from #345): a story covered by two or more distinct
+   publishers opens its canonical story page; a single publisher (its
+   articles or the legacy sourceURL) opens that publisher's article
+   directly. */ -}}
+{{- /* Distinct publishers with a public article URL, in export order. */ -}}
+{{- $publishers := slice }}
+{{- $seen := slice }}
+{{- range .Params.articles }}
+  {{- $url := trim (.sourceURL | default "") " " }}
+  {{- $lower := lower $url }}
+  {{- if or (hasPrefix $lower "https://") (hasPrefix $lower "http://") }}
+    {{- $key := lower (trim (.sourceID | default .source | default $url) " ") }}
+    {{- if not (in $seen $key) }}
+      {{- $seen = $seen | append $key }}
+      {{- $publishers = $publishers | append (dict "name" (.source | default "") "url" $url) }}
     {{- end }}
   {{- end }}
-  {{ partial "team-chips.html" .Params.teams }}
-  <div class="story-meta">
-    {{- if not .Date.IsZero }}
-    <time class="story-date" datetime="{{ .Date.UTC.Format "2006-01-02T15:04:05Z07:00" }}">{{ .Date.UTC.Format "Jan 2, 2006" }}</time>
-    {{- end }}
-    {{- if $single }}
-    <a class="story-original" href="{{ .Params.sourceURL }}" rel="noopener nofollow">Read at {{ .Params.publication | default .Params.source | default "the original source" }}<span aria-hidden="true"> ↗</span></a>
-    {{- else }}
-    <a class="read-more" href="{{ .RelPermalink }}" aria-label="See all coverage: {{ .Title }}">See all coverage <span aria-hidden="true">→</span></a>
-    {{- end }}
-  </div>
-  </div>
-</article>
+{{- end }}
+{{- $legacy := "" }}
+{{- if and (not $publishers) .Params.sourceURL }}
+  {{- $legacy = .Params.sourceURL }}
+{{- end }}
+{{- $count := len $publishers }}
+{{- /* Headline target: the canonical page for two or more publishers; the
+       article for one, including the legacy single-source field; the page
+       otherwise (no public URL at all). */ -}}
+{{- $href := .RelPermalink }}
+{{- $internal := true }}
+{{- if eq $count 1 }}
+  {{- $href = (index $publishers 0).url }}
+  {{- $internal = false }}
+{{- else if $legacy }}
+  {{- $href = $legacy }}
+  {{- $internal = false }}
+{{- end }}
+{{- $archived := in (slice "archived" "closed") .Params.status }}
+{{- $evidence := .Params.evidence | default "unknown" }}
+{{- /* Optional thumbnail (issue #323): same partial and rules as the
+       homepage cards; nothing at all when the story has no image. */}}
+{{- $media := partial "story-media.html" (dict "image" .Params.image "role" "thumb" "href" $href "internal" $internal "title" .Title) | strings.TrimSpace }}
+{{- $names := slice }}
+{{- range .Params.articles }}{{ if and .source (not (in $names .source)) }}{{ $names = $names | append .source }}{{ end }}{{ end }}
+{{- /* Overline: coverage count, archived state, league labels and the
+       evidence badge, exactly as the listings showed before the shared
+       card. */ -}}
+{{- $badges := "" }}
+{{- if $legacy }}
+  {{- $badges = printf "%s%s" $badges "<span class=\"story-overline-label\">Single source</span>" }}
+{{- else if gt (len $names) 1 }}
+  {{- $badges = printf "%s%s" $badges (printf "<span class=\"story-overline-label\">%d publishers</span>" (len $names)) }}
+{{- else }}
+  {{- $badges = printf "%s%s" $badges "<span class=\"story-overline-label\">Single source</span>" }}
+{{- end }}
+{{- if $archived }}{{ $badges = printf "%s%s" $badges "<span class=\"story-archived-label\">Archived</span>" }}{{ end }}
+{{- $badges = printf "%s%s" $badges (partial "league/labels.html" (dict "leagues" .Params.leagues "link" false)) }}
+{{- /* Same evidence badge as the homepage card and the story page
+       (issue #343), so team and archive listings agree with them. */ -}}
+{{- $badges = printf "%s%s" $badges (partial "evidence-badge.html" (dict "state" $evidence)) }}
+{{- /* Attributed excerpt: who covered a multi-source story, else the
+       page's description; a summary equal to the headline adds nothing. */ -}}
+{{- $summary := "" }}
+{{- if gt (len $names) 1 }}
+  {{- $summary = printf "Covered by %s" (delimit (first 3 $names) ", ") }}
+  {{- if gt (len $names) 3 }}{{ $summary = printf "%s and %d more" $summary (sub (len $names) 3) }}{{ end }}
+  {{- $summary = printf "%s." $summary }}
+{{- else }}
+  {{- with .Description }}{{ if ne (trim . " ") (trim $.Title " ") }}{{ $summary = . }}{{ end }}{{ end }}
+{{- end }}
+{{- $publishedAt := "" }}
+{{- if not .Date.IsZero }}{{ $publishedAt = .Date }}{{ end }}
+{{- /* Single-source chip (legacy pages): the display name the old "Read
+       at" link used. */ -}}
+{{- if and $legacy (not $publishers) }}
+  {{- $name := .Params.publication | default .Params.source | default "Original source" }}
+  {{- $publishers = slice (dict "name" $name "url" $legacy) }}
+{{- end }}
+{{- partial "story-card.html" (dict
+  "title" .Title
+  "level" 2
+  "href" $href
+  "internal" $internal
+  "media" $media
+  "featured" false
+  "badges" $badges
+  "teams" .Params.teams
+  "publishedAt" $publishedAt
+  "summary" $summary
+  "publishers" $publishers
+  "page" .
+  "rankHTML" ""
+  "evidence" $evidence
+  "disclaimer" ""
+  "archived" $archived
+  "storyID" (.Params.storyID | default "")) }}

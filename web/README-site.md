@@ -8,6 +8,7 @@ data files it renders are described in [README-data.md](README-data.md).
 - [Structure](#structure)
   - [Design system (issue #145)](#design-system-issue-145)
   - [Homepage shell (issue #558)](#homepage-shell-issue-558)
+  - [Shared story card (issue #560)](#shared-story-card-issue-560)
   - [Interior page rhythm (issue #402)](#interior-page-rhythm-issue-402)
   - [Publisher directory (issue #409)](#publisher-directory-issue-409)
   - [Team pages (issue #266)](#team-pages-issue-266)
@@ -77,6 +78,30 @@ recorded at the top of the stylesheet); geometry and page weight are
 regression-tested by `tests/visual/shell.spec.mjs` and measured with
 `scripts/homepage-baseline.sh` against the reusable `homepage-shell`
 fixture.
+
+### Shared story card (issue #560)
+
+One partial, `partials/story-card.html`, renders every listing card — the
+homepage, league and team lists, the story archive and the other term
+listings. Two thin adapters feed it: `partials/home-story.html` (a snapshot
+story: link resolution, evidence normalisation, trend/score) and
+`partials/story.html` (a story page's front matter). The card order is
+fixed: approved thumbnail, league badge, team links, relative time,
+headline, attributed excerpt, publisher and coverage count. The compact
+thumbnail leads the card at full width; the featured card keeps its hero.
+
+- The headline keeps the #510–#513 link rule: a story with two or more
+  distinct publishers opens its canonical story page; a single publisher
+  (its articles or the legacy `sourceURL`) opens that publisher's article
+  directly. Source chips and team links are plain keyboard-reachable
+  anchors; no card nests one anchor inside another.
+- Dates are relative and machine-readable: `partials/relative-time.html`
+  shows a build-time age ("9 h ago", measured against the snapshot's
+  `generatedAt`, so rebuilds stay byte-identical) with the exact instant in
+  `datetime` and the absolute time in `title` — no JavaScript involved.
+- Every card ends with a hidden bookmark slot (`data-story-bookmark`),
+  the hook the Saved-stories work (#567) fills; it reserves no space until
+  then.
 
 ### Interior page rhythm (issue #402)
 
