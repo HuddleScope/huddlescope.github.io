@@ -1287,13 +1287,17 @@ if ! grep -q 'class="team-headline-team" href="/nfl/teams/49ers/"' "$NEWS06_INDE
   log "FAIL: by-team section must show the latest unseen story per team"
   exit 1
 fi
-# No story URL may appear in two homepage sections.
+# No story URL may appear in two homepage sections. The Trending now panel
+# is excluded from this union on purpose (issue #563): it may repeat a feed
+# headline by design; its own no-repeat rules are asserted in the HS-RD-06
+# block (never the rotator's stories, never the Latest panel while
+# alternatives exist, no repeats within the list).
 section_urls() {
   sed -n "/$1/,/$2/p" "$NEWS06_INDEX" | grep -o 'href="https://[^"]*"' | sort -u
 }
 DUP_URLS=$({
   section_urls 'data-featured-rotator' 'id="teams-heading"'
-  section_urls 'id="teams-heading"' 'id="latest-heading"'
+  section_urls 'id="teams-heading"' 'id="trending-heading"'
   section_urls 'id="latest-heading"' 'class="sidebar-about"'
 } | sort | uniq -d)
 if [ -n "$DUP_URLS" ]; then
@@ -1323,7 +1327,8 @@ latest_items() {
 }
 latest_dup_urls() {
   {
-    sed -n '/data-featured-rotator/,/id="latest-heading"/p' "$1" | grep -o 'href="https://[^"]*"' | sort -u
+    sed -n '/data-featured-rotator/,/id="teams-heading"/p' "$1" | grep -o 'href="https://[^"]*"' | sort -u
+    sed -n '/id="teams-heading"/,/id="trending-heading"/p' "$1" | grep -o 'href="https://[^"]*"' | sort -u
     sed -n '/id="latest-heading"/,/class="sidebar-about"/p' "$1" | grep -o 'href="https://[^"]*"' | sort -u
   } | sort | uniq -d
 }
@@ -1346,6 +1351,21 @@ if [[ "$(latest_items "$LARGE_INDEX")" -lt 5 ]]; then
 fi
 if [[ -n "$(latest_dup_urls "$LARGE_INDEX")" ]] || grep -q 'data-latest-fallback' "$LARGE_INDEX"; then
   log "FAIL: large snapshot latest updates must not repeat featured, ranked or team stories"
+  exit 1
+fi
+# Issue #563: with 40 stories there are always non-Latest alternatives, so
+# Trending now must fill all five slots without repeating a Latest headline.
+RD06_LARGE_TREND=$(sed -n '/id="trending-heading"/,/id="latest-heading"/p' "$LARGE_INDEX" | grep -c 'class="trending-item"' || true)
+if [[ "$RD06_LARGE_TREND" != "5" ]]; then
+  log "FAIL: large snapshot must fill five Trending now slots (got $RD06_LARGE_TREND)"
+  exit 1
+fi
+RD06_LARGE_DUP=$({
+  sed -n '/id="trending-heading"/,/id="latest-heading"/p' "$LARGE_INDEX" | grep -o 'href="https://[^"]*"' | sort -u
+  sed -n '/id="latest-heading"/,/class="sidebar-about"/p' "$LARGE_INDEX" | grep -o 'href="https://[^"]*"' | sort -u
+} | uniq -d)
+if [[ -n "$RD06_LARGE_DUP" ]]; then
+  log "FAIL: Trending now must not repeat Latest headlines while alternatives exist: $RD06_LARGE_DUP"
   exit 1
 fi
 PARTIAL_INDEX="$(latest_case 24)"
@@ -2228,6 +2248,104 @@ fi
 RD05_SECOND=$(jq -r '(.stories | sort_by(-.score) | .[1].title)' "$WEB_DIR/data/homepage.json")
 sed '/<section class="featured-story"/,/<\/section>/d' "$RD05_ONE_OUT/index.html" | grep -q "$RD05_SECOND" || rd05_fail "the previous lead must return to the ranked feed"
 log "PASS: top-story rotator (split card, manual navigation, exclusions, zero/one candidates)"
+
+# Issue #563 (HS-RD-06): Trending now and Latest updates share one sidebar
+# panel behind two tabs. Trending ranks by a documented, deterministic
+# recent-coverage measure (fresh within 72h of generatedAt first, then
+# distinct-publisher count descending, then recency, then story ID); it
+# never repeats the rotator's stories, keeps league and team context, caps
+# at [params.homepage].trending, and a My teams panel stays reserved below.
+rd06_fail() { log "FAIL: trending/latest sidebar (#563): $*"; exit 1; }
+RD06_HOME="$WEB_DIR/public/index.html"
+grep -q '<div class="sidebar-tabs" data-sidebar-tabs hidden role="group" aria-label="Sidebar section">' "$RD06_HOME" || rd06_fail "the tab strip must render hidden until the script reveals it"
+grep -q 'data-sidebar-tab="trending" aria-pressed="true"' "$RD06_HOME" || rd06_fail "Trending now must be the default pressed tab"
+grep -q 'data-sidebar-tab="latest" aria-pressed="false"' "$RD06_HOME" || rd06_fail "Latest updates must render as the second tab"
+grep -q 'data-sidebar-tab-panel="trending"' "$RD06_HOME" || rd06_fail "the Trending panel is missing"
+grep -q 'data-sidebar-tab-panel="latest"' "$RD06_HOME" || rd06_fail "the Latest panel is missing"
+grep -q '<div class="sidebar-panel" data-my-teams-panel hidden>' "$RD06_HOME" || rd06_fail "the My teams panel must stay reserved (hidden) below the tabs"
+grep -qE 'src="/js/sidebar-tabs\.min\.[a-f0-9]+\.js" integrity=' "$RD06_HOME" || rd06_fail "the sidebar-tab script must load fingerprinted with integrity"
+RD06_JS=$(ls "$WEB_DIR"/public/js/sidebar-tabs.min.*.js | head -1)
+if grep -q 'setInterval\|fetch(\|XMLHttpRequest' "$RD06_JS"; then
+  rd06_fail "the sidebar tabs must not fetch anything"
+fi
+# The 3-story sample puts every story in the rotator: no candidates are
+# left, so Trending falls to its accessible empty state with a working
+# static link.
+if grep -q 'class="trending-list"' "$RD06_HOME"; then
+  rd06_fail "a snapshot with no non-rotator stories must not render a Trending list"
+fi
+grep -q 'class="trending-empty"' "$RD06_HOME" || rd06_fail "the empty state must be worded"
+sed -n '/class="trending-empty"/,/p>/p' "$RD06_HOME" | grep -q 'href="/stories/"' || rd06_fail "the empty state must offer a working static link"
+
+# Ordering: fresh stories first, then distinct-publisher coverage, then
+# recency with a stable ID tie-break; old and missing dates rank last and
+# a story reusing an already-listed article URL is deduplicated away.
+RD06_WS="$WORK_DIR/case-trending"
+site_workspace_prepare "$SRC_WEB_DIR" "$RD06_WS" > /dev/null
+cp "$FIXTURES_DIR/feeds.json" "$RD06_WS/data/feeds.json"
+cp "$FIXTURES_DIR/sources.json" "$RD06_WS/data/sources.json"
+cat > "$TEST_FIXTURES_DIR/rd06.jq" <<'EOF'
+.stories[0] as $base
+| def pub($id; $name): { id: $id, name: $name, url: ("https://" + $id + ".test/nfl/story") };
+  (.stories = [
+    ($base * { id: "rd06-lead", title: "Rd06 lead story", score: 99, storyPath: "/stories/rd06-lead/",
+               lastPublishedAt: "2026-11-13T09:00:00Z", firstPublishedAt: "2026-11-13T09:00:00Z",
+               publishers: [$base.publishers[0]] }),
+    ($base * { id: "rd06-fresh-high", title: "Rd06 fresh high coverage", score: 90, storyPath: "/stories/rd06-fresh-high/",
+               lastPublishedAt: "2026-11-13T07:00:00Z", firstPublishedAt: "2026-11-13T07:00:00Z", teams: ["chiefs"],
+               publishers: [pub("rd06-pub1"; "Pub 1"), pub("rd06-pub2"; "Pub 2"), pub("rd06-pub3"; "Pub 3")] }),
+    ($base * { id: "rd06-fresh-low", title: "Rd06 fresh low coverage", score: 80, storyPath: "/stories/rd06-fresh-low/",
+               lastPublishedAt: "2026-11-13T08:00:00Z", firstPublishedAt: "2026-11-13T08:00:00Z",
+               publishers: [pub("rd06-pub9"; "Pub 9")] }),
+    ($base * { id: "rd06-dup-url", title: "Rd06 duplicate article URL", score: 85, storyPath: "/stories/rd06-dup-url/",
+               lastPublishedAt: "2026-11-13T06:00:00Z", firstPublishedAt: "2026-11-13T06:00:00Z",
+               publishers: [pub("rd06-pub1"; "Pub 1")] }),
+    ($base * { id: "rd06-old-high", title: "Rd06 old high coverage", score: 70, storyPath: "/stories/rd06-old-high/",
+               lastPublishedAt: "2026-11-03T10:00:00Z", firstPublishedAt: "2026-11-03T10:00:00Z",
+               publishers: [pub("rd06-pub4"; "Pub 4"), pub("rd06-pub5"; "Pub 5")] }),
+    ($base * { id: "rd06-missing-date", title: "Rd06 missing date", score: 60, storyPath: "/stories/rd06-missing-date/",
+               lastPublishedAt: "", firstPublishedAt: "",
+               publishers: [pub("rd06-pub6"; "Pub 6")] })
+  ])
+EOF
+if ! jq -f "$TEST_FIXTURES_DIR/rd06.jq" "$FIXTURES_DIR/homepage.json" > "$RD06_WS/data/homepage.json"; then
+  rd06_fail "the rd06 fixture could not be generated"
+fi
+RD06_OUT="$TEST_FIXTURES_DIR/rd06-public"
+# featured=1 keeps the ordering candidates out of the rotator.
+if ! HUGO_PARAMS_HOMEPAGE_FEATURED=1 hugo -s "$RD06_WS" --destination "$RD06_OUT" >> "$LOG_FILE" 2>&1; then
+  rd06_fail "the trending ordering fixture must build (disabled leagues included)"
+fi
+RD06_TREND=$(sed -n '/id="trending-heading"/,/id="latest-heading"/p' "$RD06_OUT/index.html" | grep -o 'trending-item" data-story="[^"]*"' | sed 's/.*data-story="//; s/"$//')
+if [[ "$RD06_TREND" != $'rd06-fresh-high\nrd06-fresh-low\nrd06-old-high\nrd06-missing-date' ]]; then
+  rd06_fail "trending order must be fresh-first, then coverage, then recency/ID; old and missing dates last, duplicate URL deduplicated (got: $(echo "$RD06_TREND" | tr '\n' ' '))"
+fi
+RD06_TREND_HTML=$(sed -n '/id="trending-heading"/,/id="latest-heading"/p' "$RD06_OUT/index.html")
+if grep -q 'rd06-lead' <<< "$RD06_TREND_HTML"; then
+  rd06_fail "the active lead must stay out of Trending now"
+fi
+grep -q '>NFL</span>' <<< "$RD06_TREND_HTML" || rd06_fail "trending items must keep their league context"
+grep -q 'href="/nfl/teams/chiefs/"' <<< "$RD06_TREND_HTML" || rd06_fail "trending items must keep their team context"
+grep -q '>3 outlets</span>' <<< "$RD06_TREND_HTML" || rd06_fail "trending items must show the distinct-publisher count"
+grep -q '>1 outlet</span>' <<< "$RD06_TREND_HTML" || rd06_fail "the singular outlet count must read correctly"
+# Latest keeps its own contract next to Trending: league context too.
+sed -n '/id="latest-heading"/,/class="sidebar-about"/p' "$RD06_OUT/index.html" | grep -q '>NFL</span>' || rd06_fail "latest items must keep their league context"
+# Determinism: the same snapshot built twice (identical timestamps) must
+# produce a byte-identical homepage.
+RD06_AGAIN="$TEST_FIXTURES_DIR/rd06-again"
+if ! HUGO_PARAMS_HOMEPAGE_FEATURED=1 hugo -s "$RD06_WS" --destination "$RD06_AGAIN" >> "$LOG_FILE" 2>&1; then
+  rd06_fail "the repeat build must succeed"
+fi
+if ! cmp -s "$RD06_OUT/index.html" "$RD06_AGAIN/index.html"; then
+  rd06_fail "two builds of an identical snapshot must produce identical homepages"
+fi
+# The configured cap drives the list: trending=2 shows two numbered items.
+RD06_TWO="$TEST_FIXTURES_DIR/rd06-two"
+if ! HUGO_PARAMS_HOMEPAGE_FEATURED=1 HUGO_PARAMS_HOMEPAGE_TRENDING=2 hugo -s "$RD06_WS" --destination "$RD06_TWO" >> "$LOG_FILE" 2>&1; then
+  rd06_fail "the trending=2 build must succeed"
+fi
+[[ "$(sed -n '/id="trending-heading"/,/id="latest-heading"/p' "$RD06_TWO/index.html" | grep -c 'class="trending-item"' || true)" == "2" ]] || rd06_fail "trending=2 must cap the list at two items"
+log "PASS: trending/latest sidebar (tabs, recent-coverage order, dedup, empty state, determinism)"
 
 # Issue #149 (BRAND-06): archive, story detail, sources, feed status and
 # About share the design system: breadcrumbs, one readable column, labelled
@@ -3112,6 +3230,108 @@ grep -q '<a href="/stories/">Browse all stories</a>' "$EMPTY_WS/public/archive/i
   || hs033_fail "the archive empty state must offer the story archive"
 
 log "PASS: HS-033 date archive (months, pagination, ownership) and static search (index, cap, no-JS fallback)"
+
+# =============================================================================
+# Issue #573: a month of the date archive is resolved once per build
+# =============================================================================
+# Hugo renders a list template once per paginator page, so the month's story
+# slugs must not be resolved inside layouts/archive/term.html: an n-story
+# month at pageSize P would then run n site.GetPage lookups on each of its
+# ceil(n/P) pages (n x ceil(n/P) instead of n), which is what made the date
+# archive quadratic in the size of its largest month — the same mistake the
+# note in partials/stories/archive-order.html records for /stories/
+# (issue #506). The term layout reads the month through partialCached keyed
+# by the month, so the lookups run once per month per build. These guards
+# fail if that resolution moves back into the per-page template.
+log "TEST: HS-573 date archive month resolution"
+hs573_fail() { log "FAIL: HS-573: $*"; exit 1; }
+
+if grep -rn 'site\.GetPage' "$SRC_WEB_DIR/layouts/archive/" >> "$LOG_FILE" 2>&1; then
+  hs573_fail "an archive layout resolves story pages inline: Hugo renders it once per paginator page, so a month would be scanned once per output page instead of once per build"
+fi
+[[ -f "$SRC_WEB_DIR/layouts/partials/archive/month-stories.html" ]] \
+  || hs573_fail "the cached month resolver partial is missing"
+grep -q 'partialCached "archive/month-stories.html" . .Params.month' "$SRC_WEB_DIR/layouts/archive/term.html" \
+  || hs573_fail "the month pages must read their stories through partialCached keyed by the month (a constant key would make every month share one list)"
+# The resolver is only ever reached through the cache: an uncached partial
+# call runs the month's lookups again on every paginator page, which is the
+# regression this guard exists to catch.
+if grep -rn 'partial "archive/month-stories.html"' "$SRC_WEB_DIR/layouts/" >> "$LOG_FILE" 2>&1; then
+  hs573_fail "the month resolver must be called through partialCached, never through a plain partial call"
+fi
+
+# The cached list is the whole month, not a page of it: a month of 30 stories
+# at pageSize 7 renders 5 pages and every story lands on exactly one of them,
+# newest first. The HS-033 case has two and three stories per month, so this
+# is the shape that exercises a month spanning several pages.
+ARCHIVE_BULK_WS="$WORK_DIR/case-archive-bulk"
+fixture_workspace "$ARCHIVE_BULK_WS" archive
+jq '
+  ([range(0; 28)] | map(
+    . as $i | ("archive-case-bulk-" + ($i | tostring)) as $s
+    | { storyId: $s, slug: $s,
+        firstSeenAt: "2024-03-01T00:00:00Z",
+        title: ("Archive case: bulk " + ($i | tostring)),
+        description: ("Archive case: bulk " + ($i | tostring) + " \u2014 summary."),
+        canonical: ("/stories/" + $s + "/"),
+        teams: [],
+        articles: [{ sourceId: "espn", sourceName: "ESPN",
+                     url: ("https://espn.example.com/nfl/" + $s),
+                     title: ("ESPN coverage of " + $s),
+                     publishedAt: "2024-03-02T00:00:00Z" }],
+        source: "espn", pageKey: $s,
+        firstPublishedAt: "2024-03-01T00:00:00Z",
+        lastPublishedAt: "2024-03-02T00:00:00Z" })) as $bulk
+  | .storyPages += $bulk
+  | .stories += ($bulk | map({
+      id: .storyId, title: .title, summary: .description,
+      firstPublishedAt: .firstPublishedAt, lastPublishedAt: .lastPublishedAt,
+      score: 50, evidenceLevel: "reported", evidenceLevelCSS: "reported",
+      publishers: [{ id: "espn-nfl", name: "ESPN", url: "https://espn.example.com/nfl/x" }],
+      teams: [], storyPath: .canonical }))
+' "$FIXTURES_DIR/cases/archive/homepage.json" > "$ARCHIVE_BULK_WS/data/homepage.json"
+ARCHIVE_BULK_OUT="$WORK_DIR/case-archive-bulk-out"
+if ! HUGO_PARAMS_ARCHIVE_PAGESIZE=7 hugo -s "$ARCHIVE_BULK_WS" --destination "$ARCHIVE_BULK_OUT" >> "$LOG_FILE" 2>&1; then
+  hs573_fail "the archive snapshot must build with a 30-story month"
+fi
+ARCHIVE_BULK_MONTH="$ARCHIVE_BULK_OUT/archive/2024-03"
+# 30 stories at pageSize 7: page 1 plus page/2..page/5.
+# The month's stories are read back through the story identity every card
+# carries (data-story, set from the projection's storyId by
+# content/stories/_content.gotmpl). Pinning the headline markup instead would
+# make this test fail on any card change: the headline target depends on the
+# publisher count (#560) and the card is shared with the homepage views
+# (#561), so a listing test must not depend on either.
+ARCHIVE_BULK_IDS=()
+for page_file in "$ARCHIVE_BULK_MONTH/index.html" "$ARCHIVE_BULK_MONTH"/page/{2..5}/index.html; do
+  [[ -f "$page_file" ]] || hs573_fail "a 30-story month at pageSize 7 must render page 1 and pages 2-5 (missing $page_file)"
+  # A page without a single story is a failure to report, not a pipeline exit:
+  # grep finds nothing, and under pipefail that would end the run with no
+  # message at all.
+  page_ids="$(grep -o 'data-story="[^"]*"' "$page_file" | sed 's/^data-story="//; s/"$//')" || page_ids=""
+  [[ -n "$page_ids" ]] || hs573_fail "a page of a 30-story month must list its stories (${page_file#"$ARCHIVE_BULK_OUT"})"
+  while IFS= read -r story_id; do
+    if [[ -n "$story_id" ]]; then
+      ARCHIVE_BULK_IDS+=("$story_id")
+    fi
+  done <<< "$page_ids"
+done
+ARCHIVE_BULK_COUNT=${#ARCHIVE_BULK_IDS[@]}
+[[ "$ARCHIVE_BULK_COUNT" == "30" ]] \
+  || hs573_fail "a 30-story month must list all 30 stories across its pages (got $ARCHIVE_BULK_COUNT)"
+ARCHIVE_BULK_UNIQUE=$(printf '%s\n' "${ARCHIVE_BULK_IDS[@]}" | sort -u | wc -l | tr -d ' ')
+[[ "$ARCHIVE_BULK_UNIQUE" == "30" ]] \
+  || hs573_fail "every story of a month must land on exactly one of its pages (30 listed, $ARCHIVE_BULK_UNIQUE distinct)"
+[[ "${ARCHIVE_BULK_IDS[0]}" == "archive-case-march-c" ]] \
+  || hs573_fail "the cached month list must keep the projection order (newest first): ${ARCHIVE_BULK_IDS[0]}"
+# The cached list is the projection's order, not a re-sort: the fixture's own
+# stories (the newest of the month) come before the injected ones.
+[[ "${ARCHIVE_BULK_IDS[*]}" == "archive-case-march-c archive-case-march-b"* ]] \
+  || hs573_fail "the cached month list must keep the projection order (newest first): ${ARCHIVE_BULK_IDS[*]}"
+[[ ! -f "$ARCHIVE_BULK_MONTH/page/6/index.html" ]] \
+  || hs573_fail "a 30-story month at pageSize 7 must stop at page 5"
+
+log "PASS: HS-573 date archive (a month resolved once per build, complete across its pages)"
 
 # =============================================================================
 # Issue #251 / PUB-05: the repository tree was not touched

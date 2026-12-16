@@ -187,6 +187,9 @@ site-check-hugo:
 site-test: ## Fixture site verification in a temp workspace (never touches web/)
 	@HUGO="$(HUGO)" bash scripts/site-test.sh
 
+site-archive-perf: ## Paired Hugo render benchmark for the date archive (issue #573)
+	@HUGO="$(HUGO)" bash scripts/archive-perf.sh
+
 css-check: ## Check web/assets/css/main.css follows the design system rules (tokens, no duplicate selectors)
 	@bash scripts/css-check.sh
 
@@ -229,4 +232,4 @@ e2e: ## Run the offline e2e matrix (binary + failover suites; make test does not
 	@E2E_BINARY="$(E2E_BINARY)" E2E_BINARY_SHA256="$(E2E_BINARY_SHA256)" bash scripts/e2e-matrix.sh
 
 # Phony targets
-.PHONY: help tools fmt lint test coverage check-coverage check-coverage-report security build check clean css-check site site-build site-build-test site-check-hugo site-test site-seed site-watch visual-build visual-test live-smoke-test release-gate e2e retention cross-build docker-build
+.PHONY: help tools fmt lint test coverage check-coverage check-coverage-report security build check clean css-check site site-build site-build-test site-check-hugo site-test site-archive-perf site-seed site-watch visual-build visual-test live-smoke-test release-gate e2e retention cross-build docker-build
