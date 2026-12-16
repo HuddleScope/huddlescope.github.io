@@ -558,8 +558,15 @@ type Config struct {
 	UserAgent string
 	// FeedAccept is the global default Accept header of feed requests
 	// (HSC_FEED_ACCEPT, issue #328); empty uses the built-in value.
-	FeedAccept       string
-	RequestTimeout   time.Duration
+	FeedAccept     string
+	RequestTimeout time.Duration
+	// FetchConcurrency bounds how many enabled feeds an ingest cycle fetches
+	// at the same time (issue #581). 1 restores the historical strictly
+	// sequential behaviour; unset (0) resolves to the default through
+	// FetchLimit. The bound is a ceiling on in-flight requests, not a rate: the
+	// shared per-host rate limiter still spaces requests to the same host, so
+	// raising this never makes one publisher busier.
+	FetchConcurrency int
 	HugoBaseURL      string
 	StorageBackend   string
 	TursoDatabaseURL string
@@ -656,6 +663,13 @@ const (
 	defaultLogLevel       = "info"
 	defaultUserAgent      = domain.DefaultFeedUserAgent
 	defaultRequestTimeout = 30 * time.Second
+	// Issue #581: a small fan-out pays for itself across the ~300 distinct
+	// feed hosts while staying polite; a cycle's wall clock moves towards the
+	// slowest feed instead of the sum of all of them.
+	defaultFetchConcurrency = 4
+	// MaxFetchConcurrency caps the operator-set bound so a typo cannot turn a
+	// cycle into a stampede. Per-host politeness is the rate limiter's job.
+	MaxFetchConcurrency   = 32
 	defaultHugoBaseURL    = "https://huddlescope.github.io/"
 	defaultStorageBackend = "memory"
 	defaultStoragePath    = "data/huddlescope.db"
@@ -746,6 +760,7 @@ func LoadWith(configFile string, o Overrides) (Config, error) {
 		MediaFile:            defaultMediaFile,
 		LeaguesFile:          defaultLeaguesFile,
 		RequestTimeout:       defaultRequestTimeout,
+		FetchConcurrency:     defaultFetchConcurrency,
 		HugoBaseURL:          defaultHugoBaseURL,
 		StorageBackend:       defaultStorageBackend,
 		StoragePath:          defaultStoragePath,
@@ -870,6 +885,13 @@ func (c *Config) loadFromEnv() {
 	if v := os.Getenv("HSC_REQUEST_TIMEOUT"); v != "" {
 		if d, err := time.ParseDuration(v); err == nil {
 			c.RequestTimeout = d
+		}
+	}
+	if v := os.Getenv("HSC_FETCH_CONCURRENCY"); v != "" {
+		// Mirrors HSC_REQUEST_TIMEOUT: an unparseable value in the real
+		// environment leaves the default in place; the env-file path reports it.
+		if n, err := strconv.Atoi(v); err == nil {
+			c.FetchConcurrency = n
 		}
 	}
 	if v := os.Getenv("HSC_HUGO_BASE_URL"); v != "" {
@@ -2009,6 +2031,12 @@ func loadEnvFile(path string, cfg *Config) error {
 			} else {
 				return fmt.Errorf("line %d: invalid duration %q: %v", i+1, value, err)
 			}
+		case "HSC_FETCH_CONCURRENCY":
+			n, err := strconv.Atoi(value)
+			if err != nil {
+				return fmt.Errorf("line %d: invalid concurrency %q: %v", i+1, value, err)
+			}
+			cfg.FetchConcurrency = n
 		case "HSC_HUGO_BASE_URL":
 			cfg.HugoBaseURL = value
 		case "HSC_STORAGE_BACKEND":
@@ -2307,6 +2335,12 @@ func (c Config) Validate() error {
 		errs = append(errs, fmt.Errorf("RequestTimeout must be positive; got %v", c.RequestTimeout))
 	}
 
+	// Validate FetchConcurrency (issue #581). Zero is "unset" and resolves to
+	// the default through FetchLimit, so a hand-built Config stays valid.
+	if c.FetchConcurrency < 0 || c.FetchConcurrency > MaxFetchConcurrency {
+		errs = append(errs, fmt.Errorf("FetchConcurrency (HSC_FETCH_CONCURRENCY) must be between 1 and %d, or unset; got %d", MaxFetchConcurrency, c.FetchConcurrency))
+	}
+
 	// Validate HugoBaseURL
 	if c.HugoBaseURL != "" {
 		u, err := url.Parse(c.HugoBaseURL)
@@ -2548,11 +2582,13 @@ func (c Config) Redacted() Config {
 // Uses value receiver to ensure json.Marshal() works with both cfg and &cfg.
 func (c Config) MarshalJSON() ([]byte, error) {
 	type SafeConfig struct {
-		ConfigFile           string   `json:"ConfigFile"`
-		LogLevel             string   `json:"LogLevel"`
-		UserAgent            string   `json:"UserAgent"`
-		FeedAccept           string   `json:"FeedAccept,omitempty"`
-		RequestTimeout       int64    `json:"RequestTimeout"`
+		ConfigFile     string `json:"ConfigFile"`
+		LogLevel       string `json:"LogLevel"`
+		UserAgent      string `json:"UserAgent"`
+		FeedAccept     string `json:"FeedAccept,omitempty"`
+		RequestTimeout int64  `json:"RequestTimeout"`
+		// FetchConcurrency is the ingest fan-out bound (issue #581).
+		FetchConcurrency     int      `json:"FetchConcurrency"`
 		HugoBaseURL          string   `json:"HugoBaseURL"`
 		StorageBackend       string   `json:"StorageBackend"`
 		Env                  string   `json:"Env"`
@@ -2580,6 +2616,7 @@ func (c Config) MarshalJSON() ([]byte, error) {
 		UserAgent:            c.UserAgent,
 		FeedAccept:           c.FeedAccept,
 		RequestTimeout:       c.RequestTimeout.Nanoseconds(),
+		FetchConcurrency:     c.FetchLimit(),
 		HugoBaseURL:          c.HugoBaseURL,
 		StorageBackend:       c.StorageBackend,
 		Env:                  c.Env,
@@ -2601,6 +2638,22 @@ func (c Config) MarshalJSON() ([]byte, error) {
 		ActiveLeagues:        c.Competitions.Active(),
 	}
 	return json.Marshal(safe)
+}
+
+// FetchLimit resolves the ingest fan-out bound (issue #581). Zero means
+// "unset" and resolves to the documented default, so an environment without
+// the variable and a hand-built Config behave identically. The value is also
+// clamped to the supported ceiling so no caller can request more than
+// MaxFetchConcurrency even if it bypassed Validate.
+func (c Config) FetchLimit() int {
+	switch {
+	case c.FetchConcurrency <= 0:
+		return defaultFetchConcurrency
+	case c.FetchConcurrency > MaxFetchConcurrency:
+		return MaxFetchConcurrency
+	default:
+		return c.FetchConcurrency
+	}
 }
 
 // HTTPDefaults returns the configured global feed request defaults (issue

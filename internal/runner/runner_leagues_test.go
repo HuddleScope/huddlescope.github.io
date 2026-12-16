@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"os"
+	"sync"
 	"testing"
 	"time"
 
@@ -18,6 +19,13 @@ import (
 	"github.com/HuddleScope/huddlescope.github.io/internal/domain"
 )
 
+// fetchCallMu guards the per-test fetch counters shared by the fetcher doubles
+// below. Ingest now fetches its enabled sources through a bounded pool
+// (issue #581), so a double that counts calls is written from several
+// goroutines. One mutex for the package is enough and cheapest: the counters
+// are only read back after a cycle has finished.
+var fetchCallMu sync.Mutex
+
 // emptyFetcher succeeds with no entries and counts its calls per source.
 type emptyFetcher struct {
 	id    string
@@ -25,7 +33,9 @@ type emptyFetcher struct {
 }
 
 func (f emptyFetcher) Fetch(context.Context, string) ([]domain.FeedEntry, error) {
+	fetchCallMu.Lock()
 	f.calls[f.id]++
+	fetchCallMu.Unlock()
 	return nil, nil
 }
 

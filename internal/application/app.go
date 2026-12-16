@@ -3,6 +3,7 @@ package application
 import (
 	"context"
 	"fmt"
+	"sync"
 	"sync/atomic"
 	"time"
 
@@ -107,6 +108,16 @@ type Application struct {
 	// headlineCaser cleans exported headlines (issue #148); nil still
 	// decodes HTML entities and collapses whitespace.
 	headlineCaser *domain.HeadlineCaser
+	// Issue #581: how many enabled feeds an ingest cycle fetches at the same
+	// time. New seeds it with the documented default; WithFetchConcurrency
+	// replaces it and never stores a value below 1.
+	fetchConcurrency int
+	// lastFetchPhase holds the stats of the most recent network stage, so the
+	// runner can report the achieved concurrency and its duration. Two
+	// pipelines may share an Application (see the e2e concurrency test), so
+	// fetchPhaseMu guards it.
+	lastFetchPhase FetchPhaseStats
+	fetchPhaseMu   sync.Mutex
 	// Issue #27: cross-run per-source quality state and the policy resolver.
 	// When sourceHealth is nil, no backoff is applied and no state is kept.
 	sourceHealth    map[string]domain.SourceHealthState
@@ -303,6 +314,35 @@ func WithMaxStoryFailureRatio(ratio float64) Option {
 	}
 }
 
+// FetchPhase reports what the network stage of the most recent ingest cycle
+// did: the bound it ran under, how many feeds it fetched, the largest number
+// of fetches it held at once and how long the stage took (issue #581). It is
+// the zero value before the first cycle.
+func (a *Application) FetchPhase() FetchPhaseStats {
+	a.fetchPhaseMu.Lock()
+	defer a.fetchPhaseMu.Unlock()
+	return a.lastFetchPhase
+}
+
+// recordFetchPhase stores the network stage's stats for FetchPhase.
+func (a *Application) recordFetchPhase(phase FetchPhaseStats) {
+	a.fetchPhaseMu.Lock()
+	a.lastFetchPhase = phase
+	a.fetchPhaseMu.Unlock()
+}
+
+// WithFetchConcurrency sets how many enabled feeds an ingest cycle fetches at
+// the same time (issue #581). Values below 1 are clamped to 1, which
+// reproduces the historical strictly sequential behaviour.
+func WithFetchConcurrency(n int) Option {
+	return func(a *Application) {
+		if n < 1 {
+			n = 1
+		}
+		a.fetchConcurrency = n
+	}
+}
+
 // WithSourceHealth enables feed quality tracking (issue #27): states is the
 // persisted per-source state loaded before the run (nil map = none yet) and
 // policyFor resolves each source's thresholds (nil = built-in defaults).
@@ -485,6 +525,11 @@ func WithTeamRegistry(registry *domain.TeamRegistry) Option {
 func New(opts ...Option) *Application {
 	app := &Application{
 		fetcherMap: make(map[string]domain.FeedFetcher),
+		// Issue #581: an Application built without WithFetchConcurrency still
+		// fetches a few feeds at a time. This mirrors
+		// config.defaultFetchConcurrency; the application package does not
+		// import config, so the number is repeated here on purpose.
+		fetchConcurrency: defaultFetchConcurrency,
 	}
 	for _, opt := range opts {
 		opt(app)
@@ -618,15 +663,39 @@ func (a *Application) runIngestWithRegistry(ctx context.Context, result domain.I
 		}
 	}
 
+	// Issue #581: fetch every enabled source's feed through the bounded pool
+	// first, then replay the outcomes in source order. Only the network stage
+	// is parallel: the per-source work below is unchanged and stays sequential,
+	// and even the resolve failures are reported during the replay so the error
+	// list keeps the order the sequential path produced.
+	type ingestPlan struct {
+		src        domain.FeedSource
+		jobIdx     int
+		resolveErr error
+	}
+	plan := make([]ingestPlan, 0, len(enabledSources))
+	jobs := make([]feedFetchJob, 0, len(enabledSources))
 	for _, src := range enabledSources {
 		fetcher, err := a.resolveFetcher(src.ID)
 		if err != nil {
-			a.registry.RecordStatus(src.ID, false, err)
-			result.Errors = append(result.Errors, fmt.Errorf("failed to resolve fetcher for %s: %w", src.ID, err))
+			plan = append(plan, ingestPlan{src: src, jobIdx: -1, resolveErr: err})
 			continue
 		}
+		plan = append(plan, ingestPlan{src: src, jobIdx: len(jobs)})
+		jobs = append(jobs, feedFetchJob{sourceID: src.ID, fetcher: fetcher})
+	}
+	outcomes, phase := fetchFeeds(ctx, jobs, a.fetchConcurrency)
+	a.recordFetchPhase(phase)
 
-		entries, err := fetcher.Fetch(ctx, src.ID)
+	for _, item := range plan {
+		src := item.src
+		if item.resolveErr != nil {
+			a.registry.RecordStatus(src.ID, false, item.resolveErr)
+			result.Errors = append(result.Errors, fmt.Errorf("failed to resolve fetcher for %s: %w", src.ID, item.resolveErr))
+			continue
+		}
+		outcome := outcomes[item.jobIdx]
+		entries, err := outcome.entries, outcome.err
 		a.registry.RecordStatus(src.ID, err == nil, err)
 
 		if err != nil {
@@ -1007,29 +1076,66 @@ func (a *Application) runIngestPipeline(ctx context.Context, record domain.RunRe
 		return record
 	}
 
+	// Issue #581: the cycle runs in three phases. Phase 1 makes the cheap
+	// per-source decisions in source order but records nothing; phase 2 runs
+	// the network fetches through the bounded pool; phase 3 replays the
+	// outcomes in source order, so the source statuses, the counters and the
+	// error list come out in exactly the order the sequential path produced.
+	tasks := make([]ingestTask, 0, len(enabledSources))
 	for _, src := range enabledSources {
+		task := ingestTask{src: src}
 		// Issue #27: a source that keeps failing is skipped until its backoff
 		// expires. No alternative route is tried: blockers are respected.
 		if st, ok := a.sourceHealth[src.ID]; ok && st.InBackoff(record.StartedAt) {
 			until := *st.BackoffUntil
-			record.AddSourceStatus(domain.SourceRunStatus{SourceID: src.ID, BackoffUntil: &until})
+			task.skipStatus = &domain.SourceRunStatus{SourceID: src.ID, BackoffUntil: &until}
+			tasks = append(tasks, task)
 			continue
 		}
 		// Issue #175: a source with a poll_interval is fetched at most once
 		// per interval. Not being due is neither a failure nor an attempt.
 		if st, ok := a.sourceHealth[src.ID]; ok {
 			if due, next := src.DueForPoll(st.LastAttemptAt, record.StartedAt); !due {
-				record.AddSourceStatus(domain.SourceRunStatus{SourceID: src.ID, NextPollAt: &next})
+				task.skipStatus = &domain.SourceRunStatus{SourceID: src.ID, NextPollAt: &next}
+				tasks = append(tasks, task)
 				continue
 			}
 		}
-		checkedAt := record.StartedAt
-
 		fetcher, err := a.resolveFetcher(src.ID)
 		if err != nil {
+			task.resolveErr = err
+			tasks = append(tasks, task)
+			continue
+		}
+		task.job = feedFetchJob{sourceID: src.ID, fetcher: fetcher}
+		tasks = append(tasks, task)
+	}
+
+	jobs := make([]feedFetchJob, 0, len(tasks))
+	jobOf := make([]int, len(tasks))
+	for i := range tasks {
+		jobOf[i] = -1
+		if tasks[i].skipStatus != nil || tasks[i].resolveErr != nil {
+			continue
+		}
+		jobOf[i] = len(jobs)
+		jobs = append(jobs, tasks[i].job)
+	}
+	outcomes, phase := fetchFeeds(ctx, jobs, a.fetchConcurrency)
+	a.recordFetchPhase(phase)
+
+	for i := range tasks {
+		task := tasks[i]
+		src := task.src
+		if task.skipStatus != nil {
+			record.AddSourceStatus(*task.skipStatus)
+			continue
+		}
+		checkedAt := record.StartedAt
+		if task.resolveErr != nil {
 			status := domain.SourceRunStatus{
 				SourceID:   src.ID,
-				Errors:     []error{fmt.Errorf("failed to resolve fetcher: %w", err)},
+				Errors:     []error{fmt.Errorf("failed to resolve fetcher: %w", task.resolveErr)},
 				HTTPStatus: 0,
 				CheckedAt:  &checkedAt,
 			}
@@ -1037,7 +1143,8 @@ func (a *Application) runIngestPipeline(ctx context.Context, record domain.RunRe
 			continue
 		}
 
-		entries, err := fetcher.Fetch(ctx, src.ID)
+		outcome := outcomes[jobOf[i]]
+		entries, err := outcome.entries, outcome.err
 		// Issue #329: another source on the same host answered with a
 		// Retry-After in this run; no request was sent, so this is a skip
 		// (like a backoff), never a failure of this source.
@@ -1047,15 +1154,11 @@ func (a *Application) runIngestPipeline(ctx context.Context, record domain.RunRe
 			continue
 		}
 		if err != nil {
-			// Capture HTTP status before fetching to include in error path
-			var httpStatus int
-			if hs, ok := fetcher.(domain.HTTPStatuser); ok {
-				httpStatus = hs.LastHTTPStatus()
-			}
+			// The HTTP status was snapshotted with this source's own fetch.
 			status := domain.SourceRunStatus{
 				SourceID:   src.ID,
 				Errors:     []error{fmt.Errorf("source %s: %w", src.ID, err)},
-				HTTPStatus: httpStatus,
+				HTTPStatus: outcome.httpStatus,
 				CheckedAt:  &checkedAt,
 			}
 			record.AddSourceStatus(status)
@@ -1064,18 +1167,11 @@ func (a *Application) runIngestPipeline(ctx context.Context, record domain.RunRe
 			continue
 		}
 
-		// Capture HTTP status and entries count (before lookback filter)
-		var entriesTotal int
-		var httpStatus int
-		if hs, ok := fetcher.(domain.HTTPStatuser); ok {
-			httpStatus = hs.LastHTTPStatus()
-		}
-		var diag domain.FetchDiagnostics
-		if fd, ok := fetcher.(domain.FetchDiagnoser); ok {
-			diag = fd.LastFetchDiagnostics()
-		}
-		// entriesTotal will be the count before lookback filter
-		entriesTotal = len(entries)
+		// Entries count before the lookback filter, and the diagnostics this
+		// source's own fetch reported (issue #581: read in the worker).
+		entriesTotal := len(entries)
+		httpStatus := outcome.httpStatus
+		diag := outcome.diag
 
 		// Apply the shared publication timestamp policy (issue #446):
 		// first the future-date gate — an entry substantially ahead of the

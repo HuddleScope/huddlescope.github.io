@@ -208,6 +208,7 @@ variables is [.env.example](.env.example).
 | `HSC_LOG_LEVEL` | `info` | `debug`, `info`, `warn`, `error` |
 | `HSC_JSON_LOG` | `false` | Single-line JSON run log (no secrets) |
 | `HSC_REQUEST_TIMEOUT` | `30s` | Feed request timeout |
+| `HSC_FETCH_CONCURRENCY` | `4` | Feeds fetched at the same time during an ingest cycle (1 = strictly sequential, max 32). Feeds that share a host stay rate-limited, so raising it never makes HuddleScope louder to one publisher ([ingest-fetch-concurrency](docs/ingest-fetch-concurrency.md)) |
 | `HSC_USER_AGENT` | `HuddleScope/0.1 (+https://huddlescope.github.io)` | Default feed User-Agent. Must identify HuddleScope honestly: browser identities are rejected |
 | `HSC_FEED_ACCEPT` | RSS/Atom/XML list | Default feed `Accept` header |
 | `HSC_LOOKBACK` | `24h` | Lookback window for incremental ingestion |
