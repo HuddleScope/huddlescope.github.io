@@ -69,7 +69,7 @@
       {{- with .leagues }}{{ with index $idx.byID (index . 0) }}{{ $lg = .shortName | default .name }}{{ end }}{{ end }}
       {{- with .publishers }}{{ with index . 0 }}{{ $src = .name }}{{ end }}{{ end }}
     {{- end }}{{- end }}
-    {{- $all = $all | append (dict "at" $at "slug" $p.slug "title" $p.title "month" $month "league" $lg "source" $src) }}
+    {{- $all = $all | append (dict "at" $at "slug" $p.slug "storyId" ($p.storyId | default "") "title" $p.title "month" $month "league" $lg "source" $src) }}
   {{- end }}
 {{- end }}
 {{- /* Newest first; undated stories (at "") sort last; the slug breaks
@@ -79,6 +79,10 @@
 {{- range $ordered }}
   {{- if ge (len $entries) $max }}{{- break }}{{ end }}
   {{- $e := dict "t" .title "s" .slug "m" .month }}
+  {{- /* Issue #567 (HS-RD-10): the snapshot story ID the cards carry in
+         data-story — the stable ID the Saved bookmarks store. Legacy
+         pages without one carry no "i" and can never be bookmarked. */}}
+  {{- with .storyId }}{{ $e = merge $e (dict "i" .) }}{{ end }}
   {{- with .at }}{{ $e = merge $e (dict "at" .) }}{{ end }}
   {{- with .league }}{{ $e = merge $e (dict "lg" .) }}{{ end }}
   {{- with .source }}{{ $e = merge $e (dict "src" .) }}{{ end }}

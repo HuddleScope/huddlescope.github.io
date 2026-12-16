@@ -13,7 +13,7 @@ test.beforeEach(async ({ page }) => { await routeLogos(page); });
 
 const storyPath = PAGES.find((p) => p.name === 'story-long-headline').path;
 
-const EXPLORE_ITEMS = ['Stories', 'Archives', 'Topics', 'Sources', 'RSS'];
+const EXPLORE_ITEMS = ['Stories', 'Archives', 'Following', 'Saved', 'Topics', 'Sources', 'RSS'];
 
 test('desktop masthead: 72px bar, sticky, primary links and controls', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -119,12 +119,13 @@ test('the active section is marked in the masthead and underlined', async ({ pag
 });
 
 for (const [width, visible] of [[1440, true], [1024, true], [960, false], [768, false], [390, false]]) {
-  test(`secondary controls: the Search control is ${visible ? 'shown' : 'collapsed'} at ${width}px`, async ({ page }) => {
+  test(`secondary controls: Search and Saved are ${visible ? 'shown' : 'collapsed'} at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await page.goto('/');
-    const action = page.locator('.nav-action');
-    if (visible) await expect(action).toBeVisible();
-    else await expect(action).toBeHidden();
+    // Issue #567: the masthead carries two actions — Search and Saved.
+    await expect(page.locator('.nav-action')).toHaveCount(2);
+    if (visible) await expect(page.locator('.nav-action:visible')).toHaveCount(2);
+    else await expect(page.locator('.nav-action:visible')).toHaveCount(0);
     // Explore stays reachable at every width: it is what keeps the
     // destinations reachable once Search collapses.
     await expect(page.locator('[data-explore-toggle]')).toBeVisible();
@@ -183,6 +184,6 @@ test.describe('no JavaScript', () => {
       await expect(page.locator('#explore-menu a', { hasText: label })).toBeVisible();
     }
     await expect(page.locator('.nav-primary a[href="/teams/"]')).toBeVisible();
-    await expect(page.locator('.nav-action')).toBeVisible();
+    await expect(page.locator('.nav-action:visible')).toHaveCount(2);
   });
 });

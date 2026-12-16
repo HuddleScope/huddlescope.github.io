@@ -229,11 +229,20 @@ enableEmoji = false
     url = "/following/"
     weight = 26
 
+    # Issue #567 (HS-RD-10): the Saved stories page — the bookmarks and
+    # the reading history, both stored on the device. Explore-menu entry;
+    # the masthead also carries a direct Saved action with the count.
+    [[menu.main]]
+    identifier = "saved"
+    name = "Saved"
+    url = "/saved/"
+    weight = 27
+
   [[menu.main]]
     identifier = "topics"
     name = "Topics"
     url = "/tags/"
-    weight = 27
+    weight = 28
 
   [[menu.main]]
     identifier = "sources"
