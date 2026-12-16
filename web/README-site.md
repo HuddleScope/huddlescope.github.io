@@ -11,6 +11,7 @@ data files it renders are described in [README-data.md](README-data.md).
   - [Shared story card (issue #560)](#shared-story-card-issue-560)
   - [Story view modes (issue #561)](#story-view-modes-issue-561)
   - [Top-story rotator (issue #562)](#top-story-rotator-issue-562)
+  - [Sidebar Trending and Latest tabs (issue #563)](#sidebar-trending-and-latest-tabs-issue-563)
   - [Interior page rhythm (issue #402)](#interior-page-rhythm-issue-402)
   - [Publisher directory (issue #409)](#publisher-directory-issue-409)
   - [Team pages (issue #266)](#team-pages-issue-266)
@@ -161,6 +162,37 @@ label, a short excerpt, publisher attribution and one quiet relevance hint.
   the feed in rank order by itself.
 - Below 720 px of feed width the slide stacks photo over text; a story
   without an image it may shows renders no empty frame.
+
+### Sidebar Trending and Latest tabs (issue #563)
+
+The homepage sidebar unifies **Trending now** and **Latest updates** in one
+panel behind two tabs, with a My teams panel reserved below (issue #567).
+
+- **Trending now** ranks by a documented, deterministic recent-coverage
+  measure: stories first published or updated within 72 hours of
+  `generatedAt` come first, ordered by the count of distinct publishers
+  (descending), then by recency, then by story ID — the sort chain is a
+  sequence of stable Hugo `sort` calls, so two builds of an identical
+  snapshot produce byte-identical pages. Missing or unparseable dates rank
+  last without breaking the build. The list is capped at
+  `[params.homepage].trending` (default five), numbered by a CSS counter,
+  and deduplicated by story ID and primary article URL.
+- **Coordination with the rotator (issue #562)**: Trending candidates
+  exclude the rotator's stories, and a first pass skips stories whose
+  article already appears in Latest updates; a second pass fills any
+  remaining slots from the same order only when no alternatives exist.
+- **League and team context** travel with every item in both tabs: the
+  league label comes from the snapshot's competitions index (`partials/
+  item-league-label.html`, at most two leagues) and the team marks link to
+  team pages. Neither is hard-coded in templates.
+- **Tabs without scripts** (`assets/js/sidebar-tabs.js`, homepage only):
+  both lists are fully server-rendered; the script only reveals the hidden
+  tab strip and opens on Trending, toggling `aria-pressed` and panel
+  `hidden` — no re-render, no network, no content lost. Without JavaScript
+  the strip stays hidden and both lists stack.
+- **Empty states**: an accessible worded fallback with a working static
+  link to `/stories/` replaces each list when the snapshot has nothing to
+  show.
 
 ### Interior page rhythm (issue #402)
 

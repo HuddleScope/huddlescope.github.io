@@ -1287,13 +1287,17 @@ if ! grep -q 'class="team-headline-team" href="/nfl/teams/49ers/"' "$NEWS06_INDE
   log "FAIL: by-team section must show the latest unseen story per team"
   exit 1
 fi
-# No story URL may appear in two homepage sections.
+# No story URL may appear in two homepage sections. The Trending now panel
+# is excluded from this union on purpose (issue #563): it may repeat a feed
+# headline by design; its own no-repeat rules are asserted in the HS-RD-06
+# block (never the rotator's stories, never the Latest panel while
+# alternatives exist, no repeats within the list).
 section_urls() {
   sed -n "/$1/,/$2/p" "$NEWS06_INDEX" | grep -o 'href="https://[^"]*"' | sort -u
 }
 DUP_URLS=$({
   section_urls 'data-featured-rotator' 'id="teams-heading"'
-  section_urls 'id="teams-heading"' 'id="latest-heading"'
+  section_urls 'id="teams-heading"' 'id="trending-heading"'
   section_urls 'id="latest-heading"' 'class="sidebar-about"'
 } | sort | uniq -d)
 if [ -n "$DUP_URLS" ]; then
@@ -1323,7 +1327,8 @@ latest_items() {
 }
 latest_dup_urls() {
   {
-    sed -n '/data-featured-rotator/,/id="latest-heading"/p' "$1" | grep -o 'href="https://[^"]*"' | sort -u
+    sed -n '/data-featured-rotator/,/id="teams-heading"/p' "$1" | grep -o 'href="https://[^"]*"' | sort -u
+    sed -n '/id="teams-heading"/,/id="trending-heading"/p' "$1" | grep -o 'href="https://[^"]*"' | sort -u
     sed -n '/id="latest-heading"/,/class="sidebar-about"/p' "$1" | grep -o 'href="https://[^"]*"' | sort -u
   } | sort | uniq -d
 }
@@ -1346,6 +1351,21 @@ if [[ "$(latest_items "$LARGE_INDEX")" -lt 5 ]]; then
 fi
 if [[ -n "$(latest_dup_urls "$LARGE_INDEX")" ]] || grep -q 'data-latest-fallback' "$LARGE_INDEX"; then
   log "FAIL: large snapshot latest updates must not repeat featured, ranked or team stories"
+  exit 1
+fi
+# Issue #563: with 40 stories there are always non-Latest alternatives, so
+# Trending now must fill all five slots without repeating a Latest headline.
+RD06_LARGE_TREND=$(sed -n '/id="trending-heading"/,/id="latest-heading"/p' "$LARGE_INDEX" | grep -c 'class="trending-item"' || true)
+if [[ "$RD06_LARGE_TREND" != "5" ]]; then
+  log "FAIL: large snapshot must fill five Trending now slots (got $RD06_LARGE_TREND)"
+  exit 1
+fi
+RD06_LARGE_DUP=$({
+  sed -n '/id="trending-heading"/,/id="latest-heading"/p' "$LARGE_INDEX" | grep -o 'href="https://[^"]*"' | sort -u
+  sed -n '/id="latest-heading"/,/class="sidebar-about"/p' "$LARGE_INDEX" | grep -o 'href="https://[^"]*"' | sort -u
+} | uniq -d)
+if [[ -n "$RD06_LARGE_DUP" ]]; then
+  log "FAIL: Trending now must not repeat Latest headlines while alternatives exist: $RD06_LARGE_DUP"
   exit 1
 fi
 PARTIAL_INDEX="$(latest_case 24)"
@@ -2228,6 +2248,104 @@ fi
 RD05_SECOND=$(jq -r '(.stories | sort_by(-.score) | .[1].title)' "$WEB_DIR/data/homepage.json")
 sed '/<section class="featured-story"/,/<\/section>/d' "$RD05_ONE_OUT/index.html" | grep -q "$RD05_SECOND" || rd05_fail "the previous lead must return to the ranked feed"
 log "PASS: top-story rotator (split card, manual navigation, exclusions, zero/one candidates)"
+
+# Issue #563 (HS-RD-06): Trending now and Latest updates share one sidebar
+# panel behind two tabs. Trending ranks by a documented, deterministic
+# recent-coverage measure (fresh within 72h of generatedAt first, then
+# distinct-publisher count descending, then recency, then story ID); it
+# never repeats the rotator's stories, keeps league and team context, caps
+# at [params.homepage].trending, and a My teams panel stays reserved below.
+rd06_fail() { log "FAIL: trending/latest sidebar (#563): $*"; exit 1; }
+RD06_HOME="$WEB_DIR/public/index.html"
+grep -q '<div class="sidebar-tabs" data-sidebar-tabs hidden role="group" aria-label="Sidebar section">' "$RD06_HOME" || rd06_fail "the tab strip must render hidden until the script reveals it"
+grep -q 'data-sidebar-tab="trending" aria-pressed="true"' "$RD06_HOME" || rd06_fail "Trending now must be the default pressed tab"
+grep -q 'data-sidebar-tab="latest" aria-pressed="false"' "$RD06_HOME" || rd06_fail "Latest updates must render as the second tab"
+grep -q 'data-sidebar-tab-panel="trending"' "$RD06_HOME" || rd06_fail "the Trending panel is missing"
+grep -q 'data-sidebar-tab-panel="latest"' "$RD06_HOME" || rd06_fail "the Latest panel is missing"
+grep -q '<div class="sidebar-panel" data-my-teams-panel hidden>' "$RD06_HOME" || rd06_fail "the My teams panel must stay reserved (hidden) below the tabs"
+grep -qE 'src="/js/sidebar-tabs\.min\.[a-f0-9]+\.js" integrity=' "$RD06_HOME" || rd06_fail "the sidebar-tab script must load fingerprinted with integrity"
+RD06_JS=$(ls "$WEB_DIR"/public/js/sidebar-tabs.min.*.js | head -1)
+if grep -q 'setInterval\|fetch(\|XMLHttpRequest' "$RD06_JS"; then
+  rd06_fail "the sidebar tabs must not fetch anything"
+fi
+# The 3-story sample puts every story in the rotator: no candidates are
+# left, so Trending falls to its accessible empty state with a working
+# static link.
+if grep -q 'class="trending-list"' "$RD06_HOME"; then
+  rd06_fail "a snapshot with no non-rotator stories must not render a Trending list"
+fi
+grep -q 'class="trending-empty"' "$RD06_HOME" || rd06_fail "the empty state must be worded"
+sed -n '/class="trending-empty"/,/p>/p' "$RD06_HOME" | grep -q 'href="/stories/"' || rd06_fail "the empty state must offer a working static link"
+
+# Ordering: fresh stories first, then distinct-publisher coverage, then
+# recency with a stable ID tie-break; old and missing dates rank last and
+# a story reusing an already-listed article URL is deduplicated away.
+RD06_WS="$WORK_DIR/case-trending"
+site_workspace_prepare "$SRC_WEB_DIR" "$RD06_WS" > /dev/null
+cp "$FIXTURES_DIR/feeds.json" "$RD06_WS/data/feeds.json"
+cp "$FIXTURES_DIR/sources.json" "$RD06_WS/data/sources.json"
+cat > "$TEST_FIXTURES_DIR/rd06.jq" <<'EOF'
+.stories[0] as $base
+| def pub($id; $name): { id: $id, name: $name, url: ("https://" + $id + ".test/nfl/story") };
+  (.stories = [
+    ($base * { id: "rd06-lead", title: "Rd06 lead story", score: 99, storyPath: "/stories/rd06-lead/",
+               lastPublishedAt: "2026-11-13T09:00:00Z", firstPublishedAt: "2026-11-13T09:00:00Z",
+               publishers: [$base.publishers[0]] }),
+    ($base * { id: "rd06-fresh-high", title: "Rd06 fresh high coverage", score: 90, storyPath: "/stories/rd06-fresh-high/",
+               lastPublishedAt: "2026-11-13T07:00:00Z", firstPublishedAt: "2026-11-13T07:00:00Z", teams: ["chiefs"],
+               publishers: [pub("rd06-pub1"; "Pub 1"), pub("rd06-pub2"; "Pub 2"), pub("rd06-pub3"; "Pub 3")] }),
+    ($base * { id: "rd06-fresh-low", title: "Rd06 fresh low coverage", score: 80, storyPath: "/stories/rd06-fresh-low/",
+               lastPublishedAt: "2026-11-13T08:00:00Z", firstPublishedAt: "2026-11-13T08:00:00Z",
+               publishers: [pub("rd06-pub9"; "Pub 9")] }),
+    ($base * { id: "rd06-dup-url", title: "Rd06 duplicate article URL", score: 85, storyPath: "/stories/rd06-dup-url/",
+               lastPublishedAt: "2026-11-13T06:00:00Z", firstPublishedAt: "2026-11-13T06:00:00Z",
+               publishers: [pub("rd06-pub1"; "Pub 1")] }),
+    ($base * { id: "rd06-old-high", title: "Rd06 old high coverage", score: 70, storyPath: "/stories/rd06-old-high/",
+               lastPublishedAt: "2026-11-03T10:00:00Z", firstPublishedAt: "2026-11-03T10:00:00Z",
+               publishers: [pub("rd06-pub4"; "Pub 4"), pub("rd06-pub5"; "Pub 5")] }),
+    ($base * { id: "rd06-missing-date", title: "Rd06 missing date", score: 60, storyPath: "/stories/rd06-missing-date/",
+               lastPublishedAt: "", firstPublishedAt: "",
+               publishers: [pub("rd06-pub6"; "Pub 6")] })
+  ])
+EOF
+if ! jq -f "$TEST_FIXTURES_DIR/rd06.jq" "$FIXTURES_DIR/homepage.json" > "$RD06_WS/data/homepage.json"; then
+  rd06_fail "the rd06 fixture could not be generated"
+fi
+RD06_OUT="$TEST_FIXTURES_DIR/rd06-public"
+# featured=1 keeps the ordering candidates out of the rotator.
+if ! HUGO_PARAMS_HOMEPAGE_FEATURED=1 hugo -s "$RD06_WS" --destination "$RD06_OUT" >> "$LOG_FILE" 2>&1; then
+  rd06_fail "the trending ordering fixture must build (disabled leagues included)"
+fi
+RD06_TREND=$(sed -n '/id="trending-heading"/,/id="latest-heading"/p' "$RD06_OUT/index.html" | grep -o 'trending-item" data-story="[^"]*"' | sed 's/.*data-story="//; s/"$//')
+if [[ "$RD06_TREND" != $'rd06-fresh-high\nrd06-fresh-low\nrd06-old-high\nrd06-missing-date' ]]; then
+  rd06_fail "trending order must be fresh-first, then coverage, then recency/ID; old and missing dates last, duplicate URL deduplicated (got: $(echo "$RD06_TREND" | tr '\n' ' '))"
+fi
+RD06_TREND_HTML=$(sed -n '/id="trending-heading"/,/id="latest-heading"/p' "$RD06_OUT/index.html")
+if grep -q 'rd06-lead' <<< "$RD06_TREND_HTML"; then
+  rd06_fail "the active lead must stay out of Trending now"
+fi
+grep -q '>NFL</span>' <<< "$RD06_TREND_HTML" || rd06_fail "trending items must keep their league context"
+grep -q 'href="/nfl/teams/chiefs/"' <<< "$RD06_TREND_HTML" || rd06_fail "trending items must keep their team context"
+grep -q '>3 outlets</span>' <<< "$RD06_TREND_HTML" || rd06_fail "trending items must show the distinct-publisher count"
+grep -q '>1 outlet</span>' <<< "$RD06_TREND_HTML" || rd06_fail "the singular outlet count must read correctly"
+# Latest keeps its own contract next to Trending: league context too.
+sed -n '/id="latest-heading"/,/class="sidebar-about"/p' "$RD06_OUT/index.html" | grep -q '>NFL</span>' || rd06_fail "latest items must keep their league context"
+# Determinism: the same snapshot built twice (identical timestamps) must
+# produce a byte-identical homepage.
+RD06_AGAIN="$TEST_FIXTURES_DIR/rd06-again"
+if ! HUGO_PARAMS_HOMEPAGE_FEATURED=1 hugo -s "$RD06_WS" --destination "$RD06_AGAIN" >> "$LOG_FILE" 2>&1; then
+  rd06_fail "the repeat build must succeed"
+fi
+if ! cmp -s "$RD06_OUT/index.html" "$RD06_AGAIN/index.html"; then
+  rd06_fail "two builds of an identical snapshot must produce identical homepages"
+fi
+# The configured cap drives the list: trending=2 shows two numbered items.
+RD06_TWO="$TEST_FIXTURES_DIR/rd06-two"
+if ! HUGO_PARAMS_HOMEPAGE_FEATURED=1 HUGO_PARAMS_HOMEPAGE_TRENDING=2 hugo -s "$RD06_WS" --destination "$RD06_TWO" >> "$LOG_FILE" 2>&1; then
+  rd06_fail "the trending=2 build must succeed"
+fi
+[[ "$(sed -n '/id="trending-heading"/,/id="latest-heading"/p' "$RD06_TWO/index.html" | grep -c 'class="trending-item"' || true)" == "2" ]] || rd06_fail "trending=2 must cap the list at two items"
+log "PASS: trending/latest sidebar (tabs, recent-coverage order, dedup, empty state, determinism)"
 
 # Issue #149 (BRAND-06): archive, story detail, sources, feed status and
 # About share the design system: breadcrumbs, one readable column, labelled
