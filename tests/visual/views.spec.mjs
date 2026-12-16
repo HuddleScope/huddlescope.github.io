@@ -189,6 +189,7 @@ test('the feed in List, Grid and Compact at 1440px', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/');
   await expect(page.locator('[data-view-selector]')).toBeVisible(); // settle the reveal
+  await page.evaluate(() => document.fonts.ready); // fonts must not shift the full-page capture
   await page.evaluate(() => window.scrollTo(0, 0));
   const masks = [page.locator('.footer-copyright')];
 
