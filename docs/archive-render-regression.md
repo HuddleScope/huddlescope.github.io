@@ -25,6 +25,7 @@ production data.
 - [Where the time went](#where-the-time-went)
 - [The fix](#the-fix)
 - [The paired benchmark](#the-paired-benchmark)
+  - [Re-measured on the current main](#re-measured-on-the-current-main)
 - [The feature matrix](#the-feature-matrix)
 - [What did not change](#what-did-not-change)
 - [The regression check](#the-regression-check)
@@ -180,6 +181,38 @@ between runs. That is why the claim this report rests on is the ratio — a
 residual difference between the fixed tree and the pre-#557 tree, whose
 spreads overlap.
 
+### Re-measured on the current main
+
+This branch carries a merge of `main`, which since #557 landed also carries the
+shared story card (issue #560 / HS-RD-03) and the homepage view modes
+(issue #561 / HS-RD-04). The table above predates both, so the pair that
+matters for the merge is `main` against this branch, measured the same way —
+median of three runs, the two trees interleaved, 11,000 stories in one month:
+
+| Variant | Tree | Render | Spread | Hugo | Pages | Paginator pages | Disk (KiB) | Gzip (KiB) |
+|---------|------|--------|--------|------|-------|-----------------|------------|------------|
+| both | `main` | **192.68 s** | 181.41–214.11 s | 192,246 ms | 11,036 | 1,374 | 181,020 | 7,368 |
+| both | this branch | **11.58 s** | 6.78–19.46 s | 10,909 ms | 11,036 | 1,374 | 142,460 | 6,964 |
+| archive | `main` | **154.63 s** | 153.08–172.47 s | 154,374 ms | 11,035 | 1,374 | 180,912 | 7,343 |
+| archive | this branch | **6.40 s** | 6.03–6.57 s | 6,151 ms | 11,035 | 1,374 | 142,352 | 6,959 |
+| search | `main` | 7.30 s | 5.95–12.40 s | 7,035 ms | 11,035 | 916 | 125,952 | 5,745 |
+| search | this branch | 6.41 s | 6.40–9.86 s | 6,140 ms | 11,035 | 916 | 125,952 | 5,734 |
+| neither | `main` | 8.00 s | 5.86–12.69 s | 7,546 ms | 11,034 | 916 | 125,844 | 5,719 |
+| neither | this branch | 6.60 s | 5.78–9.65 s | 6,311 ms | 11,034 | 916 | 125,844 | 5,733 |
+
+The only difference under `web/` is where the month is resolved, and the
+feature matrix says so by itself: with no archive tree the two render alike
+(7.30 s against 6.41 s, inside each other's spread), and with one `main`
+spends 154.63 s where this branch spends 6.40 s. On the `both` variant the fix
+is **16.6x**, taking **181.1 s (94.0%)** off the build. Page and
+paginator-page counts are identical in every row, and the artifact gives up
+38,560 KiB on disk for 404 KiB of gzip — the whitespace the removed loop
+emitted on every page of the month, which compresses away.
+
+```sh
+HSC_ARCHIVE_REF="origin/main -" HSC_ARCHIVE_RUNS=3 bash scripts/archive-perf.sh 11000:1
+```
+
 ## The feature matrix
 
 The same tree with one feature removed at a time, so a pair differs in
@@ -250,11 +283,25 @@ output page again. The HS-573 block:
   `web/layouts/archive/term.html` must read it through
   `partialCached "archive/month-stories.html" . .Params.month` (a constant
   key would make every month share one list);
+- no layout may reach the resolver through a plain
+  `partial "archive/month-stories.html"` call: an uncached call re-runs the
+  month's lookups on every paginator page, which is the same regression by
+  another route;
 - a 30-story month at `HUGO_PARAMS_ARCHIVE_PAGESIZE=7` must render page 1 and
   pages 2–5, list all 30 stories, list each of them exactly once, keep the
   projection's newest-first order, and stop at page 5. The HS-033 cases have
   two and three stories per month, so this is the shape that exercises a month
   spanning several pages.
+
+The behavioural half reads the month back through `data-story`, the story
+identity every card carries (`content/stories/_content.gotmpl` sets it from
+the projection's `storyId`). It deliberately does not scrape the headline
+markup: the shared story card (issue #560 / HS-RD-03) decides where the
+headline points from the publisher count, and the card is shared with the
+homepage view modes (issue #561 / HS-RD-04), so a listing test that pinned
+either would break on a card change rather than on a regression. A page that
+lists no stories is reported as a failure; it is not left to a pipeline that
+ends the run silently.
 
 ## How to re-measure
 
