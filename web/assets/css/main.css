@@ -96,6 +96,10 @@
 
   /* Layout */
   --hs-width: 1200px;
+  /* Masthead (issue #559 / HS-RD-02): 72px on desktop; anchored targets
+     scroll to a stop below the sticky bar. */
+  --hs-masthead-height: 4.5rem;
+  --hs-anchor-offset: calc(var(--hs-masthead-height) + var(--hs-space-6));
   /* Homepage shell (issue #558 / HS-RD-01): 93% of the viewport capped at
      1536px; every other page keeps --hs-width. */
   --hs-shell-width: 93%;
@@ -419,8 +423,14 @@ button:hover {
   transform: translateY(0);
 }
 
+/* Issue #559 (HS-RD-02): the masthead is a 72px-tall navy bar that stays
+   pinned to the top of the viewport. Anchored targets get an offset so the
+   sticky bar never covers them. */
 .site-header {
   --hs-focus: var(--hs-teal-light);
+  position: sticky;
+  top: 0;
+  z-index: 30;
   background: var(--hs-navy);
   color: var(--hs-on-navy);
   border-bottom: 3px solid var(--hs-teal);
@@ -432,7 +442,13 @@ button:hover {
   align-items: center;
   justify-content: space-between;
   gap: var(--hs-space-2) var(--hs-space-6);
+  min-height: var(--hs-masthead-height);
   padding-block: var(--hs-space-3);
+}
+
+/* Anchored targets clear the sticky masthead (issue #559). */
+main [id] {
+  scroll-margin-top: var(--hs-anchor-offset);
 }
 
 /* Brand link: the logo is an image, not a heading (pages own their H1). */
@@ -452,6 +468,12 @@ button:hover {
 }
 
 .site-nav {
+  /* Issue #559 (HS-RD-02): the primary links and the right-hand controls
+     share one row inside the 72px masthead. */
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--hs-space-1) var(--hs-space-4);
   min-width: 0;
   max-width: 100%;
 }
@@ -489,6 +511,101 @@ button:hover {
   color: var(--hs-on-navy);
   font-weight: 700;
   box-shadow: inset 0 -2px var(--hs-teal-light);
+}
+
+/* Issue #559 (HS-RD-02): the masthead's right-hand controls. Explore is a
+   disclosure (web/assets/js/explore.js): without the script the button
+   stays hidden and the menu is the plain inline list rendered above. With
+   it the menu collapses into a panel under the masthead. */
+.nav-tools {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--hs-space-1);
+}
+
+.nav-explore-toggle,
+.nav-action {
+  display: inline-block;
+  padding: var(--hs-space-2) var(--hs-space-3);
+  border: 0;
+  border-radius: var(--hs-radius-sm);
+  background: none;
+  color: var(--hs-on-navy-muted);
+  font: inherit;
+  font-size: var(--hs-text-sm);
+  font-weight: 600;
+  line-height: 1.5;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+/* The author display above would override the hidden attribute's UA rule;
+   the toggle must stay hidden without its script (issue #559). */
+.nav-explore-toggle[hidden] {
+  display: none;
+}
+
+.nav-explore-toggle:hover,
+.nav-action:hover {
+  background: var(--hs-on-navy-hover);
+  color: var(--hs-on-navy);
+  text-decoration: underline;
+}
+
+/* The Explore trigger marks its section active like a nav link does. */
+.nav-explore[data-current] .nav-explore-toggle {
+  background: var(--hs-on-navy-current);
+  color: var(--hs-on-navy);
+  font-weight: 700;
+  box-shadow: inset 0 -2px var(--hs-teal-light);
+}
+
+/* The menu panel opens under the masthead (the sticky header is its
+   containing block) and never wider than the viewport. */
+.explore-ready .nav-explore-menu {
+  position: absolute;
+  top: 100%;
+  right: var(--hs-gutter);
+  z-index: 50;
+  display: none;
+  min-width: 12rem;
+  max-width: calc(100vw - 2 * var(--hs-gutter));
+  padding: var(--hs-space-2);
+  border: 1px solid var(--hs-border);
+  border-radius: var(--hs-radius-panel);
+  background: var(--hs-surface);
+  box-shadow: var(--hs-shadow-hover);
+}
+
+.explore-ready.explore-open .nav-explore-menu {
+  display: grid;
+  gap: var(--hs-space-1);
+}
+
+.nav-explore-menu .nav-item a {
+  color: var(--hs-text);
+}
+
+.nav-explore-menu .nav-item a:hover {
+  background: var(--hs-canvas);
+  color: var(--hs-heading);
+}
+
+.nav-explore-menu .nav-item a[aria-current] {
+  background: var(--hs-teal-tint);
+  color: var(--hs-teal-ink);
+  box-shadow: inset 0 -2px var(--hs-teal);
+}
+
+/* Issue #559 (HS-RD-02): below 960px the secondary controls collapse.
+   Search duplicates the Stories entry (the archive carries the search
+   form) and Explore keeps every browse destination reachable. */
+@media (max-width: 60rem) {
+  .nav-action {
+    display: none;
+  }
 }
 
 /* Breadcrumbs on every page but the homepage (issue #149). Separators are
@@ -2669,7 +2786,7 @@ a.league-label:hover {
   border-top: 3px solid var(--hs-accent);
   border-radius: var(--hs-radius);
   background: var(--hs-surface);
-  scroll-margin-top: var(--hs-space-6);
+  scroll-margin-top: var(--hs-anchor-offset);
 }
 
 .conference-directory .teams-division:target {
@@ -2815,7 +2932,7 @@ a.league-label:hover {
 
 .teams-subdivision {
   min-width: 0;
-  scroll-margin-top: var(--hs-space-6);
+  scroll-margin-top: var(--hs-anchor-offset);
 }
 
 .teams-subdivision-header {

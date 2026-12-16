@@ -1,5 +1,8 @@
 {{- /* Issue #146 (BRAND-03): independence and original-source linking are
-   stated on every page. */ -}}
+   stated on every page. Issue #559 (HS-RD-02): About and Feed status are
+   footer-only destinations; the footer marks the current page like the
+   masthead does. */ -}}
+{{- $here := .RelPermalink }}
 <footer class="site-footer">
   <div class="container footer-inner">
     <a class="footer-brand" href="{{ site.Home.RelPermalink }}">
@@ -19,9 +22,9 @@
         <a href="{{ "sources/" | relURL }}">See our sources</a>.
       </p>
       <p class="footer-legal">
-        No tracking scripts or ads. <a href="{{ "about/" | relURL }}">About HuddleScope</a>
-        · <a href="{{ "rss/" | relURL }}">Subscribe via RSS</a>
-        · <a href="{{ "status/feeds/" | relURL }}">Feed status</a>
+        No tracking scripts or ads. <a href="{{ "about/" | relURL }}"{{ if eq $here "/about/" }} aria-current="page"{{ end }}>About HuddleScope</a>
+        · <a href="{{ "rss/" | relURL }}"{{ if eq $here "/rss/" }} aria-current="page"{{ end }}>Subscribe via RSS</a>
+        · <a href="{{ "status/feeds/" | relURL }}"{{ if eq $here "/status/feeds/" }} aria-current="page"{{ end }}>Feed status</a>
       </p>
       <p class="footer-copyright">&copy; {{ now.Format "2006" }} HuddleScope</p>
     </div>
