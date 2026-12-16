@@ -38,6 +38,29 @@ func TestSnapshotTeamsCarryDivision(t *testing.T) {
 	}
 }
 
+// TestSnapshotTeamsCarryAliases (issue #564): the snapshot team list
+// carries the conf/teams/ aliases, trimmed, deduplicated and sorted, so the
+// rendered team directory can search them; a team without aliases emits no
+// key (v1 hash stability).
+func TestSnapshotTeamsCarryAliases(t *testing.T) {
+	r := NewTeamRegistry(
+		Team{Slug: "calgary-stampeders", Name: "Calgary Stampeders", ShortName: "Stampeders", Abbreviation: "CGY",
+			Aliases: []string{" stampeders ", "stamps", "stampeders", ""}},
+		Team{Slug: "edmonton-elks", Name: "Edmonton Elks", ShortName: "Elks", Abbreviation: "EDM"},
+	)
+	teams := buildTeams(r)
+	if got := teams[0].Aliases; !reflect.DeepEqual(got, []string{"stampeders", "stamps"}) {
+		t.Errorf("teams[0].Aliases = %q; want the trimmed, deduplicated, sorted aliases", got)
+	}
+	if teams[1].Aliases != nil {
+		t.Errorf("team without aliases must not carry one: %+v", teams[1])
+	}
+	b, _ := json.Marshal(teams[1])
+	if strings.Contains(string(b), "aliases") {
+		t.Errorf("team without aliases must not emit the key (v1 hash stability): %s", b)
+	}
+}
+
 // TestBuildStoryDetailPage_Teams (#266): a story page carries the union of
 // its articles' team slugs so Hugo can list it on each team page.
 func TestBuildStoryDetailPage_Teams(t *testing.T) {

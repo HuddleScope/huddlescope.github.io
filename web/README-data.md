@@ -156,6 +156,8 @@ scored by HS-012 (`internal/domain/scoring.go`). It powers the homepage display.
 - `short_name` (required, string): abbreviated team name.
 - `abbreviation` (required, string): two- or three-letter team abbreviation.
 - `league`, `conference`, `divisionId` (optional, issue #313): the league the team plays in and its conference and division IDs from `conf/leagues.yaml`.
+- `aliases` (optional, array, issue #564): the alternative names of `conf/teams/`, trimmed, deduplicated and sorted, which the team directory search matches ("stamps", "canes").
+- `website` (optional, string, issue #526): the team's official website, linked from the team page.
 
 #### League sections (top level, issues #311/#313)
 

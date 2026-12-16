@@ -68,7 +68,8 @@ jq -s '
   | ($catalogs | map(.teams[]) | map(select(.name as $n | $kept | index($n) | not))
       | map({slug, name, short_name: (.short_name // .name), abbreviation: (.abbreviation // ""),
              league} + (if .conference then {conference} else {} end)
-             + (if .division then {divisionId: .division} else {} end))) as $added
+             + (if .division then {divisionId: .division} else {} end)
+             + (if .aliases then {aliases} else {} end))) as $added
   | ($catalogs | map({key: .league, value: (.competition.conferences // [])
       | map({id, name} + (if .short_name then {shortName: .short_name} else {} end)
              + (if .divisions then {divisions} else {} end))}) | from_entries) as $confs

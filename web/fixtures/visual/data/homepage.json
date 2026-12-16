@@ -478,6 +478,9 @@
       "name": "Abilene Christian Wildcats",
       "short_name": "Wildcats",
       "abbreviation": "ACU",
+      "aliases": [
+        "abilene christian"
+      ],
       "league": "ncaa-fcs",
       "conference": "uac",
       "website": "https://acusports.com"
@@ -487,6 +490,9 @@
       "name": "Air Force Falcons",
       "short_name": "Falcons",
       "abbreviation": "AF",
+      "aliases": [
+        "air force"
+      ],
       "league": "ncaa-fbs",
       "conference": "mountain-west",
       "website": "https://goairforcefalcons.com"
@@ -496,6 +502,9 @@
       "name": "Akron Zips",
       "short_name": "Zips",
       "abbreviation": "AKR",
+      "aliases": [
+        "akron"
+      ],
       "league": "ncaa-fbs",
       "conference": "mac",
       "website": "https://gozips.com"
@@ -505,6 +514,9 @@
       "name": "Alabama A\u0026M Bulldogs",
       "short_name": "Bulldogs",
       "abbreviation": "AAMU",
+      "aliases": [
+        "alabama a\u0026m"
+      ],
       "league": "ncaa-fcs",
       "conference": "swac",
       "website": "https://aamusports.com"
@@ -514,6 +526,10 @@
       "name": "Alabama Crimson Tide",
       "short_name": "Crimson Tide",
       "abbreviation": "ALA",
+      "aliases": [
+        "alabama",
+        "bama"
+      ],
       "league": "ncaa-fbs",
       "conference": "sec",
       "website": "https://rolltide.com"
@@ -523,6 +539,9 @@
       "name": "Alabama State Hornets",
       "short_name": "Hornets",
       "abbreviation": "ALST",
+      "aliases": [
+        "alabama state"
+      ],
       "league": "ncaa-fcs",
       "conference": "swac",
       "website": "https://bamastatesports.com"
@@ -532,6 +551,10 @@
       "name": "Alcorn State Braves",
       "short_name": "Braves",
       "abbreviation": "ALCN",
+      "aliases": [
+        "alcorn",
+        "alcorn state"
+      ],
       "league": "ncaa-fcs",
       "conference": "swac",
       "website": "https://alcornsports.com"
@@ -541,6 +564,10 @@
       "name": "App State Mountaineers",
       "short_name": "Mountaineers",
       "abbreviation": "APP",
+      "aliases": [
+        "app state",
+        "appalachian state"
+      ],
       "league": "ncaa-fbs",
       "conference": "sun-belt",
       "website": "https://appstatesports.com"
@@ -550,6 +577,11 @@
       "name": "Arizona Cardinals",
       "short_name": "Cardinals",
       "abbreviation": "ARI",
+      "aliases": [
+        "ari cardinals",
+        "arizona cardinals",
+        "cardinals"
+      ],
       "division": "nfc west",
       "league": "nfl",
       "conference": "nfc",
@@ -561,6 +593,9 @@
       "name": "Arizona State Sun Devils",
       "short_name": "Sun Devils",
       "abbreviation": "ASU",
+      "aliases": [
+        "arizona state"
+      ],
       "league": "ncaa-fbs",
       "conference": "big-12",
       "website": "https://thesundevils.com"
@@ -579,6 +614,9 @@
       "name": "Arkansas-Pine Bluff Golden Lions",
       "short_name": "Golden Lions",
       "abbreviation": "UAPB",
+      "aliases": [
+        "arkansas pine bluff"
+      ],
       "league": "ncaa-fcs",
       "conference": "swac",
       "website": "https://uapblionsroar.com"
@@ -588,6 +626,9 @@
       "name": "Arkansas Razorbacks",
       "short_name": "Razorbacks",
       "abbreviation": "ARK",
+      "aliases": [
+        "arkansas"
+      ],
       "league": "ncaa-fbs",
       "conference": "sec",
       "website": "https://arkansasrazorbacks.com"
@@ -597,6 +638,9 @@
       "name": "Arkansas State Red Wolves",
       "short_name": "Red Wolves",
       "abbreviation": "ARST",
+      "aliases": [
+        "arkansas state"
+      ],
       "league": "ncaa-fbs",
       "conference": "sun-belt",
       "website": "https://astateredwolves.com"
@@ -606,6 +650,9 @@
       "name": "Army Black Knights",
       "short_name": "Black Knights",
       "abbreviation": "ARMY",
+      "aliases": [
+        "army west point"
+      ],
       "league": "ncaa-fbs",
       "conference": "american",
       "website": "https://goarmywestpoint.com"
@@ -615,6 +662,11 @@
       "name": "Atlanta Falcons",
       "short_name": "Falcons",
       "abbreviation": "ATL",
+      "aliases": [
+        "atl falcons",
+        "atlanta falcons",
+        "falcons"
+      ],
       "division": "nfc south",
       "league": "nfl",
       "conference": "nfc",
@@ -626,6 +678,9 @@
       "name": "Auburn Tigers",
       "short_name": "Tigers",
       "abbreviation": "AUB",
+      "aliases": [
+        "auburn"
+      ],
       "league": "ncaa-fbs",
       "conference": "sec",
       "website": "https://auburntigers.com"
@@ -635,6 +690,9 @@
       "name": "Austin Peay Governors",
       "short_name": "Governors",
       "abbreviation": "APSU",
+      "aliases": [
+        "austin peay"
+      ],
       "league": "ncaa-fcs",
       "conference": "uac",
       "website": "https://letsgopeay.com"
@@ -644,6 +702,9 @@
       "name": "Ball State Cardinals",
       "short_name": "Cardinals",
       "abbreviation": "BALL",
+      "aliases": [
+        "ball state"
+      ],
       "league": "ncaa-fbs",
       "conference": "mac",
       "website": "https://ballstatesports.com"
@@ -653,6 +714,11 @@
       "name": "Baltimore Ravens",
       "short_name": "Ravens",
       "abbreviation": "BAL",
+      "aliases": [
+        "balt ravens",
+        "balt ravs",
+        "ravens"
+      ],
       "division": "afc north",
       "league": "nfl",
       "conference": "afc",
@@ -664,6 +730,9 @@
       "name": "Baylor Bears",
       "short_name": "Bears",
       "abbreviation": "BAY",
+      "aliases": [
+        "baylor"
+      ],
       "league": "ncaa-fbs",
       "conference": "big-12",
       "website": "https://baylorbears.com"
@@ -673,6 +742,12 @@
       "name": "BC Lions",
       "short_name": "Lions",
       "abbreviation": "BC",
+      "aliases": [
+        "b c lions",
+        "lions",
+        "lions de la c b",
+        "lions de la colombie britannique"
+      ],
       "division": "West Division",
       "league": "cfl",
       "conference": "west",
@@ -683,6 +758,9 @@
       "name": "Bethune-Cookman Wildcats",
       "short_name": "Wildcats",
       "abbreviation": "BCU",
+      "aliases": [
+        "bethune cookman"
+      ],
       "league": "ncaa-fcs",
       "conference": "swac",
       "website": "https://bcuathletics.com"
@@ -692,6 +770,9 @@
       "name": "Boise State Broncos",
       "short_name": "Broncos",
       "abbreviation": "BSU",
+      "aliases": [
+        "boise state"
+      ],
       "league": "ncaa-fbs",
       "conference": "pac-12",
       "website": "https://broncosports.com"
@@ -701,6 +782,9 @@
       "name": "Boston College Eagles",
       "short_name": "Eagles",
       "abbreviation": "BOSCOL",
+      "aliases": [
+        "boston college"
+      ],
       "league": "ncaa-fbs",
       "conference": "acc",
       "website": "https://bceagles.com"
@@ -710,6 +794,9 @@
       "name": "Bowling Green Falcons",
       "short_name": "Falcons",
       "abbreviation": "BGSU",
+      "aliases": [
+        "bowling green"
+      ],
       "league": "ncaa-fbs",
       "conference": "mac",
       "website": "https://bgsufalcons.com"
@@ -737,6 +824,9 @@
       "name": "Bucknell Bison",
       "short_name": "Bison",
       "abbreviation": "BUCK",
+      "aliases": [
+        "bucknell"
+      ],
       "league": "ncaa-fcs",
       "conference": "patriot",
       "website": "https://bucknellbison.com"
@@ -746,6 +836,10 @@
       "name": "Buffalo Bills",
       "short_name": "Bills",
       "abbreviation": "BUF",
+      "aliases": [
+        "bills",
+        "buff bills"
+      ],
       "division": "afc east",
       "league": "nfl",
       "conference": "afc",
@@ -775,6 +869,9 @@
       "name": "BYU Cougars",
       "short_name": "Cougars",
       "abbreviation": "BYU",
+      "aliases": [
+        "brigham young"
+      ],
       "league": "ncaa-fbs",
       "conference": "big-12",
       "website": "https://byucougars.com"
@@ -784,6 +881,9 @@
       "name": "Cal Poly Mustangs",
       "short_name": "Mustangs",
       "abbreviation": "CPOLY",
+      "aliases": [
+        "cal poly"
+      ],
       "league": "ncaa-fcs",
       "conference": "big-sky",
       "website": "https://gopoly.com"
@@ -793,6 +893,11 @@
       "name": "Calgary Stampeders",
       "short_name": "Stampeders",
       "abbreviation": "CGY",
+      "aliases": [
+        "stampeders",
+        "stampeders de calgary",
+        "stamps"
+      ],
       "division": "West Division",
       "league": "cfl",
       "conference": "west",
@@ -803,6 +908,10 @@
       "name": "California Golden Bears",
       "short_name": "Golden Bears",
       "abbreviation": "CAL",
+      "aliases": [
+        "cal bears",
+        "california"
+      ],
       "league": "ncaa-fbs",
       "conference": "acc",
       "website": "https://calbears.com"
@@ -821,6 +930,11 @@
       "name": "Carolina Panthers",
       "short_name": "Panthers",
       "abbreviation": "CAR",
+      "aliases": [
+        "car panthers",
+        "carolina panthers",
+        "panthers"
+      ],
       "division": "nfc south",
       "league": "nfl",
       "conference": "nfc",
@@ -832,6 +946,9 @@
       "name": "Central Arkansas Bears",
       "short_name": "Bears",
       "abbreviation": "UCA",
+      "aliases": [
+        "central arkansas"
+      ],
       "league": "ncaa-fcs",
       "conference": "uac",
       "website": "https://ucasports.com"
@@ -841,6 +958,10 @@
       "name": "Central Connecticut Blue Devils",
       "short_name": "Blue Devils",
       "abbreviation": "CCSU",
+      "aliases": [
+        "central connecticut",
+        "central connecticut state"
+      ],
       "league": "ncaa-fcs",
       "conference": "nec",
       "website": "https://ccsubluedevils.com"
@@ -850,6 +971,10 @@
       "name": "Central Michigan Chippewas",
       "short_name": "Chippewas",
       "abbreviation": "CMU",
+      "aliases": [
+        "central michigan",
+        "chips"
+      ],
       "league": "ncaa-fbs",
       "conference": "mac",
       "website": "https://cmuchippewas.com"
@@ -859,6 +984,9 @@
       "name": "Charleston Southern Buccaneers",
       "short_name": "Buccaneers",
       "abbreviation": "CHSO",
+      "aliases": [
+        "charleston southern"
+      ],
       "league": "ncaa-fcs",
       "conference": "ovc",
       "website": "https://csusports.com"
@@ -877,6 +1005,9 @@
       "name": "Chattanooga Mocs",
       "short_name": "Mocs",
       "abbreviation": "CHA",
+      "aliases": [
+        "chattanooga"
+      ],
       "league": "ncaa-fcs",
       "conference": "socon",
       "website": "https://gomocs.com"
@@ -886,6 +1017,11 @@
       "name": "Chicago Bears",
       "short_name": "Bears",
       "abbreviation": "CHI",
+      "aliases": [
+        "bears",
+        "chi bears",
+        "chicago bears"
+      ],
       "division": "nfc north",
       "league": "nfl",
       "conference": "nfc",
@@ -897,6 +1033,9 @@
       "name": "Chicago State Cougars",
       "short_name": "Cougars",
       "abbreviation": "CHIST",
+      "aliases": [
+        "chicago state"
+      ],
       "league": "ncaa-fcs",
       "conference": "independent",
       "website": "https://gocsucougars.com"
@@ -915,6 +1054,11 @@
       "name": "Cincinnati Bengals",
       "short_name": "Bengals",
       "abbreviation": "CIN",
+      "aliases": [
+        "bengals",
+        "cincinnati",
+        "cincy bengals"
+      ],
       "division": "afc north",
       "league": "nfl",
       "conference": "afc",
@@ -926,6 +1070,9 @@
       "name": "Clemson Tigers",
       "short_name": "Tigers",
       "abbreviation": "CLEM",
+      "aliases": [
+        "clemson"
+      ],
       "league": "ncaa-fbs",
       "conference": "acc",
       "website": "https://clemsontigers.com"
@@ -935,6 +1082,11 @@
       "name": "Cleveland Browns",
       "short_name": "Browns",
       "abbreviation": "CLE",
+      "aliases": [
+        "browns",
+        "cle browns",
+        "cleveland"
+      ],
       "division": "afc north",
       "league": "nfl",
       "conference": "afc",
@@ -946,6 +1098,9 @@
       "name": "Coastal Carolina Chanticleers",
       "short_name": "Chanticleers",
       "abbreviation": "CCU",
+      "aliases": [
+        "coastal carolina"
+      ],
       "league": "ncaa-fbs",
       "conference": "sun-belt",
       "website": "https://goccusports.com"
@@ -955,6 +1110,9 @@
       "name": "Colgate Raiders",
       "short_name": "Raiders",
       "abbreviation": "COLG",
+      "aliases": [
+        "colgate"
+      ],
       "league": "ncaa-fcs",
       "conference": "patriot",
       "website": "https://gocolgateraiders.com"
@@ -964,6 +1122,10 @@
       "name": "Colorado Buffaloes",
       "short_name": "Buffaloes",
       "abbreviation": "COLO",
+      "aliases": [
+        "buffs",
+        "colorado"
+      ],
       "league": "ncaa-fbs",
       "conference": "big-12",
       "website": "https://cubuffs.com"
@@ -981,6 +1143,9 @@
       "name": "Colorado State Rams",
       "short_name": "Rams",
       "abbreviation": "CSU",
+      "aliases": [
+        "colorado state"
+      ],
       "league": "ncaa-fbs",
       "conference": "pac-12",
       "website": "https://csurams.com"
@@ -1007,6 +1172,9 @@
       "name": "Cornell Big Red",
       "short_name": "Big Red",
       "abbreviation": "CORN",
+      "aliases": [
+        "cornell"
+      ],
       "league": "ncaa-fcs",
       "conference": "ivy-league",
       "website": "https://cornellbigred.com"
@@ -1016,6 +1184,10 @@
       "name": "Dallas Cowboys",
       "short_name": "Cowboys",
       "abbreviation": "DAL",
+      "aliases": [
+        "cowboys",
+        "dallas cowboys"
+      ],
       "division": "nfc east",
       "league": "nfl",
       "conference": "nfc",
@@ -1035,6 +1207,9 @@
       "name": "Dartmouth Big Green",
       "short_name": "Big Green",
       "abbreviation": "DART",
+      "aliases": [
+        "dartmouth"
+      ],
       "league": "ncaa-fcs",
       "conference": "ivy-league",
       "website": "https://dartmouthsports.com"
@@ -1053,6 +1228,9 @@
       "name": "Dayton Flyers",
       "short_name": "Flyers",
       "abbreviation": "DAYT",
+      "aliases": [
+        "dayton"
+      ],
       "league": "ncaa-fcs",
       "conference": "pioneer",
       "website": "https://daytonflyers.com"
@@ -1062,6 +1240,9 @@
       "name": "DC Defenders",
       "short_name": "Defenders",
       "abbreviation": "DCD",
+      "aliases": [
+        "d c defenders"
+      ],
       "league": "ufl",
       "website": "https://www.theufl.com/teams/dc"
     },
@@ -1070,6 +1251,9 @@
       "name": "Delaware Blue Hens",
       "short_name": "Blue Hens",
       "abbreviation": "DEL",
+      "aliases": [
+        "delaware"
+      ],
       "league": "ncaa-fbs",
       "conference": "cusa",
       "website": "https://bluehens.com"
@@ -1079,6 +1263,9 @@
       "name": "Delaware State Hornets",
       "short_name": "Hornets",
       "abbreviation": "DSU",
+      "aliases": [
+        "delaware state"
+      ],
       "league": "ncaa-fcs",
       "conference": "meac",
       "website": "https://dsuhornets.com"
@@ -1088,6 +1275,11 @@
       "name": "Denver Broncos",
       "short_name": "Broncos",
       "abbreviation": "DEN",
+      "aliases": [
+        "broncos",
+        "den broncos",
+        "denver broncos"
+      ],
       "division": "afc west",
       "league": "nfl",
       "conference": "afc",
@@ -1099,6 +1291,10 @@
       "name": "Detroit Lions",
       "short_name": "Lions",
       "abbreviation": "DET",
+      "aliases": [
+        "detroit lions",
+        "lions"
+      ],
       "division": "nfc north",
       "league": "nfl",
       "conference": "nfc",
@@ -1128,6 +1324,9 @@
       "name": "Duquesne Dukes",
       "short_name": "Dukes",
       "abbreviation": "DUQ",
+      "aliases": [
+        "duquesne"
+      ],
       "league": "ncaa-fcs",
       "conference": "nec",
       "website": "https://goduquesne.com"
@@ -1137,6 +1336,9 @@
       "name": "East Carolina Pirates",
       "short_name": "Pirates",
       "abbreviation": "ECU",
+      "aliases": [
+        "east carolina"
+      ],
       "league": "ncaa-fbs",
       "conference": "american",
       "website": "https://ecupirates.com"
@@ -1146,6 +1348,9 @@
       "name": "East Tennessee State Buccaneers",
       "short_name": "Buccaneers",
       "abbreviation": "ETSU",
+      "aliases": [
+        "east tennessee state"
+      ],
       "league": "ncaa-fcs",
       "conference": "socon",
       "website": "https://etsubucs.com"
@@ -1155,6 +1360,9 @@
       "name": "East Texas A\u0026M Lions",
       "short_name": "Lions",
       "abbreviation": "ETAM",
+      "aliases": [
+        "east texas a\u0026m"
+      ],
       "league": "ncaa-fcs",
       "conference": "southland",
       "website": "https://lionathletics.com"
@@ -1164,6 +1372,9 @@
       "name": "Eastern Illinois Panthers",
       "short_name": "Panthers",
       "abbreviation": "EIU",
+      "aliases": [
+        "eastern illinois"
+      ],
       "league": "ncaa-fcs",
       "conference": "ovc",
       "website": "https://eiupanthers.com"
@@ -1173,6 +1384,9 @@
       "name": "Eastern Kentucky Colonels",
       "short_name": "Colonels",
       "abbreviation": "EKU",
+      "aliases": [
+        "eastern kentucky"
+      ],
       "league": "ncaa-fcs",
       "conference": "uac",
       "website": "https://ekusports.com"
@@ -1182,6 +1396,9 @@
       "name": "Eastern Michigan Eagles",
       "short_name": "Eagles",
       "abbreviation": "EMU",
+      "aliases": [
+        "eastern michigan"
+      ],
       "league": "ncaa-fbs",
       "conference": "mac",
       "website": "https://emueagles.com"
@@ -1191,6 +1408,9 @@
       "name": "Eastern Washington Eagles",
       "short_name": "Eagles",
       "abbreviation": "EWU",
+      "aliases": [
+        "eastern washington"
+      ],
       "league": "ncaa-fcs",
       "conference": "big-sky",
       "website": "https://goeags.com"
@@ -1200,6 +1420,10 @@
       "name": "Edmonton Elks",
       "short_name": "Elks",
       "abbreviation": "EDM",
+      "aliases": [
+        "elks",
+        "elks d'edmonton"
+      ],
       "division": "West Division",
       "league": "cfl",
       "conference": "west",
@@ -1219,6 +1443,9 @@
       "name": "FIU Panthers",
       "short_name": "Panthers",
       "abbreviation": "FIU",
+      "aliases": [
+        "florida international"
+      ],
       "league": "ncaa-fbs",
       "conference": "cusa",
       "website": "https://fiusports.com"
@@ -1228,6 +1455,9 @@
       "name": "Florida A\u0026M Rattlers",
       "short_name": "Rattlers",
       "abbreviation": "FAMU",
+      "aliases": [
+        "florida a\u0026m"
+      ],
       "league": "ncaa-fcs",
       "conference": "swac",
       "website": "https://famuathletics.com"
@@ -1237,6 +1467,9 @@
       "name": "Florida Atlantic Owls",
       "short_name": "Owls",
       "abbreviation": "FAU",
+      "aliases": [
+        "florida atlantic"
+      ],
       "league": "ncaa-fbs",
       "conference": "american",
       "website": "https://fausports.com"
@@ -1246,6 +1479,9 @@
       "name": "Florida Gators",
       "short_name": "Gators",
       "abbreviation": "FLA",
+      "aliases": [
+        "florida"
+      ],
       "league": "ncaa-fbs",
       "conference": "sec",
       "website": "https://floridagators.com"
@@ -1255,6 +1491,10 @@
       "name": "Florida State Seminoles",
       "short_name": "Seminoles",
       "abbreviation": "FSU",
+      "aliases": [
+        "florida state",
+        "noles"
+      ],
       "league": "ncaa-fbs",
       "conference": "acc",
       "website": "https://seminoles.com"
@@ -1264,6 +1504,9 @@
       "name": "Fordham Rams",
       "short_name": "Rams",
       "abbreviation": "FORD",
+      "aliases": [
+        "fordham"
+      ],
       "league": "ncaa-fcs",
       "conference": "patriot",
       "website": "https://fordhamsports.com"
@@ -1273,6 +1516,9 @@
       "name": "Fresno State Bulldogs",
       "short_name": "Bulldogs",
       "abbreviation": "FRES",
+      "aliases": [
+        "fresno state"
+      ],
       "league": "ncaa-fbs",
       "conference": "pac-12",
       "website": "https://gobulldogs.com"
@@ -1291,6 +1537,9 @@
       "name": "Gardner-Webb Runnin' Bulldogs",
       "short_name": "Runnin' Bulldogs",
       "abbreviation": "GWEB",
+      "aliases": [
+        "gardner webb"
+      ],
       "league": "ncaa-fcs",
       "conference": "ovc",
       "website": "https://gwusports.com"
@@ -1300,6 +1549,9 @@
       "name": "Georgetown Hoyas",
       "short_name": "Hoyas",
       "abbreviation": "GTWN",
+      "aliases": [
+        "georgetown"
+      ],
       "league": "ncaa-fcs",
       "conference": "patriot",
       "website": "https://guhoyas.com"
@@ -1309,6 +1561,9 @@
       "name": "Georgia Bulldogs",
       "short_name": "Bulldogs",
       "abbreviation": "UGA",
+      "aliases": [
+        "georgia"
+      ],
       "league": "ncaa-fbs",
       "conference": "sec",
       "website": "https://georgiadogs.com"
@@ -1318,6 +1573,9 @@
       "name": "Georgia Southern Eagles",
       "short_name": "Eagles",
       "abbreviation": "GASO",
+      "aliases": [
+        "georgia southern"
+      ],
       "league": "ncaa-fbs",
       "conference": "sun-belt",
       "website": "https://gseagles.com"
@@ -1327,6 +1585,9 @@
       "name": "Georgia State Panthers",
       "short_name": "Panthers",
       "abbreviation": "GAST",
+      "aliases": [
+        "georgia state"
+      ],
       "league": "ncaa-fbs",
       "conference": "sun-belt",
       "website": "https://georgiastatesports.com"
@@ -1336,6 +1597,9 @@
       "name": "Georgia Tech Yellow Jackets",
       "short_name": "Yellow Jackets",
       "abbreviation": "GT",
+      "aliases": [
+        "georgia tech"
+      ],
       "league": "ncaa-fbs",
       "conference": "acc",
       "website": "https://ramblinwreck.com"
@@ -1345,6 +1609,10 @@
       "name": "Grambling State Tigers",
       "short_name": "Tigers",
       "abbreviation": "GRAM",
+      "aliases": [
+        "grambling",
+        "grambling state"
+      ],
       "league": "ncaa-fcs",
       "conference": "swac",
       "website": "https://gsutigers.com"
@@ -1354,6 +1622,12 @@
       "name": "Green Bay Packers",
       "short_name": "Packers",
       "abbreviation": "GB",
+      "aliases": [
+        "gb packers",
+        "green bay",
+        "greenbay packers",
+        "packers"
+      ],
       "division": "nfc north",
       "league": "nfl",
       "conference": "nfc",
@@ -1365,6 +1639,12 @@
       "name": "Hamilton Tiger-Cats",
       "short_name": "Tiger-Cats",
       "abbreviation": "HAM",
+      "aliases": [
+        "hamilton ticats",
+        "ticats",
+        "tiger cats",
+        "tiger cats de hamilton"
+      ],
       "division": "East Division",
       "league": "cfl",
       "conference": "east",
@@ -1384,6 +1664,9 @@
       "name": "Harvard Crimson",
       "short_name": "Crimson",
       "abbreviation": "HARV",
+      "aliases": [
+        "harvard"
+      ],
       "league": "ncaa-fcs",
       "conference": "ivy-league",
       "website": "https://gocrimson.com"
@@ -1393,6 +1676,9 @@
       "name": "Hawaii Rainbow Warriors",
       "short_name": "Rainbow Warriors",
       "abbreviation": "HAW",
+      "aliases": [
+        "hawaii"
+      ],
       "league": "ncaa-fbs",
       "conference": "mountain-west",
       "website": "https://hawaiiathletics.com"
@@ -1402,6 +1688,9 @@
       "name": "Holy Cross Crusaders",
       "short_name": "Crusaders",
       "abbreviation": "HCRS",
+      "aliases": [
+        "holy cross"
+      ],
       "league": "ncaa-fcs",
       "conference": "patriot",
       "website": "https://goholycross.com"
@@ -1411,6 +1700,9 @@
       "name": "Houston Christian Huskies",
       "short_name": "Huskies",
       "abbreviation": "HCU",
+      "aliases": [
+        "houston christian"
+      ],
       "league": "ncaa-fcs",
       "conference": "southland",
       "website": "https://hcuhuskies.com"
@@ -1429,6 +1721,11 @@
       "name": "Houston Texans",
       "short_name": "Texans",
       "abbreviation": "HOU",
+      "aliases": [
+        "hou texans",
+        "houston texans",
+        "texans"
+      ],
       "division": "afc south",
       "league": "nfl",
       "conference": "afc",
@@ -1449,6 +1746,9 @@
       "name": "Idaho State Bengals",
       "short_name": "Bengals",
       "abbreviation": "IDST",
+      "aliases": [
+        "idaho state"
+      ],
       "league": "ncaa-fcs",
       "conference": "big-sky",
       "website": "https://isubengals.com"
@@ -1458,6 +1758,9 @@
       "name": "Idaho Vandals",
       "short_name": "Vandals",
       "abbreviation": "IDHO",
+      "aliases": [
+        "idaho"
+      ],
       "league": "ncaa-fcs",
       "conference": "big-sky",
       "website": "https://govandals.com"
@@ -1467,6 +1770,10 @@
       "name": "Illinois Fighting Illini",
       "short_name": "Fighting Illini",
       "abbreviation": "ILL",
+      "aliases": [
+        "illini",
+        "illinois"
+      ],
       "league": "ncaa-fbs",
       "conference": "big-ten",
       "website": "https://fightingillini.com"
@@ -1476,6 +1783,9 @@
       "name": "Illinois State Redbirds",
       "short_name": "Redbirds",
       "abbreviation": "ILST",
+      "aliases": [
+        "illinois state"
+      ],
       "league": "ncaa-fcs",
       "conference": "mvfc",
       "website": "https://goredbirds.com"
@@ -1485,6 +1795,9 @@
       "name": "Incarnate Word Cardinals",
       "short_name": "Cardinals",
       "abbreviation": "UIW",
+      "aliases": [
+        "incarnate word"
+      ],
       "league": "ncaa-fcs",
       "conference": "southland",
       "website": "https://uiwcardinals.com"
@@ -1494,6 +1807,9 @@
       "name": "Indiana Hoosiers",
       "short_name": "Hoosiers",
       "abbreviation": "IU",
+      "aliases": [
+        "indiana"
+      ],
       "league": "ncaa-fbs",
       "conference": "big-ten",
       "website": "https://iuhoosiers.com"
@@ -1503,6 +1819,9 @@
       "name": "Indiana State Sycamores",
       "short_name": "Sycamores",
       "abbreviation": "INST",
+      "aliases": [
+        "indiana state"
+      ],
       "league": "ncaa-fcs",
       "conference": "mvfc",
       "website": "https://gosycamores.com"
@@ -1512,6 +1831,11 @@
       "name": "Indianapolis Colts",
       "short_name": "Colts",
       "abbreviation": "IND",
+      "aliases": [
+        "colts",
+        "ind colts",
+        "indianapolis colts"
+      ],
       "division": "afc south",
       "league": "nfl",
       "conference": "afc",
@@ -1532,6 +1856,9 @@
       "name": "Iowa State Cyclones",
       "short_name": "Cyclones",
       "abbreviation": "ISU",
+      "aliases": [
+        "iowa state"
+      ],
       "league": "ncaa-fbs",
       "conference": "big-12",
       "website": "https://cyclones.com"
@@ -1541,6 +1868,9 @@
       "name": "Jackson State Tigers",
       "short_name": "Tigers",
       "abbreviation": "JSU",
+      "aliases": [
+        "jackson state"
+      ],
       "league": "ncaa-fcs",
       "conference": "swac",
       "website": "https://gojsutigers.com"
@@ -1550,6 +1880,11 @@
       "name": "Jacksonville Jaguars",
       "short_name": "Jaguars",
       "abbreviation": "JAX",
+      "aliases": [
+        "jacksonville jaguars",
+        "jaguars",
+        "jax jaguars"
+      ],
       "division": "afc south",
       "league": "nfl",
       "conference": "afc",
@@ -1561,6 +1896,10 @@
       "name": "Jacksonville State Gamecocks",
       "short_name": "Gamecocks",
       "abbreviation": "JXST",
+      "aliases": [
+        "jacksonville state",
+        "jax state"
+      ],
       "league": "ncaa-fbs",
       "conference": "cusa",
       "website": "https://jsugamecocksports.com"
@@ -1570,6 +1909,9 @@
       "name": "James Madison Dukes",
       "short_name": "Dukes",
       "abbreviation": "JMU",
+      "aliases": [
+        "james madison"
+      ],
       "league": "ncaa-fbs",
       "conference": "sun-belt",
       "website": "https://jmusports.com"
@@ -1579,6 +1921,12 @@
       "name": "Kansas City Chiefs",
       "short_name": "Chiefs",
       "abbreviation": "KC",
+      "aliases": [
+        "chiefs",
+        "k c chiefs",
+        "kansas city",
+        "kansascity chiefs"
+      ],
       "division": "afc west",
       "league": "nfl",
       "conference": "afc",
@@ -1590,6 +1938,9 @@
       "name": "Kansas Jayhawks",
       "short_name": "Jayhawks",
       "abbreviation": "KU",
+      "aliases": [
+        "kansas"
+      ],
       "league": "ncaa-fbs",
       "conference": "big-12",
       "website": "https://kuathletics.com"
@@ -1599,6 +1950,9 @@
       "name": "Kansas State Wildcats",
       "short_name": "Wildcats",
       "abbreviation": "KSU",
+      "aliases": [
+        "kansas state"
+      ],
       "league": "ncaa-fbs",
       "conference": "big-12",
       "website": "https://kstatesports.com"
@@ -1608,6 +1962,9 @@
       "name": "Kennesaw State Owls",
       "short_name": "Owls",
       "abbreviation": "KENN",
+      "aliases": [
+        "kennesaw state"
+      ],
       "league": "ncaa-fbs",
       "conference": "cusa",
       "website": "https://ksuowls.com"
@@ -1617,6 +1974,9 @@
       "name": "Kent State Golden Flashes",
       "short_name": "Golden Flashes",
       "abbreviation": "KENT",
+      "aliases": [
+        "kent state"
+      ],
       "league": "ncaa-fbs",
       "conference": "mac",
       "website": "https://kentstatesports.com"
@@ -1626,6 +1986,9 @@
       "name": "Kentucky Wildcats",
       "short_name": "Wildcats",
       "abbreviation": "UK",
+      "aliases": [
+        "kentucky"
+      ],
       "league": "ncaa-fbs",
       "conference": "sec",
       "website": "https://ukathletics.com"
@@ -1653,6 +2016,13 @@
       "name": "Las Vegas Raiders",
       "short_name": "Raiders",
       "abbreviation": "LV",
+      "aliases": [
+        "lasvegas raiders",
+        "lv raiders",
+        "oakland raiders",
+        "raiders",
+        "vegas raiders"
+      ],
       "division": "afc west",
       "league": "nfl",
       "conference": "afc",
@@ -1664,6 +2034,9 @@
       "name": "Lehigh Mountain Hawks",
       "short_name": "Mountain Hawks",
       "abbreviation": "LEH",
+      "aliases": [
+        "lehigh"
+      ],
       "league": "ncaa-fcs",
       "conference": "patriot",
       "website": "https://lehighsports.com"
@@ -1682,6 +2055,9 @@
       "name": "Lindenwood Lions",
       "short_name": "Lions",
       "abbreviation": "LIND",
+      "aliases": [
+        "lindenwood"
+      ],
       "league": "ncaa-fcs",
       "conference": "ovc",
       "website": "https://lindenwoodlions.com"
@@ -1691,6 +2067,9 @@
       "name": "LIU Sharks",
       "short_name": "Sharks",
       "abbreviation": "LIU",
+      "aliases": [
+        "long island university"
+      ],
       "league": "ncaa-fcs",
       "conference": "nec",
       "website": "https://liuathletics.com"
@@ -1700,6 +2079,12 @@
       "name": "Los Angeles Chargers",
       "short_name": "Chargers",
       "abbreviation": "LAC",
+      "aliases": [
+        "chargers",
+        "la chargers",
+        "losangeles chargers",
+        "san diego chargers"
+      ],
       "division": "afc west",
       "league": "nfl",
       "conference": "afc",
@@ -1711,6 +2096,12 @@
       "name": "Los Angeles Rams",
       "short_name": "Rams",
       "abbreviation": "LAR",
+      "aliases": [
+        "la rams",
+        "losangeles rams",
+        "rams",
+        "st louis rams"
+      ],
       "division": "nfc west",
       "league": "nfl",
       "conference": "nfc",
@@ -1722,6 +2113,10 @@
       "name": "Louisiana Ragin' Cajuns",
       "short_name": "Ragin' Cajuns",
       "abbreviation": "ULL",
+      "aliases": [
+        "louisiana lafayette",
+        "ul lafayette"
+      ],
       "league": "ncaa-fbs",
       "conference": "sun-belt",
       "website": "https://ragincajuns.com"
@@ -1731,6 +2126,9 @@
       "name": "Louisiana Tech Bulldogs",
       "short_name": "Bulldogs",
       "abbreviation": "LATECH",
+      "aliases": [
+        "louisiana tech"
+      ],
       "league": "ncaa-fbs",
       "conference": "sun-belt",
       "website": "https://latechsports.com"
@@ -1740,6 +2138,9 @@
       "name": "Louisville Cardinals",
       "short_name": "Cardinals",
       "abbreviation": "LOU",
+      "aliases": [
+        "louisville"
+      ],
       "league": "ncaa-fbs",
       "conference": "acc",
       "website": "https://gocards.com"
@@ -1766,6 +2167,9 @@
       "name": "Maine Black Bears",
       "short_name": "Black Bears",
       "abbreviation": "UME",
+      "aliases": [
+        "maine"
+      ],
       "league": "ncaa-fcs",
       "conference": "caa",
       "website": "https://goblackbears.com"
@@ -1775,6 +2179,9 @@
       "name": "Marist Red Foxes",
       "short_name": "Red Foxes",
       "abbreviation": "MRST",
+      "aliases": [
+        "marist"
+      ],
       "league": "ncaa-fcs",
       "conference": "pioneer",
       "website": "https://goredfoxes.com"
@@ -1784,6 +2191,9 @@
       "name": "Marshall Thundering Herd",
       "short_name": "Thundering Herd",
       "abbreviation": "MRSH",
+      "aliases": [
+        "marshall"
+      ],
       "league": "ncaa-fbs",
       "conference": "sun-belt",
       "website": "https://herdzone.com"
@@ -1793,6 +2203,10 @@
       "name": "Maryland Terrapins",
       "short_name": "Terrapins",
       "abbreviation": "MD",
+      "aliases": [
+        "maryland",
+        "terps"
+      ],
       "league": "ncaa-fbs",
       "conference": "big-ten",
       "website": "https://umterps.com"
@@ -1802,6 +2216,10 @@
       "name": "McNeese Cowboys",
       "short_name": "Cowboys",
       "abbreviation": "MCN",
+      "aliases": [
+        "mcneese",
+        "mcneese state"
+      ],
       "league": "ncaa-fcs",
       "conference": "southland",
       "website": "https://mcneesesports.com"
@@ -1811,6 +2229,9 @@
       "name": "Memphis Tigers",
       "short_name": "Tigers",
       "abbreviation": "MEM",
+      "aliases": [
+        "memphis"
+      ],
       "league": "ncaa-fbs",
       "conference": "american",
       "website": "https://gotigersgo.com"
@@ -1829,6 +2250,9 @@
       "name": "Mercyhurst Lakers",
       "short_name": "Lakers",
       "abbreviation": "MHU",
+      "aliases": [
+        "mercyhurst"
+      ],
       "league": "ncaa-fcs",
       "conference": "nec",
       "website": "https://hurstathletics.com"
@@ -1838,6 +2262,9 @@
       "name": "Merrimack Warriors",
       "short_name": "Warriors",
       "abbreviation": "MRMK",
+      "aliases": [
+        "merrimack"
+      ],
       "league": "ncaa-fcs",
       "conference": "independent",
       "website": "https://merrimackathletics.com"
@@ -1847,6 +2274,11 @@
       "name": "Miami Dolphins",
       "short_name": "Dolphins",
       "abbreviation": "MIA",
+      "aliases": [
+        "dolphins",
+        "miami dflns",
+        "miami dolphins"
+      ],
       "division": "afc east",
       "league": "nfl",
       "conference": "afc",
@@ -1858,6 +2290,11 @@
       "name": "Miami Hurricanes",
       "short_name": "Hurricanes",
       "abbreviation": "MIAMI",
+      "aliases": [
+        "canes",
+        "miami fl",
+        "miami florida"
+      ],
       "league": "ncaa-fbs",
       "conference": "acc",
       "website": "https://hurricanesports.com"
@@ -1867,6 +2304,10 @@
       "name": "Miami (OH) RedHawks",
       "short_name": "RedHawks",
       "abbreviation": "MIAOH",
+      "aliases": [
+        "miami of ohio",
+        "miami ohio"
+      ],
       "league": "ncaa-fbs",
       "conference": "mac",
       "website": "https://miamiredhawks.com"
@@ -1876,6 +2317,9 @@
       "name": "Michigan State Spartans",
       "short_name": "Spartans",
       "abbreviation": "MSU",
+      "aliases": [
+        "michigan state"
+      ],
       "league": "ncaa-fbs",
       "conference": "big-ten",
       "website": "https://msuspartans.com"
@@ -1885,6 +2329,9 @@
       "name": "Michigan Wolverines",
       "short_name": "Wolverines",
       "abbreviation": "MICH",
+      "aliases": [
+        "michigan"
+      ],
       "league": "ncaa-fbs",
       "conference": "big-ten",
       "website": "https://mgoblue.com"
@@ -1894,6 +2341,9 @@
       "name": "Middle Tennessee Blue Raiders",
       "short_name": "Blue Raiders",
       "abbreviation": "MTSU",
+      "aliases": [
+        "middle tennessee"
+      ],
       "league": "ncaa-fbs",
       "conference": "cusa",
       "website": "https://goblueraiders.com"
@@ -1903,6 +2353,9 @@
       "name": "Minnesota Golden Gophers",
       "short_name": "Golden Gophers",
       "abbreviation": "MINN",
+      "aliases": [
+        "gophers"
+      ],
       "league": "ncaa-fbs",
       "conference": "big-ten",
       "website": "https://gophersports.com"
@@ -1912,6 +2365,11 @@
       "name": "Minnesota Vikings",
       "short_name": "Vikings",
       "abbreviation": "MIN",
+      "aliases": [
+        "min vikings",
+        "minnesota vikings",
+        "vikings"
+      ],
       "division": "nfc north",
       "league": "nfl",
       "conference": "nfc",
@@ -1923,6 +2381,9 @@
       "name": "Mississippi State Bulldogs",
       "short_name": "Bulldogs",
       "abbreviation": "MSST",
+      "aliases": [
+        "mississippi state"
+      ],
       "league": "ncaa-fbs",
       "conference": "sec",
       "website": "https://hailstate.com"
@@ -1932,6 +2393,9 @@
       "name": "Mississippi Valley State Delta Devils",
       "short_name": "Delta Devils",
       "abbreviation": "MVSU",
+      "aliases": [
+        "mississippi valley state"
+      ],
       "league": "ncaa-fcs",
       "conference": "swac",
       "website": "https://mvsusports.com"
@@ -1941,6 +2405,9 @@
       "name": "Missouri State Bears",
       "short_name": "Bears",
       "abbreviation": "MOST",
+      "aliases": [
+        "missouri state"
+      ],
       "league": "ncaa-fbs",
       "conference": "cusa",
       "website": "https://missouristatebears.com"
@@ -1950,6 +2417,10 @@
       "name": "Missouri Tigers",
       "short_name": "Tigers",
       "abbreviation": "MIZ",
+      "aliases": [
+        "missouri",
+        "mizzou"
+      ],
       "league": "ncaa-fbs",
       "conference": "sec",
       "website": "https://mutigers.com"
@@ -1959,6 +2430,9 @@
       "name": "Monmouth Hawks",
       "short_name": "Hawks",
       "abbreviation": "MONM",
+      "aliases": [
+        "monmouth"
+      ],
       "league": "ncaa-fcs",
       "conference": "caa",
       "website": "https://monmouthhawks.com"
@@ -1968,6 +2442,9 @@
       "name": "Montana Grizzlies",
       "short_name": "Grizzlies",
       "abbreviation": "MONT",
+      "aliases": [
+        "griz"
+      ],
       "league": "ncaa-fcs",
       "conference": "big-sky",
       "website": "https://gogriz.com"
@@ -1977,6 +2454,9 @@
       "name": "Montana State Bobcats",
       "short_name": "Bobcats",
       "abbreviation": "MTST",
+      "aliases": [
+        "montana state"
+      ],
       "league": "ncaa-fcs",
       "conference": "big-sky",
       "website": "https://msubobcats.com"
@@ -1986,6 +2466,10 @@
       "name": "Montreal Alouettes",
       "short_name": "Alouettes",
       "abbreviation": "MTL",
+      "aliases": [
+        "alouettes",
+        "alouettes de montreal"
+      ],
       "division": "East Division",
       "league": "cfl",
       "conference": "east",
@@ -1996,6 +2480,9 @@
       "name": "Morehead State Eagles",
       "short_name": "Eagles",
       "abbreviation": "MORH",
+      "aliases": [
+        "morehead state"
+      ],
       "league": "ncaa-fcs",
       "conference": "pioneer",
       "website": "https://msueagles.com"
@@ -2005,6 +2492,9 @@
       "name": "Morgan State Bears",
       "short_name": "Bears",
       "abbreviation": "MORG",
+      "aliases": [
+        "morgan state"
+      ],
       "league": "ncaa-fcs",
       "conference": "meac",
       "website": "https://morganstatebears.com"
@@ -2014,6 +2504,9 @@
       "name": "Murray State Racers",
       "short_name": "Racers",
       "abbreviation": "MUR",
+      "aliases": [
+        "murray state"
+      ],
       "league": "ncaa-fcs",
       "conference": "mvfc",
       "website": "https://goracers.com"
@@ -2032,6 +2525,10 @@
       "name": "NC State Wolfpack",
       "short_name": "Wolfpack",
       "abbreviation": "NCST",
+      "aliases": [
+        "nc state",
+        "north carolina state"
+      ],
       "league": "ncaa-fbs",
       "conference": "acc",
       "website": "https://gopack.com"
@@ -2041,6 +2538,10 @@
       "name": "Nebraska Cornhuskers",
       "short_name": "Cornhuskers",
       "abbreviation": "NEB",
+      "aliases": [
+        "huskers",
+        "nebraska"
+      ],
       "league": "ncaa-fbs",
       "conference": "big-ten",
       "website": "https://huskers.com"
@@ -2050,6 +2551,9 @@
       "name": "Nevada Wolf Pack",
       "short_name": "Wolf Pack",
       "abbreviation": "NEV",
+      "aliases": [
+        "nevada"
+      ],
       "league": "ncaa-fbs",
       "conference": "mountain-west",
       "website": "https://nevadawolfpack.com"
@@ -2059,6 +2563,12 @@
       "name": "New England Patriots",
       "short_name": "Patriots",
       "abbreviation": "NE",
+      "aliases": [
+        "n e patriots",
+        "n epatriots",
+        "new england",
+        "patriots"
+      ],
       "division": "afc east",
       "league": "nfl",
       "conference": "afc",
@@ -2070,6 +2580,9 @@
       "name": "New Hampshire Wildcats",
       "short_name": "Wildcats",
       "abbreviation": "UNH",
+      "aliases": [
+        "new hampshire"
+      ],
       "league": "ncaa-fcs",
       "conference": "caa",
       "website": "https://unhwildcats.com"
@@ -2079,6 +2592,9 @@
       "name": "New Mexico Lobos",
       "short_name": "Lobos",
       "abbreviation": "UNM",
+      "aliases": [
+        "new mexico"
+      ],
       "league": "ncaa-fbs",
       "conference": "mountain-west",
       "website": "https://golobos.com"
@@ -2088,6 +2604,9 @@
       "name": "New Mexico State Aggies",
       "short_name": "Aggies",
       "abbreviation": "NMSU",
+      "aliases": [
+        "new mexico state"
+      ],
       "league": "ncaa-fbs",
       "conference": "cusa",
       "website": "https://nmstatesports.com"
@@ -2097,6 +2616,12 @@
       "name": "New Orleans Saints",
       "short_name": "Saints",
       "abbreviation": "NO",
+      "aliases": [
+        "new orleans saints",
+        "neworleans saints",
+        "no saints",
+        "saints"
+      ],
       "division": "nfc south",
       "league": "nfl",
       "conference": "nfc",
@@ -2108,6 +2633,12 @@
       "name": "New York Giants",
       "short_name": "Giants",
       "abbreviation": "NYG",
+      "aliases": [
+        "giants",
+        "n y giants",
+        "new york giants",
+        "ny giants"
+      ],
       "division": "nfc east",
       "league": "nfl",
       "conference": "nfc",
@@ -2119,6 +2650,12 @@
       "name": "New York Jets",
       "short_name": "Jets",
       "abbreviation": "NYJ",
+      "aliases": [
+        "jets",
+        "n y jets",
+        "new york jets",
+        "ny jets"
+      ],
       "division": "afc east",
       "league": "nfl",
       "conference": "afc",
@@ -2130,6 +2667,10 @@
       "name": "Nicholls Colonels",
       "short_name": "Colonels",
       "abbreviation": "NICH",
+      "aliases": [
+        "nicholls",
+        "nicholls state"
+      ],
       "league": "ncaa-fcs",
       "conference": "southland",
       "website": "https://geauxcolonels.com"
@@ -2139,6 +2680,9 @@
       "name": "Norfolk State Spartans",
       "short_name": "Spartans",
       "abbreviation": "NORF",
+      "aliases": [
+        "norfolk state"
+      ],
       "league": "ncaa-fcs",
       "conference": "meac",
       "website": "https://nsuspartans.com"
@@ -2148,6 +2692,9 @@
       "name": "North Alabama Lions",
       "short_name": "Lions",
       "abbreviation": "UNA",
+      "aliases": [
+        "north alabama"
+      ],
       "league": "ncaa-fcs",
       "conference": "uac",
       "website": "https://roarlions.com"
@@ -2157,6 +2704,10 @@
       "name": "North Carolina A\u0026T Aggies",
       "short_name": "Aggies",
       "abbreviation": "NCAT",
+      "aliases": [
+        "nc a\u0026t",
+        "north carolina a\u0026t"
+      ],
       "league": "ncaa-fcs",
       "conference": "caa",
       "website": "https://ncataggies.com"
@@ -2166,6 +2717,10 @@
       "name": "North Carolina Central Eagles",
       "short_name": "Eagles",
       "abbreviation": "NCCU",
+      "aliases": [
+        "nc central",
+        "north carolina central"
+      ],
       "league": "ncaa-fcs",
       "conference": "meac",
       "website": "https://nccueaglepride.com"
@@ -2175,6 +2730,9 @@
       "name": "North Carolina Tar Heels",
       "short_name": "Tar Heels",
       "abbreviation": "UNC",
+      "aliases": [
+        "north carolina"
+      ],
       "league": "ncaa-fbs",
       "conference": "acc",
       "website": "https://goheels.com"
@@ -2184,6 +2742,9 @@
       "name": "North Dakota Fighting Hawks",
       "short_name": "Fighting Hawks",
       "abbreviation": "UND",
+      "aliases": [
+        "north dakota"
+      ],
       "league": "ncaa-fcs",
       "conference": "mvfc",
       "website": "https://fightinghawks.com"
@@ -2193,6 +2754,9 @@
       "name": "North Dakota State Bison",
       "short_name": "Bison",
       "abbreviation": "NDSU",
+      "aliases": [
+        "north dakota state"
+      ],
       "league": "ncaa-fbs",
       "conference": "mountain-west",
       "website": "https://gobison.com"
@@ -2202,6 +2766,9 @@
       "name": "North Texas Mean Green",
       "short_name": "Mean Green",
       "abbreviation": "UNT",
+      "aliases": [
+        "north texas"
+      ],
       "league": "ncaa-fbs",
       "conference": "american",
       "website": "https://meangreensports.com"
@@ -2211,6 +2778,9 @@
       "name": "Northern Arizona Lumberjacks",
       "short_name": "Lumberjacks",
       "abbreviation": "NAU",
+      "aliases": [
+        "northern arizona"
+      ],
       "league": "ncaa-fcs",
       "conference": "big-sky",
       "website": "https://nauathletics.com"
@@ -2220,6 +2790,9 @@
       "name": "Northern Colorado Bears",
       "short_name": "Bears",
       "abbreviation": "UNCO",
+      "aliases": [
+        "northern colorado"
+      ],
       "league": "ncaa-fcs",
       "conference": "big-sky",
       "website": "https://uncbears.com"
@@ -2229,6 +2802,9 @@
       "name": "Northern Illinois Huskies",
       "short_name": "Huskies",
       "abbreviation": "NIU",
+      "aliases": [
+        "northern illinois"
+      ],
       "league": "ncaa-fbs",
       "conference": "mountain-west",
       "website": "https://niuhuskies.com"
@@ -2238,6 +2814,9 @@
       "name": "Northern Iowa Panthers",
       "short_name": "Panthers",
       "abbreviation": "UNI",
+      "aliases": [
+        "northern iowa"
+      ],
       "league": "ncaa-fcs",
       "conference": "mvfc",
       "website": "https://unipanthers.com"
@@ -2247,6 +2826,9 @@
       "name": "Northwestern State Demons",
       "short_name": "Demons",
       "abbreviation": "NWST",
+      "aliases": [
+        "northwestern state"
+      ],
       "league": "ncaa-fcs",
       "conference": "southland",
       "website": "https://nsudemons.com"
@@ -2256,6 +2838,9 @@
       "name": "Northwestern Wildcats",
       "short_name": "Wildcats",
       "abbreviation": "NU",
+      "aliases": [
+        "northwestern"
+      ],
       "league": "ncaa-fbs",
       "conference": "big-ten",
       "website": "https://nusports.com"
@@ -2265,6 +2850,9 @@
       "name": "Notre Dame Fighting Irish",
       "short_name": "Fighting Irish",
       "abbreviation": "ND",
+      "aliases": [
+        "notre dame"
+      ],
       "league": "ncaa-fbs",
       "conference": "independent",
       "website": "https://und.com"
@@ -2283,6 +2871,9 @@
       "name": "Ohio State Buckeyes",
       "short_name": "Buckeyes",
       "abbreviation": "OSU",
+      "aliases": [
+        "ohio state"
+      ],
       "league": "ncaa-fbs",
       "conference": "big-ten",
       "website": "https://ohiostatebuckeyes.com"
@@ -2292,6 +2883,9 @@
       "name": "Oklahoma Sooners",
       "short_name": "Sooners",
       "abbreviation": "OU",
+      "aliases": [
+        "oklahoma"
+      ],
       "league": "ncaa-fbs",
       "conference": "sec",
       "website": "https://soonersports.com"
@@ -2301,6 +2895,9 @@
       "name": "Oklahoma State Cowboys",
       "short_name": "Cowboys",
       "abbreviation": "OKST",
+      "aliases": [
+        "oklahoma state"
+      ],
       "league": "ncaa-fbs",
       "conference": "big-12",
       "website": "https://okstate.com"
@@ -2310,6 +2907,9 @@
       "name": "Old Dominion Monarchs",
       "short_name": "Monarchs",
       "abbreviation": "ODU",
+      "aliases": [
+        "old dominion"
+      ],
       "league": "ncaa-fbs",
       "conference": "sun-belt",
       "website": "https://odusports.com"
@@ -2319,6 +2919,10 @@
       "name": "Ole Miss Rebels",
       "short_name": "Rebels",
       "abbreviation": "MISS",
+      "aliases": [
+        "mississippi",
+        "ole miss"
+      ],
       "league": "ncaa-fbs",
       "conference": "sec",
       "website": "https://olemisssports.com"
@@ -2328,6 +2932,9 @@
       "name": "Oregon Ducks",
       "short_name": "Ducks",
       "abbreviation": "ORE",
+      "aliases": [
+        "oregon"
+      ],
       "league": "ncaa-fbs",
       "conference": "big-ten",
       "website": "https://goducks.com"
@@ -2337,6 +2944,9 @@
       "name": "Oregon State Beavers",
       "short_name": "Beavers",
       "abbreviation": "ORST",
+      "aliases": [
+        "oregon state"
+      ],
       "league": "ncaa-fbs",
       "conference": "pac-12",
       "website": "https://osubeavers.com"
@@ -2354,6 +2964,11 @@
       "name": "Ottawa Redblacks",
       "short_name": "Redblacks",
       "abbreviation": "OTT",
+      "aliases": [
+        "redblacks",
+        "rouge et noir",
+        "rouge et noir d'ottawa"
+      ],
       "division": "East Division",
       "league": "cfl",
       "conference": "east",
@@ -2364,6 +2979,9 @@
       "name": "Penn Quakers",
       "short_name": "Quakers",
       "abbreviation": "PENN",
+      "aliases": [
+        "upenn"
+      ],
       "league": "ncaa-fcs",
       "conference": "ivy-league",
       "website": "https://pennathletics.com"
@@ -2373,6 +2991,9 @@
       "name": "Penn State Nittany Lions",
       "short_name": "Nittany Lions",
       "abbreviation": "PSU",
+      "aliases": [
+        "penn state"
+      ],
       "league": "ncaa-fbs",
       "conference": "big-ten",
       "website": "https://gopsusports.com"
@@ -2382,6 +3003,11 @@
       "name": "Philadelphia Eagles",
       "short_name": "Eagles",
       "abbreviation": "PHI",
+      "aliases": [
+        "eagles",
+        "philadelphia eagles",
+        "philly eagles"
+      ],
       "division": "nfc east",
       "league": "nfl",
       "conference": "nfc",
@@ -2393,6 +3019,10 @@
       "name": "Pittsburgh Panthers",
       "short_name": "Panthers",
       "abbreviation": "PITT",
+      "aliases": [
+        "pitt",
+        "pitt panthers"
+      ],
       "league": "ncaa-fbs",
       "conference": "acc",
       "website": "https://pittsburghpanthers.com"
@@ -2402,6 +3032,10 @@
       "name": "Pittsburgh Steelers",
       "short_name": "Steelers",
       "abbreviation": "PIT",
+      "aliases": [
+        "pittsburgh steelers",
+        "steelers"
+      ],
       "division": "afc north",
       "league": "nfl",
       "conference": "afc",
@@ -2413,6 +3047,9 @@
       "name": "Portland State Vikings",
       "short_name": "Vikings",
       "abbreviation": "PDXST",
+      "aliases": [
+        "portland state"
+      ],
       "league": "ncaa-fcs",
       "conference": "big-sky",
       "website": "https://goviks.com"
@@ -2422,6 +3059,10 @@
       "name": "Prairie View A\u0026M Panthers",
       "short_name": "Panthers",
       "abbreviation": "PVAM",
+      "aliases": [
+        "prairie view",
+        "prairie view a\u0026m"
+      ],
       "league": "ncaa-fcs",
       "conference": "swac",
       "website": "https://pvpanthers.com"
@@ -2440,6 +3081,9 @@
       "name": "Princeton Tigers",
       "short_name": "Tigers",
       "abbreviation": "PRIN",
+      "aliases": [
+        "princeton"
+      ],
       "league": "ncaa-fcs",
       "conference": "ivy-league",
       "website": "https://goprincetontigers.com"
@@ -2449,6 +3093,9 @@
       "name": "Purdue Boilermakers",
       "short_name": "Boilermakers",
       "abbreviation": "PUR",
+      "aliases": [
+        "purdue"
+      ],
       "league": "ncaa-fbs",
       "conference": "big-ten",
       "website": "https://purduesports.com"
@@ -2466,6 +3113,9 @@
       "name": "Rhode Island Rams",
       "short_name": "Rams",
       "abbreviation": "URI",
+      "aliases": [
+        "rhode island"
+      ],
       "league": "ncaa-fcs",
       "conference": "caa",
       "website": "https://gorhody.com"
@@ -2502,6 +3152,9 @@
       "name": "Rutgers Scarlet Knights",
       "short_name": "Scarlet Knights",
       "abbreviation": "RUTG",
+      "aliases": [
+        "rutgers"
+      ],
       "league": "ncaa-fbs",
       "conference": "big-ten",
       "website": "https://scarletknights.com"
@@ -2511,6 +3164,10 @@
       "name": "Sacramento State Hornets",
       "short_name": "Hornets",
       "abbreviation": "SAC",
+      "aliases": [
+        "sac state",
+        "sacramento state"
+      ],
       "league": "ncaa-fbs",
       "conference": "mac",
       "website": "https://hornetsports.com"
@@ -2520,6 +3177,9 @@
       "name": "Sacred Heart Pioneers",
       "short_name": "Pioneers",
       "abbreviation": "SHU",
+      "aliases": [
+        "sacred heart"
+      ],
       "league": "ncaa-fcs",
       "conference": "caa",
       "website": "https://sacredheartpioneers.com"
@@ -2538,6 +3198,10 @@
       "name": "Sam Houston Bearkats",
       "short_name": "Bearkats",
       "abbreviation": "SHSU",
+      "aliases": [
+        "sam houston",
+        "sam houston state"
+      ],
       "league": "ncaa-fbs",
       "conference": "cusa",
       "website": "https://gobearkats.com"
@@ -2547,6 +3211,9 @@
       "name": "Samford Bulldogs",
       "short_name": "Bulldogs",
       "abbreviation": "SAMF",
+      "aliases": [
+        "samford"
+      ],
       "league": "ncaa-fcs",
       "conference": "socon",
       "website": "https://samfordsports.com"
@@ -2556,6 +3223,9 @@
       "name": "San Diego State Aztecs",
       "short_name": "Aztecs",
       "abbreviation": "SDSU",
+      "aliases": [
+        "san diego state"
+      ],
       "league": "ncaa-fbs",
       "conference": "pac-12",
       "website": "https://goaztecs.com"
@@ -2574,6 +3244,13 @@
       "name": "San Francisco 49ers",
       "short_name": "49ers",
       "abbreviation": "SF",
+      "aliases": [
+        "49ers",
+        "niners",
+        "san francisco 49ers",
+        "sanfrancisco 49ers",
+        "sf 49ers"
+      ],
       "division": "nfc west",
       "league": "nfl",
       "conference": "nfc",
@@ -2585,6 +3262,9 @@
       "name": "San Jose State Spartans",
       "short_name": "Spartans",
       "abbreviation": "SJSU",
+      "aliases": [
+        "san jose state"
+      ],
       "league": "ncaa-fbs",
       "conference": "mountain-west",
       "website": "https://sjsuspartans.com"
@@ -2594,6 +3274,12 @@
       "name": "Saskatchewan Roughriders",
       "short_name": "Roughriders",
       "abbreviation": "SSK",
+      "aliases": [
+        "riders",
+        "roughriders",
+        "roughriders de la saskatchewan",
+        "sask roughriders"
+      ],
       "division": "West Division",
       "league": "cfl",
       "conference": "west",
@@ -2604,6 +3290,11 @@
       "name": "Seattle Seahawks",
       "short_name": "Seahawks",
       "abbreviation": "SEA",
+      "aliases": [
+        "sea seahawks",
+        "seahawks",
+        "seattle seahawks"
+      ],
       "division": "nfc west",
       "league": "nfl",
       "conference": "nfc",
@@ -2615,6 +3306,10 @@
       "name": "SMU Mustangs",
       "short_name": "Mustangs",
       "abbreviation": "SMU",
+      "aliases": [
+        "ponies",
+        "southern methodist"
+      ],
       "league": "ncaa-fbs",
       "conference": "acc",
       "website": "https://smumustangs.com"
@@ -2624,6 +3319,9 @@
       "name": "South Alabama Jaguars",
       "short_name": "Jaguars",
       "abbreviation": "SOAL",
+      "aliases": [
+        "south alabama"
+      ],
       "league": "ncaa-fbs",
       "conference": "sun-belt",
       "website": "https://usajaguars.com"
@@ -2633,6 +3331,9 @@
       "name": "South Carolina Gamecocks",
       "short_name": "Gamecocks",
       "abbreviation": "SC",
+      "aliases": [
+        "south carolina"
+      ],
       "league": "ncaa-fbs",
       "conference": "sec",
       "website": "https://gamecocksonline.com"
@@ -2642,6 +3343,10 @@
       "name": "South Carolina State Bulldogs",
       "short_name": "Bulldogs",
       "abbreviation": "SCST",
+      "aliases": [
+        "sc state",
+        "south carolina state"
+      ],
       "league": "ncaa-fcs",
       "conference": "meac",
       "website": "https://scsuathletics.com"
@@ -2651,6 +3356,9 @@
       "name": "South Dakota Coyotes",
       "short_name": "Coyotes",
       "abbreviation": "SDAK",
+      "aliases": [
+        "south dakota"
+      ],
       "league": "ncaa-fcs",
       "conference": "mvfc",
       "website": "https://goyotes.com"
@@ -2660,6 +3368,9 @@
       "name": "South Dakota State Jackrabbits",
       "short_name": "Jackrabbits",
       "abbreviation": "SDST",
+      "aliases": [
+        "south dakota state"
+      ],
       "league": "ncaa-fcs",
       "conference": "mvfc",
       "website": "https://gojacks.com"
@@ -2669,6 +3380,9 @@
       "name": "South Florida Bulls",
       "short_name": "Bulls",
       "abbreviation": "USF",
+      "aliases": [
+        "south florida"
+      ],
       "league": "ncaa-fbs",
       "conference": "american",
       "website": "https://gousfbulls.com"
@@ -2678,6 +3392,10 @@
       "name": "Southeast Missouri State Redhawks",
       "short_name": "Redhawks",
       "abbreviation": "SEMO",
+      "aliases": [
+        "southeast missouri",
+        "southeast missouri state"
+      ],
       "league": "ncaa-fcs",
       "conference": "ovc",
       "website": "https://gosoutheast.com"
@@ -2687,6 +3405,9 @@
       "name": "Southeastern Louisiana Lions",
       "short_name": "Lions",
       "abbreviation": "SELA",
+      "aliases": [
+        "southeastern louisiana"
+      ],
       "league": "ncaa-fcs",
       "conference": "southland",
       "website": "https://lionsports.net"
@@ -2696,6 +3417,9 @@
       "name": "Southern Illinois Salukis",
       "short_name": "Salukis",
       "abbreviation": "SIU",
+      "aliases": [
+        "southern illinois"
+      ],
       "league": "ncaa-fcs",
       "conference": "mvfc",
       "website": "https://siusalukis.com"
@@ -2705,6 +3429,9 @@
       "name": "Southern Jaguars",
       "short_name": "Jaguars",
       "abbreviation": "SOU",
+      "aliases": [
+        "southern university"
+      ],
       "league": "ncaa-fcs",
       "conference": "swac",
       "website": "https://gojagsports.com"
@@ -2714,6 +3441,10 @@
       "name": "Southern Miss Golden Eagles",
       "short_name": "Golden Eagles",
       "abbreviation": "USM",
+      "aliases": [
+        "southern miss",
+        "southern mississippi"
+      ],
       "league": "ncaa-fbs",
       "conference": "sun-belt",
       "website": "https://southernmiss.com"
@@ -2723,6 +3454,9 @@
       "name": "Southern Utah Thunderbirds",
       "short_name": "Thunderbirds",
       "abbreviation": "SUU",
+      "aliases": [
+        "southern utah"
+      ],
       "league": "ncaa-fcs",
       "conference": "big-sky",
       "website": "https://suutbirds.com"
@@ -2732,6 +3466,10 @@
       "name": "St. Louis Battlehawks",
       "short_name": "Battlehawks",
       "abbreviation": "STLB",
+      "aliases": [
+        "saint louis battlehawks",
+        "stl battlehawks"
+      ],
       "league": "ufl",
       "website": "https://www.theufl.com/teams/st-louis"
     },
@@ -2749,6 +3487,9 @@
       "name": "Stanford Cardinal",
       "short_name": "Cardinal",
       "abbreviation": "STAN",
+      "aliases": [
+        "stanford"
+      ],
       "league": "ncaa-fbs",
       "conference": "acc",
       "website": "https://gostanford.com"
@@ -2758,6 +3499,9 @@
       "name": "Stephen F. Austin Lumberjacks",
       "short_name": "Lumberjacks",
       "abbreviation": "SFA",
+      "aliases": [
+        "stephen f austin"
+      ],
       "league": "ncaa-fcs",
       "conference": "southland",
       "website": "https://sfajacks.com"
@@ -2776,6 +3520,9 @@
       "name": "Stonehill Skyhawks",
       "short_name": "Skyhawks",
       "abbreviation": "STON",
+      "aliases": [
+        "stonehill"
+      ],
       "league": "ncaa-fcs",
       "conference": "nec",
       "website": "https://stonehillskyhawks.com"
@@ -2785,6 +3532,9 @@
       "name": "Stony Brook Seawolves",
       "short_name": "Seawolves",
       "abbreviation": "STBK",
+      "aliases": [
+        "stony brook"
+      ],
       "league": "ncaa-fcs",
       "conference": "caa",
       "website": "https://stonybrookathletics.com"
@@ -2794,6 +3544,9 @@
       "name": "Syracuse Orange",
       "short_name": "Orange",
       "abbreviation": "SYR",
+      "aliases": [
+        "syracuse"
+      ],
       "league": "ncaa-fbs",
       "conference": "acc",
       "website": "https://cuse.com"
@@ -2803,6 +3556,14 @@
       "name": "Tampa Bay Buccaneers",
       "short_name": "Buccaneers",
       "abbreviation": "TB",
+      "aliases": [
+        "buccaneers",
+        "bucs",
+        "tampa bay bucs",
+        "tampabay bucs",
+        "tb buccaneers",
+        "tb bucs"
+      ],
       "division": "nfc south",
       "league": "nfl",
       "conference": "nfc",
@@ -2814,6 +3575,10 @@
       "name": "Tarleton State Texans",
       "short_name": "Texans",
       "abbreviation": "TARL",
+      "aliases": [
+        "tarleton",
+        "tarleton state"
+      ],
       "league": "ncaa-fcs",
       "conference": "uac",
       "website": "https://tarletonsports.com"
@@ -2841,6 +3606,9 @@
       "name": "Tennessee State Tigers",
       "short_name": "Tigers",
       "abbreviation": "TNST",
+      "aliases": [
+        "tennessee state"
+      ],
       "league": "ncaa-fcs",
       "conference": "ovc",
       "website": "https://tsutigers.com"
@@ -2850,6 +3618,9 @@
       "name": "Tennessee Tech Golden Eagles",
       "short_name": "Golden Eagles",
       "abbreviation": "TNTC",
+      "aliases": [
+        "tennessee tech"
+      ],
       "league": "ncaa-fcs",
       "conference": "socon",
       "website": "https://ttusports.com"
@@ -2859,6 +3630,11 @@
       "name": "Tennessee Titans",
       "short_name": "Titans",
       "abbreviation": "TEN",
+      "aliases": [
+        "ten titans",
+        "tennessee titans",
+        "titans"
+      ],
       "division": "afc south",
       "league": "nfl",
       "conference": "afc",
@@ -2870,6 +3646,9 @@
       "name": "Tennessee Volunteers",
       "short_name": "Volunteers",
       "abbreviation": "TENN",
+      "aliases": [
+        "vols"
+      ],
       "league": "ncaa-fbs",
       "conference": "sec",
       "website": "https://utsports.com"
@@ -2879,6 +3658,9 @@
       "name": "Texas A\u0026M Aggies",
       "short_name": "Aggies",
       "abbreviation": "TAMU",
+      "aliases": [
+        "texas a\u0026m"
+      ],
       "league": "ncaa-fbs",
       "conference": "sec",
       "website": "https://12thman.com"
@@ -2888,6 +3670,9 @@
       "name": "Texas Longhorns",
       "short_name": "Longhorns",
       "abbreviation": "TEX",
+      "aliases": [
+        "texas"
+      ],
       "league": "ncaa-fbs",
       "conference": "sec",
       "website": "https://texassports.com"
@@ -2897,6 +3682,9 @@
       "name": "Texas Southern Tigers",
       "short_name": "Tigers",
       "abbreviation": "TXSO",
+      "aliases": [
+        "texas southern"
+      ],
       "league": "ncaa-fcs",
       "conference": "swac",
       "website": "https://tsusports.com"
@@ -2906,6 +3694,9 @@
       "name": "Texas State Bobcats",
       "short_name": "Bobcats",
       "abbreviation": "TXST",
+      "aliases": [
+        "texas state"
+      ],
       "league": "ncaa-fbs",
       "conference": "pac-12",
       "website": "https://txstatebobcats.com"
@@ -2915,6 +3706,9 @@
       "name": "Texas Tech Red Raiders",
       "short_name": "Red Raiders",
       "abbreviation": "TTU",
+      "aliases": [
+        "texas tech"
+      ],
       "league": "ncaa-fbs",
       "conference": "big-12",
       "website": "https://texastech.com"
@@ -2924,6 +3718,9 @@
       "name": "The Citadel Bulldogs",
       "short_name": "Bulldogs",
       "abbreviation": "CITA",
+      "aliases": [
+        "the citadel"
+      ],
       "league": "ncaa-fcs",
       "conference": "socon",
       "website": "https://citadelsports.com"
@@ -2933,6 +3730,9 @@
       "name": "Toledo Rockets",
       "short_name": "Rockets",
       "abbreviation": "TOL",
+      "aliases": [
+        "toledo"
+      ],
       "league": "ncaa-fbs",
       "conference": "mac",
       "website": "https://utrockets.com"
@@ -2942,6 +3742,12 @@
       "name": "Toronto Argonauts",
       "short_name": "Argonauts",
       "abbreviation": "TOR",
+      "aliases": [
+        "argonauts",
+        "argonauts de toronto",
+        "argos",
+        "toronto argos"
+      ],
       "division": "East Division",
       "league": "cfl",
       "conference": "east",
@@ -2952,6 +3758,9 @@
       "name": "Towson Tigers",
       "short_name": "Tigers",
       "abbreviation": "TOWS",
+      "aliases": [
+        "towson"
+      ],
       "league": "ncaa-fcs",
       "conference": "caa",
       "website": "https://towsontigers.com"
@@ -2970,6 +3779,9 @@
       "name": "Tulane Green Wave",
       "short_name": "Green Wave",
       "abbreviation": "TULN",
+      "aliases": [
+        "tulane"
+      ],
       "league": "ncaa-fbs",
       "conference": "american",
       "website": "https://tulanegreenwave.com"
@@ -2979,6 +3791,9 @@
       "name": "Tulsa Golden Hurricane",
       "short_name": "Golden Hurricane",
       "abbreviation": "TLSA",
+      "aliases": [
+        "tulsa"
+      ],
       "league": "ncaa-fbs",
       "conference": "american",
       "website": "https://tulsahurricane.com"
@@ -2997,6 +3812,9 @@
       "name": "UAlbany Great Danes",
       "short_name": "Great Danes",
       "abbreviation": "UALB",
+      "aliases": [
+        "ualbany"
+      ],
       "league": "ncaa-fcs",
       "conference": "caa",
       "website": "https://ualbanysports.com"
@@ -3006,6 +3824,9 @@
       "name": "UC Davis Aggies",
       "short_name": "Aggies",
       "abbreviation": "UCD",
+      "aliases": [
+        "uc davis"
+      ],
       "league": "ncaa-fcs",
       "conference": "big-sky",
       "website": "https://ucdavisaggies.com"
@@ -3015,6 +3836,9 @@
       "name": "UCF Knights",
       "short_name": "Knights",
       "abbreviation": "UCF",
+      "aliases": [
+        "central florida"
+      ],
       "league": "ncaa-fbs",
       "conference": "big-12",
       "website": "https://ucfknights.com"
@@ -3033,6 +3857,10 @@
       "name": "UConn Huskies",
       "short_name": "Huskies",
       "abbreviation": "CONN",
+      "aliases": [
+        "connecticut",
+        "uconn"
+      ],
       "league": "ncaa-fbs",
       "conference": "independent",
       "website": "https://uconnhuskies.com"
@@ -3042,6 +3870,10 @@
       "name": "UL Monroe Warhawks",
       "short_name": "Warhawks",
       "abbreviation": "ULM",
+      "aliases": [
+        "louisiana monroe",
+        "ul monroe"
+      ],
       "league": "ncaa-fbs",
       "conference": "sun-belt",
       "website": "https://ulmwarhawks.com"
@@ -3051,6 +3883,9 @@
       "name": "UMass Minutemen",
       "short_name": "Minutemen",
       "abbreviation": "UMASS",
+      "aliases": [
+        "massachusetts"
+      ],
       "league": "ncaa-fbs",
       "conference": "mac",
       "website": "https://umassathletics.com"
@@ -3069,6 +3904,9 @@
       "name": "USC Trojans",
       "short_name": "Trojans",
       "abbreviation": "USC",
+      "aliases": [
+        "southern california"
+      ],
       "league": "ncaa-fbs",
       "conference": "big-ten",
       "website": "https://usctrojans.com"
@@ -3078,6 +3916,9 @@
       "name": "UT Martin Skyhawks",
       "short_name": "Skyhawks",
       "abbreviation": "UTM",
+      "aliases": [
+        "ut martin"
+      ],
       "league": "ncaa-fcs",
       "conference": "ovc",
       "website": "https://utmsports.com"
@@ -3087,6 +3928,9 @@
       "name": "Utah State Aggies",
       "short_name": "Aggies",
       "abbreviation": "USU",
+      "aliases": [
+        "utah state"
+      ],
       "league": "ncaa-fbs",
       "conference": "pac-12",
       "website": "https://utahstateaggies.com"
@@ -3096,6 +3940,9 @@
       "name": "Utah Tech Trailblazers",
       "short_name": "Trailblazers",
       "abbreviation": "UTU",
+      "aliases": [
+        "utah tech"
+      ],
       "league": "ncaa-fcs",
       "conference": "big-sky",
       "website": "https://utahtechtrailblazers.com"
@@ -3123,6 +3970,9 @@
       "name": "UTRGV Vaqueros",
       "short_name": "Vaqueros",
       "abbreviation": "UTRGV",
+      "aliases": [
+        "ut rio grande valley"
+      ],
       "league": "ncaa-fcs",
       "conference": "southland",
       "website": "https://goutrgv.com"
@@ -3141,6 +3991,10 @@
       "name": "Valparaiso Beacons",
       "short_name": "Beacons",
       "abbreviation": "VALPO",
+      "aliases": [
+        "valparaiso",
+        "valpo"
+      ],
       "league": "ncaa-fcs",
       "conference": "pioneer",
       "website": "https://valpoathletics.com"
@@ -3150,6 +4004,10 @@
       "name": "Vanderbilt Commodores",
       "short_name": "Commodores",
       "abbreviation": "VAN",
+      "aliases": [
+        "vanderbilt",
+        "vandy"
+      ],
       "league": "ncaa-fbs",
       "conference": "sec",
       "website": "https://vucommodores.com"
@@ -3159,6 +4017,9 @@
       "name": "Villanova Wildcats",
       "short_name": "Wildcats",
       "abbreviation": "NOVA",
+      "aliases": [
+        "villanova"
+      ],
       "league": "ncaa-fcs",
       "conference": "patriot",
       "website": "https://villanova.com"
@@ -3168,6 +4029,10 @@
       "name": "Virginia Cavaliers",
       "short_name": "Cavaliers",
       "abbreviation": "UVA",
+      "aliases": [
+        "virginia",
+        "wahoos"
+      ],
       "league": "ncaa-fbs",
       "conference": "acc",
       "website": "https://virginiasports.com"
@@ -3177,6 +4042,9 @@
       "name": "Virginia Tech Hokies",
       "short_name": "Hokies",
       "abbreviation": "VT",
+      "aliases": [
+        "virginia tech"
+      ],
       "league": "ncaa-fbs",
       "conference": "acc",
       "website": "https://hokiesports.com"
@@ -3186,6 +4054,9 @@
       "name": "VMI Keydets",
       "short_name": "Keydets",
       "abbreviation": "VMI",
+      "aliases": [
+        "virginia military institute"
+      ],
       "league": "ncaa-fcs",
       "conference": "socon",
       "website": "https://vmikeydets.com"
@@ -3204,6 +4075,10 @@
       "name": "Wake Forest Demon Deacons",
       "short_name": "Demon Deacons",
       "abbreviation": "WAKE",
+      "aliases": [
+        "deacs",
+        "wake forest"
+      ],
       "league": "ncaa-fbs",
       "conference": "acc",
       "website": "https://godeacs.com"
@@ -3213,6 +4088,12 @@
       "name": "Washington Commanders",
       "short_name": "Commanders",
       "abbreviation": "WSH",
+      "aliases": [
+        "redskins",
+        "washington",
+        "washington commanders",
+        "wsh commanders"
+      ],
       "division": "nfc east",
       "league": "nfl",
       "conference": "nfc",
@@ -3233,6 +4114,10 @@
       "name": "Washington State Cougars",
       "short_name": "Cougars",
       "abbreviation": "WSU",
+      "aliases": [
+        "washington state",
+        "wazzu"
+      ],
       "league": "ncaa-fbs",
       "conference": "pac-12",
       "website": "https://wsucougars.com"
@@ -3242,6 +4127,9 @@
       "name": "Weber State Wildcats",
       "short_name": "Wildcats",
       "abbreviation": "WEBR",
+      "aliases": [
+        "weber state"
+      ],
       "league": "ncaa-fcs",
       "conference": "big-sky",
       "website": "https://weberstatesports.com"
@@ -3251,6 +4139,9 @@
       "name": "West Georgia Wolves",
       "short_name": "Wolves",
       "abbreviation": "UWG",
+      "aliases": [
+        "west georgia"
+      ],
       "league": "ncaa-fcs",
       "conference": "uac",
       "website": "https://uwgathletics.com"
@@ -3260,6 +4151,9 @@
       "name": "West Virginia Mountaineers",
       "short_name": "Mountaineers",
       "abbreviation": "WVU",
+      "aliases": [
+        "west virginia"
+      ],
       "league": "ncaa-fbs",
       "conference": "big-12",
       "website": "https://wvusports.com"
@@ -3269,6 +4163,9 @@
       "name": "Western Carolina Catamounts",
       "short_name": "Catamounts",
       "abbreviation": "WCU",
+      "aliases": [
+        "western carolina"
+      ],
       "league": "ncaa-fcs",
       "conference": "socon",
       "website": "https://catamountsports.com"
@@ -3278,6 +4175,9 @@
       "name": "Western Illinois Leathernecks",
       "short_name": "Leathernecks",
       "abbreviation": "WIU",
+      "aliases": [
+        "western illinois"
+      ],
       "league": "ncaa-fcs",
       "conference": "ovc",
       "website": "https://goleathernecks.com"
@@ -3287,6 +4187,9 @@
       "name": "Western Kentucky Hilltoppers",
       "short_name": "Hilltoppers",
       "abbreviation": "WKU",
+      "aliases": [
+        "western kentucky"
+      ],
       "league": "ncaa-fbs",
       "conference": "cusa",
       "website": "https://wkusports.com"
@@ -3296,6 +4199,9 @@
       "name": "Western Michigan Broncos",
       "short_name": "Broncos",
       "abbreviation": "WMU",
+      "aliases": [
+        "western michigan"
+      ],
       "league": "ncaa-fbs",
       "conference": "mac",
       "website": "https://wmubroncos.com"
@@ -3305,6 +4211,10 @@
       "name": "William \u0026 Mary Tribe",
       "short_name": "Tribe",
       "abbreviation": "WMRY",
+      "aliases": [
+        "william \u0026 mary",
+        "william and mary"
+      ],
       "league": "ncaa-fcs",
       "conference": "patriot",
       "website": "https://tribeathletics.com"
@@ -3314,6 +4224,12 @@
       "name": "Winnipeg Blue Bombers",
       "short_name": "Blue Bombers",
       "abbreviation": "WPG",
+      "aliases": [
+        "blue bombers",
+        "blue bombers de winnipeg",
+        "bombers",
+        "winnipeg bombers"
+      ],
       "division": "West Division",
       "league": "cfl",
       "conference": "west",
@@ -3324,6 +4240,9 @@
       "name": "Wisconsin Badgers",
       "short_name": "Badgers",
       "abbreviation": "WIS",
+      "aliases": [
+        "wisconsin"
+      ],
       "league": "ncaa-fbs",
       "conference": "big-ten",
       "website": "https://uwbadgers.com"
@@ -3333,6 +4252,9 @@
       "name": "Wofford Terriers",
       "short_name": "Terriers",
       "abbreviation": "WOF",
+      "aliases": [
+        "wofford"
+      ],
       "league": "ncaa-fcs",
       "conference": "socon",
       "website": "https://woffordterriers.com"
@@ -3342,6 +4264,9 @@
       "name": "Wyoming Cowboys",
       "short_name": "Cowboys",
       "abbreviation": "WYO",
+      "aliases": [
+        "wyoming"
+      ],
       "league": "ncaa-fbs",
       "conference": "mountain-west",
       "website": "https://gowyo.com"
@@ -3351,6 +4276,9 @@
       "name": "Yale Bulldogs",
       "short_name": "Bulldogs",
       "abbreviation": "YALE",
+      "aliases": [
+        "yale"
+      ],
       "league": "ncaa-fcs",
       "conference": "ivy-league",
       "website": "https://yalebulldogs.com"
@@ -3360,6 +4288,9 @@
       "name": "Youngstown State Penguins",
       "short_name": "Penguins",
       "abbreviation": "YSU",
+      "aliases": [
+        "youngstown state"
+      ],
       "league": "ncaa-fcs",
       "conference": "mvfc",
       "website": "https://ysusports.com"
