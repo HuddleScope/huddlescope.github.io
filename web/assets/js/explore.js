@@ -28,7 +28,9 @@
     }
 
     function items() {
-      var links = menu.querySelectorAll("a");
+      /* Issue #561: the menu can also hold the "Use automatic layout"
+         button; hidden entries (no view-mode script) stay out. */
+      var links = menu.querySelectorAll("a, button");
       var out = [];
       for (var i = 0; i < links.length; i++) {
         if (links[i].offsetParent !== null) out.push(links[i]);
