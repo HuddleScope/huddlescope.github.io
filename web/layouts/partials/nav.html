@@ -77,5 +77,10 @@
       </ul>
     </div>
     <a class="nav-action" href="{{ "stories/" | relURL }}" data-search-open aria-label="Search teams and stories">Search</a>
+    {{- /* Issue #567 (HS-RD-10): the Saved entry — the destination for
+           the bookmarks stored on this device. The count badge is
+           hidden at zero and the script (assets/js/saved.js) keeps it
+           in sync; without the script the link still works. */}}
+    <a class="nav-action nav-action-saved" href="{{ "saved/" | relURL }}" data-saved-link>Saved<span class="nav-saved-count" data-saved-count hidden></span></a>
   </div>
 </nav>

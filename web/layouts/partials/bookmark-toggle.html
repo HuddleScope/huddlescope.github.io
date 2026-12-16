@@ -1,0 +1,14 @@
+{{- /* The story bookmark (issue #567 / HS-RD-10): the labeled
+       save/unsave toggle for one story, inside the hidden card slot
+       (partials/story-card.html), on the rotator slide and on the story
+       detail page. Rendered hidden: assets/js/saved.js reveals it and
+       keeps its label ("Save"/"Saved"), mark, aria-pressed and accessible
+       name in sync with the device preference (stable ID = the snapshot
+       story ID the card carries in data-story). A bookmark is a button,
+       never a link: clicking it never navigates. Without the script no
+       dead control is served.
+       Input: dict "id" (the stable story ID) and "title" (the headline,
+       for the accessible name). */ -}}
+<button type="button" class="bookmark-toggle" data-bookmark
+  data-story-id="{{ .id }}" data-story-title="{{ .title }}"
+  aria-pressed="false" hidden><span class="bookmark-mark" data-bookmark-mark aria-hidden="true">+</span> <span data-bookmark-label>Save</span></button>

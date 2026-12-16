@@ -1749,8 +1749,10 @@ grep -q 'Rumor/speculation' "$CARDS" || card_fail "unverified disclaimer missing
 grep -q '>Original source</a>' "$CARDS" || card_fail "a publisher without a name must read 'Original source'"
 # Count inside the card column only: the small-feed latest fallback (issue
 # #132) lists the same headline again in the sidebar newswire. The feed
-# column carries the stable data-feed-container hook (issue #558).
-[[ "$(sed -n '/data-feed-container/,/class="home-sidebar"/p' "$CARDS" | grep -c 'Chiefs activate veteran tackle from injured reserve')" == "1" ]] || card_fail "a summary equal to the headline must not be repeated"
+# column carries the stable data-feed-container hook (issue #558). The
+# bookmark toggles (issue #567) carry the headline as a data-story-title
+# attribute; the count is about visible text, so strip the attributes.
+[[ "$(sed -n '/data-feed-container/,/class="home-sidebar"/p' "$CARDS" | sed 's/data-story-title="[^"]*"//g' | grep -c 'Chiefs activate veteran tackle from injured reserve')" == "1" ]] || card_fail "a summary equal to the headline must not be repeated"
 # Issue #562: the rotator slides carry featured-summary excerpts, the
 # ranked cards story-summary ones; between the two, every story with a
 # distinct, non-empty summary renders exactly one.
@@ -2880,10 +2882,11 @@ jq -e '(.count == (.entries | length)) and (.teamCount == (.teams | length))
        and (.count <= .maxEntries) and (.teamCount <= .maxTeams)' "$RD08_INDEX" > /dev/null \
   || rd08_fail "the index counts must match its arrays and respect the caps"
 # Story entries keep the archive contract (t/s/m) and add the dialog chips
-# (at publication time, lg league, src publisher). Every key is one of the
-# six public fields — no article body, no publisher URLs, no internal IDs.
-jq -e '(([.entries[] | keys] | add | unique) - ["t","s","m","at","lg","src"] | length) == 0' "$RD08_INDEX" > /dev/null \
-  || rd08_fail "story entries must carry only the public fields t, s, m, at, lg, src"
+# (at publication time, lg league, src publisher) and the snapshot story
+# ID (i) that issue #567 bookmarks resolve against. Every key is one of the
+# seven public fields — no article body, no publisher URLs, no internal IDs.
+jq -e '(([.entries[] | keys] | add | unique) - ["t","s","m","at","lg","src","i"] | length) == 0' "$RD08_INDEX" > /dev/null \
+  || rd08_fail "story entries must carry only the public fields t, s, m, at, lg, src, i"
 # Team entries: name and canonical URL are required; abbreviation, aliases
 # and league label are optional but when present must be text.
 jq -e 'all(.teams[]; (.n | type == "string") and (.u | type == "string" and startswith("/"))
@@ -2999,6 +3002,79 @@ grep -q 'HSPrefs' "$SRC_WEB_DIR/assets/js/following.js" \
   || rd09_fail "the following script must store through the shared preference helper"
 check_internal_links "$RD09_OUT"
 log "PASS: HS-RD-09 following feed index and markup"
+
+# =============================================================================
+# Issue #567 / HS-RD-10: Saved stories and local reading history
+# =============================================================================
+# The bookmark toggles (web/layouts/partials/bookmark-toggle.html) and the
+# Saved page (web/layouts/saved/, web/assets/js/saved.js) store the story
+# IDs and the bounded reading history on the device through
+# assets/js/prefs.js — no account, no server writes, never an article body.
+# The Saved page resolves its IDs against the public search index (the "i"
+# story ID field), fetched on first use only. Browsers test the behaviour
+# (toggles, sync across references, expiry reporting, read marks, blocked
+# storage) in tests/visual/saved.spec.mjs and tests/js/saved.test.mjs; here
+# the rendered markup contract.
+rd10_fail() { log "FAIL: HS-RD-10: $*"; exit 1; }
+log "TEST: HS-RD-10 saved bookmarks and reading history"
+RD10_WS="$WORK_DIR/case-rd10"
+fixture_workspace "$RD10_WS" leagues
+RD10_OUT="$WORK_DIR/case-rd10-out"
+if ! hugo -s "$RD10_WS" --destination "$RD10_OUT" >> "$LOG_FILE" 2>&1; then
+  rd10_fail "the saved snapshot must build"
+fi
+# The Saved page renders its shell and the server-side empty state; the
+# index URL is absolute on the page so the client fetches exactly one file.
+grep -q 'data-saved-page' "$RD10_OUT/saved/index.html" \
+  || rd10_fail "the saved page must render the saved page shell"
+grep -q 'data-saved-index="/search/index.json"' "$RD10_OUT/saved/index.html" \
+  || rd10_fail "the saved page must point at the published search index"
+grep -q 'You have not saved any stories yet.' "$RD10_OUT/saved/index.html" \
+  || rd10_fail "the saved page must render the empty state server-side"
+grep -q '<ul class="saved-list" data-saved-list' "$RD10_OUT/saved/index.html" \
+  || rd10_fail "the saved page must reserve the saved list"
+# Every story card with a stable ID carries a bookmark toggle inside the
+# card slot, rendered hidden; pages without story IDs carry no control.
+RD10_SLOTS=$(grep -c 'data-story-bookmark' "$RD10_OUT/index.html" | tr -d ' ')
+RD10_TOGGLES=$(grep -c 'data-bookmark' "$RD10_OUT/index.html" | tr -d ' ')
+[[ "$RD10_SLOTS" -ge 4 ]] || rd10_fail "the homepage must fill the bookmark slots (got $RD10_SLOTS)"
+[[ "$RD10_TOGGLES" -ge "$RD10_SLOTS" ]] || rd10_fail "every bookmark slot must carry a toggle"
+grep -q '<div class="story-bookmark" data-story-bookmark hidden><button type="button" class="bookmark-toggle" data-bookmark' "$RD10_OUT/index.html" \
+  || rd10_fail "the bookmark toggle must render hidden inside the card slot"
+if grep -q 'data-bookmark' "$RD10_OUT/teams/index.html"; then
+  rd10_fail "pages without story IDs must not render bookmark controls"
+fi
+# The story detail page carries the stable ID and one toggle; the
+# snapshot search index exposes the same IDs so the client can resolve them.
+RD10_STORY="$RD10_OUT/stories/league-case-chiefs-extension/index.html"
+[[ -f "$RD10_STORY" ]] || rd10_fail "the fixture story page must exist"
+grep -q 'data-story-page="league-case-chiefs-extension"' "$RD10_STORY" \
+  || rd10_fail "the story detail page must carry its stable story ID"
+grep -q 'story-detail-bookmark' "$RD10_STORY" \
+  || rd10_fail "the story detail page must carry a bookmark toggle"
+jq -e 'all(.entries[]; select(has("i")) | (.i | type == "string" and . != ""))' "$RD08_INDEX" > /dev/null \
+  || rd10_fail "the search index story IDs must be non-empty strings"
+jq -e '[.entries[] | select(has("i")) | .i] | length == (unique | length)' "$RD08_INDEX" > /dev/null \
+  || rd10_fail "search index story IDs must be unique (the client deduplicates by them)"
+# The masthead carries the Saved entry (server-rendered; the count badge
+# renders hidden at zero) and the script is fingerprinted on every page.
+for page in "$RD10_OUT/index.html" "$RD10_OUT/saved/index.html" "$RD10_STORY" "$RD10_OUT/stories/index.html"; do
+  grep -qE '<script src="/js/saved\.min\.[0-9a-f]+\.js" integrity="sha256-[^"]+" defer></script>' "$page" \
+    || rd10_fail "$page must load the fingerprinted saved script"
+done
+grep -q '<span class="nav-saved-count" data-saved-count hidden></span>' "$RD10_OUT/index.html" \
+  || rd10_fail "the masthead must keep the saved count reserved (hidden at zero)"
+grep -q 'href="/saved/">Saved</a>' "$RD10_OUT/index.html" \
+  || rd10_fail "the masthead must link Saved server-rendered"
+# The script stores through the shared preference helper only: no direct
+# storage APIs, no HTML injection, no cookies, no absolute URLs.
+if grep -nE 'innerHTML|insertAdjacentHTML|document\.write|localStorage|sessionStorage|document\.cookie|https?://' "$SRC_WEB_DIR/assets/js/saved.js"; then
+  rd10_fail "the saved script must not use HTML injection, direct storage or absolute URLs"
+fi
+grep -q 'HSPrefs' "$SRC_WEB_DIR/assets/js/saved.js" \
+  || rd10_fail "the saved script must store through the shared preference helper"
+check_internal_links "$RD10_OUT"
+log "PASS: HS-RD-10 saved bookmarks and reading history"
 
 # =============================================================================
 # Issue #409 / UX-08: publisher directory
@@ -3337,9 +3413,12 @@ ORDER=$(jq -r '.entries | map(.s) | join(" ")' "$SEARCH_INDEX")
   || hs033_fail "undated stories must stay searchable with an empty month"
 FIELDS=$(jq -r '.entries[0] | keys_unsorted | join(",")' "$SEARCH_INDEX")
 # Issue #565 (HS-RD-08) adds the dialog chips: at (publication time),
-# lg (league, when the story has one) and src (publisher). Public fields
-# only; the HS-RD-08 block pins the full contract.
-[[ "$FIELDS" == "at,m,s,src,t" || "$FIELDS" == "at,lg,m,s,src,t" ]] || hs033_fail "the search index may carry public fields only (got '$FIELDS')"
+# lg (league, when the story has one) and src (publisher). Issue #567
+# (HS-RD-10) adds i (the snapshot story ID the Saved bookmarks resolve).
+# Public fields only; the HS-RD-08 block pins the full contract.
+[[ "$FIELDS" == "at,m,s,src,t" || "$FIELDS" == "at,lg,m,s,src,t" \
+   || "$FIELDS" == "at,i,m,s,src,t" || "$FIELDS" == "at,i,lg,m,s,src,t" ]] \
+  || hs033_fail "the search index may carry public fields only (got '$FIELDS')"
 [[ "$(jq -r '.maxEntries' "$SEARCH_INDEX")" == "2000" ]] || hs033_fail "the search index must declare its cap"
 
 # The cap: maxEntries=1 publishes exactly one entry (newest first).

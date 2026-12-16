@@ -3935,3 +3935,137 @@ html.search-dialog-open {
   font-size: var(--hs-text-sm);
   white-space: nowrap;
 }
+
+/* =============================================================================
+   16. Saved stories and reading history (issue #567 / HS-RD-10)
+
+   The bookmark toggle, the read-headline marker, the masthead count and
+   the /saved/ page. The toggles render hidden until assets/js/saved.js
+   reveals them, so [hidden] must win over the display rules below. */
+
+.bookmark-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--hs-space-1);
+  padding: 0.3rem 0.7rem;
+  border: 1px solid var(--hs-border-strong);
+  border-radius: 999px;
+  background: var(--hs-surface);
+  color: var(--hs-muted);
+  font: inherit;
+  font-size: var(--hs-text-sm);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.bookmark-toggle[hidden] {
+  display: none;
+}
+
+.bookmark-toggle:hover {
+  border-color: var(--hs-teal-ink);
+  color: var(--hs-teal-ink);
+}
+
+.bookmark-toggle[aria-pressed="true"] {
+  background: var(--hs-teal-tint);
+  border-color: var(--hs-teal-ink);
+  color: var(--hs-teal-ink);
+  font-weight: 600;
+}
+
+/* The card slot stays collapsed until the script reveals the toggle,
+   so listings are pixel-identical before the enhancement. */
+.story-card > .story-body > .story-bookmark:not([hidden]) {
+  margin-top: var(--hs-space-2);
+}
+
+.story-detail-bookmark {
+  margin: var(--hs-space-2) 0 0;
+}
+
+/* Read headlines keep their full-contrast text: the marker is an
+   underline (plus a screen-reader "(read)" note the script appends),
+   never a dimmer color. */
+[data-story][data-read] .story-title a {
+  text-decoration: underline;
+  text-decoration-color: var(--hs-teal);
+  text-decoration-thickness: 0.12em;
+  text-underline-offset: 0.18em;
+}
+
+/* Masthead: the Saved count badge, hidden at zero. */
+.nav-saved-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.4em;
+  margin-left: var(--hs-space-1);
+  padding: 0 0.35em;
+  border-radius: 999px;
+  background: var(--hs-teal-tint);
+  color: var(--hs-teal-ink);
+  font-size: 0.8em;
+  font-weight: 600;
+}
+
+.nav-saved-count[hidden] {
+  display: none;
+}
+
+/* The /saved/ page. */
+.saved-status,
+.saved-expired,
+.saved-session {
+  color: var(--hs-muted);
+}
+
+.saved-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hs-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.saved-item {
+  display: flex;
+  align-items: center;
+  gap: var(--hs-space-2);
+  padding: var(--hs-space-3);
+  border: 1px solid var(--hs-border);
+  border-radius: var(--hs-radius-panel);
+  background: var(--hs-surface);
+}
+
+.saved-link {
+  flex: 1;
+  min-width: 0;
+  color: var(--hs-text);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.saved-link:hover {
+  color: var(--hs-teal-ink);
+  text-decoration: underline;
+}
+
+.saved-when {
+  color: var(--hs-muted);
+  font-size: var(--hs-text-sm);
+  white-space: nowrap;
+}
+
+.bookmark-toggle-inline {
+  flex: none;
+}
+
+.saved-history {
+  border-top: 1px solid var(--hs-border);
+}
+
+.saved-history-count {
+  color: var(--hs-muted);
+}

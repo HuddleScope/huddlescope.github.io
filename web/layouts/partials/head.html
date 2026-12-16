@@ -86,6 +86,14 @@
   {{- $following := . | resources.Minify | resources.Fingerprint }}
 <script src="{{ $following.RelPermalink }}" integrity="{{ $following.Data.Integrity }}" defer></script>
 {{- end }}
+{{- /* Issue #567 (HS-RD-10): the Saved bookmarks and the local reading
+   history. The toggles live on every story layout and the story detail
+   page, the count badge in the masthead; after following.js so both
+   device-local features share the same preference helper. */}}
+{{- with resources.Get "js/saved.js" }}
+  {{- $saved := . | resources.Minify | resources.Fingerprint }}
+<script src="{{ $saved.RelPermalink }}" integrity="{{ $saved.Data.Integrity }}" defer></script>
+{{- end }}
 {{- with resources.Get "js/views.js" }}
   {{- $views := . | resources.Minify | resources.Fingerprint }}
 <script src="{{ $views.RelPermalink }}" integrity="{{ $views.Data.Integrity }}" defer></script>

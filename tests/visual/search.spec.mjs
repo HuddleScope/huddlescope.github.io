@@ -113,9 +113,11 @@ test.describe('the precomputed index', () => {
     ]);
     for (const entry of doc.entries) {
       // Issue #565 (HS-RD-08) adds the dialog chips at (publication
-      // time), lg (league) and src (publisher). Public fields only —
-      // never credentials, internal IDs or article bodies.
-      expect(Object.keys(entry).sort()).toEqual(['at', 'lg', 'm', 's', 'src', 't']);
+      // time), lg (league) and src (publisher); issue #567 (HS-RD-10)
+      // adds i (the snapshot story ID the Saved bookmarks resolve).
+      // Public fields only — never credentials or article bodies.
+      expect(Object.keys(entry).sort()).toEqual(['at', 'i', 'lg', 'm', 's', 'src', 't']);
+      expect(entry.i).toMatch(/^visual-/);
       expect(entry.m).toBe('2026-11');
     }
   });

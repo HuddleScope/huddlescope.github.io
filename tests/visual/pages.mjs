@@ -68,6 +68,11 @@ export const PAGES = [
   // accessibility checks. No screenshot baselines: the fixture follows no
   // teams, so a static empty state would pin nothing.
   { name: 'following', path: '/following/', screenshots: [] },
+  // Saved stories and reading history (issue #567): the behaviour lives
+  // in saved.spec.mjs; here the page gets the shared overflow and
+  // accessibility checks. No screenshot baselines: the fixture saves no
+  // stories, so a static empty state would pin nothing.
+  { name: 'saved', path: '/saved/', screenshots: [] },
 ];
 
 export const VIEWPORT_HEIGHT = 900;

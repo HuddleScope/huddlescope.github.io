@@ -114,8 +114,9 @@
         {{- with $rank }}
         <div class="story-meta">{{ . | safeHTML }}</div>
         {{- end }}
-        {{- /* Bookmark slot: the #567 hook, as on every card. */}}
-        <div class="story-bookmark" data-story-bookmark hidden></div>
+        {{- /* Bookmark slot: the #567 (HS-RD-10) toggle, as on every
+               card. Hidden until assets/js/saved.js reveals it. */}}
+        <div class="story-bookmark" data-story-bookmark hidden>{{ with $story.id }}{{ partial "bookmark-toggle.html" (dict "id" . "title" $story.title) }}{{ end }}</div>
         {{- if eq $elCSS "unverified" }}
         <p class="story-disclaimer">Rumor/speculation: This story contains unverified claims. Information should be treated with caution.</p>
         {{- end }}
