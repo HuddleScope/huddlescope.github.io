@@ -324,6 +324,21 @@ type ScoreBreakdown struct {
 type Scorer struct {
 	Policy ScorePolicy
 	Now    time.Time
+	// ScoreAt pins the instant every time-derived score is evaluated at: the
+	// committed state's as-of (issue #580 / SNAP-11). It is deliberately
+	// distinct from Now (the generation instant):
+	//
+	//   - Scoring (freshness decay, momentum window, the diversity league
+	//     freshness window) is a property of the COMMITTED STATE, so two
+	//     projections of one state must reproduce byte-identical documents
+	//     however far apart their packaging instants are. Without the pin,
+	//     every export re-decays every score and the published identity churns
+	//     every cycle even when no news arrived.
+	//   - The guards that must see the present (#446: no public article
+	//     timestamp may postdate the generation) keep using Now.
+	//
+	// The zero time means "evaluate at Now", the behaviour before the pin.
+	ScoreAt time.Time
 	// Evidence classifies article evidence (conf/evidence.yaml). Nil
 	// classifies every story as unknown: without rules nothing is inferred.
 	Evidence *EvidenceClassifier
@@ -386,13 +401,32 @@ func (s *Scorer) WithTime(t time.Time) *Scorer {
 	return &cp
 }
 
+// WithScoreAt returns a copy of the scorer that evaluates every time-derived
+// score at the committed state's as-of (issue #580 / SNAP-11). The generation
+// instant (Now, set by WithTime) is untouched: the guards that compare an
+// article against the present keep seeing it.
+func (s *Scorer) WithScoreAt(t time.Time) *Scorer {
+	cp := *s
+	cp.ScoreAt = t.UTC()
+	return &cp
+}
+
+// instant is the evaluation instant of a time-derived score: the pinned
+// committed-state anchor when there is one, the generation instant otherwise.
+func (s *Scorer) instant() time.Time {
+	if s.ScoreAt.IsZero() {
+		return s.Now
+	}
+	return s.ScoreAt
+}
+
 // computeFreshnessScore returns a score [0,100] based on article age.
 // Uses exponential decay with the configured half-life.
 func (s *Scorer) computeFreshnessScore(firstPublishedAt time.Time) float64 {
 	if firstPublishedAt.IsZero() {
 		return 50.0 // neutral when unknown
 	}
-	age := s.Now.Sub(firstPublishedAt)
+	age := s.instant().Sub(firstPublishedAt)
 	if age < 0 {
 		// Issue #446: a future-dated article is only "just published"
 		// within the clock skew tolerance. Substantially future-dated
@@ -486,7 +520,7 @@ func (s *Scorer) computeMomentumScore(breakdown SourceBreakdown) float64 {
 
 // Score computes a full breakdown for a story group.
 func (s *Scorer) Score(group StoryGroup) ScoreBreakdown {
-	breakdown := extractSourceBreakdown(s.Evidence, s.Outlets, group, s.Now, s.Policy.MomentumWindow, s.Policy.MaxReportsPerOrigin)
+	breakdown := extractSourceBreakdown(s.Evidence, s.Outlets, group, s.instant(), s.Policy.MomentumWindow, s.Policy.MaxReportsPerOrigin)
 
 	// Compute component scores
 	freshness := s.computeFreshnessScore(group.FirstPublishedAt)
@@ -532,7 +566,7 @@ func (s *Scorer) Score(group StoryGroup) ScoreBreakdown {
 
 	// Build notes for explainability
 	notes := make([]string, 0, 6)
-	notes = append(notes, fmt.Sprintf("freshness %.2f after %.1fh age", freshness, s.Now.Sub(group.FirstPublishedAt).Hours()))
+	notes = append(notes, fmt.Sprintf("freshness %.2f after %.1fh age", freshness, s.instant().Sub(group.FirstPublishedAt).Hours()))
 
 	if breakdown.UniqueSources == s.Policy.MaxSources {
 		notes = append(notes, fmt.Sprintf("source diversity capped at %d sources", breakdown.UniqueSources))

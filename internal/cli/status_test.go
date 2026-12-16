@@ -167,6 +167,94 @@ func TestIngestShouldRun_TextFormat(t *testing.T) {
 	if !strings.Contains(stdout, "Should run: NO (fresh)") {
 		t.Errorf("text = %q, want 'Should run: NO (fresh)'", stdout)
 	}
+	// A backend without the committed-generation contract reports no anchor
+	// rather than inventing one (issue #580 / SNAP-11).
+	if !strings.Contains(stdout, "Committed state as-of: (none)") {
+		t.Errorf("text = %q, want the anchor reported as none", stdout)
+	}
+}
+
+// committedFakeIngestRunRepo adds the committed-generation contract
+// (domain.CommittedStateAsOf, issue #580 / SNAP-11) to the fake runs repo.
+type committedFakeIngestRunRepo struct {
+	*fakeIngestRunRepo
+	asOf time.Time
+	err  error
+}
+
+func (f *committedFakeIngestRunRepo) LatestCommittedAsOf(context.Context) (time.Time, error) {
+	return f.asOf, f.err
+}
+
+// TestIngestShouldRun_ReportsCommittedAsOf: the verdict also carries the
+// committed state anchor, so an operator (or the publication-freshness
+// monitor) can compare it with what is actually deployed.
+func TestIngestShouldRun_ReportsCommittedAsOf(t *testing.T) {
+	now := time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC)
+	committed := now.Add(-45 * time.Minute)
+	base := &fakeIngestRunRepo{lastSuccess: &domain.IngestRun{
+		RunID: "r1", Status: domain.IngestRunOK, FinishedAt: &now,
+	}}
+	d := depsWithRuns(config.Config{StorageBackend: "turso"},
+		&committedFakeIngestRunRepo{fakeIngestRunRepo: base, asOf: committed}, now)
+
+	stdout, _, err := execIngest(t, d, "should-run", "--output", "json")
+	if err != nil {
+		t.Fatalf("err: %v", err)
+	}
+	var payload shouldRunJSON
+	if err := json.Unmarshal([]byte(stdout), &payload); err != nil {
+		t.Fatalf("unmarshal: %v (%q)", err, stdout)
+	}
+	if payload.CommittedAsOf == nil || *payload.CommittedAsOf != committed.Format(time.RFC3339) {
+		t.Fatalf("committed_as_of = %v, want %s", payload.CommittedAsOf, committed.Format(time.RFC3339))
+	}
+
+	stdout, _, err = execIngest(t, d, "should-run", "--output", "text")
+	if err != nil {
+		t.Fatalf("err: %v", err)
+	}
+	if !strings.Contains(stdout, "Committed state as-of: "+committed.Format(time.RFC3339)) {
+		t.Errorf("text = %q, want the anchor reported", stdout)
+	}
+}
+
+// An unreadable committed state fails closed: the anchor is the signal the
+// publication-freshness monitor compares against the live site, so a missing
+// answer must not look like "nothing committed".
+func TestIngestShouldRun_CommittedAsOfErrorFailClosed(t *testing.T) {
+	now := time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC)
+	base := &fakeIngestRunRepo{}
+	d := depsWithRuns(config.Config{StorageBackend: "turso"},
+		&committedFakeIngestRunRepo{fakeIngestRunRepo: base, err: errUnreachableDB}, now)
+
+	stdout, _, err := execIngest(t, d, "should-run", "--output", "json")
+	if err == nil {
+		t.Fatal("expected non-zero exit when the committed state is unreadable")
+	}
+	if stdout != "" {
+		t.Errorf("stdout leaked a verdict: %q", stdout)
+	}
+}
+
+// A backend that never committed a generation reports a null anchor, never the
+// ingest clock (issue #580 / SNAP-11).
+func TestIngestShouldRun_NoCommittedGenerationReportsNullAnchor(t *testing.T) {
+	now := time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC)
+	d := depsWithRuns(config.Config{StorageBackend: "turso"},
+		&committedFakeIngestRunRepo{fakeIngestRunRepo: &fakeIngestRunRepo{}}, now)
+
+	stdout, _, err := execIngest(t, d, "should-run", "--output", "json")
+	if err != nil {
+		t.Fatalf("err: %v", err)
+	}
+	var payload shouldRunJSON
+	if err := json.Unmarshal([]byte(stdout), &payload); err != nil {
+		t.Fatalf("unmarshal: %v (%q)", err, stdout)
+	}
+	if payload.CommittedAsOf != nil {
+		t.Fatalf("committed_as_of = %v, want null", *payload.CommittedAsOf)
+	}
 }
 
 // TestIngestShouldRun_UnreachableDB_FailClosed (AC-3): a DB error means

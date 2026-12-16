@@ -74,6 +74,39 @@ member) and `MaxMembers` (64).
 - State documents (heartbeat, feed health) are stamped with the committed
   `dataAsOf`, never the build time, so a retried delivery of the same
   generation is byte-identical (retry-safe).
+- **The anchor is the committed state, not the export clock** (issue #580 /
+  SNAP-11). `dataAsOf` is the start of the most recent successful ingest run
+  (`ingest_runs`) that **changed editorial content** — `stories_created` or
+  `stories_updated` above zero — read through
+  `domain.CommittedStateAsOf`. `rankings.json`, `feed-health.json` and
+  `heartbeat.json` are identity members, so stamping them with the packaging
+  clock would hand every cycle a new generation: the publication gate could
+  then never report `skip-identical`, and a quiet news cycle would redeploy
+  byte-identical content forever. A run that re-read the same feeds and
+  changed nothing is not an anchor, and neither is a run that failed or was
+  abandoned mid-flight: the anchor only moves when content does.
+  The export reports where its anchor came from
+  (`JSON artifact: … data as of <ts> [committed state]`); a backend that
+  records no content-changing run degrades to the packaging clock **and says
+  so** in the report and in a warning, because that fallback re-enables the
+  churn.
+- **The projection is evaluated at the anchor as well** (issue #580 /
+  SNAP-11). Freshness decay, momentum, the diversity windows, the ranking
+  trends and the tag cloud are properties of the committed state, so they
+  are pinned to `dataAsOf` (`domain.Scorer.WithScoreAt`) on **both** sides:
+  the producer that builds the artifact and the consumer that re-projects a
+  restored one. Scoring against the packaging clock keeps mutating every
+  score in `rankings.json` between quiet cycles even with a fixed anchor, so
+  the identity would still never quiesce. What must see the present keeps
+  the packaging instant: the content window that decides what is publishable,
+  the #446 future-dated checks, and the manifest's `generatedAt` /
+  `expiresAt`, which stay outside the identity hash.
+- The site's own `data/heartbeat.json` is projected from the artifact with
+  every stamp taken from it: `ingested_at` is the committed anchor and
+  `published_at` the generation's packaging instant. Publication freshness is
+  therefore measured as **lag** (deployed anchor vs. committed anchor), never
+  as the age of `published_at`: publication quiesces by design, so an old
+  `published_at` on an unchanged site is the expected state, not a failure.
 
 ## Validation (fail closed)
 

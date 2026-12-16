@@ -86,8 +86,19 @@ func (a *Application) runSnapshot(ctx context.Context, now time.Time, dryRun boo
 		return result
 	}
 
+	// Issue #580 / SNAP-11: the projection is a function of the COMMITTED
+	// state, so every value inside it derived from time — freshness and
+	// momentum scores, the diversity window, the ranking trends, the tag
+	// cloud — is evaluated at the committed state's as-of, never at the
+	// packaging clock. The packaging clock keeps only what carries no
+	// content: the read window that decides what is publishable now, the
+	// #446 future-dated guards and the generatedAt/expiry stamps. A cycle
+	// that discovers no new news therefore projects byte-identical documents
+	// and the publication gate can quiesce instead of redeploying.
+	scoreAt, _ := a.committedDataAsOf(ctx, now)
+
 	// Build the snapshot
-	snapshot, quarantined, eligibility, images, err := a.buildSnapshot(ctx, now)
+	snapshot, quarantined, eligibility, images, err := a.buildSnapshot(ctx, now, scoreAt)
 	result.Quarantined = quarantined
 	result.Eligibility = eligibility
 	result.Images = images
@@ -108,7 +119,7 @@ func (a *Application) runSnapshot(ctx context.Context, now time.Time, dryRun boo
 		}
 		return result
 	}
-	snapshot, result.Trends = a.applyTrends(ctx, snapshot, now)
+	snapshot, result.Trends = a.applyTrends(ctx, snapshot, scoreAt)
 	result.Snapshot = snapshot
 	result.MissingStoryRoutes = missingStoryRoutes(snapshot.Stories)
 	result.StoriesBuilt = len(snapshot.Stories)
@@ -149,7 +160,7 @@ func (a *Application) runSnapshot(ctx context.Context, now time.Time, dryRun boo
 	// Record the published ranking (issue #29) only once the snapshot is
 	// committed, so a failed publish never becomes trend history.
 	if err == nil && pubResult.Committed && len(pubResult.Errors) == 0 {
-		a.recordRanking(ctx, snapshot, now, &result.Trends)
+		a.recordRanking(ctx, snapshot, scoreAt, &result.Trends)
 	}
 
 	// Issue #454 / SNAP-05: the JSON-only v1 artifact is built from the
@@ -264,7 +275,13 @@ const latestLimit = 10
 // quarantined (issue #262) instead of invalidating the whole snapshot. The
 // catalogue is read once, through the routine content window ending at now
 // (issue #427).
-func (a *Application) buildSnapshot(ctx context.Context, now time.Time) (domain.Snapshot, []QuarantinedStory, domain.EligibilityReport, domain.ImageCoverageReport, error) {
+//
+// now is the generation instant: what is publishable, the #446 guards and the
+// snapshot's own stamp. scoreAt is the committed state's as-of (issue #580):
+// the instant every time-derived score and index is evaluated at, so the
+// projection is reproducible from the committed state alone. The zero time
+// leaves the scoring on the generation instant.
+func (a *Application) buildSnapshot(ctx context.Context, now, scoreAt time.Time) (domain.Snapshot, []QuarantinedStory, domain.EligibilityReport, domain.ImageCoverageReport, error) {
 	// List the publishable stories: the admission eligibility invariant
 	// (issue #339) runs before clustering and scoring.
 	stories, eligibility, err := a.publishableStories(ctx, now)
@@ -319,7 +336,7 @@ func (a *Application) buildSnapshot(ctx context.Context, now time.Time) (domain.
 	snapshot, err := domain.BuildSnapshot(
 		stories,
 		groups,
-		a.scorer,
+		a.scorer.WithScoreAt(scoreAt),
 		now,
 		a.sourceNameResolver(),
 		a.teamRegistry,
@@ -358,17 +375,17 @@ func (a *Application) buildSnapshot(ctx context.Context, now time.Time) (domain.
 	}
 	// Diversify the homepage scores over the stories actually published
 	// (issue #28): a quarantined story never pushes another one down.
-	snapshot.Stories = a.scorer.WithTime(now).Diversify(valid)
+	snapshot.Stories = a.scorer.WithScoreAt(scoreAt).WithTime(now).Diversify(valid)
 	// League sections (issue #311): each league's ranking and latest news,
 	// over the same published stories.
-	snapshot.Leagues, err = a.scorer.WithTime(now).LeagueSections(snapshot.Stories, stories, latestLimit, a.sourceNameResolver())
+	snapshot.Leagues, err = a.scorer.WithScoreAt(scoreAt).WithTime(now).LeagueSections(snapshot.Stories, stories, latestLimit, a.sourceNameResolver())
 	if err != nil {
 		return domain.Snapshot{}, quarantined, eligibility, domain.ImageCoverageReport{}, fmt.Errorf("build league sections: %w", err)
 	}
 	// Site sections (issue #313): grouping sections (NCAA over FBS and
 	// FCS), the league and conference of every team, and the competitions
 	// index the templates build the sections from.
-	snapshot.Leagues = a.scorer.WithTime(now).GroupingSections(a.competitionRegistry, snapshot.Stories, snapshot.Leagues, latestLimit)
+	snapshot.Leagues = a.scorer.WithScoreAt(scoreAt).WithTime(now).GroupingSections(a.competitionRegistry, snapshot.Stories, snapshot.Leagues, latestLimit)
 	domain.PlaceTeams(a.competitionRegistry, snapshot.Teams, a.teamRegistry)
 	snapshot.Competitions = domain.BuildCompetitions(a.competitionRegistry, snapshot, now)
 
@@ -378,7 +395,7 @@ func (a *Application) buildSnapshot(ctx context.Context, now time.Time) (domain.
 			len(snapshot.Stories), len(snapshot.Latest), len(snapshot.Teams), err)
 	}
 
-	a.indexEntities(&snapshot, now)
+	a.indexEntities(&snapshot, indexInstant(now, scoreAt))
 	return snapshot, quarantined, eligibility, imageCoverage(snapshot.Stories, stories, groups, selectedImages), nil
 }
 
@@ -399,6 +416,18 @@ func (a *Application) withEntities(stories []domain.Story) []domain.Story {
 		out[i] = st
 	}
 	return out
+}
+
+// indexInstant is the instant the derived indexes are evaluated at: the
+// committed state's as-of when the projection is anchored to it, the
+// generation instant otherwise (issue #580 / SNAP-11). The tag cloud counts
+// what was published inside a window, so an unanchored window would move the
+// published identity every cycle.
+func indexInstant(now, scoreAt time.Time) time.Time {
+	if scoreAt.IsZero() {
+		return now
+	}
+	return scoreAt
 }
 
 // indexEntities fills the snapshot people/tag indexes (every person and

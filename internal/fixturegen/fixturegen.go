@@ -391,9 +391,12 @@ func FromProjection(dataDir string, mediaDir string, opts Options) (snapshotv1.S
 	}
 	state.Heartbeat = snapshotcontract.Heartbeat{
 		GeneratedAt: feeds.GeneratedAt,
-		DataAsOf:    proj.GeneratedAt,
-		Stories:     len(stories.Stories),
-		Articles:    len(articles.Articles),
+		// The committed state anchor the producer stamps (issue #580 /
+		// SNAP-11): the newest ingest result this state reflects.
+		LastSuccessfulIngestAt: proj.GeneratedAt,
+		DataAsOf:               proj.GeneratedAt,
+		Stories:                len(stories.Stories),
+		Articles:               len(articles.Articles),
 	}
 
 	if opts.ImagePath != "" && len(stories.Stories) > 0 {

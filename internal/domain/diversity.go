@@ -160,7 +160,7 @@ func (s *Scorer) leaguePenalty(stories []SnapshotStory) float64 {
 			continue
 		}
 		last, err := time.Parse(time.RFC3339, st.LastPublishedAt)
-		if err != nil || s.Now.Sub(last) > p.LeagueFreshWindow {
+		if err != nil || s.instant().Sub(last) > p.LeagueFreshWindow {
 			continue
 		}
 		fresh[league] = true

@@ -70,7 +70,7 @@ further down this runbook and in [worker-deployment.md](worker-deployment.md).
 | **CI** (`ci.yml`) | Lint/test/fixture-site verification on every PR and push, as parallel jobs; the required `Build` check is an aggregate that fails unless every mandatory job passed (`scripts/ci-required.sh`, see `docs/ci-performance.md`); a green push-to-`main` run triggers publication (`workflow_run`) | Reach production data or deploy | `gh run list --workflow ci.yml` · `scripts/ci-timing.sh runs` |
 | **Publication** (`publish-site.yml`) | The only production path (issue #457 / SNAP-08): the privileged `supervisor` job checks freshness → backup ingest when Turso is stale → export → v1 JSON snapshot artifact → GHCR publish; the read-only `publish` job resolves the newest eligible committed generation → fetch the pinned digest → validate → re-project into a clean workspace → Hugo build → rendered-HTML verification → Pages upload; `deploy` re-checks the durable binding, deploys and records the new binding | Commit to Git, open PRs, run retention | `gh workflow run publish-site.yml --ref main -f publish=…` · `gh run list --workflow publish-site.yml` |
 | **Retention** (`retention.yml`) | Weekly dry-run (Mon 03:00 UTC); on `apply=true` archives to the private archive repo, then deletes rows | Touch Pages or `web/data` | See "Retention and archiving" |
-| **Heartbeat** (`heartbeat-check.yml`) | Every 30 min: Turso ingest freshness + HTTP freshness of the live `data/heartbeat.json` | Gate merges or deploys | `gh run list --workflow heartbeat-check.yml` |
+| **Heartbeat** (`heartbeat-check.yml`) | Every 60 min: Turso ingest freshness + lag of the live `data/heartbeat.json` anchor against the committed state (issue #580) | Gate merges or deploys | `gh run list --workflow heartbeat-check.yml` |
 | **GitHub Pages** (`github-pages` environment, deploys only from `main`) | Serves the rendered HTML of the last allowed deploy | Hold the source of truth for news | `curl -s https://huddlescope.github.io/data/heartbeat.json` |
 
 ### Source of truth
@@ -107,7 +107,7 @@ huddlescope ingest status --output json
 gh run list -R HuddleScope/huddlescope.github.io --workflow publish-site.yml --limit 5
 
 # What is live?
-curl -s https://huddlescope.github.io/data/heartbeat.json | jq '{status, published_at}'
+curl -s https://huddlescope.github.io/data/heartbeat.json | jq '{status, ingested_at, published_at}'
 
 # Which commit is live? (compare with the publish run's SHA)
 curl -s "https://huddlescope.github.io/?nocache=$(date +%s)" | grep -o '<meta name="huddlescope-build"[^>]*>'
@@ -712,7 +712,7 @@ it locally. This needs no database and no credentials:
 ```bash
 ./dist/huddlescope snapshot fetch sha256:<digest> --output /tmp/snapshot.tar.gz
 ./dist/huddlescope snapshot project /tmp/snapshot.tar.gz --data-dir /tmp/site-data
-jq '{status, published_at}' /tmp/site-data/heartbeat.json
+jq '{status, ingested_at, published_at}' /tmp/site-data/heartbeat.json
 ```
 
 The digest is in the run log ("Resolve the committed generation to publish")
@@ -813,8 +813,15 @@ TURSO_AUTH_TOKEN=$TURSO_AUTH_TOKEN \
 # {
 #   "should_run": false,
 #   "reason": "last successful ingest is fresh (age 12m0s <= threshold 1h15m0s)",
-#   "last_successful_ingest_at": "2026-01-15T11:48:00Z"
+#   "last_successful_ingest_at": "2026-01-15T11:48:00Z",
+#   "committed_as_of": "2026-01-15T11:47:12Z"
 # }
+# ``committed_as_of`` is the start of the newest successful ingest run that
+# CHANGED editorial content: the anchor the published snapshot's content
+# identity carries (issue #580 / SNAP-11). It is null until the first such
+# run. Comparing it with
+# `huddlescope snapshot binding get` (the live binding's `dataAsOf`) is what
+# tells you whether the committed state has reached the live site.
 ```
 
 ## Heartbeat health check (issue #163 / AC-9)
@@ -824,16 +831,25 @@ The `heartbeat-check.yml` workflow is split into two independent checks:
 1. **Ingest freshness (Turso)** — `huddlescope ingest should-run --stale-after 90m --output json`.
    Fail-closed on DB error. Answers "did any host successfully ingest recently?"
 2. **Publication freshness (deployed site)** — HTTP `curl` of
-   `https://huddlescope.github.io/data/heartbeat.json`, parse `published_at`,
-   compare to 90-minute threshold. Answers "is the live site fresh?"
+   `https://huddlescope.github.io/data/heartbeat.json`, then a **lag check**
+   (issue #580 / SNAP-11): the deployed `ingested_at` (the data anchor the
+   artifact carries) must not be older than Turso's `committed_as_of`.
+   Answers "does the live site reflect the newest committed state?"
+
+Publication **quiesces** by design: a news cycle that changes nothing produces
+the same generation and the publish gate deploys nothing. The live site's
+`published_at` therefore stays at the last real content change, and a
+wall-clock threshold on it would alarm on a healthy, unchanged site. `age` of
+`published_at` is still reported for context; it is not the gate.
 
 Neither check reads the checkout's `web/data/heartbeat.json` (a historical
 repo file) as a remote signal.
 
 ## Deciding staleness
 
-A heartbeat is stale when `published_at` is missing, unparseable, or older than
-90 minutes (the `heartbeat-check.yml` gate uses the same threshold).
+`huddlescope heartbeat check` treats a heartbeat as stale when `published_at`
+is missing, unparseable, or older than the threshold. Use it on a heartbeat of
+a run that just published; for the live site compare anchors as above.
 
 ```bash
 # Check a heartbeat file's staleness (exit 1 if stale)

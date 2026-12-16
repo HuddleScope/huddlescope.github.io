@@ -34,6 +34,7 @@ var e2eInventory = []string{
 	"TestBinaryHeartbeatCheck",
 	"TestBinaryProductionRejectsFakeNow",
 	"TestBinaryIngestRunStaleAfter",
+	"TestBinaryPublicationIdentityQuiescesOnUnchangedState",
 	"TestBinaryEvidenceGolden_ShoughIncident",
 	"TestBinaryRelevanceGate_EndToEnd",
 	"TestBinaryRelevanceShadow_StoresNothing",

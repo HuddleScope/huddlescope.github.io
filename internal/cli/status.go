@@ -327,6 +327,14 @@ type shouldRunJSON struct {
 	ShouldRun              bool    `json:"should_run"`
 	Reason                 string  `json:"reason"`
 	LastSuccessfulIngestAt *string `json:"last_successful_ingest_at"`
+	// CommittedAsOf is the as-of of the committed state: the start of the
+	// newest successful ingest run that changed content, the anchor the
+	// published snapshot's content identity carries (issue #580 / SNAP-11).
+	// Comparing it with the deployed binding's dataAsOf is what tells an
+	// operator whether the committed state has actually reached the live site —
+	// a comparison that stays meaningful when publication quiesces. Null when
+	// the backend records no content-changing run.
+	CommittedAsOf *string `json:"committed_as_of"`
 }
 
 // runIngestShouldRun implements `ingest should-run` (AC-5). Exit 0 regardless
@@ -353,8 +361,23 @@ func runIngestShouldRun(cmd *cobra.Command, d *Deps, staleAfter time.Duration, o
 
 	decision := domain.DecideShouldRun(lastSuccess, now, staleAfter)
 
+	// The committed state anchor (issue #580 / SNAP-11). A backend without the
+	// committed-generation contract reports null; an unreadable one fails
+	// closed, because callers compare it against the published binding.
+	var committed *string
+	if stamper, ok := repo.(domain.CommittedStateAsOf); ok {
+		at, aerr := stamper.LatestCommittedAsOf(cmd.Context())
+		if aerr != nil {
+			return fmt.Errorf("query committed as-of: %w", aerr)
+		}
+		if !at.IsZero() {
+			s := at.UTC().Format(time.RFC3339)
+			committed = &s
+		}
+	}
+
 	if output == "json" {
-		payload := shouldRunJSON{ShouldRun: decision.ShouldRun, Reason: decision.Reason}
+		payload := shouldRunJSON{ShouldRun: decision.ShouldRun, Reason: decision.Reason, CommittedAsOf: committed}
 		if decision.LastSuccessfulAt != nil {
 			s := decision.LastSuccessfulAt.UTC().Format(time.RFC3339)
 			payload.LastSuccessfulIngestAt = &s
@@ -378,6 +401,11 @@ func runIngestShouldRun(cmd *cobra.Command, d *Deps, staleAfter time.Duration, o
 			decision.LastSuccessfulAt.UTC().Format(time.RFC3339), decision.Age, staleAfter)
 	} else {
 		_, _ = fmt.Fprintf(out, "Should run: %s (%s)\n", yesNo, decision.Reason)
+	}
+	if committed != nil {
+		_, _ = fmt.Fprintf(out, "Committed state as-of: %s\n", *committed)
+	} else {
+		_, _ = fmt.Fprintln(out, "Committed state as-of: (none)")
 	}
 	return nil
 }
