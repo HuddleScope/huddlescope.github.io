@@ -155,7 +155,10 @@
         {{ end }}
 
         <div class="home-news-layout" data-home-cards="{{ add $featuredN $rankedN }}">
-          <div class="home-primary">
+          {{/* Issue #558 (HS-RD-01): the feed column is the layout's inline-
+               size container (CSS: container home-feed); data-feed-container
+               is the stable hook the shell regression spec asserts on. */}}
+          <div class="home-primary home-feed" data-feed-container>
             {{ with $featured }}
             <section class="featured-story" aria-labelledby="featured-heading">
               <div class="section-heading"><h2 id="featured-heading">Featured {{ if gt (len .) 1 }}stories{{ else }}story{{ end }}</h2><span class="section-line" aria-hidden="true"></span></div>

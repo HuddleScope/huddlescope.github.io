@@ -9,14 +9,16 @@
  * is ever added, must redefine every token in section 1, not patch
  * individual components.
  *
- * Contrast (WCAG 2.1 AA, checked when the tokens were chosen):
- *   text    #16263c on surface 15.3:1, on canvas 14.2:1
- *   muted   #52657a on surface  6.0:1, on canvas  5.6:1
- *   link    #006d65 on surface  6.2:1, on canvas  5.8:1, on teal-tint 5.5:1
- *   on-navy #ffffff 14.8:1, #c9d6e3 10.0:1, teal-light #6ed9cf 8.8:1
+ * Contrast (WCAG 2.1 AA, re-checked when the issue #558 / HS-RD-01 palette
+ * landed):
+ *   ink      #0c2137 on surface 16.3:1, on canvas 15.1:1
+ *   muted    #53677a on surface  5.9:1, on canvas  5.4:1
+ *   link     #00776f on surface  5.4:1, on canvas  5.0:1, on teal-tint 4.6:1
+ *   on-navy  #ffffff 16.0:1, #c9d6e3 10.8:1, mint #52dec9 9.7:1
  *   status inks on their tints: 5.7:1 (success) to 8.0:1 (neutral)
- *   teal #009f90 is decorative only (3.3:1 on white, 4.5:1 on navy).
- * Link colour against body text is only 2.45:1, so links inside running text
+ *   teal #00776f is text-safe on white and canvas; against navy it is
+ *   decorative only (3.0:1), used for borders and indicators, never text.
+ * Link colour against ink body text is 3.0:1, so links inside running text
  * stay underlined; only links whose role is obvious from layout (navigation,
  * headlines, chips, cards) drop the underline.
  *
@@ -35,28 +37,28 @@
 :root {
   color-scheme: light;
 
-  /* Brand */
-  --hs-navy: #08284d;
-  --hs-navy-dark: #061e39;
-  --hs-teal: #009f90;
-  --hs-teal-ink: #006d65;
-  --hs-teal-light: #6ed9cf;
-  --hs-teal-tint: #e6f4f2;
-  --hs-teal-line: #b9dfda;
+  /* Brand (issue #558 / HS-RD-01 palette) */
+  --hs-navy: #09223e;
+  --hs-navy-dark: #061b33;
+  --hs-teal: #00776f;
+  --hs-teal-ink: #00776f;
+  --hs-teal-light: #52dec9;
+  --hs-teal-tint: #e3f1ef;
+  --hs-teal-line: #b5d8d4;
 
   /* Neutrals */
-  --hs-text: #16263c;
-  --hs-heading: #2d4156;
-  --hs-muted: #52657a;
-  --hs-canvas: #f4f7f9;
+  --hs-text: #0c2137;
+  --hs-heading: #24405c;
+  --hs-muted: #53677a;
+  --hs-canvas: #f4f6f8;
   --hs-surface: #ffffff;
-  --hs-surface-alt: #eef2f5;
-  --hs-border: #dfe6ec;
-  --hs-border-strong: #b4c6d1;
+  --hs-surface-alt: #edf1f4;
+  --hs-border: #dce4e9;
+  --hs-border-strong: #b6c4cd;
   --hs-on-navy: #ffffff;
   --hs-on-navy-muted: #c9d6e3;
   --hs-on-navy-hover: rgba(255, 255, 255, 0.12);
-  --hs-on-navy-current: rgba(0, 159, 144, 0.2);
+  --hs-on-navy-current: rgba(82, 222, 201, 0.16);
 
   /* Status: ink on tint, each pair >= 4.5:1. Never used without a label. */
   --hs-success-ink: #1e6b47;
@@ -67,7 +69,7 @@
   --hs-danger-ink: #9b1c1c;
   --hs-danger-tint: #fde8e8;
   --hs-neutral-ink: #3d4a59;
-  --hs-neutral-tint: #eef2f5;
+  --hs-neutral-tint: #edf1f4;
   --hs-info-ink: #0b5566;
   --hs-info-tint: #e1f2f6;
   /* Conference card accents (issue #403): decoration only, never the sole
@@ -83,14 +85,24 @@
   --hs-focus: var(--hs-teal-ink);
   --hs-focus-width: 2px;
 
-  /* Shape */
+  /* Shape (issue #558 / HS-RD-01): panels carry a 16px radius, card
+     thumbnails and photographs a 10px one. */
   --hs-radius: 10px;
   --hs-radius-sm: 4px;
-  --hs-shadow: 0 5px 22px rgba(8, 40, 77, 0.06);
-  --hs-shadow-hover: 0 8px 26px rgba(8, 40, 77, 0.1);
+  --hs-radius-panel: 1rem;
+  --hs-radius-thumb: 0.625rem;
+  --hs-shadow: 0 5px 22px rgba(9, 34, 62, 0.06);
+  --hs-shadow-hover: 0 8px 26px rgba(9, 34, 62, 0.1);
 
   /* Layout */
   --hs-width: 1200px;
+  /* Homepage shell (issue #558 / HS-RD-01): 93% of the viewport capped at
+     1536px; every other page keeps --hs-width. */
+  --hs-shell-width: 93%;
+  --hs-shell-max: 1536px;
+  /* Homepage sidebar: 284-350px; the feed/sidebar gap: 24-40px. */
+  --hs-sidebar-min: 17.75rem;
+  --hs-sidebar-max: 21.875rem;
   --hs-gutter: clamp(1rem, 3vw, 2rem);
   --hs-measure: 70ch;
   /* Header logo: ~40px desktop, ~32px phones (issue #146). */
@@ -619,7 +631,7 @@ main > .breadcrumbs + * {
   overflow-wrap: anywhere;
   padding: var(--hs-card-padding);
   border: 1px solid var(--hs-border);
-  border-radius: var(--hs-radius);
+  border-radius: var(--hs-radius-panel);
   background: var(--hs-surface);
   box-shadow: var(--hs-shadow);
 }
@@ -901,7 +913,7 @@ main > .breadcrumbs + * {
   display: block;
   width: 100%;
   height: auto;
-  border-radius: var(--hs-radius-sm);
+  border-radius: var(--hs-radius-thumb);
   object-fit: contain;
   object-position: left top;
 }
@@ -1068,14 +1080,24 @@ main > .breadcrumbs + * {
 
 .home-news-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(17rem, 19rem);
+  /* Issue #558 (HS-RD-01): a 284-350px sidebar beside the feed with a
+     24-40px gap; below 1200px the sidebar drops below the feed. */
+  grid-template-columns: minmax(0, 1fr) clamp(var(--hs-sidebar-min), 20vw, var(--hs-sidebar-max));
   align-items: start;
-  gap: clamp(1.5rem, 2.5vw, 2.375rem);
+  gap: clamp(1.5rem, 2vw, 2.5rem);
 }
 
 .home-primary,
 .home-sidebar {
   min-width: 0;
+}
+
+/* Issue #558 (HS-RD-01): the feed is its own inline-size container, so the
+     story grid answers to the width the feed actually gets (shell minus
+     sidebar) instead of the viewport. Browsers without container queries
+     keep the two-column default from section 6: a narrow, safe fallback. */
+.home-primary {
+  container: home-feed / inline-size;
 }
 
 .home-sidebar {
@@ -1094,7 +1116,7 @@ main > .breadcrumbs + * {
 .sidebar-panel {
   padding: var(--hs-space-5) var(--hs-space-5) var(--hs-space-2);
   border: 1px solid var(--hs-border);
-  border-radius: var(--hs-radius);
+  border-radius: var(--hs-radius-panel);
   background: var(--hs-surface);
 }
 
@@ -1242,7 +1264,7 @@ main > .breadcrumbs + * {
   font-weight: 700;
 }
 
-@media (max-width: 60rem) {
+@media (max-width: 75rem) {
   .home-news-layout {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -1255,29 +1277,46 @@ main > .breadcrumbs + * {
     align-self: start;
     padding: var(--hs-space-5);
     border: 1px solid var(--hs-border);
-    border-radius: var(--hs-radius);
+    border-radius: var(--hs-radius-panel);
     background: var(--hs-surface);
   }
 }
 
-/* Issue #514: wide desktops fit three equal ranked-story columns. Only the
-   homepage widens -- league section pages reuse .content-home but carry
-   .league-page, so they keep the standard --hs-width like every other page
-   and the article reading measure. Cards stay near the 300px width long
-   headlines wrap at (#148); intermediate widths keep two columns and the
-   40rem rule keeps a single column on phones. */
-@media (min-width: 90rem) {
-  .container:has(.content-home:not(.league-page)) {
-    max-width: clamp(1200px, 93vw, 1520px);
-  }
+/* Issue #558 (HS-RD-01): the homepage opens on a centered 93% shell capped
+   at 1536px, replacing the viewport-only three-column decision of #514. A
+   14-inch laptop (1512 CSS px) gets a ~1406px shell and a comfortable list;
+   league section pages reuse .content-home but carry .league-page, so they
+   keep the standard --hs-width like every other page and the article
+   reading measure. The ranked grid columns follow the feed's own width, not
+   the viewport: two columns by default (cards near the 300px width long
+   headlines wrap at, #148), three once the feed is wide enough for three
+   readable columns. Without container-query support the default stays. */
+.container:has(.content-home:not(.league-page)) {
+  width: var(--hs-shell-width);
+  max-width: var(--hs-shell-max);
+}
 
-  .content-home:not(.league-page) .story-grid {
+@container home-feed (min-width: 58rem) {
+  .home-primary .story-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* Narrow-feed safety: if the container ever ends up phone-narrow, one
+   column — the same shape the 40rem viewport rule below produces. */
+@container home-feed (max-width: 40rem) {
+  .home-primary .story-grid {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
 @media (max-width: 40rem) {
   .team-headlines {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* Phones stack the sidebar panels instead of the auto-fit row above. */
+  .home-sidebar {
     grid-template-columns: minmax(0, 1fr);
   }
 }

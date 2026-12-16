@@ -7,6 +7,7 @@ data files it renders are described in [README-data.md](README-data.md).
 
 - [Structure](#structure)
   - [Design system (issue #145)](#design-system-issue-145)
+  - [Homepage shell (issue #558)](#homepage-shell-issue-558)
   - [Interior page rhythm (issue #402)](#interior-page-rhythm-issue-402)
   - [Publisher directory (issue #409)](#publisher-directory-issue-409)
   - [Team pages (issue #266)](#team-pages-issue-266)
@@ -54,6 +55,28 @@ utility states, motion preferences).
   duplicate selectors in the same context, hex colours outside the tokens,
   `!important` outside the reduced-motion block, `prefers-color-scheme`
   patches, and `@import`/remote `url()`.
+
+### Homepage shell (issue #558 / HS-RD-01)
+
+The homepage redesign starts from one shared shell: `main.container` on the
+homepage is 93% of the viewport capped at 1536 px
+(`--hs-shell-width`/`--hs-shell-max`), replacing the viewport-only three-
+column rule of #514; every other page keeps `--hs-width` (1200 px) and the
+article reading measure. Inside it, `.home-news-layout` gives the sidebar
+`clamp(284px, 20vw, 350px)` (`--hs-sidebar-min`/`--hs-sidebar-max`) with a
+24–40 px gap; below 1200 px the sidebar drops below the feed and phones
+stack the sidebar panels. The feed column (`.home-primary`, container
+`home-feed`) is an inline-size container: its ranked story grid stays two
+columns by default — the narrow, safe shape browsers without container
+queries keep — and gains a third column only once the feed itself is at
+least 58 rem wide. Panels carry `--hs-radius-panel` (16 px) and card
+photographs `--hs-radius-thumb` (10 px). The palette tokens are navy
+`#09223e`, teal `#00776f`, mint `#52dec9`, canvas `#f4f6f8`, white
+surfaces, ink `#0c2137`, muted `#53677a`, border `#dce4e9` (contrast pairs
+recorded at the top of the stylesheet); geometry and page weight are
+regression-tested by `tests/visual/shell.spec.mjs` and measured with
+`scripts/homepage-baseline.sh` against the reusable `homepage-shell`
+fixture.
 
 ### Interior page rhythm (issue #402)
 
