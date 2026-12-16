@@ -1,14 +1,17 @@
-{{- /* Homepage story card (issues #147, #148). Reads one homepage.json story:
-       publisher labels come from the source registry via the exporter, so
-       the template never maps slugs itself. Every field is optional: a story
-       without publishers, summary or date still renders a readable card. */ -}}
+{{- /* Homepage story card (issues #147, #148, #560 / HS-RD-03). Reads one
+       homepage.json story, resolves its link and publishers, and renders
+       the shared card (partials/story-card.html) — the same partial the
+       league and team lists and the story archive use.
+
+       Publisher labels come from the source registry via the exporter, so
+       the template never maps slugs itself. Every field is optional: a
+       story without publishers, summary or date still renders a readable
+       card. */ -}}
 {{- $story := .story }}
 {{- /* Where the headline and its photo link (issue #345): the story page
-       for two or more distinct publishers, else the publisher's article. */}}
+       for two or more distinct publishers, else the publisher's article. */ -}}
 {{- $link := partial "story-link.html" $story }}
 {{- $publishers := $link.publishers }}
-{{- $primary := $link.primary }}
-{{- $maxTags := 4 }}
 {{- /* Evidence states (issue #340, docs/evidence.md): unverified, unknown,
        reported, corroborated, confirmed. Anything else is unknown. */ -}}
 {{- $states := slice "unverified" "unknown" "reported" "corroborated" "confirmed" }}
@@ -17,104 +20,48 @@
   {{- $elCSS = "unknown" }}
 {{- end }}
 {{- /* Optional photograph (issue #323): a hero beside the featured
-       headline, a compact thumbnail beside a ranked one. Empty when the
+       headline, a compact thumbnail at the top of the card. Empty when the
        story has no image it may show; the card is then text only and no
-       space is reserved. Image availability never changes the order. */}}
-{{- $media := partial "story-media.html" (dict "image" $story.image "role" (cond .featured "hero" "thumb") "eager" (and .featured .lead) "href" $link.href "internal" $link.internal "title" $story.title) | strings.TrimSpace | safeHTML }}
-{{- /* data-story (issue #313): the snapshot story ID, so the rendered-site
-       check can prove that a league page lists only its section's stories. */}}
-<article class="story-card{{ if .featured }} story-card-featured{{ end }}{{ if eq $elCSS "unverified" }} story-card-unverified{{ end }}" data-evidence="{{ $elCSS }}" data-story="{{ $story.id }}"{{ if $media }} data-has-media{{ end }}>
-  {{- if .featured }}{{ $media }}{{ end }}
-  <div class="story-body">
-  <div class="story-overline">
-    {{- /* League labels (issue #313): the leagues the story concerns,
-           primary first; a cross-league story shows each of them. */}}
-    {{- $leagues := partial "league/labels.html" (dict "leagues" $story.leagues) | strings.TrimSpace }}
-    {{- if .featured }}<span class="story-overline-label">Featured coverage</span>{{ end }}
-    {{- with $leagues }}{{ . | safeHTML }}{{ else }}{{ if not $.featured }}<span class="story-overline-label">Top story</span>{{ end }}{{ end }}
-    {{- /* Unverified (rumor or speculation only, never attributed
-           reporting) is cautionary; reported, corroborated and confirmed are
-           quiet notes; unknown shows nothing (issue #343). */}}
-    {{- partial "evidence-badge.html" (dict "state" $elCSS) }}
-  </div>
-  <header class="story-header">
-    <h3 class="story-title{{ if .featured }} story-title-featured{{ end }}">
-      {{- with $link.href }}
-      <a href="{{ . }}"{{ if not $link.internal }} rel="noopener nofollow"{{ end }}>{{ $story.title }}</a>
-      {{- else }}
-      {{ $story.title }}
-      {{- end }}
-    </h3>
-  </header>
-  {{- if not .featured }}{{ $media }}{{ end }}
-
-  {{- /* The exporter falls back to the headline when a feed has no
-         description; repeating the headline as a summary adds nothing. */}}
-  {{- with $story.summary }}
-    {{- if ne (trim . " ") (trim $story.title " ") }}
-  <p class="story-summary">{{ . }}</p>
-    {{- end }}
-  {{- end }}
-
-  {{ partial "team-chips.html" $story.teams }}
-
-  {{- /* Publisher chips always open the original articles. The coverage
-         affordance opens the story page: the "+N more" link when more
-         publishers exist than chips, else the coverage count, so a card
-         has one coverage link besides its headline (issue #345). */}}
-  {{- $len := $link.count }}
-  {{- $page := $link.page }}
-  {{- if gt $len 0 }}
-  <div class="story-source">
-    {{- if gt $len 1 }}
-      {{- if and $page (le $len $maxTags) }}
-      <p class="story-publishers-count"><a href="{{ $page.RelPermalink }}">Covered by {{ $len }} sources<span class="visually-hidden">: see all coverage</span></a></p>
-      {{- else }}
-      <p class="story-publishers-count">Covered by {{ $len }} sources</p>
-      {{- end }}
-      <ul class="story-coverage" aria-label="Publishers covering this story">
-        {{- range first $maxTags $publishers }}
-          <li class="story-coverage-item"><a href="{{ .url }}" rel="noopener nofollow">{{ .name | default "Original source" }}</a></li>
-        {{- end }}
-        {{- if gt $len $maxTags }}
-          {{- $more := sub $len $maxTags }}
-          <li class="story-coverage-more">
-            {{- with $page }}
-            {{- /* WCAG 2.5.3 (issue #150): the accessible name starts with the
-               visible text, so speech users can say what they see. */}}
-            <a href="{{ .RelPermalink }}">+{{ $more }} more<span class="visually-hidden">: see all {{ $len }} sources</span></a>
-            {{- else }}
-            +{{ $more }} more
-            {{- end }}
-          </li>
-        {{- end }}
-      </ul>
-    {{- else }}
-      <p class="story-source-single">From <a href="{{ $primary.url }}" rel="noopener nofollow">{{ $primary.name | default "Original source" }}</a></p>
-    {{- end }}
-  </div>
-  {{- end }}
-
-  <div class="story-meta">
-    {{- with $story.lastPublishedAt }}
-      {{- $t := (time.AsTime .).UTC }}
-    <time class="story-date" datetime="{{ $t.Format "2006-01-02T15:04:05Z07:00" }}">{{ $t.Format "Jan 2 · 15:04 UTC" }}</time>
-    {{- end }}
-    {{- /* Movement in the ranking since earlier exports (issue #29) and a
-           quiet ranking hint, never the dominant element (#148). */}}
-    {{- $trend := partial "trend-badge.html" $story }}
-    {{- if or $trend $story.score }}
-    <span class="story-rank">
-      {{- $trend }}
-      {{- if $story.score }}
-      <span class="story-score" data-score="{{ $story.score }}" title="HuddleScope relevance score, 0–100">Relevance {{ math.Round $story.score }}</span>
-      {{- end }}
-    </span>
-    {{- end }}
-  </div>
-
-  {{- if eq $elCSS "unverified" }}
-    <p class="story-disclaimer">Rumor/speculation: This story contains unverified claims. Information should be treated with caution.</p>
-  {{- end }}
-  </div>
-</article>
+       space is reserved. Image availability never changes the order. */ -}}
+{{- $media := partial "story-media.html" (dict "image" $story.image "role" (cond .featured "hero" "thumb") "eager" (and .featured .lead) "href" $link.href "internal" $link.internal "title" $story.title) | strings.TrimSpace }}
+{{- /* League labels (issue #313): the leagues the story concerns, primary
+       first; a cross-league story shows each of them. */ -}}
+{{- $leagues := partial "league/labels.html" (dict "leagues" $story.leagues) | strings.TrimSpace }}
+{{- $badges := "" }}
+{{- if .featured }}{{ $badges = printf "<span class=\"story-overline-label\">Featured coverage</span>" }}{{ end }}
+{{- with $leagues }}{{ $badges = printf "%s%s" $badges . }}{{ else }}{{ if not .featured }}{{ $badges = printf "%s%s" $badges "<span class=\"story-overline-label\">Top story</span>" }}{{ end }}{{ end }}
+{{- /* Unverified (rumor or speculation only, never attributed reporting)
+       is cautionary; reported, corroborated and confirmed are quiet notes;
+       unknown shows nothing (issue #343). */ -}}
+{{- $badges = printf "%s%s" $badges (partial "evidence-badge.html" (dict "state" $elCSS)) }}
+{{- /* The exporter falls back to the headline when a feed has no
+       description; repeating the headline as a summary adds nothing. */ -}}
+{{- $summary := "" }}
+{{- with $story.summary }}{{ if ne (trim . " ") (trim $story.title " ") }}{{ $summary = . }}{{ end }}{{ end }}
+{{- /* Movement in the ranking since earlier exports (issue #29) and a
+       quiet ranking hint, never the dominant element (#148). */ -}}
+{{- $trend := partial "trend-badge.html" $story }}
+{{- $rank := "" }}
+{{- if or $trend $story.score }}
+  {{- $rank = printf "<span class=\"story-rank\">%s" $trend }}
+  {{- with $story.score }}{{ $rank = printf "%s<span class=\"story-score\" data-score=\"%v\" title=\"HuddleScope relevance score, 0–100\">Relevance %v</span>" $rank . (math.Round .) }}{{ end }}
+  {{- $rank = printf "%s</span>" $rank }}
+{{- end }}
+{{- partial "story-card.html" (dict
+  "title" $story.title
+  "level" 3
+  "href" $link.href
+  "internal" $link.internal
+  "media" $media
+  "featured" .featured
+  "badges" $badges
+  "teams" $story.teams
+  "publishedAt" $story.lastPublishedAt
+  "summary" $summary
+  "publishers" $publishers
+  "page" $link.page
+  "rankHTML" $rank
+  "evidence" $elCSS
+  "disclaimer" (cond (eq $elCSS "unverified") "Rumor/speculation: This story contains unverified claims. Information should be treated with caution." "")
+  "archived" false
+  "storyID" $story.id) }}

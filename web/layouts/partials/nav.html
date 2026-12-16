@@ -6,25 +6,50 @@
    Issue #313 (ML-08): the league sections of the snapshot (NFL, CFL, NCAA:
    the top-level sections of the competitions index) follow the homepage
    entry, which is then labelled "All football". FBS and FCS are reached
-   from the NCAA section. The list wraps on narrow screens (no script). */ -}}
+   from the NCAA section.
+
+   Issue #559 (HS-RD-02): the masthead keeps Home, the enabled leagues and
+   Teams as primary links; Stories, Archives, Topics, Sources and RSS move
+   into the Explore disclosure (web/assets/js/explore.js). Without the
+   script the Explore button stays hidden and its menu is a plain inline
+   list, so every destination stays reachable server-rendered. About and
+   Feed status live in the footer. The list wraps on narrow screens. */ -}}
 {{- $here := .RelPermalink }}
 {{- $idx := partialCached "league/index.html" "league-index" }}
-{{- $entries := slice }}
+{{- $primary := slice }}
+{{- $explore := slice }}
 {{- range site.Menus.main }}
-  {{- $name := .Name }}
-  {{- if and $idx.enabled (eq .Identifier "home") }}{{ $name = "All football" }}{{ end }}
-  {{- $entries = $entries | append (dict "url" (.URL | relURL) "name" $name "league" false) }}
+  {{- $entry := dict "url" (.URL | relURL) "name" .Name "league" false }}
   {{- if eq .Identifier "home" }}
+    {{- if $idx.enabled }}{{ $entry = dict "url" (.URL | relURL) "name" "All football" "league" false }}{{ end }}
+    {{- $primary = $primary | append $entry }}
     {{- range $idx.top }}
       {{- with partial "league/page.html" . }}
-        {{- $entries = $entries | append (dict "url" .RelPermalink "name" .LinkTitle "league" true) }}
+        {{- $primary = $primary | append (dict "url" .RelPermalink "name" .LinkTitle "league" true) }}
       {{- end }}
     {{- end }}
+  {{- else if eq .Identifier "teams" }}
+    {{- $primary = $primary | append $entry }}
+  {{- else }}
+    {{- $explore = $explore | append $entry }}
   {{- end }}
 {{- end }}
+{{- $exploreActive := false }}
+{{- $exploreItems := slice }}
+{{- range $explore }}
+  {{- $current := "" }}
+  {{- if eq .url $here }}
+    {{- $current = "page" }}
+    {{- $exploreActive = true }}
+  {{- else if and (ne .url site.Home.RelPermalink) (hasPrefix $here .url) }}
+    {{- $current = "true" }}
+    {{- $exploreActive = true }}
+  {{- end }}
+  {{- $exploreItems = $exploreItems | append (dict "url" .url "name" .name "current" $current) }}
+{{- end }}
 <nav class="site-nav" aria-label="Primary navigation">
-  <ul class="nav-list">
-    {{- range $entries }}
+  <ul class="nav-list nav-primary">
+    {{- range $primary }}
       {{- $current := "" }}
       {{- if eq .url $here }}
         {{- $current = "page" }}
@@ -36,4 +61,21 @@
     </li>
     {{- end }}
   </ul>
+  <div class="nav-tools">
+    <div class="nav-explore" data-explore{{ if $exploreActive }} data-current="true"{{ end }}>
+      <button class="nav-explore-toggle" type="button" data-explore-toggle hidden aria-haspopup="true" aria-expanded="false" aria-controls="explore-menu">Explore</button>
+      <ul class="nav-list nav-explore-menu" id="explore-menu" data-explore-menu>
+        {{- range $exploreItems }}
+        <li class="nav-item">
+          <a href="{{ .url }}"{{ with .current }} aria-current="{{ . }}"{{ end }}>{{ .name }}</a>
+        </li>
+        {{- end }}
+        {{- /* Issue #561 (HS-RD-04): back to the automatic story view
+               (List below 1600px, Grid at or above). Renders hidden; the
+               view-mode script (assets/js/views.js) reveals it. */}}
+        <li class="nav-item nav-item-view" data-view-auto-item hidden><button class="nav-view-auto" type="button" data-view-auto aria-pressed="false">Use automatic layout</button></li>
+      </ul>
+    </div>
+    <a class="nav-action" href="{{ "stories/" | relURL }}" aria-label="Search stories">Search</a>
+  </div>
 </nav>

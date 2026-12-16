@@ -9,14 +9,16 @@
  * is ever added, must redefine every token in section 1, not patch
  * individual components.
  *
- * Contrast (WCAG 2.1 AA, checked when the tokens were chosen):
- *   text    #16263c on surface 15.3:1, on canvas 14.2:1
- *   muted   #52657a on surface  6.0:1, on canvas  5.6:1
- *   link    #006d65 on surface  6.2:1, on canvas  5.8:1, on teal-tint 5.5:1
- *   on-navy #ffffff 14.8:1, #c9d6e3 10.0:1, teal-light #6ed9cf 8.8:1
+ * Contrast (WCAG 2.1 AA, re-checked when the issue #558 / HS-RD-01 palette
+ * landed):
+ *   ink      #0c2137 on surface 16.3:1, on canvas 15.1:1
+ *   muted    #53677a on surface  5.9:1, on canvas  5.4:1
+ *   link     #00776f on surface  5.4:1, on canvas  5.0:1, on teal-tint 4.6:1
+ *   on-navy  #ffffff 16.0:1, #c9d6e3 10.8:1, mint #52dec9 9.7:1
  *   status inks on their tints: 5.7:1 (success) to 8.0:1 (neutral)
- *   teal #009f90 is decorative only (3.3:1 on white, 4.5:1 on navy).
- * Link colour against body text is only 2.45:1, so links inside running text
+ *   teal #00776f is text-safe on white and canvas; against navy it is
+ *   decorative only (3.0:1), used for borders and indicators, never text.
+ * Link colour against ink body text is 3.0:1, so links inside running text
  * stay underlined; only links whose role is obvious from layout (navigation,
  * headlines, chips, cards) drop the underline.
  *
@@ -35,28 +37,28 @@
 :root {
   color-scheme: light;
 
-  /* Brand */
-  --hs-navy: #08284d;
-  --hs-navy-dark: #061e39;
-  --hs-teal: #009f90;
-  --hs-teal-ink: #006d65;
-  --hs-teal-light: #6ed9cf;
-  --hs-teal-tint: #e6f4f2;
-  --hs-teal-line: #b9dfda;
+  /* Brand (issue #558 / HS-RD-01 palette) */
+  --hs-navy: #09223e;
+  --hs-navy-dark: #061b33;
+  --hs-teal: #00776f;
+  --hs-teal-ink: #00776f;
+  --hs-teal-light: #52dec9;
+  --hs-teal-tint: #e3f1ef;
+  --hs-teal-line: #b5d8d4;
 
   /* Neutrals */
-  --hs-text: #16263c;
-  --hs-heading: #2d4156;
-  --hs-muted: #52657a;
-  --hs-canvas: #f4f7f9;
+  --hs-text: #0c2137;
+  --hs-heading: #24405c;
+  --hs-muted: #53677a;
+  --hs-canvas: #f4f6f8;
   --hs-surface: #ffffff;
-  --hs-surface-alt: #eef2f5;
-  --hs-border: #dfe6ec;
-  --hs-border-strong: #b4c6d1;
+  --hs-surface-alt: #edf1f4;
+  --hs-border: #dce4e9;
+  --hs-border-strong: #b6c4cd;
   --hs-on-navy: #ffffff;
   --hs-on-navy-muted: #c9d6e3;
   --hs-on-navy-hover: rgba(255, 255, 255, 0.12);
-  --hs-on-navy-current: rgba(0, 159, 144, 0.2);
+  --hs-on-navy-current: rgba(82, 222, 201, 0.16);
 
   /* Status: ink on tint, each pair >= 4.5:1. Never used without a label. */
   --hs-success-ink: #1e6b47;
@@ -67,7 +69,7 @@
   --hs-danger-ink: #9b1c1c;
   --hs-danger-tint: #fde8e8;
   --hs-neutral-ink: #3d4a59;
-  --hs-neutral-tint: #eef2f5;
+  --hs-neutral-tint: #edf1f4;
   --hs-info-ink: #0b5566;
   --hs-info-tint: #e1f2f6;
   /* Conference card accents (issue #403): decoration only, never the sole
@@ -83,14 +85,28 @@
   --hs-focus: var(--hs-teal-ink);
   --hs-focus-width: 2px;
 
-  /* Shape */
+  /* Shape (issue #558 / HS-RD-01): panels carry a 16px radius, card
+     thumbnails and photographs a 10px one. */
   --hs-radius: 10px;
   --hs-radius-sm: 4px;
-  --hs-shadow: 0 5px 22px rgba(8, 40, 77, 0.06);
-  --hs-shadow-hover: 0 8px 26px rgba(8, 40, 77, 0.1);
+  --hs-radius-panel: 1rem;
+  --hs-radius-thumb: 0.625rem;
+  --hs-shadow: 0 5px 22px rgba(9, 34, 62, 0.06);
+  --hs-shadow-hover: 0 8px 26px rgba(9, 34, 62, 0.1);
 
   /* Layout */
   --hs-width: 1200px;
+  /* Masthead (issue #559 / HS-RD-02): 72px on desktop; anchored targets
+     scroll to a stop below the sticky bar. */
+  --hs-masthead-height: 4.5rem;
+  --hs-anchor-offset: calc(var(--hs-masthead-height) + var(--hs-space-6));
+  /* Homepage shell (issue #558 / HS-RD-01): 93% of the viewport capped at
+     1536px; every other page keeps --hs-width. */
+  --hs-shell-width: 93%;
+  --hs-shell-max: 1536px;
+  /* Homepage sidebar: 284-350px; the feed/sidebar gap: 24-40px. */
+  --hs-sidebar-min: 17.75rem;
+  --hs-sidebar-max: 21.875rem;
   --hs-gutter: clamp(1rem, 3vw, 2rem);
   --hs-measure: 70ch;
   /* Header logo: ~40px desktop, ~32px phones (issue #146). */
@@ -338,6 +354,72 @@ p {
   background: var(--hs-border);
 }
 
+/* Issue #561 (HS-RD-04): the List/Grid/Compact selector in the ranked
+   stories heading. Renders hidden; assets/js/views.js reveals it once it
+   can serve the pressed states. */
+.view-selector {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--hs-space-2);
+}
+
+/* The selector joins the ranked-stories heading; on phones the heading
+   wraps instead of squeezing the line. */
+.ranked-stories .section-heading {
+  flex-wrap: wrap;
+}
+
+.view-selector[hidden] {
+  display: none;
+}
+
+.view-selector-label {
+  color: var(--hs-muted);
+  font-size: var(--hs-text-xs);
+  font-weight: 650;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.view-selector-buttons {
+  display: flex;
+  gap: 0.125rem;
+  padding: 0.1875rem;
+  border: 1px solid var(--hs-border);
+  border-radius: var(--hs-radius-sm);
+  background: var(--hs-surface);
+}
+
+.view-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3125rem;
+  padding: 0.25rem 0.5rem;
+  border: 0;
+  border-radius: var(--hs-radius-sm);
+  background: transparent;
+  color: var(--hs-muted);
+  font: inherit;
+  font-size: var(--hs-text-xs);
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.view-button:hover {
+  background: var(--hs-surface-alt);
+  color: var(--hs-text);
+}
+
+.view-button[aria-pressed="true"] {
+  background: var(--hs-navy);
+  color: var(--hs-on-navy);
+}
+
+.view-button svg {
+  display: block;
+}
+
 /* 4. Links, focus, buttons, forms ========================================== */
 
 a {
@@ -407,8 +489,14 @@ button:hover {
   transform: translateY(0);
 }
 
+/* Issue #559 (HS-RD-02): the masthead is a 72px-tall navy bar that stays
+   pinned to the top of the viewport. Anchored targets get an offset so the
+   sticky bar never covers them. */
 .site-header {
   --hs-focus: var(--hs-teal-light);
+  position: sticky;
+  top: 0;
+  z-index: 30;
   background: var(--hs-navy);
   color: var(--hs-on-navy);
   border-bottom: 3px solid var(--hs-teal);
@@ -420,7 +508,13 @@ button:hover {
   align-items: center;
   justify-content: space-between;
   gap: var(--hs-space-2) var(--hs-space-6);
+  min-height: var(--hs-masthead-height);
   padding-block: var(--hs-space-3);
+}
+
+/* Anchored targets clear the sticky masthead (issue #559). */
+main [id] {
+  scroll-margin-top: var(--hs-anchor-offset);
 }
 
 /* Brand link: the logo is an image, not a heading (pages own their H1). */
@@ -440,6 +534,12 @@ button:hover {
 }
 
 .site-nav {
+  /* Issue #559 (HS-RD-02): the primary links and the right-hand controls
+     share one row inside the 72px masthead. */
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--hs-space-1) var(--hs-space-4);
   min-width: 0;
   max-width: 100%;
 }
@@ -477,6 +577,136 @@ button:hover {
   color: var(--hs-on-navy);
   font-weight: 700;
   box-shadow: inset 0 -2px var(--hs-teal-light);
+}
+
+/* Issue #559 (HS-RD-02): the masthead's right-hand controls. Explore is a
+   disclosure (web/assets/js/explore.js): without the script the button
+   stays hidden and the menu is the plain inline list rendered above. With
+   it the menu collapses into a panel under the masthead. */
+.nav-tools {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--hs-space-1);
+}
+
+.nav-explore-toggle,
+.nav-action {
+  display: inline-block;
+  padding: var(--hs-space-2) var(--hs-space-3);
+  border: 0;
+  border-radius: var(--hs-radius-sm);
+  background: none;
+  color: var(--hs-on-navy-muted);
+  font: inherit;
+  font-size: var(--hs-text-sm);
+  font-weight: 600;
+  line-height: 1.5;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+/* The author display above would override the hidden attribute's UA rule;
+   the toggle must stay hidden without its script (issue #559). */
+.nav-explore-toggle[hidden] {
+  display: none;
+}
+
+.nav-explore-toggle:hover,
+.nav-action:hover {
+  background: var(--hs-on-navy-hover);
+  color: var(--hs-on-navy);
+  text-decoration: underline;
+}
+
+/* The Explore trigger marks its section active like a nav link does. */
+.nav-explore[data-current] .nav-explore-toggle {
+  background: var(--hs-on-navy-current);
+  color: var(--hs-on-navy);
+  font-weight: 700;
+  box-shadow: inset 0 -2px var(--hs-teal-light);
+}
+
+/* The menu panel opens under the masthead (the sticky header is its
+   containing block) and never wider than the viewport. */
+.explore-ready .nav-explore-menu {
+  position: absolute;
+  top: 100%;
+  right: var(--hs-gutter);
+  z-index: 50;
+  display: none;
+  min-width: 12rem;
+  max-width: calc(100vw - 2 * var(--hs-gutter));
+  padding: var(--hs-space-2);
+  border: 1px solid var(--hs-border);
+  border-radius: var(--hs-radius-panel);
+  background: var(--hs-surface);
+  box-shadow: var(--hs-shadow-hover);
+}
+
+.explore-ready.explore-open .nav-explore-menu {
+  display: grid;
+  gap: var(--hs-space-1);
+}
+
+.nav-explore-menu .nav-item a {
+  color: var(--hs-text);
+}
+
+.nav-explore-menu .nav-item a:hover {
+  background: var(--hs-canvas);
+  color: var(--hs-heading);
+}
+
+.nav-explore-menu .nav-item a[aria-current] {
+  background: var(--hs-teal-tint);
+  color: var(--hs-teal-ink);
+  box-shadow: inset 0 -2px var(--hs-teal);
+}
+
+/* Issue #561 (HS-RD-04): "Use automatic layout" — the Explore menu entry
+   that clears an explicit story view mode. Renders hidden; only the
+   view-mode script reveals it. */
+.nav-item-view[hidden] {
+  display: none;
+}
+
+.nav-explore-menu .nav-item-view .nav-view-auto {
+  display: block;
+  width: 100%;
+  margin-top: var(--hs-space-2);
+  padding: var(--hs-space-2) var(--hs-space-3);
+  border: 0;
+  border-top: 1px solid var(--hs-border);
+  border-radius: 0 0 var(--hs-radius-sm) var(--hs-radius-sm);
+  background: none;
+  color: var(--hs-text);
+  font: inherit;
+  font-size: var(--hs-text-sm);
+  font-weight: 600;
+  line-height: 1.5;
+  text-align: left;
+  cursor: pointer;
+}
+
+.nav-explore-menu .nav-item-view .nav-view-auto:hover {
+  background: var(--hs-canvas);
+  color: var(--hs-heading);
+}
+
+.nav-explore-menu .nav-item-view .nav-view-auto[aria-pressed="true"] {
+  background: var(--hs-teal-tint);
+  color: var(--hs-teal-ink);
+}
+
+/* Issue #559 (HS-RD-02): below 960px the secondary controls collapse.
+   Search duplicates the Stories entry (the archive carries the search
+   form) and Explore keeps every browse destination reachable. */
+@media (max-width: 60rem) {
+  .nav-action {
+    display: none;
+  }
 }
 
 /* Breadcrumbs on every page but the homepage (issue #149). Separators are
@@ -619,7 +849,7 @@ main > .breadcrumbs + * {
   overflow-wrap: anywhere;
   padding: var(--hs-card-padding);
   border: 1px solid var(--hs-border);
-  border-radius: var(--hs-radius);
+  border-radius: var(--hs-radius-panel);
   background: var(--hs-surface);
   box-shadow: var(--hs-shadow);
 }
@@ -779,12 +1009,6 @@ main > .breadcrumbs + * {
   margin-bottom: var(--hs-space-3);
 }
 
-.read-more,
-.story-original {
-  font-size: var(--hs-text-sm);
-  font-weight: 650;
-}
-
 .story-archived-label {
   padding: 0.0625rem 0.4rem;
   border-radius: var(--hs-radius-sm);
@@ -901,7 +1125,7 @@ main > .breadcrumbs + * {
   display: block;
   width: 100%;
   height: auto;
-  border-radius: var(--hs-radius-sm);
+  border-radius: var(--hs-radius-thumb);
   object-fit: contain;
   object-position: left top;
 }
@@ -948,36 +1172,16 @@ main > .breadcrumbs + * {
   aspect-ratio: 16 / 9;
 }
 
-/* Compact cards: a small thumbnail beside the headline; the summary,
-   sources and metadata run the full card width underneath. */
-.story-card[data-has-media]:not(.story-card-featured) .story-body {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-content: start;
-  column-gap: var(--hs-space-4);
-}
-
-.story-card[data-has-media]:not(.story-card-featured) .story-body > * {
-  grid-column: 1 / -1;
-}
-
-.story-card[data-has-media]:not(.story-card-featured) .story-header {
-  grid-column: 1;
-  grid-row: 2;
-}
-
-.story-card[data-has-media]:not(.story-card-featured) .story-media-thumb {
-  grid-column: 2;
-  grid-row: 2;
-}
-
+/* Issue #560 (HS-RD-03): the compact card leads with its approved
+   thumbnail at full card width; a card without one is text only and no
+   space is reserved. */
 .story-media-thumb {
-  width: clamp(4.5rem, 22vw, 6rem);
+  width: 100%;
   margin-bottom: var(--hs-space-3);
 }
 
 .story-media-thumb img {
-  max-height: 8rem;
+  max-height: 12rem;
 }
 
 .story-media-crop.story-media-thumb img {
@@ -986,6 +1190,22 @@ main > .breadcrumbs + * {
 
 .story-media-thumb .story-media-credit {
   font-size: 0.6875rem;
+}
+
+/* Issue #560 (HS-RD-03): the relative-time row and the team links sit
+   between the badges and the headline. The bookmark slot (#567) stays
+   hidden and reserves nothing until it has a control. */
+.story-when {
+  margin: 0 0 var(--hs-space-2);
+}
+
+.story-body > .team-chips {
+  margin-top: 0;
+  margin-bottom: var(--hs-space-2);
+}
+
+.story-bookmark[hidden] {
+  display: none;
 }
 
 /* Story page: one photo under the header, within the reading column. */
@@ -998,8 +1218,8 @@ main > .breadcrumbs + * {
 }
 
 @media (min-width: 40rem) {
-  .story-media-thumb {
-    width: 8rem;
+  .story-media-thumb img {
+    max-height: 14rem;
   }
 }
 
@@ -1068,14 +1288,24 @@ main > .breadcrumbs + * {
 
 .home-news-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(17rem, 19rem);
+  /* Issue #558 (HS-RD-01): a 284-350px sidebar beside the feed with a
+     24-40px gap; below 1200px the sidebar drops below the feed. */
+  grid-template-columns: minmax(0, 1fr) clamp(var(--hs-sidebar-min), 20vw, var(--hs-sidebar-max));
   align-items: start;
-  gap: clamp(1.5rem, 2.5vw, 2.375rem);
+  gap: clamp(1.5rem, 2vw, 2.5rem);
 }
 
 .home-primary,
 .home-sidebar {
   min-width: 0;
+}
+
+/* Issue #558 (HS-RD-01): the feed is its own inline-size container, so the
+     story grid answers to the width the feed actually gets (shell minus
+     sidebar) instead of the viewport. Browsers without container queries
+     keep the two-column default from section 6: a narrow, safe fallback. */
+.home-primary {
+  container: home-feed / inline-size;
 }
 
 .home-sidebar {
@@ -1094,7 +1324,7 @@ main > .breadcrumbs + * {
 .sidebar-panel {
   padding: var(--hs-space-5) var(--hs-space-5) var(--hs-space-2);
   border: 1px solid var(--hs-border);
-  border-radius: var(--hs-radius);
+  border-radius: var(--hs-radius-panel);
   background: var(--hs-surface);
 }
 
@@ -1242,7 +1472,7 @@ main > .breadcrumbs + * {
   font-weight: 700;
 }
 
-@media (max-width: 60rem) {
+@media (max-width: 75rem) {
   .home-news-layout {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -1255,29 +1485,128 @@ main > .breadcrumbs + * {
     align-self: start;
     padding: var(--hs-space-5);
     border: 1px solid var(--hs-border);
-    border-radius: var(--hs-radius);
+    border-radius: var(--hs-radius-panel);
     background: var(--hs-surface);
   }
 }
 
-/* Issue #514: wide desktops fit three equal ranked-story columns. Only the
-   homepage widens -- league section pages reuse .content-home but carry
-   .league-page, so they keep the standard --hs-width like every other page
-   and the article reading measure. Cards stay near the 300px width long
-   headlines wrap at (#148); intermediate widths keep two columns and the
-   40rem rule keeps a single column on phones. */
-@media (min-width: 90rem) {
-  .container:has(.content-home:not(.league-page)) {
-    max-width: clamp(1200px, 93vw, 1520px);
-  }
+/* Issue #558 (HS-RD-01): the homepage opens on a centered 93% shell capped
+   at 1536px, replacing the viewport-only three-column decision of #514. A
+   14-inch laptop (1512 CSS px) gets a ~1406px shell and a comfortable list;
+   league section pages reuse .content-home but carry .league-page, so they
+   keep the standard --hs-width like every other page and the article
+   reading measure. The ranked grid columns follow the feed's own width, not
+   the viewport: two columns by default (cards near the 300px width long
+   headlines wrap at, #148), three once the feed is wide enough for three
+   readable columns. Without container-query support the default stays. */
+/* Issue #561 (HS-RD-04) replaces the old two/three-column guess: the
+   ranked grid's columns now follow the view mode (List/Grid/Compact, set
+   on body[data-view-mode] by assets/js/views.js) and the feed's own
+   width. Without the script the automatic default applies: List below a
+   1600px viewport, Grid at or above. */
+.container:has(.content-home:not(.league-page)) {
+  width: var(--hs-shell-width);
+  max-width: var(--hs-shell-max);
+}
 
-  .content-home:not(.league-page) .story-grid {
+/* Issue #561 (HS-RD-04): List, Grid and Compact — one DOM list, three
+   layouts. The automatic mode (no attribute, or "auto") is List below a
+   1600px viewport and Grid at or above; an explicit mode overrides it
+   until "Use automatic layout" clears it. Grid columns follow the feed's
+   real width (container home-feed): one column below 740px, two from
+   740px, three at most from 1160px. List and Compact always run one
+   column. */
+body:not([data-view-mode]) .home-primary .story-grid,
+body[data-view-mode="auto"] .home-primary .story-grid,
+body[data-view-mode="grid"] .home-primary .story-grid,
+body[data-view-mode="list"] .home-primary .story-grid,
+body[data-view-mode="compact"] .home-primary .story-grid {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (min-width: 100rem) {
+  @container home-feed (min-width: 46.25rem) {
+    body:not([data-view-mode]) .home-primary .story-grid,
+    body[data-view-mode="auto"] .home-primary .story-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @container home-feed (min-width: 72.5rem) {
+    body:not([data-view-mode]) .home-primary .story-grid,
+    body[data-view-mode="auto"] .home-primary .story-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+}
+
+@container home-feed (min-width: 46.25rem) {
+  body[data-view-mode="grid"] .home-primary .story-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container home-feed (min-width: 72.5rem) {
+  body[data-view-mode="grid"] .home-primary .story-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
+/* List: the thumbnail on the left, the text on the right. Explicit List
+   always; the automatic default while the viewport is below 1600px. The
+   card keeps its column flow; the body becomes the two-column grid, the
+   thumbnail spanning every row in column one. */
+body[data-view-mode="list"] .home-primary .story-grid .story-card[data-has-media] .story-body,
+body[data-view-mode="auto"] .home-primary .story-grid .story-card[data-has-media] .story-body,
+body:not([data-view-mode]) .home-primary .story-grid .story-card[data-has-media] .story-body {
+  display: grid;
+  grid-template-columns: clamp(6rem, 28%, 10rem) minmax(0, 1fr);
+  column-gap: var(--hs-space-4);
+  align-items: start;
+}
+
+body[data-view-mode="list"] .home-primary .story-grid .story-card[data-has-media] .story-body > *:not(.story-media-thumb),
+body[data-view-mode="auto"] .home-primary .story-grid .story-card[data-has-media] .story-body > *:not(.story-media-thumb),
+body:not([data-view-mode]) .home-primary .story-grid .story-card[data-has-media] .story-body > *:not(.story-media-thumb) {
+  grid-column: 2;
+}
+
+body[data-view-mode="list"] .home-primary .story-grid .story-card[data-has-media] .story-body > .story-media-thumb,
+body[data-view-mode="auto"] .home-primary .story-grid .story-card[data-has-media] .story-body > .story-media-thumb,
+body:not([data-view-mode]) .home-primary .story-grid .story-card[data-has-media] .story-body > .story-media-thumb {
+  grid-column: 1;
+  grid-row: 1 / span 12;
+  margin-bottom: 0;
+}
+
+@media (min-width: 100rem) {
+  /* Automatic mode has crossed into Grid: the body goes back to its
+     plain stacked flow. */
+  body[data-view-mode="auto"] .home-primary .story-grid .story-card[data-has-media] .story-body,
+  body:not([data-view-mode]) .home-primary .story-grid .story-card[data-has-media] .story-body {
+    display: block;
+  }
+}
+
+/* Compact: no photos, no excerpts, no secondary metadata — the headline,
+   league badges, team links, the time and the publisher links stay. The
+   bookmark slot (#567) is untouched, so save access survives the mode. */
+body[data-view-mode="compact"] .home-primary .story-grid {
+  gap: var(--hs-space-2);
+}
+
+body[data-view-mode="compact"] .home-primary .story-grid .story-card .story-media,
+body[data-view-mode="compact"] .home-primary .story-grid .story-card .story-summary,
+body[data-view-mode="compact"] .home-primary .story-grid .story-card .story-meta {
+  display: none;
+}
+
 @media (max-width: 40rem) {
   .team-headlines {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* Phones stack the sidebar panels instead of the auto-fit row above. */
+  .home-sidebar {
     grid-template-columns: minmax(0, 1fr);
   }
 }
@@ -2630,7 +2959,7 @@ a.league-label:hover {
   border-top: 3px solid var(--hs-accent);
   border-radius: var(--hs-radius);
   background: var(--hs-surface);
-  scroll-margin-top: var(--hs-space-6);
+  scroll-margin-top: var(--hs-anchor-offset);
 }
 
 .conference-directory .teams-division:target {
@@ -2776,7 +3105,7 @@ a.league-label:hover {
 
 .teams-subdivision {
   min-width: 0;
-  scroll-margin-top: var(--hs-space-6);
+  scroll-margin-top: var(--hs-anchor-offset);
 }
 
 .teams-subdivision-header {

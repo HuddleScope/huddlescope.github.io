@@ -1443,12 +1443,14 @@ if [[ "$shell_pages" -eq 0 ]]; then
 fi
 
 # Active navigation: the current page gets aria-current="page", the section
-# of a detail page gets aria-current="true", and Home never matches inner pages.
+# of a detail page gets aria-current="true", and Home never matches inner
+# pages. Issue #559 (HS-RD-02): Status moved out of the masthead into the
+# footer, which marks it the same way.
 SHELL_STORY="$(grep -l 'class="content-title"' "$WEB_DIR"/public/stories/*/index.html | head -1)"
 # Issue #313: with league sections, Home reads "All football" and a page
 # inside a league section marks that league's entry.
 if ! grep -q '<a href="/" aria-current="page">All football</a>' "$WEB_DIR/public/index.html" \
-  || ! grep -q '<a href="/status/feeds/" aria-current="page">Status</a>' "$WEB_DIR/public/status/feeds/index.html" \
+  || ! grep -q '<a href="/status/feeds/" aria-current="page">Feed status</a>' "$WEB_DIR/public/status/feeds/index.html" \
   || ! grep -q '<a href="/stories/" aria-current="true">Stories</a>' "$SHELL_STORY" \
   || ! grep -q '<a href="/nfl/" aria-current="page">NFL</a>' "$WEB_DIR/public/nfl/index.html" \
   || ! grep -q '<a href="/nfl/" aria-current="true">NFL</a>' "$WEB_DIR/public/nfl/teams/chiefs/index.html" \
@@ -1474,6 +1476,31 @@ if ! HUGO_PARAMS_BUILD=0123abcd hugo -s "$WEB_DIR" --destination "$SHELL_BUILD_O
   exit 1
 fi
 log "PASS: BRAND-03 site shell (single head, logo home link, nav aria-current, footer, favicon, titles, build marker) on $shell_pages pages"
+
+# Issue #559 (HS-RD-02): the masthead keeps Home, the enabled leagues and
+# Teams; Stories, Archives, Topics, Sources and RSS live in the Explore
+# disclosure (hidden button and plain inline list without JavaScript);
+# Search is a real link to the archive that carries the search form; About
+# and Feed status are footer-only. All server-rendered.
+rd02_fail() { log "FAIL: HS-RD-02: $*"; exit 1; }
+log "TEST: HS-RD-02 masthead (primary nav, Explore menu, Search control, footer-only About/Status)"
+HOME_HTML="$WEB_DIR/public/index.html"
+grep -q '<ul class="nav-list nav-primary">' "$HOME_HTML" || rd02_fail "the primary links must be their own list"
+grep -q '<a href="/teams/">Teams</a>' "$HOME_HTML" || rd02_fail "Teams must be a primary link"
+grep -q '<button class="nav-explore-toggle" type="button" data-explore-toggle hidden aria-haspopup="true" aria-expanded="false" aria-controls="explore-menu">Explore</button>' "$HOME_HTML" || rd02_fail "the Explore toggle must render hidden until its script runs"
+for entry in '<a href="/stories/">Stories</a>' '<a href="/archive/">Archives</a>' '<a href="/tags/">Topics</a>' '<a href="/sources/">Sources</a>' '<a href="/rss/">RSS</a>'; do
+  grep -q "$entry" "$HOME_HTML" || rd02_fail "the Explore menu must offer $entry"
+done
+grep -q '<a class="nav-action" href="/stories/" aria-label="Search stories">Search</a>' "$HOME_HTML" || rd02_fail "the masthead must carry the Search control"
+if tr -d '\n' < "$HOME_HTML" | grep -o '<nav class="site-nav".*</nav>' | sed 's#</nav>.*##' | grep -q '/about/\|/status/feeds/'; then
+  rd02_fail "About and Feed status must not be masthead links (the footer carries them)"
+fi
+grep -q '<a href="/about/" aria-current="page">About HuddleScope</a>' "$WEB_DIR/public/about/index.html" || rd02_fail "the footer must mark About current on /about/"
+grep -q '<a href="/status/feeds/" aria-current="page">Feed status</a>' "$WEB_DIR/public/status/feeds/index.html" || rd02_fail "the footer must mark Feed status current on /status/feeds/"
+if grep -q 'js/explore' "$HOME_HTML" && ! grep -qE '<script src="[^"]*explore[^"]*" integrity="sha[0-9]+-[^"]+" defer>' "$HOME_HTML"; then
+  rd02_fail "the Explore script must load fingerprinted with an integrity hash"
+fi
+log "PASS: HS-RD-02 masthead (primary nav, Explore menu, Search control, footer-only About/Status)"
 
 # HS-023e / issue #149 (BRAND-06): internal link scan on every rendered page.
 # Each internal href (absolute or relative to its page) must resolve to a
@@ -1673,7 +1700,10 @@ grep -q '<p class="story-publishers-count">Covered by 6 sources</p>' "$CARDS" ||
 grep -q '+2 more' "$CARDS" || card_fail "extra publishers must collapse into '+2 more'"
 grep -q '>Las Vegas Raiders</a>' "$CARDS" || card_fail "publisher label must be the exported name"
 if grep -qE '>[^<]*official-[a-z]+' "$CARDS"; then card_fail "a raw official-* feed slug is visible"; fi
-grep -q 'datetime="2026-11-18T23:00:00Z">Nov 18 · 23:00 UTC</time>' "$CARDS" || card_fail "dates must read 'Nov 18 · 23:00 UTC' with an exact datetime"
+# Issue #560 (HS-RD-03): the visible text is a build-time relative age
+# against the snapshot's generatedAt; the exact instant stays machine-
+# readable in datetime and the absolute time in the title.
+grep -q '<time class="story-date" datetime="2026-11-18T23:00:00Z" title="Published Nov 18, 2026 · 23:00 UTC">9 h ago</time>' "$CARDS" || card_fail "dates must read a relative age with an exact datetime and absolute title"
 if grep -qE '>[^<]*[0-9]{4}-[0-9]{2}-[0-9]{2}[T ][0-9]{2}:[0-9]{2}' "$CARDS"; then card_fail "a raw timestamp is shown as text"; fi
 grep -q 'data-score="91.46" title="HuddleScope relevance score, 0–100">Relevance 91</span>' "$CARDS" || card_fail "score must be a rounded, quiet 'Relevance N' hint"
 if grep -qE 'class="story-score"[^>]*>[^<]*[0-9]\.[0-9]' "$CARDS"; then card_fail "score must not show decimals"; fi
@@ -1683,8 +1713,9 @@ grep -q 'story-evidence-unverified">Unverified' "$CARDS" || card_fail "unverifie
 grep -q 'Rumor/speculation' "$CARDS" || card_fail "unverified disclaimer missing"
 grep -q '>Original source</a>' "$CARDS" || card_fail "a publisher without a name must read 'Original source'"
 # Count inside the card column only: the small-feed latest fallback (issue
-# #132) lists the same headline again in the sidebar newswire.
-[[ "$(sed -n '/class="home-primary"/,/class="home-sidebar"/p' "$CARDS" | grep -c 'Chiefs activate veteran tackle from injured reserve')" == "1" ]] || card_fail "a summary equal to the headline must not be repeated"
+# #132) lists the same headline again in the sidebar newswire. The feed
+# column carries the stable data-feed-container hook (issue #558).
+[[ "$(sed -n '/data-feed-container/,/class="home-sidebar"/p' "$CARDS" | grep -c 'Chiefs activate veteran tackle from injured reserve')" == "1" ]] || card_fail "a summary equal to the headline must not be repeated"
 [[ "$(grep -c '<p class="story-summary">' "$CARDS")" == "4" ]] || card_fail "empty summaries must render no summary paragraph"
 sed -n '/Cowboys open the 21-day practice window/,/<\/article>/p' "$CARDS" > "$WORK_DIR/card-no-publishers.html"
 if grep -q '<a href=""' "$CARDS" || grep -q 'class="story-source"' "$WORK_DIR/card-no-publishers.html"; then
@@ -2043,6 +2074,67 @@ if grep -rq 'story-excerpt' "$S512_WS/public/stories/"; then s512_fail "a snapsh
 
 log "PASS: issue #512 attributed excerpt on story pages (representative article, deterministic fallback with its own attribution, no empty section, missing-field compatibility)"
 
+# Issue #560 (HS-RD-03): the shared story card. One partial renders every
+# listing card — homepage, league and team lists, story archive — in the
+# fixed order: approved thumbnail, league badges, team links, relative
+# time, headline, attributed excerpt, publisher and coverage count. Every
+# card carries the hidden bookmark slot #567 fills for Saved stories.
+rd03_fail() { log "FAIL: story card (#560): $*"; exit 1; }
+RD03_HOME="$WEB_DIR/public/index.html"
+RD03_ARCHIVE="$WEB_DIR/public/stories/index.html"
+RD03_TEAM="$WEB_DIR/public/nfl/teams/chiefs/index.html"
+for page in "$RD03_HOME" "$RD03_ARCHIVE" "$RD03_TEAM"; do
+  cards=$(grep -c '<article class="story-card' "$page")
+  slots=$(grep -c 'data-story-bookmark hidden' "$page")
+  [[ "$cards" != "0" && "$slots" == "$cards" ]] || rd03_fail "$page: every card must carry the hidden bookmark slot"
+done
+# The card order holds even where elements are missing: the markers that
+# do appear must appear in this sequence inside every card.
+python3 - "$RD03_HOME" "$RD03_ARCHIVE" "$RD03_TEAM" <<'PY' || rd03_fail "card element order"
+import re, sys
+ORDER = ["story-media", "story-overline", "team-chips", "story-when",
+         "story-header", "story-summary", "story-source", "story-meta"]
+for path in sys.argv[1:]:
+    html = re.sub(r"\s+", " ", open(path, encoding="utf-8").read())
+    for card in re.findall(r"<article class=\"story-card.*?</article>", html):
+        marks = sorted((card.find(marker), marker) for marker in ORDER if marker in card)
+        if [m for _, m in marks] != [m for _, m in sorted(marks)]:
+            sys.exit(f"{path}: card markers out of order: {[m for _, m in marks]}")
+PY
+# The relative time is machine-readable and carries the absolute time in
+# its title; the visible text is the build-time relative age.
+if ! grep -q '<time class="story-date" datetime="20[0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]:[0-9][0-9]Z" title="Published [^"]*">' "$RD03_HOME"; then
+  rd03_fail "card dates must keep an exact datetime and an absolute title"
+fi
+# One publisher opens the original article directly, two open the story
+# page; source and team links stay plain, keyboard reachable anchors and
+# no card nests one anchor inside another.
+if grep -q '<a[^>]*>[^<]*<a ' "$RD03_HOME"; then
+  rd03_fail "a card must never nest one link inside another"
+fi
+
+# Issue #561 (HS-RD-04): List/Grid/Compact view modes for the ranked feed.
+# The selector and the Explore "Use automatic layout" item render hidden
+# (the view-mode script reveals them); the automatic defaults live in CSS
+# so they apply without JavaScript.
+rd04_fail() { log "FAIL: view modes (#561): $*"; exit 1; }
+RD04_LEAGUE="$WEB_DIR/public/nfl/index.html"
+grep -q '<div class="view-selector" data-view-selector hidden>' "$RD03_HOME" || rd04_fail "the view selector must render hidden until its script reveals it"
+for mode in list grid compact; do
+  grep -q "data-view-mode-button=\"$mode\" aria-pressed=\"false\"" "$RD03_HOME" || rd04_fail "the $mode button must render with its pressed state off"
+done
+grep -q '<li class="nav-item nav-item-view" data-view-auto-item hidden><button class="nav-view-auto" type="button" data-view-auto aria-pressed="false">Use automatic layout</button></li>' "$RD03_HOME" || rd04_fail "Explore must offer 'Use automatic layout', hidden until its script reveals it"
+grep -qE 'src="/js/prefs\.min\.[a-f0-9]+\.js" integrity=' "$RD03_HOME" || rd04_fail "the shared preference helper must load fingerprinted with integrity"
+grep -qE 'src="/js/views\.min\.[a-f0-9]+\.js" integrity=' "$RD03_HOME" || rd04_fail "the view-mode script must load fingerprinted with integrity"
+RD04_CSS=$(grep -oE 'href="/css/[^"]+\.css"' "$RD03_HOME" | head -1 | sed 's/^href="//; s/"$//')
+[[ -n "$RD04_CSS" && -f "$WEB_DIR/public/$RD04_CSS" ]] || rd04_fail "the stylesheet must be linked"
+for rule in '46\.25rem' '72\.5rem' 'data-view-mode="compact"' 'data-view-mode="grid"'; do
+  grep -q "$rule" "$WEB_DIR/public/$RD04_CSS" || rd04_fail "the stylesheet must carry the view-mode rules ($rule)"
+done
+if grep -q 'data-view-selector' "$RD04_LEAGUE"; then
+  rd04_fail "the view selector belongs to the homepage feed only"
+fi
+
 # Issue #149 (BRAND-06): archive, story detail, sources, feed status and
 # About share the design system: breadcrumbs, one readable column, labelled
 # statuses and an accessible status table. Checked on the full sample build.
@@ -2060,10 +2152,12 @@ if [[ -e "$PUB/status/index.html" ]] || grep -q 'href="/status/"' "$PUB/status/f
   b6_fail "/status/ must not be rendered or linked"
 fi
 
-# Archive: two-column card grid, each card linking to its story page.
+# Archive: two-column card grid, each card linking to its story page; a
+# single-source card's headline opens the original article directly
+# (issue #560 / HS-RD-03, keeping the #510-#513 link rule).
 grep -q '<div class="list-grid">' "$PUB/stories/index.html" || b6_fail "archive must use the card grid"
 grep -q '<h2 class="story-title"><a href="/stories/top-free-agents-2024/">' "$PUB/stories/index.html" || b6_fail "archive card must link to the grouped story page"
-grep -q 'class="story-original" href="https://www.espn.com/nfl/story/_/id/40000002"' "$PUB/stories/index.html" || b6_fail "single-source card must link to the original article"
+grep -q '<h2 class="story-title"><a href="https://www.espn.com/nfl/story/_/id/40000002" rel="noopener nofollow">' "$PUB/stories/index.html" || b6_fail "single-source card's headline must open the original article"
 
 # Story detail: one measured column, coverage links out, no article text.
 for page in stories/top-free-agents-2024/index.html stories/preseason-week-1-overview/index.html; do

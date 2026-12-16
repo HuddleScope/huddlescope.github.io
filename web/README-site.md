@@ -7,6 +7,9 @@ data files it renders are described in [README-data.md](README-data.md).
 
 - [Structure](#structure)
   - [Design system (issue #145)](#design-system-issue-145)
+  - [Homepage shell (issue #558)](#homepage-shell-issue-558)
+  - [Shared story card (issue #560)](#shared-story-card-issue-560)
+  - [Story view modes (issue #561)](#story-view-modes-issue-561)
   - [Interior page rhythm (issue #402)](#interior-page-rhythm-issue-402)
   - [Publisher directory (issue #409)](#publisher-directory-issue-409)
   - [Team pages (issue #266)](#team-pages-issue-266)
@@ -54,6 +57,87 @@ utility states, motion preferences).
   duplicate selectors in the same context, hex colours outside the tokens,
   `!important` outside the reduced-motion block, `prefers-color-scheme`
   patches, and `@import`/remote `url()`.
+
+### Homepage shell (issue #558 / HS-RD-01)
+
+The homepage redesign starts from one shared shell: `main.container` on the
+homepage is 93% of the viewport capped at 1536 px
+(`--hs-shell-width`/`--hs-shell-max`), replacing the viewport-only three-
+column rule of #514; every other page keeps `--hs-width` (1200 px) and the
+article reading measure. Inside it, `.home-news-layout` gives the sidebar
+`clamp(284px, 20vw, 350px)` (`--hs-sidebar-min`/`--hs-sidebar-max`) with a
+24–40 px gap; below 1200 px the sidebar drops below the feed and phones
+stack the sidebar panels. The feed column (`.home-primary`, container
+`home-feed`) is an inline-size container: its ranked story grid stays two
+columns by default — the narrow, safe shape browsers without container
+queries keep — and gains a third column only once the feed itself is at
+least 58 rem wide. Panels carry `--hs-radius-panel` (16 px) and card
+photographs `--hs-radius-thumb` (10 px). The palette tokens are navy
+`#09223e`, teal `#00776f`, mint `#52dec9`, canvas `#f4f6f8`, white
+surfaces, ink `#0c2137`, muted `#53677a`, border `#dce4e9` (contrast pairs
+recorded at the top of the stylesheet); geometry and page weight are
+regression-tested by `tests/visual/shell.spec.mjs` and measured with
+`scripts/homepage-baseline.sh` against the reusable `homepage-shell`
+fixture.
+
+### Shared story card (issue #560)
+
+One partial, `partials/story-card.html`, renders every listing card — the
+homepage, league and team lists, the story archive and the other term
+listings. Two thin adapters feed it: `partials/home-story.html` (a snapshot
+story: link resolution, evidence normalisation, trend/score) and
+`partials/story.html` (a story page's front matter). The card order is
+fixed: approved thumbnail, league badge, team links, relative time,
+headline, attributed excerpt, publisher and coverage count. The compact
+thumbnail leads the card at full width; the featured card keeps its hero.
+
+- The headline keeps the #510–#513 link rule: a story with two or more
+  distinct publishers opens its canonical story page; a single publisher
+  (its articles or the legacy `sourceURL`) opens that publisher's article
+  directly. Source chips and team links are plain keyboard-reachable
+  anchors; no card nests one anchor inside another.
+- Dates are relative and machine-readable: `partials/relative-time.html`
+  shows a build-time age ("9 h ago", measured against the snapshot's
+  `generatedAt`, so rebuilds stay byte-identical) with the exact instant in
+  `datetime` and the absolute time in `title` — no JavaScript involved.
+- Every card ends with a hidden bookmark slot (`data-story-bookmark`),
+  the hook the Saved-stories work (#567) fills; it reserves no space until
+  then.
+
+### Story view modes (issue #561)
+
+The homepage's ranked feed offers three views — List, Grid and Compact —
+through one labelled three-icon selector in the section heading, each
+button with an `aria-pressed` state. All three modes lay out the same DOM
+list, so switching a mode preserves the story order, the focused element,
+the loaded items and the scroll position; nothing is re-rendered.
+
+- **Automatic default**: List below a 1600 px viewport, Grid at or above,
+  re-evaluated on resize only while automatic mode is active. The default
+  itself lives in CSS (the `body:not([data-view-mode])` selectors), so it
+  applies without JavaScript.
+- **Grid** follows the feed's real width via the `home-feed` container
+  query: one column below 740 px, two from 740 px, three at most from
+  1160 px. With the sidebar, 1440 px and 1512 px viewports keep two cards
+  per row at most.
+- **List** puts the card thumbnail on the left with the text on the right.
+- **Compact** hides photos, excerpts and secondary metadata while keeping
+  the headline, league badges, team links, the time, the publisher links
+  and the bookmark slot (save access).
+- The Explore menu carries **"Use automatic layout"**, which clears an
+  explicit choice. The selector and that item render `hidden` and are
+  revealed by `assets/js/views.js`; without JavaScript both stay hidden
+  and the automatic defaults still apply.
+- Explicit choices persist under the versioned key
+  `huddlescope:view-mode:v1`; an invalid stored value falls back to the
+  automatic default, and when storage is blocked the preference still
+  works for the session.
+- All client preferences go through **`assets/js/prefs.js`**
+  (`window.HSPrefs`), the one place that touches `localStorage`: keys are
+  versioned (`huddlescope:<scope>:v1`), invalid or blocked storage is
+  handled centrally, and `HSPrefs.persistent` reports whether the write
+  survives a reload. Theme (#570), teams (#571) and bookmarks/history
+  (#567) reuse it instead of touching storage directly.
 
 ### Interior page rhythm (issue #402)
 

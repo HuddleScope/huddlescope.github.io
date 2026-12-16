@@ -1,0 +1,835 @@
+{
+  "version": "1",
+  "generatedAt": "2026-11-13T10:00:00Z",
+  "stories": [
+    {
+      "id": "demo-latest-1",
+      "title": "Demo latest headline 1",
+      "summary": "Demo summary 1",
+      "firstPublishedAt": "2024-01-01T00:00:00Z",
+      "lastPublishedAt": "2024-01-01T07:00:00Z",
+      "score": 999,
+      "evidenceLevel": "confirmed",
+      "publishers": [
+        {
+          "id": "example",
+          "name": "Example",
+          "url": "https://example.com/demo-latest/1"
+        }
+      ],
+      "teams": [
+        "chiefs"
+      ]
+    },
+    {
+      "id": "demo-latest-2",
+      "title": "Demo latest headline 2",
+      "summary": "Demo summary 2",
+      "firstPublishedAt": "2024-01-01T00:00:00Z",
+      "lastPublishedAt": "2024-01-01T14:00:00Z",
+      "score": 998,
+      "evidenceLevel": "confirmed",
+      "publishers": [
+        {
+          "id": "example",
+          "name": "Example",
+          "url": "https://example.com/demo-latest/2"
+        }
+      ],
+      "teams": [
+        "cowboys"
+      ]
+    },
+    {
+      "id": "demo-latest-3",
+      "title": "Demo latest headline 3",
+      "summary": "Demo summary 3",
+      "firstPublishedAt": "2024-01-01T00:00:00Z",
+      "lastPublishedAt": "2024-01-01T21:00:00Z",
+      "score": 997,
+      "evidenceLevel": "confirmed",
+      "publishers": [
+        {
+          "id": "example",
+          "name": "Example",
+          "url": "https://example.com/demo-latest/3"
+        }
+      ],
+      "teams": [
+        "49ers"
+      ]
+    },
+    {
+      "id": "demo-latest-4",
+      "title": "Demo latest headline 4",
+      "summary": "Demo summary 4",
+      "firstPublishedAt": "2024-01-01T00:00:00Z",
+      "lastPublishedAt": "2024-01-01T04:00:00Z",
+      "score": 996,
+      "evidenceLevel": "confirmed",
+      "publishers": [
+        {
+          "id": "example",
+          "name": "Example",
+          "url": "https://example.com/demo-latest/4"
+        }
+      ],
+      "teams": [
+        "chiefs"
+      ]
+    },
+    {
+      "id": "demo-latest-5",
+      "title": "Demo latest headline 5",
+      "summary": "Demo summary 5",
+      "firstPublishedAt": "2024-01-01T00:00:00Z",
+      "lastPublishedAt": "2024-01-01T11:00:00Z",
+      "score": 995,
+      "evidenceLevel": "confirmed",
+      "publishers": [
+        {
+          "id": "example",
+          "name": "Example",
+          "url": "https://example.com/demo-latest/5"
+        }
+      ],
+      "teams": [
+        "cowboys"
+      ]
+    },
+    {
+      "id": "demo-latest-6",
+      "title": "Demo latest headline 6",
+      "summary": "Demo summary 6",
+      "firstPublishedAt": "2024-01-01T00:00:00Z",
+      "lastPublishedAt": "2024-01-01T18:00:00Z",
+      "score": 994,
+      "evidenceLevel": "confirmed",
+      "publishers": [
+        {
+          "id": "example",
+          "name": "Example",
+          "url": "https://example.com/demo-latest/6"
+        }
+      ],
+      "teams": [
+        "49ers"
+      ]
+    },
+    {
+      "id": "demo-latest-7",
+      "title": "Demo latest headline 7",
+      "summary": "Demo summary 7",
+      "firstPublishedAt": "2024-01-01T00:00:00Z",
+      "lastPublishedAt": "2024-01-01T01:00:00Z",
+      "score": 993,
+      "evidenceLevel": "confirmed",
+      "publishers": [
+        {
+          "id": "example",
+          "name": "Example",
+          "url": "https://example.com/demo-latest/7"
+        }
+      ],
+      "teams": [
+        "chiefs"
+      ]
+    },
+    {
+      "id": "demo-latest-8",
+      "title": "Demo latest headline 8",
+      "summary": "Demo summary 8",
+      "firstPublishedAt": "2024-01-01T00:00:00Z",
+      "lastPublishedAt": "2024-01-01T08:00:00Z",
+      "score": 992,
+      "evidenceLevel": "confirmed",
+      "publishers": [
+        {
+          "id": "example",
+          "name": "Example",
+          "url": "https://example.com/demo-latest/8"
+        }
+      ],
+      "teams": [
+        "cowboys"
+      ]
+    },
+    {
+      "id": "demo-latest-9",
+      "title": "Demo latest headline 9",
+      "summary": "Demo summary 9",
+      "firstPublishedAt": "2024-01-01T00:00:00Z",
+      "lastPublishedAt": "2024-01-01T15:00:00Z",
+      "score": 991,
+      "evidenceLevel": "confirmed",
+      "publishers": [
+        {
+          "id": "example",
+          "name": "Example",
+          "url": "https://example.com/demo-latest/9"
+        }
+      ],
+      "teams": [
+        "49ers"
+      ]
+    },
+    {
+      "id": "demo-latest-10",
+      "title": "Demo latest headline 10",
+      "summary": "Demo summary 10",
+      "firstPublishedAt": "2024-01-01T00:00:00Z",
+      "lastPublishedAt": "2024-01-01T22:00:00Z",
+      "score": 990,
+      "evidenceLevel": "confirmed",
+      "publishers": [
+        {
+          "id": "example",
+          "name": "Example",
+          "url": "https://example.com/demo-latest/10"
+        }
+      ],
+      "teams": [
+        "chiefs"
+      ]
+    },
+    {
+      "id": "demo-latest-11",
+      "title": "Demo latest headline 11",
+      "summary": "Demo summary 11",
+      "firstPublishedAt": "2024-01-01T00:00:00Z",
+      "lastPublishedAt": "2024-01-01T05:00:00Z",
+      "score": 989,
+      "evidenceLevel": "confirmed",
+      "publishers": [
+        {
+          "id": "example",
+          "name": "Example",
+          "url": "https://example.com/demo-latest/11"
+        }
+      ],
+      "teams": [
+        "cowboys"
+      ]
+    },
+    {
+      "id": "demo-latest-12",
+      "title": "Demo latest headline 12",
+      "summary": "Demo summary 12",
+      "firstPublishedAt": "2024-01-01T00:00:00Z",
+      "lastPublishedAt": "2024-01-01T12:00:00Z",
+      "score": 988,
+      "evidenceLevel": "confirmed",
+      "publishers": [
+        {
+          "id": "example",
+          "name": "Example",
+          "url": "https://example.com/demo-latest/12"
+        }
+      ],
+      "teams": [
+        "49ers"
+      ]
+    },
+    {
+      "id": "demo-latest-13",
+      "title": "Demo latest headline 13",
+      "summary": "Demo summary 13",
+      "firstPublishedAt": "2024-01-01T00:00:00Z",
+      "lastPublishedAt": "2024-01-01T19:00:00Z",
+      "score": 987,
+      "evidenceLevel": "confirmed",
+      "publishers": [
+        {
+          "id": "example",
+          "name": "Example",
+          "url": "https://example.com/demo-latest/13"
+        }
+      ],
+      "teams": [
+        "chiefs"
+      ]
+    },
+    {
+      "id": "demo-latest-14",
+      "title": "Demo latest headline 14",
+      "summary": "Demo summary 14",
+      "firstPublishedAt": "2024-01-01T00:00:00Z",
+      "lastPublishedAt": "2024-01-01T02:00:00Z",
+      "score": 986,
+      "evidenceLevel": "confirmed",
+      "publishers": [
+        {
+          "id": "example",
+          "name": "Example",
+          "url": "https://example.com/demo-latest/14"
+        }
+      ],
+      "teams": [
+        "cowboys"
+      ]
+    },
+    {
+      "id": "demo-latest-15",
+      "title": "Demo latest headline 15",
+      "summary": "Demo summary 15",
+      "firstPublishedAt": "2024-01-01T00:00:00Z",
+      "lastPublishedAt": "2024-01-01T09:00:00Z",
+      "score": 985,
+      "evidenceLevel": "confirmed",
+      "publishers": [
+        {
+          "id": "example",
+          "name": "Example",
+          "url": "https://example.com/demo-latest/15"
+        }
+      ],
+      "teams": [
+        "49ers"
+      ]
+    },
+    {
+      "id": "demo-latest-16",
+      "title": "Demo latest headline 16",
+      "summary": "Demo summary 16",
+      "firstPublishedAt": "2024-01-01T00:00:00Z",
+      "lastPublishedAt": "2024-01-01T16:00:00Z",
+      "score": 984,
+      "evidenceLevel": "confirmed",
+      "publishers": [
+        {
+          "id": "example",
+          "name": "Example",
+          "url": "https://example.com/demo-latest/16"
+        }
+      ],
+      "teams": [
+        "chiefs"
+      ]
+    },
+    {
+      "id": "demo-latest-17",
+      "title": "Demo latest headline 17",
+      "summary": "Demo summary 17",
+      "firstPublishedAt": "2024-01-01T00:00:00Z",
+      "lastPublishedAt": "2024-01-01T23:00:00Z",
+      "score": 983,
+      "evidenceLevel": "confirmed",
+      "publishers": [
+        {
+          "id": "example",
+          "name": "Example",
+          "url": "https://example.com/demo-latest/17"
+        }
+      ],
+      "teams": [
+        "cowboys"
+      ]
+    },
+    {
+      "id": "demo-latest-18",
+      "title": "Demo latest headline 18",
+      "summary": "Demo summary 18",
+      "firstPublishedAt": "2024-01-01T00:00:00Z",
+      "lastPublishedAt": "2024-01-01T06:00:00Z",
+      "score": 982,
+      "evidenceLevel": "confirmed",
+      "publishers": [
+        {
+          "id": "example",
+          "name": "Example",
+          "url": "https://example.com/demo-latest/18"
+        }
+      ],
+      "teams": [
+        "49ers"
+      ]
+    },
+    {
+      "id": "demo-latest-19",
+      "title": "Demo latest headline 19",
+      "summary": "Demo summary 19",
+      "firstPublishedAt": "2024-01-01T00:00:00Z",
+      "lastPublishedAt": "2024-01-01T13:00:00Z",
+      "score": 981,
+      "evidenceLevel": "confirmed",
+      "publishers": [
+        {
+          "id": "example",
+          "name": "Example",
+          "url": "https://example.com/demo-latest/19"
+        }
+      ],
+      "teams": [
+        "chiefs"
+      ]
+    },
+    {
+      "id": "demo-latest-20",
+      "title": "Demo latest headline 20",
+      "summary": "Demo summary 20",
+      "firstPublishedAt": "2024-01-01T00:00:00Z",
+      "lastPublishedAt": "2024-01-01T20:00:00Z",
+      "score": 980,
+      "evidenceLevel": "confirmed",
+      "publishers": [
+        {
+          "id": "example",
+          "name": "Example",
+          "url": "https://example.com/demo-latest/20"
+        }
+      ],
+      "teams": [
+        "cowboys"
+      ]
+    },
+    {
+      "id": "demo-latest-21",
+      "title": "Demo latest headline 21",
+      "summary": "Demo summary 21",
+      "firstPublishedAt": "2024-01-01T00:00:00Z",
+      "lastPublishedAt": "2024-01-01T03:00:00Z",
+      "score": 979,
+      "evidenceLevel": "confirmed",
+      "publishers": [
+        {
+          "id": "example",
+          "name": "Example",
+          "url": "https://example.com/demo-latest/21"
+        }
+      ],
+      "teams": [
+        "49ers"
+      ]
+    },
+    {
+      "id": "demo-latest-22",
+      "title": "Demo latest headline 22",
+      "summary": "Demo summary 22",
+      "firstPublishedAt": "2024-01-01T00:00:00Z",
+      "lastPublishedAt": "2024-01-01T10:00:00Z",
+      "score": 978,
+      "evidenceLevel": "confirmed",
+      "publishers": [
+        {
+          "id": "example",
+          "name": "Example",
+          "url": "https://example.com/demo-latest/22"
+        }
+      ],
+      "teams": [
+        "chiefs"
+      ]
+    },
+    {
+      "id": "demo-latest-23",
+      "title": "Demo latest headline 23",
+      "summary": "Demo summary 23",
+      "firstPublishedAt": "2024-01-01T00:00:00Z",
+      "lastPublishedAt": "2024-01-01T17:00:00Z",
+      "score": 977,
+      "evidenceLevel": "confirmed",
+      "publishers": [
+        {
+          "id": "example",
+          "name": "Example",
+          "url": "https://example.com/demo-latest/23"
+        }
+      ],
+      "teams": [
+        "cowboys"
+      ]
+    },
+    {
+      "id": "demo-latest-24",
+      "title": "Demo latest headline 24",
+      "summary": "Demo summary 24",
+      "firstPublishedAt": "2024-01-01T00:00:00Z",
+      "lastPublishedAt": "2024-01-01T00:00:00Z",
+      "score": 976,
+      "evidenceLevel": "confirmed",
+      "publishers": [
+        {
+          "id": "example",
+          "name": "Example",
+          "url": "https://example.com/demo-latest/24"
+        }
+      ],
+      "teams": [
+        "49ers"
+      ]
+    }
+  ],
+  "latest": [],
+  "teams": [
+    {
+      "slug": "49ers",
+      "name": "San Francisco 49ers",
+      "short_name": "49ers",
+      "abbreviation": "SF",
+      "website": "https://www.49ers.com",
+      "division": "nfc west",
+      "league": "nfl",
+      "conference": "nfc",
+      "divisionId": "nfc-west"
+    },
+    {
+      "slug": "chiefs",
+      "name": "Kansas City Chiefs",
+      "short_name": "Chiefs",
+      "abbreviation": "KC",
+      "division": "afc west",
+      "league": "nfl",
+      "conference": "afc",
+      "divisionId": "afc-west"
+    },
+    {
+      "slug": "cowboys",
+      "name": "Dallas Cowboys",
+      "short_name": "Cowboys",
+      "abbreviation": "DAL",
+      "division": "nfc east",
+      "league": "nfl",
+      "conference": "nfc",
+      "divisionId": "nfc-east"
+    }
+  ],
+  "people": [
+    {
+      "slug": "patrick-mahomes",
+      "name": "Patrick Mahomes"
+    }
+  ],
+  "tags": [
+    {
+      "slug": "free-agency",
+      "name": "Free agency"
+    }
+  ],
+  "tagCloud": [
+    {
+      "kind": "team",
+      "slug": "chiefs",
+      "name": "Chiefs",
+      "stories": 3,
+      "weight": 5
+    },
+    {
+      "kind": "topic",
+      "slug": "free-agency",
+      "name": "Free agency",
+      "stories": 2,
+      "weight": 4
+    },
+    {
+      "kind": "person",
+      "slug": "patrick-mahomes",
+      "name": "Patrick Mahomes",
+      "stories": 1,
+      "weight": 2
+    }
+  ],
+  "leagues": [
+    {
+      "id": "nfl",
+      "stories": [
+        "top-free-agents-2024",
+        "preseason-week-1-overview",
+        "pro-bowl-2025-format"
+      ],
+      "latest": [
+        {
+          "source_id": "espn-nfl",
+          "source_name": "ESPN",
+          "title": "2024 NFL preseason Week 1 outlook",
+          "url": "https://www.espn.com/nfl/story/_/id/40000002",
+          "published_at": "2024-08-01T10:00:00Z"
+        },
+        {
+          "source_id": "wbns",
+          "source_name": "WBNS",
+          "title": "Pro Bowl Game 2025 format changes",
+          "url": "https://www.wbns.com/sports/pro-bowl-format-changes",
+          "published_at": "2024-07-20T09:15:00Z"
+        },
+        {
+          "source_id": "the-athletic-nfl",
+          "source_name": "The Athletic NFL",
+          "title": "2024 NFL free agency: Analysis and projections",
+          "url": "https://theathletic.com/nfl/free-agents/",
+          "published_at": "2024-03-10T13:00:00Z"
+        },
+        {
+          "source_id": "cbs-nfl",
+          "source_name": "CBS Sports NFL",
+          "title": "2024 NFL free agency tracker",
+          "url": "https://www.cbssports.com/nfl/free-agents/",
+          "published_at": "2024-03-10T12:00:00Z"
+        }
+      ]
+    }
+  ],
+  "competitions": [
+    {
+      "id": "nfl",
+      "name": "National Football League",
+      "shortName": "NFL",
+      "kind": "league",
+      "path": "/nfl/",
+      "section": true,
+      "leagues": [
+        "nfl"
+      ],
+      "active": true,
+      "inSeason": true,
+      "state": "active",
+      "stories": 3,
+      "teams": 3,
+      "lastPublishedAt": "2024-08-01T10:00:00Z",
+      "conferences": [
+        {
+          "id": "afc",
+          "name": "American Football Conference",
+          "shortName": "AFC",
+          "divisions": [
+            {
+              "id": "afc-east",
+              "name": "AFC East"
+            },
+            {
+              "id": "afc-north",
+              "name": "AFC North"
+            },
+            {
+              "id": "afc-south",
+              "name": "AFC South"
+            },
+            {
+              "id": "afc-west",
+              "name": "AFC West"
+            }
+          ]
+        },
+        {
+          "id": "nfc",
+          "name": "National Football Conference",
+          "shortName": "NFC",
+          "divisions": [
+            {
+              "id": "nfc-east",
+              "name": "NFC East"
+            },
+            {
+              "id": "nfc-north",
+              "name": "NFC North"
+            },
+            {
+              "id": "nfc-south",
+              "name": "NFC South"
+            },
+            {
+              "id": "nfc-west",
+              "name": "NFC West"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cfl",
+      "name": "Canadian Football League",
+      "shortName": "CFL",
+      "kind": "league",
+      "path": "/cfl/",
+      "section": false,
+      "leagues": [
+        "cfl"
+      ],
+      "active": false,
+      "inSeason": true,
+      "state": "disabled",
+      "stories": 0,
+      "teams": 0
+    },
+    {
+      "id": "ncaa",
+      "name": "NCAA Division I Football",
+      "shortName": "NCAA",
+      "kind": "grouping",
+      "path": "/ncaa/",
+      "section": false,
+      "leagues": [
+        "ncaa-fbs",
+        "ncaa-fcs"
+      ],
+      "active": false,
+      "inSeason": true,
+      "state": "disabled",
+      "stories": 0,
+      "teams": 0
+    },
+    {
+      "id": "ncaa-fbs",
+      "name": "NCAA Division I Football Bowl Subdivision",
+      "shortName": "FBS",
+      "kind": "league",
+      "parent": "ncaa",
+      "path": "/ncaa/fbs/",
+      "section": false,
+      "leagues": [
+        "ncaa-fbs"
+      ],
+      "active": false,
+      "inSeason": true,
+      "state": "disabled",
+      "stories": 0,
+      "teams": 0
+    },
+    {
+      "id": "ncaa-fcs",
+      "name": "NCAA Division I Football Championship Subdivision",
+      "shortName": "FCS",
+      "kind": "league",
+      "parent": "ncaa",
+      "path": "/ncaa/fcs/",
+      "section": false,
+      "leagues": [
+        "ncaa-fcs"
+      ],
+      "active": false,
+      "inSeason": true,
+      "state": "disabled",
+      "stories": 0,
+      "teams": 0
+    }
+  ],
+  "storyPages": [
+    {
+      "storyId": "top-free-agents-2024",
+      "slug": "top-free-agents-2024",
+      "firstSeenAt": "2024-03-10T09:00:00Z",
+      "title": "Top free agents 2024: Complete player movement tracker",
+      "description": "Real-time tracking of free agent signings and movements across the league",
+      "canonical": "/stories/top-free-agents-2024/",
+      "teams": [
+        "chiefs"
+      ],
+      "leagues": [
+        "nfl"
+      ],
+      "people": [
+        "patrick-mahomes"
+      ],
+      "tags": [
+        "free-agency"
+      ],
+      "firstPublishedAt": "2024-03-10T10:00:00Z",
+      "lastPublishedAt": "2024-03-15T14:00:00Z",
+      "articles": [
+        {
+          "sourceId": "espn",
+          "sourceName": "ESPN",
+          "url": "https://www.espn.com/nfl/story/_/id/40000001",
+          "title": "Top free agents 2024: Every signing, trade",
+          "publishedAt": "2024-03-10T10:00:00Z",
+          "excerpt": "Kansas City agreed a five-year deal worth up to $150 million with $90 million guaranteed, ending weeks of speculation about the receiver's future."
+        },
+        {
+          "sourceId": "nfl-com",
+          "sourceName": "NFL.com",
+          "url": "https://www.nfl.com/news/top-free-agents-2024",
+          "title": "2024 NFL free agency: Complete tracking",
+          "publishedAt": "2024-03-10T11:30:00Z"
+        },
+        {
+          "sourceId": "cbs-sports",
+          "sourceName": "CBS Sports",
+          "url": "https://www.cbssports.com/nfl/free-agents/",
+          "title": "2024 NFL free agency tracker",
+          "publishedAt": "2024-03-10T12:00:00Z"
+        },
+        {
+          "sourceId": "the-athletic",
+          "sourceName": "The Athletic",
+          "url": "https://theathletic.com/nfl/free-agents/",
+          "title": "2024 NFL free agency: Analysis and projections",
+          "publishedAt": "2024-03-10T13:00:00Z"
+        }
+      ],
+      "source": "multi",
+      "pageKey": "top-free-agents-2024"
+    },
+    {
+      "storyId": "pro-bowl-2025-format",
+      "slug": "pro-bowl-2025-format",
+      "title": "Pro Bowl Game 2025 format changes",
+      "description": "How the Pro Bowl has evolved in recent years",
+      "canonical": "/stories/pro-bowl-2025-format/",
+      "leagues": [
+        "nfl"
+      ],
+      "source": "WBNS",
+      "sourceURL": "https://www.wbns.com/sports/pro-bowl-format-changes",
+      "publication": "WBNS Sports",
+      "pageKey": "pro-bowl-2025-format"
+    },
+    {
+      "storyId": "preseason-week-1-overview",
+      "slug": "preseason-week-1-overview",
+      "title": "2024 NFL preseason Week 1 outlook",
+      "description": "Preview of the first week of NFL preseason action with key storylines",
+      "canonical": "/stories/preseason-week-1-overview/",
+      "leagues": [
+        "nfl"
+      ],
+      "source": "ESPN",
+      "sourceURL": "https://www.espn.com/nfl/story/_/id/40000002",
+      "publication": "ESPN NFL",
+      "pageKey": "preseason-week-1-overview"
+    },
+    {
+      "storyId": "2023-draft-mock",
+      "slug": "2023-draft-mock",
+      "status": "archived",
+      "aliases": [
+        "2023-draft-mock-original",
+        "nfl-draft-mock-2023"
+      ],
+      "firstSeenAt": "2023-04-20T09:00:00Z",
+      "title": "2023 draft mock: A look back (archived)",
+      "description": "Archived story with merged aliases — 2023 draft mock originally tracked under an older slug",
+      "canonical": "/stories/2023-draft-mock/",
+      "leagues": [
+        "nfl"
+      ],
+      "firstPublishedAt": "2023-04-20T10:00:00Z",
+      "lastPublishedAt": "2023-04-28T14:00:00Z",
+      "articles": [
+        {
+          "sourceId": "espn",
+          "sourceName": "ESPN",
+          "url": "https://www.espn.com/nfl/draft-mock-2023",
+          "title": "2023 NFL draft mock: Top 32 picks",
+          "publishedAt": "2023-04-20T10:00:00Z"
+        },
+        {
+          "sourceId": "nbc-sports",
+          "sourceName": "NBC Sports",
+          "url": "https://www.nbcsports.com/nfl/draft-mock-2023",
+          "title": "2023 NFL draft mock: Expert takes",
+          "publishedAt": "2023-04-21T11:30:00Z",
+          "excerpt": "NBC's analyst projects the Jaguars trading up for the Ohio State pass rusher, while the Cowboys move up to get their cornerback."
+        },
+        {
+          "sourceId": "the-athletic",
+          "sourceName": "The Athletic",
+          "url": "https://theathletic.com/nfl/2023-draft-mock",
+          "title": "2023 NFL draft mock: Full analysis",
+          "publishedAt": "2023-04-22T13:00:00Z",
+          "excerpt": "The big board has the edge rusher going third overall after a strong combine, with several teams willing to trade up for him."
+        }
+      ],
+      "source": "multi",
+      "pageKey": "2023-draft-mock"
+    }
+  ]
+}

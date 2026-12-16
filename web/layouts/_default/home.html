@@ -155,7 +155,10 @@
         {{ end }}
 
         <div class="home-news-layout" data-home-cards="{{ add $featuredN $rankedN }}">
-          <div class="home-primary">
+          {{/* Issue #558 (HS-RD-01): the feed column is the layout's inline-
+               size container (CSS: container home-feed); data-feed-container
+               is the stable hook the shell regression spec asserts on. */}}
+          <div class="home-primary home-feed" data-feed-container>
             {{ with $featured }}
             <section class="featured-story" aria-labelledby="featured-heading">
               <div class="section-heading"><h2 id="featured-heading">Featured {{ if gt (len .) 1 }}stories{{ else }}story{{ end }}</h2><span class="section-line" aria-hidden="true"></span></div>
@@ -170,7 +173,21 @@
 
             {{ with $ranked }}
               <section class="ranked-stories" aria-labelledby="ranked-heading">
-                <div class="section-heading"><h2 id="ranked-heading">Top ranked stories</h2><span class="section-line" aria-hidden="true"></span></div>
+                <div class="section-heading"><h2 id="ranked-heading">Top ranked stories</h2><span class="section-line" aria-hidden="true"></span>
+                  {{/* Issue #561 (HS-RD-04): the List/Grid/Compact selector.
+                       Renders hidden; assets/js/views.js reveals it and keeps
+                       the pressed states in sync. Without the script the feed
+                       keeps its automatic layout (List below 1600px, Grid at
+                       or above). One DOM list, three layouts. */}}
+                  <div class="view-selector" data-view-selector hidden>
+                    <span class="view-selector-label" id="view-selector-label">View</span>
+                    <div class="view-selector-buttons" role="group" aria-labelledby="view-selector-label">
+                      <button class="view-button" type="button" data-view-mode-button="list" aria-pressed="false"><svg aria-hidden="true" focusable="false" width="14" height="14" viewBox="0 0 14 14"><path d="M1 2.5h12M1 7h12M1 11.5h12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span>List</span></button>
+                      <button class="view-button" type="button" data-view-mode-button="grid" aria-pressed="false"><svg aria-hidden="true" focusable="false" width="14" height="14" viewBox="0 0 14 14"><path d="M1.5 1.5h4.6v4.6H1.5zM7.9 1.5h4.6v4.6H7.9zM1.5 7.9h4.6v4.6H1.5zM7.9 7.9h4.6v4.6H7.9z" fill="none" stroke="currentColor" stroke-width="1.4"/></svg><span>Grid</span></button>
+                      <button class="view-button" type="button" data-view-mode-button="compact" aria-pressed="false"><svg aria-hidden="true" focusable="false" width="14" height="14" viewBox="0 0 14 14"><path d="M1 2h12M1 5.5h12M1 9h12M1 12.5h12" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg><span>Compact</span></button>
+                    </div>
+                  </div>
+                </div>
                 <div class="story-grid">
                   {{ range . }}
                     {{ partial "home-story.html" (dict "featured" false "story" .) }}
