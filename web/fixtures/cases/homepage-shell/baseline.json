@@ -1,0 +1,15 @@
+{
+  "fixture": "web/fixtures/cases/homepage-shell",
+  "hugo": "v0.172.1",
+  "measuredAt": "2026-12-15T20:09:32Z",
+  "runs": 3,
+  "buildSeconds": [
+    0.679,
+    0.717,
+    0.794
+  ],
+  "medianBuildSeconds": 0.717,
+  "indexHtmlBytes": 40784,
+  "pageWeightBytes": 107637,
+  "pageRequests": 3
+}
