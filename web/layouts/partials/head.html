@@ -62,6 +62,18 @@
   {{- $explore := . | resources.Minify | resources.Fingerprint }}
 <script src="{{ $explore.RelPermalink }}" integrity="{{ $explore.Data.Integrity }}" defer></script>
 {{- end }}
+{{- /* Issue #561 (HS-RD-04): the shared local-preference helper (view mode
+   today; theme, teams and bookmarks later) and the story view-mode script.
+   Progressive enhancement: without them the feed keeps its automatic
+   List/Grid defaults. */}}
+{{- with resources.Get "js/prefs.js" }}
+  {{- $prefs := . | resources.Minify | resources.Fingerprint }}
+<script src="{{ $prefs.RelPermalink }}" integrity="{{ $prefs.Data.Integrity }}" defer></script>
+{{- end }}
+{{- with resources.Get "js/views.js" }}
+  {{- $views := . | resources.Minify | resources.Fingerprint }}
+<script src="{{ $views.RelPermalink }}" integrity="{{ $views.Data.Integrity }}" defer></script>
+{{- end }}
 {{- /* Issue #323: hides a story photograph that fails to load and reflows
    the card. Local, dependency-free progressive enhancement; headlines and
    source links work without it. */}}

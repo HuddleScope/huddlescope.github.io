@@ -2,8 +2,10 @@
 // The homepage opens on a centered 93% shell capped at 1536px; the sidebar
 // is 284-350px to the right of the feed with a 24-40px gap from 1200px up
 // and drops below the feed under it; the feed is an inline-size container
-// whose ranked grid gains a third column only when the feed itself is wide
-// enough. Geometry is asserted at the design-review widths (390, 1024,
+// whose ranked grid follows the view modes of issue #561: List (one
+// column) while the automatic default is below 1600px, automatic Grid from
+// 1600px up with the sidebar keeping two cards per row at most. Geometry
+// is asserted at the design-review widths (390, 1024,
 // 1440, 1512, 1600, 1920 px) on the visual fixture build; screenshots and
 // pixel baselines live in visual.spec.mjs.
 import { test, expect } from '@playwright/test';
@@ -68,8 +70,14 @@ for (const width of WIDTHS) {
       const gap = geo.sidebar.left - geo.feed.right;
       expect(gap, 'gap below 24px').toBeGreaterThanOrEqual(23);
       expect(gap, 'gap above 40px').toBeLessThanOrEqual(41);
-      // The feed at these widths fits three readable ranked columns.
-      expect(geo.gridColumns, 'ranked grid columns').toBe(3);
+      if (width < 1600) {
+        // The automatic default is List below 1600px: one column.
+        expect(geo.gridColumns, 'ranked grid columns (automatic List)').toBe(1);
+      } else {
+        // Automatic Grid with the sidebar: two cards per row, three
+        // columns never (issue #561).
+        expect(geo.gridColumns, 'ranked grid columns (automatic Grid)').toBe(2);
+      }
     } else {
       // Below 1200px the sidebar drops below the feed.
       expect(geo.sidebar.top, 'sidebar is not below the feed').toBeGreaterThanOrEqual(geo.feed.bottom - 1);

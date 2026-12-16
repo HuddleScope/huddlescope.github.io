@@ -2113,6 +2113,28 @@ if grep -q '<a[^>]*>[^<]*<a ' "$RD03_HOME"; then
   rd03_fail "a card must never nest one link inside another"
 fi
 
+# Issue #561 (HS-RD-04): List/Grid/Compact view modes for the ranked feed.
+# The selector and the Explore "Use automatic layout" item render hidden
+# (the view-mode script reveals them); the automatic defaults live in CSS
+# so they apply without JavaScript.
+rd04_fail() { log "FAIL: view modes (#561): $*"; exit 1; }
+RD04_LEAGUE="$WEB_DIR/public/nfl/index.html"
+grep -q '<div class="view-selector" data-view-selector hidden>' "$RD03_HOME" || rd04_fail "the view selector must render hidden until its script reveals it"
+for mode in list grid compact; do
+  grep -q "data-view-mode-button=\"$mode\" aria-pressed=\"false\"" "$RD03_HOME" || rd04_fail "the $mode button must render with its pressed state off"
+done
+grep -q '<li class="nav-item nav-item-view" data-view-auto-item hidden><button class="nav-view-auto" type="button" data-view-auto aria-pressed="false">Use automatic layout</button></li>' "$RD03_HOME" || rd04_fail "Explore must offer 'Use automatic layout', hidden until its script reveals it"
+grep -qE 'src="/js/prefs\.min\.[a-f0-9]+\.js" integrity=' "$RD03_HOME" || rd04_fail "the shared preference helper must load fingerprinted with integrity"
+grep -qE 'src="/js/views\.min\.[a-f0-9]+\.js" integrity=' "$RD03_HOME" || rd04_fail "the view-mode script must load fingerprinted with integrity"
+RD04_CSS=$(grep -oE 'href="/css/[^"]+\.css"' "$RD03_HOME" | head -1 | sed 's/^href="//; s/"$//')
+[[ -n "$RD04_CSS" && -f "$WEB_DIR/public/$RD04_CSS" ]] || rd04_fail "the stylesheet must be linked"
+for rule in '46\.25rem' '72\.5rem' 'data-view-mode="compact"' 'data-view-mode="grid"'; do
+  grep -q "$rule" "$WEB_DIR/public/$RD04_CSS" || rd04_fail "the stylesheet must carry the view-mode rules ($rule)"
+done
+if grep -q 'data-view-selector' "$RD04_LEAGUE"; then
+  rd04_fail "the view selector belongs to the homepage feed only"
+fi
+
 # Issue #149 (BRAND-06): archive, story detail, sources, feed status and
 # About share the design system: breadcrumbs, one readable column, labelled
 # statuses and an accessible status table. Checked on the full sample build.

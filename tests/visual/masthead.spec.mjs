@@ -71,6 +71,10 @@ test('Explore opens by keyboard, arrows move, Escape closes and returns focus', 
   await page.keyboard.press('ArrowDown');
   await expect(page.locator('#explore-menu a').nth(1)).toBeFocused();
   await page.keyboard.press('End');
+  // Issue #561: the menu's last item is the "Use automatic layout"
+  // button; the last plain link before it stays RSS.
+  await expect(page.locator('#explore-menu [data-view-auto]')).toBeFocused();
+  await page.keyboard.press('ArrowUp');
   await expect(page.locator('#explore-menu a').last()).toBeFocused();
   await expect(page.locator('#explore-menu a').last()).toHaveText('RSS');
 

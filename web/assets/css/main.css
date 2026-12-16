@@ -354,6 +354,72 @@ p {
   background: var(--hs-border);
 }
 
+/* Issue #561 (HS-RD-04): the List/Grid/Compact selector in the ranked
+   stories heading. Renders hidden; assets/js/views.js reveals it once it
+   can serve the pressed states. */
+.view-selector {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--hs-space-2);
+}
+
+/* The selector joins the ranked-stories heading; on phones the heading
+   wraps instead of squeezing the line. */
+.ranked-stories .section-heading {
+  flex-wrap: wrap;
+}
+
+.view-selector[hidden] {
+  display: none;
+}
+
+.view-selector-label {
+  color: var(--hs-muted);
+  font-size: var(--hs-text-xs);
+  font-weight: 650;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.view-selector-buttons {
+  display: flex;
+  gap: 0.125rem;
+  padding: 0.1875rem;
+  border: 1px solid var(--hs-border);
+  border-radius: var(--hs-radius-sm);
+  background: var(--hs-surface);
+}
+
+.view-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3125rem;
+  padding: 0.25rem 0.5rem;
+  border: 0;
+  border-radius: var(--hs-radius-sm);
+  background: transparent;
+  color: var(--hs-muted);
+  font: inherit;
+  font-size: var(--hs-text-xs);
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.view-button:hover {
+  background: var(--hs-surface-alt);
+  color: var(--hs-text);
+}
+
+.view-button[aria-pressed="true"] {
+  background: var(--hs-navy);
+  color: var(--hs-on-navy);
+}
+
+.view-button svg {
+  display: block;
+}
+
 /* 4. Links, focus, buttons, forms ========================================== */
 
 a {
@@ -597,6 +663,41 @@ main [id] {
   background: var(--hs-teal-tint);
   color: var(--hs-teal-ink);
   box-shadow: inset 0 -2px var(--hs-teal);
+}
+
+/* Issue #561 (HS-RD-04): "Use automatic layout" — the Explore menu entry
+   that clears an explicit story view mode. Renders hidden; only the
+   view-mode script reveals it. */
+.nav-item-view[hidden] {
+  display: none;
+}
+
+.nav-explore-menu .nav-item-view .nav-view-auto {
+  display: block;
+  width: 100%;
+  margin-top: var(--hs-space-2);
+  padding: var(--hs-space-2) var(--hs-space-3);
+  border: 0;
+  border-top: 1px solid var(--hs-border);
+  border-radius: 0 0 var(--hs-radius-sm) var(--hs-radius-sm);
+  background: none;
+  color: var(--hs-text);
+  font: inherit;
+  font-size: var(--hs-text-sm);
+  font-weight: 600;
+  line-height: 1.5;
+  text-align: left;
+  cursor: pointer;
+}
+
+.nav-explore-menu .nav-item-view .nav-view-auto:hover {
+  background: var(--hs-canvas);
+  color: var(--hs-heading);
+}
+
+.nav-explore-menu .nav-item-view .nav-view-auto[aria-pressed="true"] {
+  background: var(--hs-teal-tint);
+  color: var(--hs-teal-ink);
 }
 
 /* Issue #559 (HS-RD-02): below 960px the secondary controls collapse.
@@ -1398,23 +1499,105 @@ main > .breadcrumbs + * {
    the viewport: two columns by default (cards near the 300px width long
    headlines wrap at, #148), three once the feed is wide enough for three
    readable columns. Without container-query support the default stays. */
+/* Issue #561 (HS-RD-04) replaces the old two/three-column guess: the
+   ranked grid's columns now follow the view mode (List/Grid/Compact, set
+   on body[data-view-mode] by assets/js/views.js) and the feed's own
+   width. Without the script the automatic default applies: List below a
+   1600px viewport, Grid at or above. */
 .container:has(.content-home:not(.league-page)) {
   width: var(--hs-shell-width);
   max-width: var(--hs-shell-max);
 }
 
-@container home-feed (min-width: 58rem) {
-  .home-primary .story-grid {
+/* Issue #561 (HS-RD-04): List, Grid and Compact — one DOM list, three
+   layouts. The automatic mode (no attribute, or "auto") is List below a
+   1600px viewport and Grid at or above; an explicit mode overrides it
+   until "Use automatic layout" clears it. Grid columns follow the feed's
+   real width (container home-feed): one column below 740px, two from
+   740px, three at most from 1160px. List and Compact always run one
+   column. */
+body:not([data-view-mode]) .home-primary .story-grid,
+body[data-view-mode="auto"] .home-primary .story-grid,
+body[data-view-mode="grid"] .home-primary .story-grid,
+body[data-view-mode="list"] .home-primary .story-grid,
+body[data-view-mode="compact"] .home-primary .story-grid {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (min-width: 100rem) {
+  @container home-feed (min-width: 46.25rem) {
+    body:not([data-view-mode]) .home-primary .story-grid,
+    body[data-view-mode="auto"] .home-primary .story-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @container home-feed (min-width: 72.5rem) {
+    body:not([data-view-mode]) .home-primary .story-grid,
+    body[data-view-mode="auto"] .home-primary .story-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+}
+
+@container home-feed (min-width: 46.25rem) {
+  body[data-view-mode="grid"] .home-primary .story-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container home-feed (min-width: 72.5rem) {
+  body[data-view-mode="grid"] .home-primary .story-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
-/* Narrow-feed safety: if the container ever ends up phone-narrow, one
-   column — the same shape the 40rem viewport rule below produces. */
-@container home-feed (max-width: 40rem) {
-  .home-primary .story-grid {
-    grid-template-columns: minmax(0, 1fr);
+/* List: the thumbnail on the left, the text on the right. Explicit List
+   always; the automatic default while the viewport is below 1600px. The
+   card keeps its column flow; the body becomes the two-column grid, the
+   thumbnail spanning every row in column one. */
+body[data-view-mode="list"] .home-primary .story-grid .story-card[data-has-media] .story-body,
+body[data-view-mode="auto"] .home-primary .story-grid .story-card[data-has-media] .story-body,
+body:not([data-view-mode]) .home-primary .story-grid .story-card[data-has-media] .story-body {
+  display: grid;
+  grid-template-columns: clamp(6rem, 28%, 10rem) minmax(0, 1fr);
+  column-gap: var(--hs-space-4);
+  align-items: start;
+}
+
+body[data-view-mode="list"] .home-primary .story-grid .story-card[data-has-media] .story-body > *:not(.story-media-thumb),
+body[data-view-mode="auto"] .home-primary .story-grid .story-card[data-has-media] .story-body > *:not(.story-media-thumb),
+body:not([data-view-mode]) .home-primary .story-grid .story-card[data-has-media] .story-body > *:not(.story-media-thumb) {
+  grid-column: 2;
+}
+
+body[data-view-mode="list"] .home-primary .story-grid .story-card[data-has-media] .story-body > .story-media-thumb,
+body[data-view-mode="auto"] .home-primary .story-grid .story-card[data-has-media] .story-body > .story-media-thumb,
+body:not([data-view-mode]) .home-primary .story-grid .story-card[data-has-media] .story-body > .story-media-thumb {
+  grid-column: 1;
+  grid-row: 1 / span 12;
+  margin-bottom: 0;
+}
+
+@media (min-width: 100rem) {
+  /* Automatic mode has crossed into Grid: the body goes back to its
+     plain stacked flow. */
+  body[data-view-mode="auto"] .home-primary .story-grid .story-card[data-has-media] .story-body,
+  body:not([data-view-mode]) .home-primary .story-grid .story-card[data-has-media] .story-body {
+    display: block;
   }
+}
+
+/* Compact: no photos, no excerpts, no secondary metadata — the headline,
+   league badges, team links, the time and the publisher links stay. The
+   bookmark slot (#567) is untouched, so save access survives the mode. */
+body[data-view-mode="compact"] .home-primary .story-grid {
+  gap: var(--hs-space-2);
+}
+
+body[data-view-mode="compact"] .home-primary .story-grid .story-card .story-media,
+body[data-view-mode="compact"] .home-primary .story-grid .story-card .story-summary,
+body[data-view-mode="compact"] .home-primary .story-grid .story-card .story-meta {
+  display: none;
 }
 
 @media (max-width: 40rem) {
