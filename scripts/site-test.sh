@@ -3038,6 +3038,12 @@ fi
   || hs573_fail "the cached month resolver partial is missing"
 grep -q 'partialCached "archive/month-stories.html" . .Params.month' "$SRC_WEB_DIR/layouts/archive/term.html" \
   || hs573_fail "the month pages must read their stories through partialCached keyed by the month (a constant key would make every month share one list)"
+# The resolver is only ever reached through the cache: an uncached partial
+# call runs the month's lookups again on every paginator page, which is the
+# regression this guard exists to catch.
+if grep -rn 'partial "archive/month-stories.html"' "$SRC_WEB_DIR/layouts/" >> "$LOG_FILE" 2>&1; then
+  hs573_fail "the month resolver must be called through partialCached, never through a plain partial call"
+fi
 
 # The cached list is the whole month, not a page of it: a month of 30 stories
 # at pageSize 7 renders 5 pages and every story lands on exactly one of them,
@@ -3075,19 +3081,38 @@ if ! HUGO_PARAMS_ARCHIVE_PAGESIZE=7 hugo -s "$ARCHIVE_BULK_WS" --destination "$A
 fi
 ARCHIVE_BULK_MONTH="$ARCHIVE_BULK_OUT/archive/2024-03"
 # 30 stories at pageSize 7: page 1 plus page/2..page/5.
-ARCHIVE_BULK_SLUGS=""
+# The month's stories are read back through the story identity every card
+# carries (data-story, set from the projection's storyId by
+# content/stories/_content.gotmpl). Pinning the headline markup instead would
+# make this test fail on any card change: the headline target depends on the
+# publisher count (#560) and the card is shared with the homepage views
+# (#561), so a listing test must not depend on either.
+ARCHIVE_BULK_IDS=()
 for page_file in "$ARCHIVE_BULK_MONTH/index.html" "$ARCHIVE_BULK_MONTH"/page/{2..5}/index.html; do
   [[ -f "$page_file" ]] || hs573_fail "a 30-story month at pageSize 7 must render page 1 and pages 2-5 (missing $page_file)"
-  ARCHIVE_BULK_SLUGS+=" $(grep -o '<h2 class="story-title"><a href="/stories/[^"]*"' "$page_file" | sed 's#.*<a href="/stories/##; s#/"$##')"
+  # A page without a single story is a failure to report, not a pipeline exit:
+  # grep finds nothing, and under pipefail that would end the run with no
+  # message at all.
+  page_ids="$(grep -o 'data-story="[^"]*"' "$page_file" | sed 's/^data-story="//; s/"$//')" || page_ids=""
+  [[ -n "$page_ids" ]] || hs573_fail "a page of a 30-story month must list its stories (${page_file#"$ARCHIVE_BULK_OUT"})"
+  while IFS= read -r story_id; do
+    if [[ -n "$story_id" ]]; then
+      ARCHIVE_BULK_IDS+=("$story_id")
+    fi
+  done <<< "$page_ids"
 done
-ARCHIVE_BULK_COUNT=$(wc -w <<< "$ARCHIVE_BULK_SLUGS" | tr -d ' ')
+ARCHIVE_BULK_COUNT=${#ARCHIVE_BULK_IDS[@]}
 [[ "$ARCHIVE_BULK_COUNT" == "30" ]] \
   || hs573_fail "a 30-story month must list all 30 stories across its pages (got $ARCHIVE_BULK_COUNT)"
-ARCHIVE_BULK_UNIQUE=$(tr -s ' ' '\n' <<< "${ARCHIVE_BULK_SLUGS# }" | sort -u | wc -l | tr -d ' ')
+ARCHIVE_BULK_UNIQUE=$(printf '%s\n' "${ARCHIVE_BULK_IDS[@]}" | sort -u | wc -l | tr -d ' ')
 [[ "$ARCHIVE_BULK_UNIQUE" == "30" ]] \
   || hs573_fail "every story of a month must land on exactly one of its pages (30 listed, $ARCHIVE_BULK_UNIQUE distinct)"
-[[ "${ARCHIVE_BULK_SLUGS# }" == "archive-case-march-c"* ]] \
-  || hs573_fail "the cached month list must keep the projection order (newest first): ${ARCHIVE_BULK_SLUGS# }"
+[[ "${ARCHIVE_BULK_IDS[0]}" == "archive-case-march-c" ]] \
+  || hs573_fail "the cached month list must keep the projection order (newest first): ${ARCHIVE_BULK_IDS[0]}"
+# The cached list is the projection's order, not a re-sort: the fixture's own
+# stories (the newest of the month) come before the injected ones.
+[[ "${ARCHIVE_BULK_IDS[*]}" == "archive-case-march-c archive-case-march-b"* ]] \
+  || hs573_fail "the cached month list must keep the projection order (newest first): ${ARCHIVE_BULK_IDS[*]}"
 [[ ! -f "$ARCHIVE_BULK_MONTH/page/6/index.html" ]] \
   || hs573_fail "a 30-story month at pageSize 7 must stop at page 5"
 
