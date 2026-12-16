@@ -205,17 +205,13 @@ enableEmoji = false
     url = "/sources/"
     weight = 30
 
+  # Issue #559 (HS-RD-02): the subscription directory joins the masthead's
+  # Explore menu. About and Feed status moved to the footer.
   [[menu.main]]
-    identifier = "about"
-    name = "About"
-    url = "/about/"
-    weight = 40
-
-  [[menu.main]]
-    identifier = "status"
-    name = "Status"
-    url = "/status/feeds/"
-    weight = 50
+    identifier = "rss"
+    name = "RSS"
+    url = "/rss/"
+    weight = 35
 
 # Disable external services (analytics, disqus)
 [services]

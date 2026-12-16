@@ -1443,12 +1443,14 @@ if [[ "$shell_pages" -eq 0 ]]; then
 fi
 
 # Active navigation: the current page gets aria-current="page", the section
-# of a detail page gets aria-current="true", and Home never matches inner pages.
+# of a detail page gets aria-current="true", and Home never matches inner
+# pages. Issue #559 (HS-RD-02): Status moved out of the masthead into the
+# footer, which marks it the same way.
 SHELL_STORY="$(grep -l 'class="content-title"' "$WEB_DIR"/public/stories/*/index.html | head -1)"
 # Issue #313: with league sections, Home reads "All football" and a page
 # inside a league section marks that league's entry.
 if ! grep -q '<a href="/" aria-current="page">All football</a>' "$WEB_DIR/public/index.html" \
-  || ! grep -q '<a href="/status/feeds/" aria-current="page">Status</a>' "$WEB_DIR/public/status/feeds/index.html" \
+  || ! grep -q '<a href="/status/feeds/" aria-current="page">Feed status</a>' "$WEB_DIR/public/status/feeds/index.html" \
   || ! grep -q '<a href="/stories/" aria-current="true">Stories</a>' "$SHELL_STORY" \
   || ! grep -q '<a href="/nfl/" aria-current="page">NFL</a>' "$WEB_DIR/public/nfl/index.html" \
   || ! grep -q '<a href="/nfl/" aria-current="true">NFL</a>' "$WEB_DIR/public/nfl/teams/chiefs/index.html" \
@@ -1474,6 +1476,31 @@ if ! HUGO_PARAMS_BUILD=0123abcd hugo -s "$WEB_DIR" --destination "$SHELL_BUILD_O
   exit 1
 fi
 log "PASS: BRAND-03 site shell (single head, logo home link, nav aria-current, footer, favicon, titles, build marker) on $shell_pages pages"
+
+# Issue #559 (HS-RD-02): the masthead keeps Home, the enabled leagues and
+# Teams; Stories, Archives, Topics, Sources and RSS live in the Explore
+# disclosure (hidden button and plain inline list without JavaScript);
+# Search is a real link to the archive that carries the search form; About
+# and Feed status are footer-only. All server-rendered.
+rd02_fail() { log "FAIL: HS-RD-02: $*"; exit 1; }
+log "TEST: HS-RD-02 masthead (primary nav, Explore menu, Search control, footer-only About/Status)"
+HOME_HTML="$WEB_DIR/public/index.html"
+grep -q '<ul class="nav-list nav-primary">' "$HOME_HTML" || rd02_fail "the primary links must be their own list"
+grep -q '<a href="/teams/">Teams</a>' "$HOME_HTML" || rd02_fail "Teams must be a primary link"
+grep -q '<button class="nav-explore-toggle" type="button" data-explore-toggle hidden aria-haspopup="true" aria-expanded="false" aria-controls="explore-menu">Explore</button>' "$HOME_HTML" || rd02_fail "the Explore toggle must render hidden until its script runs"
+for entry in '<a href="/stories/">Stories</a>' '<a href="/archive/">Archives</a>' '<a href="/tags/">Topics</a>' '<a href="/sources/">Sources</a>' '<a href="/rss/">RSS</a>'; do
+  grep -q "$entry" "$HOME_HTML" || rd02_fail "the Explore menu must offer $entry"
+done
+grep -q '<a class="nav-action" href="/stories/" aria-label="Search stories">Search</a>' "$HOME_HTML" || rd02_fail "the masthead must carry the Search control"
+if tr -d '\n' < "$HOME_HTML" | grep -o '<nav class="site-nav".*</nav>' | sed 's#</nav>.*##' | grep -q '/about/\|/status/feeds/'; then
+  rd02_fail "About and Feed status must not be masthead links (the footer carries them)"
+fi
+grep -q '<a href="/about/" aria-current="page">About HuddleScope</a>' "$WEB_DIR/public/about/index.html" || rd02_fail "the footer must mark About current on /about/"
+grep -q '<a href="/status/feeds/" aria-current="page">Feed status</a>' "$WEB_DIR/public/status/feeds/index.html" || rd02_fail "the footer must mark Feed status current on /status/feeds/"
+if grep -q 'js/explore' "$HOME_HTML" && ! grep -qE '<script src="[^"]*explore[^"]*" integrity="sha[0-9]+-[^"]+" defer>' "$HOME_HTML"; then
+  rd02_fail "the Explore script must load fingerprinted with an integrity hash"
+fi
+log "PASS: HS-RD-02 masthead (primary nav, Explore menu, Search control, footer-only About/Status)"
 
 # HS-023e / issue #149 (BRAND-06): internal link scan on every rendered page.
 # Each internal href (absolute or relative to its page) must resolve to a

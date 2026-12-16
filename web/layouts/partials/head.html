@@ -55,6 +55,13 @@
   {{- $script := . | resources.Fingerprint }}
 <script src="{{ $script.RelPermalink }}" integrity="{{ $script.Data.Integrity }}" defer></script>
 {{- end }}
+{{- /* Issue #559 (HS-RD-02): the masthead's Explore disclosure. The menu
+   is a plain inline list without this script; progressive enhancement
+   only. */}}
+{{- with resources.Get "js/explore.js" }}
+  {{- $explore := . | resources.Minify | resources.Fingerprint }}
+<script src="{{ $explore.RelPermalink }}" integrity="{{ $explore.Data.Integrity }}" defer></script>
+{{- end }}
 {{- /* Issue #323: hides a story photograph that fails to load and reflows
    the card. Local, dependency-free progressive enhancement; headlines and
    source links work without it. */}}
