@@ -231,6 +231,11 @@ type SnapshotTeam struct {
 	Name         string `json:"name"`
 	ShortName    string `json:"short_name"`
 	Abbreviation string `json:"abbreviation"`
+	// Aliases carries the alternative names of conf/teams/ (issue #564),
+	// sorted and deduplicated, so the rendered team directory can search
+	// "stampeders" or "b c lions". omitempty: a team without aliases
+	// marshals byte-identically to the v1 format (content hash).
+	Aliases []string `json:"aliases,omitempty"`
 	// Division (issue #266) groups the /teams/ index. omitempty keeps a team
 	// without division byte-identical to the v1 format (content hash).
 	Division string `json:"division,omitempty"`
@@ -758,6 +763,7 @@ func buildTeams(registry *TeamRegistry) []SnapshotTeam {
 			Name:         t.Name,
 			ShortName:    t.ShortName,
 			Abbreviation: t.Abbreviation,
+			Aliases:      sortedAliases(t.Aliases),
 			Division:     t.Division,
 			League:       t.League,
 			Website:      t.Website,
@@ -770,6 +776,27 @@ func buildTeams(registry *TeamRegistry) []SnapshotTeam {
 	})
 
 	return result
+}
+
+// sortedAliases returns the non-empty aliases of a team in a deterministic
+// order (trimmed, deduplicated, sorted), so two builds of the same registry
+// agree byte-for-byte (issue #564).
+func sortedAliases(aliases []string) []string {
+	seen := make(map[string]bool, len(aliases))
+	out := make([]string, 0, len(aliases))
+	for _, a := range aliases {
+		a = strings.TrimSpace(a)
+		if a == "" || seen[a] {
+			continue
+		}
+		seen[a] = true
+		out = append(out, a)
+	}
+	if len(out) == 0 {
+		return nil
+	}
+	sort.Strings(out)
+	return out
 }
 
 // Render produces canonical JSON with stable field order.

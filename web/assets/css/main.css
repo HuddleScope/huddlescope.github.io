@@ -1581,10 +1581,120 @@ main > .breadcrumbs + * {
 }
 
 .latest-empty,
-.latest-note {
+.latest-note,
+.trending-empty,
+.trending-note {
   margin: 0 0 var(--hs-space-4);
   color: var(--hs-muted);
   font-size: var(--hs-text-sm);
+}
+
+/* Sidebar section tabs and the Trending now list (issue #563 /
+   HS-RD-06). The tab strip renders hidden and assets/js/sidebar-tabs.js
+   reveals it; without JavaScript both lists simply stack. */
+.sidebar-tabs {
+  display: flex;
+  gap: 0.25rem;
+  margin-bottom: var(--hs-space-4);
+  padding: 0.25rem;
+  border: 1px solid var(--hs-border);
+  border-radius: 999px;
+}
+
+.sidebar-tab {
+  flex: 1;
+  padding: 0.375rem 0.5rem;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--hs-muted);
+  font: inherit;
+  font-size: var(--hs-text-xs);
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.sidebar-tab:hover {
+  background: var(--hs-surface-alt);
+  color: var(--hs-text);
+}
+
+.sidebar-tab[aria-pressed="true"] {
+  background: var(--hs-navy);
+  color: var(--hs-on-navy);
+}
+
+.sidebar-tab-panel[hidden] {
+  display: none;
+}
+
+.trending-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: trends;
+}
+
+.trending-item {
+  position: relative;
+  padding: var(--hs-space-4) 0 var(--hs-space-4) 2rem;
+  border-bottom: 1px solid var(--hs-border);
+  counter-increment: trends;
+}
+
+.trending-item:last-child {
+  border-bottom: 0;
+}
+
+.trending-item::before {
+  content: counter(trends);
+  position: absolute;
+  top: var(--hs-space-4);
+  left: 0;
+  color: var(--hs-teal-ink);
+  font-size: 0.8125rem;
+  font-weight: 800;
+}
+
+.trending-item a {
+  display: block;
+  color: var(--hs-text);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  text-decoration: none;
+}
+
+.trending-item a:hover {
+  color: var(--hs-teal-ink);
+  text-decoration: underline;
+}
+
+.trending-note,
+.trending-empty {
+  margin: var(--hs-space-3) 0 0;
+  font-size: var(--hs-text-xs);
+}
+
+/* League/team context lines shared by the Trending and Latest items. */
+.item-team-marks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--hs-space-2);
+  margin: var(--hs-space-1) 0 0;
+  font-size: var(--hs-text-xs);
+  font-weight: 650;
+}
+
+.item-team-marks a {
+  display: inline;
+  color: var(--hs-teal-ink);
+  text-decoration: none;
+}
+
+.item-team-marks a:hover {
+  text-decoration: underline;
 }
 
 .tag-cloud-more {
@@ -3498,4 +3608,464 @@ a.league-label:hover {
   color: var(--hs-muted);
   font-size: var(--hs-text-sm);
   white-space: nowrap;
+}
+
+/* 14. Global search dialog (issue #565 / HS-RD-08) =========================
+ * Rendered hidden on every page; assets/js/global-search.js reveals it
+ * from the masthead's Search control and the Cmd/Ctrl+K shortcut. Without
+ * the script the control stays a link to the story archive, so nothing
+ * here is ever visible by default. */
+
+html.search-dialog-open {
+  overflow: hidden;
+}
+
+.search-dialog {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: var(--hs-space-6) var(--hs-space-4);
+}
+
+.search-dialog[hidden] {
+  display: none;
+}
+
+.search-dialog-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(9, 34, 62, 0.55);
+}
+
+.search-dialog-panel {
+  position: relative;
+  width: 100%;
+  max-width: 34rem;
+  max-height: 100%;
+  overflow-y: auto;
+  background: var(--hs-surface);
+  color: var(--hs-text);
+  border-radius: var(--hs-radius-panel);
+  box-shadow: var(--hs-shadow-hover);
+  padding: var(--hs-space-5);
+}
+
+.search-dialog-label {
+  margin: 0 0 var(--hs-space-3);
+  font-size: var(--hs-text-md);
+}
+
+.search-dialog-form {
+  display: flex;
+  gap: var(--hs-space-2);
+}
+
+.search-dialog-input {
+  flex: 1;
+  min-width: 0;
+  font: inherit;
+  color: inherit;
+  padding: var(--hs-space-2) var(--hs-space-3);
+  border: 1px solid var(--hs-border-strong);
+  border-radius: var(--hs-radius-sm);
+  background: var(--hs-surface);
+}
+
+.search-dialog-close {
+  font: inherit;
+  color: var(--hs-muted);
+  background: none;
+  border: 1px solid var(--hs-border);
+  border-radius: var(--hs-radius-sm);
+  padding: var(--hs-space-2) var(--hs-space-3);
+  cursor: pointer;
+}
+
+.search-dialog-close:hover {
+  color: var(--hs-text);
+  border-color: var(--hs-border-strong);
+}
+
+.search-dialog-status {
+  margin: var(--hs-space-2) 0 0;
+  color: var(--hs-muted);
+  font-size: var(--hs-text-sm);
+  min-height: 1.4em;
+}
+
+.search-dialog-group-heading {
+  margin: var(--hs-space-4) 0 var(--hs-space-1);
+  color: var(--hs-muted);
+  font-size: var(--hs-text-sm);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.search-dialog-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.search-dialog-result {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--hs-space-1) var(--hs-space-4);
+  padding: var(--hs-space-2);
+  border-radius: var(--hs-radius-sm);
+  color: var(--hs-text);
+  text-decoration: none;
+}
+
+.search-dialog-result:hover,
+.search-dialog-result[aria-current="true"] {
+  background: var(--hs-teal-tint);
+}
+
+.search-dialog-result-name {
+  font-weight: 600;
+}
+
+.search-dialog-result-meta {
+  color: var(--hs-muted);
+  font-size: var(--hs-text-sm);
+  white-space: nowrap;
+}
+
+.search-dialog-fallback {
+  margin: var(--hs-space-4) 0 0;
+  padding-top: var(--hs-space-3);
+  border-top: 1px solid var(--hs-border);
+  color: var(--hs-muted);
+  font-size: var(--hs-text-sm);
+}
+
+/* ------------------------------------------------------------------
+   15. Following and My teams (issue #566 / HS-RD-09)
+
+   The follow star, the reserved homepage panel once it is revealed and
+   the /following/ feed. The star is rendered hidden until
+   assets/js/following.js reveals it, so [hidden] must win over the
+   display rules below. */
+
+.follow-star {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--hs-space-1);
+  padding: 0.3rem 0.7rem;
+  border: 1px solid var(--hs-border-strong);
+  border-radius: 999px;
+  background: var(--hs-surface);
+  color: var(--hs-muted);
+  font: inherit;
+  font-size: var(--hs-text-sm);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.follow-star[hidden] {
+  display: none;
+}
+
+.follow-star:hover {
+  border-color: var(--hs-teal-ink);
+  color: var(--hs-teal-ink);
+}
+
+.follow-star[aria-pressed="true"] {
+  background: var(--hs-teal-tint);
+  border-color: var(--hs-teal-ink);
+  color: var(--hs-teal-ink);
+  font-weight: 600;
+}
+
+/* The star only takes space once the script reveals it, so the team page
+   is pixel-identical before the enhancement (and without it). */
+.team-follow {
+  margin: 0;
+}
+
+.team-follow > .follow-star:not([hidden]) {
+  margin-top: var(--hs-space-2);
+}
+
+/* Directory entries: the link fills the row, the star sits beside it. */
+.teams-list > li {
+  display: flex;
+  align-items: center;
+  gap: var(--hs-space-2);
+}
+
+.teams-list > li > .teams-link {
+  flex: 1;
+  min-width: 0;
+}
+
+.teams-list > li > .follow-star {
+  margin-right: var(--hs-space-2);
+}
+
+/* The reserved My teams panel, revealed while teams are followed. */
+.my-teams-body p {
+  margin: 0 0 var(--hs-space-2);
+}
+
+.my-teams-summary,
+.my-teams-session {
+  color: var(--hs-muted);
+  font-size: var(--hs-text-sm);
+}
+
+.my-teams-links {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: var(--hs-space-1);
+}
+
+.my-teams-link {
+  color: var(--hs-teal-ink);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.my-teams-link:hover {
+  text-decoration: underline;
+}
+
+.my-teams-clear,
+.following-clear {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--hs-muted);
+  font: inherit;
+  font-size: var(--hs-text-sm);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.my-teams-clear:hover,
+.following-clear:hover {
+  color: var(--hs-teal-ink);
+}
+
+/* The /following/ feed page. */
+.following-empty {
+  color: var(--hs-muted);
+}
+
+.following-status {
+  min-height: 1.5em;
+  margin: 0 0 var(--hs-space-2);
+  color: var(--hs-muted);
+  font-size: var(--hs-text-sm);
+}
+
+.following-controls[hidden] {
+  display: none;
+}
+
+.following-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--hs-space-3);
+  margin: 0 0 var(--hs-space-3);
+}
+
+.following-league-filter[hidden] {
+  display: none;
+}
+
+.following-league-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--hs-space-2);
+}
+
+.following-league-label {
+  color: var(--hs-muted);
+  font-size: var(--hs-text-sm);
+}
+
+.following-league {
+  padding: 0.3rem 0.5rem;
+  border: 1px solid var(--hs-border-strong);
+  border-radius: var(--hs-radius-sm);
+  background: var(--hs-surface);
+  color: var(--hs-text);
+  font: inherit;
+}
+
+.following-list {
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--hs-border);
+  list-style: none;
+}
+
+.following-item {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--hs-space-3);
+  padding: var(--hs-space-2);
+  border-bottom: 1px solid var(--hs-border);
+}
+
+.following-link {
+  color: var(--hs-text);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.following-link:hover {
+  color: var(--hs-teal-ink);
+  text-decoration: underline;
+}
+
+.following-meta {
+  color: var(--hs-muted);
+  font-size: var(--hs-text-sm);
+  white-space: nowrap;
+}
+
+/* =============================================================================
+   16. Saved stories and reading history (issue #567 / HS-RD-10)
+
+   The bookmark toggle, the read-headline marker, the masthead count and
+   the /saved/ page. The toggles render hidden until assets/js/saved.js
+   reveals them, so [hidden] must win over the display rules below. */
+
+.bookmark-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--hs-space-1);
+  padding: 0.3rem 0.7rem;
+  border: 1px solid var(--hs-border-strong);
+  border-radius: 999px;
+  background: var(--hs-surface);
+  color: var(--hs-muted);
+  font: inherit;
+  font-size: var(--hs-text-sm);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.bookmark-toggle[hidden] {
+  display: none;
+}
+
+.bookmark-toggle:hover {
+  border-color: var(--hs-teal-ink);
+  color: var(--hs-teal-ink);
+}
+
+.bookmark-toggle[aria-pressed="true"] {
+  background: var(--hs-teal-tint);
+  border-color: var(--hs-teal-ink);
+  color: var(--hs-teal-ink);
+  font-weight: 600;
+}
+
+/* The card slot stays collapsed until the script reveals the toggle,
+   so listings are pixel-identical before the enhancement. */
+.story-card > .story-body > .story-bookmark:not([hidden]) {
+  margin-top: var(--hs-space-2);
+}
+
+.story-detail-bookmark {
+  margin: var(--hs-space-2) 0 0;
+}
+
+/* Read headlines keep their full-contrast text: the marker is an
+   underline (plus a screen-reader "(read)" note the script appends),
+   never a dimmer color. */
+[data-story][data-read] .story-title a {
+  text-decoration: underline;
+  text-decoration-color: var(--hs-teal);
+  text-decoration-thickness: 0.12em;
+  text-underline-offset: 0.18em;
+}
+
+/* Masthead: the Saved count badge, hidden at zero. */
+.nav-saved-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.4em;
+  margin-left: var(--hs-space-1);
+  padding: 0 0.35em;
+  border-radius: 999px;
+  background: var(--hs-teal-tint);
+  color: var(--hs-teal-ink);
+  font-size: 0.8em;
+  font-weight: 600;
+}
+
+.nav-saved-count[hidden] {
+  display: none;
+}
+
+/* The /saved/ page. */
+.saved-status,
+.saved-expired,
+.saved-session {
+  color: var(--hs-muted);
+}
+
+.saved-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hs-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.saved-item {
+  display: flex;
+  align-items: center;
+  gap: var(--hs-space-2);
+  padding: var(--hs-space-3);
+  border: 1px solid var(--hs-border);
+  border-radius: var(--hs-radius-panel);
+  background: var(--hs-surface);
+}
+
+.saved-link {
+  flex: 1;
+  min-width: 0;
+  color: var(--hs-text);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.saved-link:hover {
+  color: var(--hs-teal-ink);
+  text-decoration: underline;
+}
+
+.saved-when {
+  color: var(--hs-muted);
+  font-size: var(--hs-text-sm);
+  white-space: nowrap;
+}
+
+.bookmark-toggle-inline {
+  flex: none;
+}
+
+.saved-history {
+  border-top: 1px solid var(--hs-border);
+}
+
+.saved-history-count {
+  color: var(--hs-muted);
 }

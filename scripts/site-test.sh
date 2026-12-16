@@ -1287,13 +1287,17 @@ if ! grep -q 'class="team-headline-team" href="/nfl/teams/49ers/"' "$NEWS06_INDE
   log "FAIL: by-team section must show the latest unseen story per team"
   exit 1
 fi
-# No story URL may appear in two homepage sections.
+# No story URL may appear in two homepage sections. The Trending now panel
+# is excluded from this union on purpose (issue #563): it may repeat a feed
+# headline by design; its own no-repeat rules are asserted in the HS-RD-06
+# block (never the rotator's stories, never the Latest panel while
+# alternatives exist, no repeats within the list).
 section_urls() {
   sed -n "/$1/,/$2/p" "$NEWS06_INDEX" | grep -o 'href="https://[^"]*"' | sort -u
 }
 DUP_URLS=$({
   section_urls 'data-featured-rotator' 'id="teams-heading"'
-  section_urls 'id="teams-heading"' 'id="latest-heading"'
+  section_urls 'id="teams-heading"' 'id="trending-heading"'
   section_urls 'id="latest-heading"' 'class="sidebar-about"'
 } | sort | uniq -d)
 if [ -n "$DUP_URLS" ]; then
@@ -1323,7 +1327,8 @@ latest_items() {
 }
 latest_dup_urls() {
   {
-    sed -n '/data-featured-rotator/,/id="latest-heading"/p' "$1" | grep -o 'href="https://[^"]*"' | sort -u
+    sed -n '/data-featured-rotator/,/id="teams-heading"/p' "$1" | grep -o 'href="https://[^"]*"' | sort -u
+    sed -n '/id="teams-heading"/,/id="trending-heading"/p' "$1" | grep -o 'href="https://[^"]*"' | sort -u
     sed -n '/id="latest-heading"/,/class="sidebar-about"/p' "$1" | grep -o 'href="https://[^"]*"' | sort -u
   } | sort | uniq -d
 }
@@ -1346,6 +1351,21 @@ if [[ "$(latest_items "$LARGE_INDEX")" -lt 5 ]]; then
 fi
 if [[ -n "$(latest_dup_urls "$LARGE_INDEX")" ]] || grep -q 'data-latest-fallback' "$LARGE_INDEX"; then
   log "FAIL: large snapshot latest updates must not repeat featured, ranked or team stories"
+  exit 1
+fi
+# Issue #563: with 40 stories there are always non-Latest alternatives, so
+# Trending now must fill all five slots without repeating a Latest headline.
+RD06_LARGE_TREND=$(sed -n '/id="trending-heading"/,/id="latest-heading"/p' "$LARGE_INDEX" | grep -c 'class="trending-item"' || true)
+if [[ "$RD06_LARGE_TREND" != "5" ]]; then
+  log "FAIL: large snapshot must fill five Trending now slots (got $RD06_LARGE_TREND)"
+  exit 1
+fi
+RD06_LARGE_DUP=$({
+  sed -n '/id="trending-heading"/,/id="latest-heading"/p' "$LARGE_INDEX" | grep -o 'href="https://[^"]*"' | sort -u
+  sed -n '/id="latest-heading"/,/class="sidebar-about"/p' "$LARGE_INDEX" | grep -o 'href="https://[^"]*"' | sort -u
+} | uniq -d)
+if [[ -n "$RD06_LARGE_DUP" ]]; then
+  log "FAIL: Trending now must not repeat Latest headlines while alternatives exist: $RD06_LARGE_DUP"
   exit 1
 fi
 PARTIAL_INDEX="$(latest_case 24)"
@@ -1506,7 +1526,7 @@ grep -q '<button class="nav-explore-toggle" type="button" data-explore-toggle hi
 for entry in '<a href="/stories/">Stories</a>' '<a href="/archive/">Archives</a>' '<a href="/tags/">Topics</a>' '<a href="/sources/">Sources</a>' '<a href="/rss/">RSS</a>'; do
   grep -q "$entry" "$HOME_HTML" || rd02_fail "the Explore menu must offer $entry"
 done
-grep -q '<a class="nav-action" href="/stories/" aria-label="Search stories">Search</a>' "$HOME_HTML" || rd02_fail "the masthead must carry the Search control"
+grep -q '<a class="nav-action" href="/stories/" data-search-open aria-label="Search teams and stories">Search</a>' "$HOME_HTML" || rd02_fail "the masthead must carry the Search control"
 if tr -d '\n' < "$HOME_HTML" | grep -o '<nav class="site-nav".*</nav>' | sed 's#</nav>.*##' | grep -q '/about/\|/status/feeds/'; then
   rd02_fail "About and Feed status must not be masthead links (the footer carries them)"
 fi
@@ -1729,8 +1749,10 @@ grep -q 'Rumor/speculation' "$CARDS" || card_fail "unverified disclaimer missing
 grep -q '>Original source</a>' "$CARDS" || card_fail "a publisher without a name must read 'Original source'"
 # Count inside the card column only: the small-feed latest fallback (issue
 # #132) lists the same headline again in the sidebar newswire. The feed
-# column carries the stable data-feed-container hook (issue #558).
-[[ "$(sed -n '/data-feed-container/,/class="home-sidebar"/p' "$CARDS" | grep -c 'Chiefs activate veteran tackle from injured reserve')" == "1" ]] || card_fail "a summary equal to the headline must not be repeated"
+# column carries the stable data-feed-container hook (issue #558). The
+# bookmark toggles (issue #567) carry the headline as a data-story-title
+# attribute; the count is about visible text, so strip the attributes.
+[[ "$(sed -n '/data-feed-container/,/class="home-sidebar"/p' "$CARDS" | sed 's/data-story-title="[^"]*"//g' | grep -c 'Chiefs activate veteran tackle from injured reserve')" == "1" ]] || card_fail "a summary equal to the headline must not be repeated"
 # Issue #562: the rotator slides carry featured-summary excerpts, the
 # ranked cards story-summary ones; between the two, every story with a
 # distinct, non-empty summary renders exactly one.
@@ -2229,6 +2251,104 @@ RD05_SECOND=$(jq -r '(.stories | sort_by(-.score) | .[1].title)' "$WEB_DIR/data/
 sed '/<section class="featured-story"/,/<\/section>/d' "$RD05_ONE_OUT/index.html" | grep -q "$RD05_SECOND" || rd05_fail "the previous lead must return to the ranked feed"
 log "PASS: top-story rotator (split card, manual navigation, exclusions, zero/one candidates)"
 
+# Issue #563 (HS-RD-06): Trending now and Latest updates share one sidebar
+# panel behind two tabs. Trending ranks by a documented, deterministic
+# recent-coverage measure (fresh within 72h of generatedAt first, then
+# distinct-publisher count descending, then recency, then story ID); it
+# never repeats the rotator's stories, keeps league and team context, caps
+# at [params.homepage].trending, and a My teams panel stays reserved below.
+rd06_fail() { log "FAIL: trending/latest sidebar (#563): $*"; exit 1; }
+RD06_HOME="$WEB_DIR/public/index.html"
+grep -q '<div class="sidebar-tabs" data-sidebar-tabs hidden role="group" aria-label="Sidebar section">' "$RD06_HOME" || rd06_fail "the tab strip must render hidden until the script reveals it"
+grep -q 'data-sidebar-tab="trending" aria-pressed="true"' "$RD06_HOME" || rd06_fail "Trending now must be the default pressed tab"
+grep -q 'data-sidebar-tab="latest" aria-pressed="false"' "$RD06_HOME" || rd06_fail "Latest updates must render as the second tab"
+grep -q 'data-sidebar-tab-panel="trending"' "$RD06_HOME" || rd06_fail "the Trending panel is missing"
+grep -q 'data-sidebar-tab-panel="latest"' "$RD06_HOME" || rd06_fail "the Latest panel is missing"
+grep -q '<div class="sidebar-panel" data-my-teams-panel hidden>' "$RD06_HOME" || rd06_fail "the My teams panel must stay reserved (hidden) below the tabs"
+grep -qE 'src="/js/sidebar-tabs\.min\.[a-f0-9]+\.js" integrity=' "$RD06_HOME" || rd06_fail "the sidebar-tab script must load fingerprinted with integrity"
+RD06_JS=$(ls "$WEB_DIR"/public/js/sidebar-tabs.min.*.js | head -1)
+if grep -q 'setInterval\|fetch(\|XMLHttpRequest' "$RD06_JS"; then
+  rd06_fail "the sidebar tabs must not fetch anything"
+fi
+# The 3-story sample puts every story in the rotator: no candidates are
+# left, so Trending falls to its accessible empty state with a working
+# static link.
+if grep -q 'class="trending-list"' "$RD06_HOME"; then
+  rd06_fail "a snapshot with no non-rotator stories must not render a Trending list"
+fi
+grep -q 'class="trending-empty"' "$RD06_HOME" || rd06_fail "the empty state must be worded"
+sed -n '/class="trending-empty"/,/p>/p' "$RD06_HOME" | grep -q 'href="/stories/"' || rd06_fail "the empty state must offer a working static link"
+
+# Ordering: fresh stories first, then distinct-publisher coverage, then
+# recency with a stable ID tie-break; old and missing dates rank last and
+# a story reusing an already-listed article URL is deduplicated away.
+RD06_WS="$WORK_DIR/case-trending"
+site_workspace_prepare "$SRC_WEB_DIR" "$RD06_WS" > /dev/null
+cp "$FIXTURES_DIR/feeds.json" "$RD06_WS/data/feeds.json"
+cp "$FIXTURES_DIR/sources.json" "$RD06_WS/data/sources.json"
+cat > "$TEST_FIXTURES_DIR/rd06.jq" <<'EOF'
+.stories[0] as $base
+| def pub($id; $name): { id: $id, name: $name, url: ("https://" + $id + ".test/nfl/story") };
+  (.stories = [
+    ($base * { id: "rd06-lead", title: "Rd06 lead story", score: 99, storyPath: "/stories/rd06-lead/",
+               lastPublishedAt: "2026-11-13T09:00:00Z", firstPublishedAt: "2026-11-13T09:00:00Z",
+               publishers: [$base.publishers[0]] }),
+    ($base * { id: "rd06-fresh-high", title: "Rd06 fresh high coverage", score: 90, storyPath: "/stories/rd06-fresh-high/",
+               lastPublishedAt: "2026-11-13T07:00:00Z", firstPublishedAt: "2026-11-13T07:00:00Z", teams: ["chiefs"],
+               publishers: [pub("rd06-pub1"; "Pub 1"), pub("rd06-pub2"; "Pub 2"), pub("rd06-pub3"; "Pub 3")] }),
+    ($base * { id: "rd06-fresh-low", title: "Rd06 fresh low coverage", score: 80, storyPath: "/stories/rd06-fresh-low/",
+               lastPublishedAt: "2026-11-13T08:00:00Z", firstPublishedAt: "2026-11-13T08:00:00Z",
+               publishers: [pub("rd06-pub9"; "Pub 9")] }),
+    ($base * { id: "rd06-dup-url", title: "Rd06 duplicate article URL", score: 85, storyPath: "/stories/rd06-dup-url/",
+               lastPublishedAt: "2026-11-13T06:00:00Z", firstPublishedAt: "2026-11-13T06:00:00Z",
+               publishers: [pub("rd06-pub1"; "Pub 1")] }),
+    ($base * { id: "rd06-old-high", title: "Rd06 old high coverage", score: 70, storyPath: "/stories/rd06-old-high/",
+               lastPublishedAt: "2026-11-03T10:00:00Z", firstPublishedAt: "2026-11-03T10:00:00Z",
+               publishers: [pub("rd06-pub4"; "Pub 4"), pub("rd06-pub5"; "Pub 5")] }),
+    ($base * { id: "rd06-missing-date", title: "Rd06 missing date", score: 60, storyPath: "/stories/rd06-missing-date/",
+               lastPublishedAt: "", firstPublishedAt: "",
+               publishers: [pub("rd06-pub6"; "Pub 6")] })
+  ])
+EOF
+if ! jq -f "$TEST_FIXTURES_DIR/rd06.jq" "$FIXTURES_DIR/homepage.json" > "$RD06_WS/data/homepage.json"; then
+  rd06_fail "the rd06 fixture could not be generated"
+fi
+RD06_OUT="$TEST_FIXTURES_DIR/rd06-public"
+# featured=1 keeps the ordering candidates out of the rotator.
+if ! HUGO_PARAMS_HOMEPAGE_FEATURED=1 hugo -s "$RD06_WS" --destination "$RD06_OUT" >> "$LOG_FILE" 2>&1; then
+  rd06_fail "the trending ordering fixture must build (disabled leagues included)"
+fi
+RD06_TREND=$(sed -n '/id="trending-heading"/,/id="latest-heading"/p' "$RD06_OUT/index.html" | grep -o 'trending-item" data-story="[^"]*"' | sed 's/.*data-story="//; s/"$//')
+if [[ "$RD06_TREND" != $'rd06-fresh-high\nrd06-fresh-low\nrd06-old-high\nrd06-missing-date' ]]; then
+  rd06_fail "trending order must be fresh-first, then coverage, then recency/ID; old and missing dates last, duplicate URL deduplicated (got: $(echo "$RD06_TREND" | tr '\n' ' '))"
+fi
+RD06_TREND_HTML=$(sed -n '/id="trending-heading"/,/id="latest-heading"/p' "$RD06_OUT/index.html")
+if grep -q 'rd06-lead' <<< "$RD06_TREND_HTML"; then
+  rd06_fail "the active lead must stay out of Trending now"
+fi
+grep -q '>NFL</span>' <<< "$RD06_TREND_HTML" || rd06_fail "trending items must keep their league context"
+grep -q 'href="/nfl/teams/chiefs/"' <<< "$RD06_TREND_HTML" || rd06_fail "trending items must keep their team context"
+grep -q '>3 outlets</span>' <<< "$RD06_TREND_HTML" || rd06_fail "trending items must show the distinct-publisher count"
+grep -q '>1 outlet</span>' <<< "$RD06_TREND_HTML" || rd06_fail "the singular outlet count must read correctly"
+# Latest keeps its own contract next to Trending: league context too.
+sed -n '/id="latest-heading"/,/class="sidebar-about"/p' "$RD06_OUT/index.html" | grep -q '>NFL</span>' || rd06_fail "latest items must keep their league context"
+# Determinism: the same snapshot built twice (identical timestamps) must
+# produce a byte-identical homepage.
+RD06_AGAIN="$TEST_FIXTURES_DIR/rd06-again"
+if ! HUGO_PARAMS_HOMEPAGE_FEATURED=1 hugo -s "$RD06_WS" --destination "$RD06_AGAIN" >> "$LOG_FILE" 2>&1; then
+  rd06_fail "the repeat build must succeed"
+fi
+if ! cmp -s "$RD06_OUT/index.html" "$RD06_AGAIN/index.html"; then
+  rd06_fail "two builds of an identical snapshot must produce identical homepages"
+fi
+# The configured cap drives the list: trending=2 shows two numbered items.
+RD06_TWO="$TEST_FIXTURES_DIR/rd06-two"
+if ! HUGO_PARAMS_HOMEPAGE_FEATURED=1 HUGO_PARAMS_HOMEPAGE_TRENDING=2 hugo -s "$RD06_WS" --destination "$RD06_TWO" >> "$LOG_FILE" 2>&1; then
+  rd06_fail "the trending=2 build must succeed"
+fi
+[[ "$(sed -n '/id="trending-heading"/,/id="latest-heading"/p' "$RD06_TWO/index.html" | grep -c 'class="trending-item"' || true)" == "2" ]] || rd06_fail "trending=2 must cap the list at two items"
+log "PASS: trending/latest sidebar (tabs, recent-coverage order, dedup, empty state, determinism)"
+
 # Issue #149 (BRAND-06): archive, story detail, sources, feed status and
 # About share the design system: breadcrumbs, one readable column, labelled
 # statuses and an accessible status table. Checked on the full sample build.
@@ -2705,6 +2825,258 @@ check_internal_links "$IND"
 log "PASS: UX-05 team directory search and filters"
 
 # =============================================================================
+# Issue #564 / HS-RD-07: searchable directory with aliases
+# =============================================================================
+# The directory search index must include the conf/teams/ aliases: the
+# snapshot team entries carry them as a sorted, deduplicated `aliases` list
+# (Go: domain.sortedAliases, the snapshotcontract Team), and team-list.html
+# appends them to data-terms after the name, abbreviation and short name.
+# Browsers test the search behaviour and the no-JS list in
+# tests/visual/team-directory.spec.mjs; here the rendered index contract.
+rd07_fail() { log "FAIL: HS-RD-07: $*"; exit 1; }
+log "TEST: HS-RD-07 team directory alias terms"
+RD07_WS="$WORK_DIR/case-rd07"
+fixture_workspace "$RD07_WS" teams
+jq '.teams |= map(if .slug == "chiefs" then . + {aliases: ["kc", "kansascity"]} else . end)' \
+  "$RD07_WS/data/homepage.json" > "$RD07_WS/data/homepage.json.tmp" \
+  && mv "$RD07_WS/data/homepage.json.tmp" "$RD07_WS/data/homepage.json" \
+  || rd07_fail "the alias fixture must be written"
+RD07_OUT="$WORK_DIR/case-rd07-out"
+if ! hugo -s "$RD07_WS" --destination "$RD07_OUT" >> "$LOG_FILE" 2>&1; then
+  rd07_fail "the aliased directory snapshot must build"
+fi
+grep -q '<li data-team data-terms="Kansas City Chiefs|KC|Chiefs|kc|kansascity"' "$RD07_OUT/teams/index.html" \
+  || rd07_fail "the entry must append the snapshot aliases to its searchable terms"
+grep -q '<li data-team data-terms="Dallas Cowboys|DAL|Cowboys"' "$RD07_OUT/teams/index.html" \
+  || rd07_fail "a team without aliases must keep its name, abbreviation and short name only"
+# The alias terms are inert markup: the entry link, league and count are
+# unchanged, so the directory works without the script.
+grep -q '<a class="teams-link" href="/teams/chiefs/">' "$RD07_OUT/teams/index.html" \
+  || rd07_fail "the aliased entry must keep its canonical team link"
+check_internal_links "$RD07_OUT"
+log "PASS: HS-RD-07 team directory alias terms"
+
+# =============================================================================
+# Issue #565 / HS-RD-08: global search over teams and stories
+# =============================================================================
+# The global search dialog (web/layouts/partials/search-dialog.html,
+# web/assets/js/global-search.js) reads the same public index as the
+# archive search, extended with teams (n/u/a/al/l) and story league and
+# source chips (lg/src). Browsers test the dialog behaviour (Cmd/Ctrl+K,
+# grouping, keyboard navigation, hostile text) in
+# tests/visual/global-search.spec.mjs and tests/js/global-search.test.mjs;
+# here the rendered index and script contract.
+rd08_fail() { log "FAIL: HS-RD-08: $*"; exit 1; }
+log "TEST: HS-RD-08 global search index and dialog"
+RD08_WS="$WORK_DIR/case-rd08"
+fixture_workspace "$RD08_WS" leagues
+RD08_OUT="$WORK_DIR/case-rd08-out"
+if ! hugo -s "$RD08_WS" --destination "$RD08_OUT" >> "$LOG_FILE" 2>&1; then
+  rd08_fail "the global search snapshot must build"
+fi
+RD08_INDEX="$RD08_OUT/search/index.json"
+[[ -f "$RD08_INDEX" ]] || rd08_fail "the site must publish /search/index.json"
+# Counts and caps: the index reports its own sizes and never exceeds the
+# configured bounds ([params.search] maxEntries / maxTeams).
+jq -e '(.count == (.entries | length)) and (.teamCount == (.teams | length))
+       and (.count <= .maxEntries) and (.teamCount <= .maxTeams)' "$RD08_INDEX" > /dev/null \
+  || rd08_fail "the index counts must match its arrays and respect the caps"
+# Story entries keep the archive contract (t/s/m) and add the dialog chips
+# (at publication time, lg league, src publisher) and the snapshot story
+# ID (i) that issue #567 bookmarks resolve against. Every key is one of the
+# seven public fields — no article body, no publisher URLs, no internal IDs.
+jq -e '(([.entries[] | keys] | add | unique) - ["t","s","m","at","lg","src","i"] | length) == 0' "$RD08_INDEX" > /dev/null \
+  || rd08_fail "story entries must carry only the public fields t, s, m, at, lg, src, i"
+# Team entries: name and canonical URL are required; abbreviation, aliases
+# and league label are optional but when present must be text.
+jq -e 'all(.teams[]; (.n | type == "string") and (.u | type == "string" and startswith("/"))
+         and ((.a? // "x") | type == "string") and ((.al? // ["x"]) | type == "array")
+         and ((.l? // "x") | type == "string"))' "$RD08_INDEX" > /dev/null \
+  || rd08_fail "team entries must carry a name, a site-rooted URL and text-only optional fields"
+# The dialog resolves the ambiguous "Miami" case client-side; the index
+# must at least keep every team's own canonical URL unique per slug.
+jq -e '[.teams[].u] | length == (unique | length)' "$RD08_INDEX" > /dev/null \
+  || rd08_fail "two teams must not share one URL"
+# Public data only: no demo markers, no absolute URLs, no secrets.
+if grep -qE 'example\.com|seed-run-|summary|token|password|https?://' "$RD08_INDEX"; then
+  rd08_fail "the index must carry public fields only (no bodies, URLs or markers)"
+fi
+# Bounded download: the fixture index stays far below any realistic limit.
+RD08_SIZE=$(wc -c < "$RD08_INDEX" | tr -d ' ')
+[[ "$RD08_SIZE" -lt 65536 ]] || rd08_fail "the fixture index is $RD08_SIZE bytes (must stay under 64 KiB)"
+# The dialog renders hidden on every page and the script is fingerprinted.
+for page in "$RD08_OUT/index.html" "$RD08_OUT/stories/index.html" "$RD08_OUT/teams/index.html"; do
+  grep -q '<div class="search-dialog" data-search-dialog data-search-index="/search/index.json" data-stories-base="/stories/" hidden>' "$page" \
+    || rd08_fail "$page must render the search dialog hidden"
+  grep -qE '<script src="/js/global-search\.min\.[0-9a-f]+\.js" integrity="sha256-[^"]+" defer></script>' "$page" \
+    || rd08_fail "$page must load the fingerprinted global search script"
+done
+# The Search control stays a plain link (no-JS fallback to the archive) and
+# the dialog script never touches storage, cookies or HTML injection.
+grep -q '<a class="nav-action" href="/stories/" data-search-open aria-label="Search teams and stories">Search</a>' "$RD08_OUT/index.html" \
+  || rd08_fail "the masthead Search control must keep its archive href and the dialog hook"
+if grep -nE 'innerHTML|insertAdjacentHTML|document\.write|localStorage|sessionStorage|document\.cookie|https?://' "$SRC_WEB_DIR/assets/js/global-search.js"; then
+  rd08_fail "the global search script must not use HTML injection, storage or absolute URLs"
+fi
+check_internal_links "$RD08_OUT"
+log "PASS: HS-RD-08 global search index and dialog"
+
+# =============================================================================
+# Issue #566 / HS-RD-09: Following and My teams with local preferences
+# =============================================================================
+# The follow stars (web/layouts/partials/follow-star.html) and the merged
+# feed (web/layouts/following/, web/assets/js/following.js) store the
+# followed team slugs on the device through assets/js/prefs.js — no
+# account, no server writes. The feed reads the bounded public index
+# /following/index.json (story i/s/t/at/lg/ts plus team s/n/l), fetched on
+# first use only. Browsers test the behaviour (stars, the sidebar panel,
+# deduplication, the league filter, blocked storage) in
+# tests/visual/following.spec.mjs and tests/js/following.test.mjs; here
+# the rendered index and markup contract.
+rd09_fail() { log "FAIL: HS-RD-09: $*"; exit 1; }
+log "TEST: HS-RD-09 following feed index and markup"
+RD09_WS="$WORK_DIR/case-rd09"
+fixture_workspace "$RD09_WS" leagues
+RD09_OUT="$WORK_DIR/case-rd09-out"
+if ! hugo -s "$RD09_WS" --destination "$RD09_OUT" >> "$LOG_FILE" 2>&1; then
+  rd09_fail "the following snapshot must build"
+fi
+RD09_INDEX="$RD09_OUT/following/index.json"
+[[ -f "$RD09_INDEX" ]] || rd09_fail "the site must publish /following/index.json"
+# Counts and caps: the index reports its own sizes and never exceeds the
+# configured bounds ([params.following] maxStories / maxTeams).
+jq -e '(.count == (.stories | length)) and (.teamCount == (.teams | length))
+       and (.count <= .maxStories) and (.teamCount <= .maxTeams)' "$RD09_INDEX" > /dev/null \
+  || rd09_fail "the index counts must match its arrays and respect the caps"
+# Story entries carry the merge contract only: story ID (the dedup key),
+# slug, title, time, league and team slugs — never an article body.
+jq -e '(([.stories[] | keys] | add | unique) - ["i","s","t","at","lg","ts"] | length) == 0' "$RD09_INDEX" > /dev/null \
+  || rd09_fail "story entries must carry only the public fields i, s, t, at, lg, ts"
+jq -e '[.stories[].i] | length == (unique | length)' "$RD09_INDEX" > /dev/null \
+  || rd09_fail "story IDs must be unique (the client deduplicates by them)"
+# Team entries: slug and name required, league label optional.
+jq -e 'all(.teams[]; (.s | type == "string") and (.n | type == "string") and ((.l? // "x") | type == "string"))' "$RD09_INDEX" > /dev/null \
+  || rd09_fail "team entries must carry a slug, a name and an optional league label"
+jq -e '[.teams[].s] | length == (unique | length)' "$RD09_INDEX" > /dev/null \
+  || rd09_fail "two teams must not share one slug (the stored preference keys on it)"
+# Public data only: no demo markers, no absolute URLs, no secrets.
+if grep -qE 'example\.com|seed-run-|summary|token|password|https?://' "$RD09_INDEX"; then
+  rd09_fail "the index must carry public fields only (no bodies, URLs or markers)"
+fi
+RD09_SIZE=$(wc -c < "$RD09_INDEX" | tr -d ' ')
+[[ "$RD09_SIZE" -lt 65536 ]] || rd09_fail "the fixture index is $RD09_SIZE bytes (must stay under 64 KiB)"
+# The feed page renders its shell and the server-side empty state; the
+# index URL is absolute on the page so the client fetches exactly one file.
+grep -q 'data-following-page' "$RD09_OUT/following/index.html" \
+  || rd09_fail "the feed page must render the following page shell"
+grep -q 'data-following-index="/following/index.json"' "$RD09_OUT/following/index.html" \
+  || rd09_fail "the feed page must point at the published index"
+grep -q 'You are not following any teams yet.' "$RD09_OUT/following/index.html" \
+  || rd09_fail "the feed page must render the empty state server-side"
+grep -q '<div class="following-controls" data-following-controls hidden>' "$RD09_OUT/following/index.html" \
+  || rd09_fail "the feed controls must render hidden until teams are followed"
+# The stars render hidden on the team page and every directory entry, and
+# the script is fingerprinted on every page that can show one.
+for page in "$RD09_OUT/index.html" "$RD09_OUT/following/index.html" "$RD09_OUT/nfl/teams/detroit-lions/index.html" "$RD09_OUT/teams/index.html"; do
+  grep -qE '<script src="/js/following\.min\.[0-9a-f]+\.js" integrity="sha256-[^"]+" defer></script>' "$page" \
+    || rd09_fail "$page must load the fingerprinted following script"
+done
+grep -q '<button type="button" class="follow-star" data-follow-star' "$RD09_OUT/nfl/teams/detroit-lions/index.html" \
+  || rd09_fail "the team page must render the follow star"
+grep -q 'aria-pressed="false" hidden' "$RD09_OUT/nfl/teams/detroit-lions/index.html" \
+  || rd09_fail "the follow star must render hidden with aria-pressed false"
+RD09_STARS=$(grep -c 'class="follow-star" data-follow-star' "$RD09_OUT/teams/index.html" | tr -d ' ')
+[[ "$RD09_STARS" -ge 5 ]] || rd09_fail "the team directory must carry a star per entry (got $RD09_STARS)"
+# The masthead carries Following (server-rendered; the Explore disclosure
+# is its narrow-screen home) and the sidebar keeps the reserved panel.
+grep -q '<a href="/following/">Following</a>' "$RD09_OUT/index.html" \
+  || rd09_fail "the masthead must link Following server-rendered"
+grep -q '<div class="sidebar-panel" data-my-teams-panel hidden>' "$RD09_OUT/index.html" \
+  || rd09_fail "the homepage must keep the My teams panel reserved (hidden)"
+# The script stores through the shared preference helper only: no direct
+# storage APIs, no HTML injection, no cookies, no absolute URLs.
+if grep -nE 'innerHTML|insertAdjacentHTML|document\.write|localStorage|sessionStorage|document\.cookie|https?://' "$SRC_WEB_DIR/assets/js/following.js"; then
+  rd09_fail "the following script must not use HTML injection, direct storage or absolute URLs"
+fi
+grep -q 'HSPrefs' "$SRC_WEB_DIR/assets/js/following.js" \
+  || rd09_fail "the following script must store through the shared preference helper"
+check_internal_links "$RD09_OUT"
+log "PASS: HS-RD-09 following feed index and markup"
+
+# =============================================================================
+# Issue #567 / HS-RD-10: Saved stories and local reading history
+# =============================================================================
+# The bookmark toggles (web/layouts/partials/bookmark-toggle.html) and the
+# Saved page (web/layouts/saved/, web/assets/js/saved.js) store the story
+# IDs and the bounded reading history on the device through
+# assets/js/prefs.js — no account, no server writes, never an article body.
+# The Saved page resolves its IDs against the public search index (the "i"
+# story ID field), fetched on first use only. Browsers test the behaviour
+# (toggles, sync across references, expiry reporting, read marks, blocked
+# storage) in tests/visual/saved.spec.mjs and tests/js/saved.test.mjs; here
+# the rendered markup contract.
+rd10_fail() { log "FAIL: HS-RD-10: $*"; exit 1; }
+log "TEST: HS-RD-10 saved bookmarks and reading history"
+RD10_WS="$WORK_DIR/case-rd10"
+fixture_workspace "$RD10_WS" leagues
+RD10_OUT="$WORK_DIR/case-rd10-out"
+if ! hugo -s "$RD10_WS" --destination "$RD10_OUT" >> "$LOG_FILE" 2>&1; then
+  rd10_fail "the saved snapshot must build"
+fi
+# The Saved page renders its shell and the server-side empty state; the
+# index URL is absolute on the page so the client fetches exactly one file.
+grep -q 'data-saved-page' "$RD10_OUT/saved/index.html" \
+  || rd10_fail "the saved page must render the saved page shell"
+grep -q 'data-saved-index="/search/index.json"' "$RD10_OUT/saved/index.html" \
+  || rd10_fail "the saved page must point at the published search index"
+grep -q 'You have not saved any stories yet.' "$RD10_OUT/saved/index.html" \
+  || rd10_fail "the saved page must render the empty state server-side"
+grep -q '<ul class="saved-list" data-saved-list' "$RD10_OUT/saved/index.html" \
+  || rd10_fail "the saved page must reserve the saved list"
+# Every story card with a stable ID carries a bookmark toggle inside the
+# card slot, rendered hidden; pages without story IDs carry no control.
+RD10_SLOTS=$(grep -c 'data-story-bookmark' "$RD10_OUT/index.html" | tr -d ' ')
+RD10_TOGGLES=$(grep -c 'data-bookmark' "$RD10_OUT/index.html" | tr -d ' ')
+[[ "$RD10_SLOTS" -ge 4 ]] || rd10_fail "the homepage must fill the bookmark slots (got $RD10_SLOTS)"
+[[ "$RD10_TOGGLES" -ge "$RD10_SLOTS" ]] || rd10_fail "every bookmark slot must carry a toggle"
+grep -q '<div class="story-bookmark" data-story-bookmark hidden><button type="button" class="bookmark-toggle" data-bookmark' "$RD10_OUT/index.html" \
+  || rd10_fail "the bookmark toggle must render hidden inside the card slot"
+if grep -q 'data-bookmark' "$RD10_OUT/teams/index.html"; then
+  rd10_fail "pages without story IDs must not render bookmark controls"
+fi
+# The story detail page carries the stable ID and one toggle; the
+# snapshot search index exposes the same IDs so the client can resolve them.
+RD10_STORY="$RD10_OUT/stories/league-case-chiefs-extension/index.html"
+[[ -f "$RD10_STORY" ]] || rd10_fail "the fixture story page must exist"
+grep -q 'data-story-page="league-case-chiefs-extension"' "$RD10_STORY" \
+  || rd10_fail "the story detail page must carry its stable story ID"
+grep -q 'story-detail-bookmark' "$RD10_STORY" \
+  || rd10_fail "the story detail page must carry a bookmark toggle"
+jq -e 'all(.entries[]; select(has("i")) | (.i | type == "string" and . != ""))' "$RD08_INDEX" > /dev/null \
+  || rd10_fail "the search index story IDs must be non-empty strings"
+jq -e '[.entries[] | select(has("i")) | .i] | length == (unique | length)' "$RD08_INDEX" > /dev/null \
+  || rd10_fail "search index story IDs must be unique (the client deduplicates by them)"
+# The masthead carries the Saved entry (server-rendered; the count badge
+# renders hidden at zero) and the script is fingerprinted on every page.
+for page in "$RD10_OUT/index.html" "$RD10_OUT/saved/index.html" "$RD10_STORY" "$RD10_OUT/stories/index.html"; do
+  grep -qE '<script src="/js/saved\.min\.[0-9a-f]+\.js" integrity="sha256-[^"]+" defer></script>' "$page" \
+    || rd10_fail "$page must load the fingerprinted saved script"
+done
+grep -q '<span class="nav-saved-count" data-saved-count hidden></span>' "$RD10_OUT/index.html" \
+  || rd10_fail "the masthead must keep the saved count reserved (hidden at zero)"
+grep -q 'href="/saved/">Saved</a>' "$RD10_OUT/index.html" \
+  || rd10_fail "the masthead must link Saved server-rendered"
+# The script stores through the shared preference helper only: no direct
+# storage APIs, no HTML injection, no cookies, no absolute URLs.
+if grep -nE 'innerHTML|insertAdjacentHTML|document\.write|localStorage|sessionStorage|document\.cookie|https?://' "$SRC_WEB_DIR/assets/js/saved.js"; then
+  rd10_fail "the saved script must not use HTML injection, direct storage or absolute URLs"
+fi
+grep -q 'HSPrefs' "$SRC_WEB_DIR/assets/js/saved.js" \
+  || rd10_fail "the saved script must store through the shared preference helper"
+check_internal_links "$RD10_OUT"
+log "PASS: HS-RD-10 saved bookmarks and reading history"
+
+# =============================================================================
 # Issue #409 / UX-08: publisher directory
 # =============================================================================
 # /sources/ is built from data/sources.json (issue #408): one card per
@@ -3040,7 +3412,13 @@ ORDER=$(jq -r '.entries | map(.s) | join(" ")' "$SEARCH_INDEX")
 [[ "$(jq -r '[.entries[] | select(.m == "") | .s] | join(" ")' "$SEARCH_INDEX")" == "archive-case-flip archive-case-undated" ]] \
   || hs033_fail "undated stories must stay searchable with an empty month"
 FIELDS=$(jq -r '.entries[0] | keys_unsorted | join(",")' "$SEARCH_INDEX")
-[[ "$FIELDS" == "m,s,t" ]] || hs033_fail "the search index may carry public fields only (got '$FIELDS')"
+# Issue #565 (HS-RD-08) adds the dialog chips: at (publication time),
+# lg (league, when the story has one) and src (publisher). Issue #567
+# (HS-RD-10) adds i (the snapshot story ID the Saved bookmarks resolve).
+# Public fields only; the HS-RD-08 block pins the full contract.
+[[ "$FIELDS" == "at,m,s,src,t" || "$FIELDS" == "at,lg,m,s,src,t" \
+   || "$FIELDS" == "at,i,m,s,src,t" || "$FIELDS" == "at,i,lg,m,s,src,t" ]] \
+  || hs033_fail "the search index may carry public fields only (got '$FIELDS')"
 [[ "$(jq -r '.maxEntries' "$SEARCH_INDEX")" == "2000" ]] || hs033_fail "the search index must declare its cap"
 
 # The cap: maxEntries=1 publishes exactly one entry (newest first).
@@ -3112,6 +3490,108 @@ grep -q '<a href="/stories/">Browse all stories</a>' "$EMPTY_WS/public/archive/i
   || hs033_fail "the archive empty state must offer the story archive"
 
 log "PASS: HS-033 date archive (months, pagination, ownership) and static search (index, cap, no-JS fallback)"
+
+# =============================================================================
+# Issue #573: a month of the date archive is resolved once per build
+# =============================================================================
+# Hugo renders a list template once per paginator page, so the month's story
+# slugs must not be resolved inside layouts/archive/term.html: an n-story
+# month at pageSize P would then run n site.GetPage lookups on each of its
+# ceil(n/P) pages (n x ceil(n/P) instead of n), which is what made the date
+# archive quadratic in the size of its largest month — the same mistake the
+# note in partials/stories/archive-order.html records for /stories/
+# (issue #506). The term layout reads the month through partialCached keyed
+# by the month, so the lookups run once per month per build. These guards
+# fail if that resolution moves back into the per-page template.
+log "TEST: HS-573 date archive month resolution"
+hs573_fail() { log "FAIL: HS-573: $*"; exit 1; }
+
+if grep -rn 'site\.GetPage' "$SRC_WEB_DIR/layouts/archive/" >> "$LOG_FILE" 2>&1; then
+  hs573_fail "an archive layout resolves story pages inline: Hugo renders it once per paginator page, so a month would be scanned once per output page instead of once per build"
+fi
+[[ -f "$SRC_WEB_DIR/layouts/partials/archive/month-stories.html" ]] \
+  || hs573_fail "the cached month resolver partial is missing"
+grep -q 'partialCached "archive/month-stories.html" . .Params.month' "$SRC_WEB_DIR/layouts/archive/term.html" \
+  || hs573_fail "the month pages must read their stories through partialCached keyed by the month (a constant key would make every month share one list)"
+# The resolver is only ever reached through the cache: an uncached partial
+# call runs the month's lookups again on every paginator page, which is the
+# regression this guard exists to catch.
+if grep -rn 'partial "archive/month-stories.html"' "$SRC_WEB_DIR/layouts/" >> "$LOG_FILE" 2>&1; then
+  hs573_fail "the month resolver must be called through partialCached, never through a plain partial call"
+fi
+
+# The cached list is the whole month, not a page of it: a month of 30 stories
+# at pageSize 7 renders 5 pages and every story lands on exactly one of them,
+# newest first. The HS-033 case has two and three stories per month, so this
+# is the shape that exercises a month spanning several pages.
+ARCHIVE_BULK_WS="$WORK_DIR/case-archive-bulk"
+fixture_workspace "$ARCHIVE_BULK_WS" archive
+jq '
+  ([range(0; 28)] | map(
+    . as $i | ("archive-case-bulk-" + ($i | tostring)) as $s
+    | { storyId: $s, slug: $s,
+        firstSeenAt: "2024-03-01T00:00:00Z",
+        title: ("Archive case: bulk " + ($i | tostring)),
+        description: ("Archive case: bulk " + ($i | tostring) + " \u2014 summary."),
+        canonical: ("/stories/" + $s + "/"),
+        teams: [],
+        articles: [{ sourceId: "espn", sourceName: "ESPN",
+                     url: ("https://espn.example.com/nfl/" + $s),
+                     title: ("ESPN coverage of " + $s),
+                     publishedAt: "2024-03-02T00:00:00Z" }],
+        source: "espn", pageKey: $s,
+        firstPublishedAt: "2024-03-01T00:00:00Z",
+        lastPublishedAt: "2024-03-02T00:00:00Z" })) as $bulk
+  | .storyPages += $bulk
+  | .stories += ($bulk | map({
+      id: .storyId, title: .title, summary: .description,
+      firstPublishedAt: .firstPublishedAt, lastPublishedAt: .lastPublishedAt,
+      score: 50, evidenceLevel: "reported", evidenceLevelCSS: "reported",
+      publishers: [{ id: "espn-nfl", name: "ESPN", url: "https://espn.example.com/nfl/x" }],
+      teams: [], storyPath: .canonical }))
+' "$FIXTURES_DIR/cases/archive/homepage.json" > "$ARCHIVE_BULK_WS/data/homepage.json"
+ARCHIVE_BULK_OUT="$WORK_DIR/case-archive-bulk-out"
+if ! HUGO_PARAMS_ARCHIVE_PAGESIZE=7 hugo -s "$ARCHIVE_BULK_WS" --destination "$ARCHIVE_BULK_OUT" >> "$LOG_FILE" 2>&1; then
+  hs573_fail "the archive snapshot must build with a 30-story month"
+fi
+ARCHIVE_BULK_MONTH="$ARCHIVE_BULK_OUT/archive/2024-03"
+# 30 stories at pageSize 7: page 1 plus page/2..page/5.
+# The month's stories are read back through the story identity every card
+# carries (data-story, set from the projection's storyId by
+# content/stories/_content.gotmpl). Pinning the headline markup instead would
+# make this test fail on any card change: the headline target depends on the
+# publisher count (#560) and the card is shared with the homepage views
+# (#561), so a listing test must not depend on either.
+ARCHIVE_BULK_IDS=()
+for page_file in "$ARCHIVE_BULK_MONTH/index.html" "$ARCHIVE_BULK_MONTH"/page/{2..5}/index.html; do
+  [[ -f "$page_file" ]] || hs573_fail "a 30-story month at pageSize 7 must render page 1 and pages 2-5 (missing $page_file)"
+  # A page without a single story is a failure to report, not a pipeline exit:
+  # grep finds nothing, and under pipefail that would end the run with no
+  # message at all.
+  page_ids="$(grep -o 'data-story="[^"]*"' "$page_file" | sed 's/^data-story="//; s/"$//')" || page_ids=""
+  [[ -n "$page_ids" ]] || hs573_fail "a page of a 30-story month must list its stories (${page_file#"$ARCHIVE_BULK_OUT"})"
+  while IFS= read -r story_id; do
+    if [[ -n "$story_id" ]]; then
+      ARCHIVE_BULK_IDS+=("$story_id")
+    fi
+  done <<< "$page_ids"
+done
+ARCHIVE_BULK_COUNT=${#ARCHIVE_BULK_IDS[@]}
+[[ "$ARCHIVE_BULK_COUNT" == "30" ]] \
+  || hs573_fail "a 30-story month must list all 30 stories across its pages (got $ARCHIVE_BULK_COUNT)"
+ARCHIVE_BULK_UNIQUE=$(printf '%s\n' "${ARCHIVE_BULK_IDS[@]}" | sort -u | wc -l | tr -d ' ')
+[[ "$ARCHIVE_BULK_UNIQUE" == "30" ]] \
+  || hs573_fail "every story of a month must land on exactly one of its pages (30 listed, $ARCHIVE_BULK_UNIQUE distinct)"
+[[ "${ARCHIVE_BULK_IDS[0]}" == "archive-case-march-c" ]] \
+  || hs573_fail "the cached month list must keep the projection order (newest first): ${ARCHIVE_BULK_IDS[0]}"
+# The cached list is the projection's order, not a re-sort: the fixture's own
+# stories (the newest of the month) come before the injected ones.
+[[ "${ARCHIVE_BULK_IDS[*]}" == "archive-case-march-c archive-case-march-b"* ]] \
+  || hs573_fail "the cached month list must keep the projection order (newest first): ${ARCHIVE_BULK_IDS[*]}"
+[[ ! -f "$ARCHIVE_BULK_MONTH/page/6/index.html" ]] \
+  || hs573_fail "a 30-story month at pageSize 7 must stop at page 5"
+
+log "PASS: HS-573 date archive (a month resolved once per build, complete across its pages)"
 
 # =============================================================================
 # Issue #251 / PUB-05: the repository tree was not touched

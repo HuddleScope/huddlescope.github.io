@@ -55,6 +55,13 @@
   {{- $script := . | resources.Fingerprint }}
 <script src="{{ $script.RelPermalink }}" integrity="{{ $script.Data.Integrity }}" defer></script>
 {{- end }}
+{{- /* Issue #565 (HS-RD-08): the global search dialog — Cmd/Ctrl+K and the
+   masthead's Search control. Fetches the public search index on first use
+   only; without the script Search stays a link to the story archive. */}}
+{{- with resources.Get "js/global-search.js" }}
+  {{- $globalSearch := . | resources.Minify | resources.Fingerprint }}
+<script src="{{ $globalSearch.RelPermalink }}" integrity="{{ $globalSearch.Data.Integrity }}" defer></script>
+{{- end }}
 {{- /* Issue #559 (HS-RD-02): the masthead's Explore disclosure. The menu
    is a plain inline list without this script; progressive enhancement
    only. */}}
@@ -70,6 +77,23 @@
   {{- $prefs := . | resources.Minify | resources.Fingerprint }}
 <script src="{{ $prefs.RelPermalink }}" integrity="{{ $prefs.Data.Integrity }}" defer></script>
 {{- end }}
+{{- /* Issue #566 (HS-RD-09): the follow stars and the My teams feed.
+   Loaded everywhere because the stars live on team pages, the team
+   directories and the reserved homepage panel; the feed index is fetched
+   only on the /following/ page, on first use. Progressive enhancement:
+   without it the stars stay hidden. */}}
+{{- with resources.Get "js/following.js" }}
+  {{- $following := . | resources.Minify | resources.Fingerprint }}
+<script src="{{ $following.RelPermalink }}" integrity="{{ $following.Data.Integrity }}" defer></script>
+{{- end }}
+{{- /* Issue #567 (HS-RD-10): the Saved bookmarks and the local reading
+   history. The toggles live on every story layout and the story detail
+   page, the count badge in the masthead; after following.js so both
+   device-local features share the same preference helper. */}}
+{{- with resources.Get "js/saved.js" }}
+  {{- $saved := . | resources.Minify | resources.Fingerprint }}
+<script src="{{ $saved.RelPermalink }}" integrity="{{ $saved.Data.Integrity }}" defer></script>
+{{- end }}
 {{- with resources.Get "js/views.js" }}
   {{- $views := . | resources.Minify | resources.Fingerprint }}
 <script src="{{ $views.RelPermalink }}" integrity="{{ $views.Data.Integrity }}" defer></script>
@@ -81,6 +105,10 @@
 {{- with resources.Get "js/featured.js" }}
   {{- $featured := . | resources.Minify | resources.Fingerprint }}
 <script src="{{ $featured.RelPermalink }}" integrity="{{ $featured.Data.Integrity }}" defer></script>
+{{- end }}
+{{- with resources.Get "js/sidebar-tabs.js" }}
+  {{- $sidebarTabs := . | resources.Minify | resources.Fingerprint }}
+<script src="{{ $sidebarTabs.RelPermalink }}" integrity="{{ $sidebarTabs.Data.Integrity }}" defer></script>
 {{- end }}
 {{- end }}
 {{- /* Issue #323: hides a story photograph that fails to load and reflows

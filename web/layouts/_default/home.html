@@ -68,6 +68,7 @@
         {{ $latestN := 15 }}{{ if isset $cfg "latest" }}{{ $latestN = int $cfg.latest }}{{ end }}
         {{ $latestMin := 5 }}{{ if isset $cfg "latestmin" }}{{ $latestMin = int $cfg.latestmin }}{{ end }}
         {{ if gt $latestMin $latestN }}{{ $latestMin = $latestN }}{{ end }}
+        {{ $trendingN := 5 }}{{ if isset $cfg "trending" }}{{ $trendingN = int $cfg.trending }}{{ end }}
 
         {{/* Latest updates contract (issue #132). Inputs from homepage.json:
              stories[].id, stories[].publishers[0].url (the linked article)
@@ -165,6 +166,86 @@
           {{ $latestFallback = gt (len $latest) 0 }}
         {{ end }}
 
+        {{/* Trending now (issue #563 / HS-RD-06): a documented,
+             deterministic "recent coverage" measure. For every story
+             except the rotator's (the active leads stay out): coverage is
+             the count of distinct publisher IDs, and a story is fresh
+             when its lastPublishedAt parses and lies within 72 hours of
+             the snapshot's generatedAt — a missing or unparseable date,
+             or one older than the window, counts as old. The order is
+             fresh first, then coverage descending, then publication
+             recency descending, then story ID ascending, applied as a
+             chain of stable sorts, so two builds of an identical
+             snapshot always agree byte for byte. The list is capped at
+             [params.homepage].trending (default five) and deduplicated
+             by story ID and primary article URL. To keep the two sidebar
+             panels from repeating headlines while alternatives exist,
+             the first pass only takes stories whose article is not in
+             Latest updates; a second pass fills any remaining slots from
+             the same ordered candidates when nothing else is left. */}}
+        {{ $leagueNames := dict }}
+        {{ range $idx.top }}{{ $leagueNames = merge $leagueNames (dict .id .shortName) }}{{ end }}
+        {{ $gen := "" }}
+        {{ $genOK := false }}
+        {{ with .generatedAt }}{{ $gen = time.AsTime . }}{{ $genOK = not $gen.IsZero }}{{ end }}
+        {{ $trendIDs := slice }}
+        {{ range $featured }}{{ $trendIDs = $trendIDs | append .id }}{{ end }}
+        {{ $covCandidates := slice }}
+        {{ range $stories }}
+          {{ if not (in $trendIDs .id) }}
+            {{ $pubIDs := slice }}
+            {{ range .publishers }}{{ $pubIDs = $pubIDs | append .id }}{{ end }}
+            {{ $pubIDs := slice }}
+            {{ range .publishers }}{{ $pubIDs = $pubIDs | append .id }}{{ end }}
+            {{ $coverage := len (uniq $pubIDs) }}
+            {{ $freshRank := 0 }}
+            {{ with .lastPublishedAt }}
+              {{ $published := time.AsTime . }}
+              {{ if and $genOK (not $published.IsZero) }}
+                {{ if le ($gen.Sub $published).Hours 72.0 }}{{ $freshRank = 1 }}{{ end }}
+              {{ end }}
+            {{ end }}
+            {{ $covCandidates = $covCandidates | append (dict "id" .id "story" . "coverage" $coverage "freshRank" $freshRank "recency" (default "" .lastPublishedAt)) }}
+          {{ end }}
+        {{ end }}
+        {{/* Stable sort chain: the last key applied is the primary one. */}}
+        {{ $covCandidates = sort $covCandidates "id" }}
+        {{ $covCandidates = sort $covCandidates "recency" "desc" }}
+        {{ $covCandidates = sort $covCandidates "coverage" "desc" }}
+        {{ $covCandidates = sort $covCandidates "freshRank" "desc" }}
+        {{ $trending := slice }}
+        {{ $trendSeenIDs := slice }}
+        {{ $trendURLs := slice }}
+        {{ $latestURLs := slice }}
+        {{ range $latest }}{{ with .publishers }}{{ $latestURLs = $latestURLs | append (index . 0).url }}{{ end }}{{ end }}
+        {{ range $covCandidates }}
+          {{ if lt (len $trending) $trendingN }}
+            {{ $story := .story }}
+            {{ $url := "" }}{{ with $story.publishers }}{{ $url = (index . 0).url }}{{ end }}
+            {{ if and $url (or (not (in $trendURLs $url)) (in $latestURLs $url)) }}{{/* same article already placed */}}
+            {{ else }}
+              {{ $trending = $trending | append (dict "story" $story "coverage" .coverage) }}
+              {{ $trendSeenIDs = $trendSeenIDs | append $story.id }}
+              {{ with $url }}{{ $trendURLs = $trendURLs | append . }}{{ end }}
+            {{ end }}
+          {{ end }}
+        {{ end }}
+        {{/* Second pass: no non-Latest alternatives left, so the panels
+             may repeat — the ticket allows it when nothing else exists. */}}
+        {{ range $covCandidates }}
+          {{ if lt (len $trending) $trendingN }}
+            {{ $story := .story }}
+            {{ $url := "" }}{{ with $story.publishers }}{{ $url = (index . 0).url }}{{ end }}
+            {{ if and (not (in $trendSeenIDs $story.id)) (or (not $url) (not (in $trendURLs $url))) }}
+              {{ $trending = $trending | append (dict "story" $story "coverage" .coverage) }}
+              {{ $trendSeenIDs = $trendSeenIDs | append $story.id }}
+              {{ with $url }}{{ $trendURLs = $trendURLs | append . }}{{ end }}
+            {{ end }}
+          {{ end }}
+        {{ end }}
+        {{/* League label(s) for an item's context line live in the
+             item-league-label partial (issue #563). */}}
+
         <div class="home-news-layout" data-home-cards="{{ add $featuredN $rankedN }}">
           {{/* Issue #558 (HS-RD-01): the feed column is the layout's inline-
                size container (CSS: container home-feed); data-feed-container
@@ -231,29 +312,94 @@
             {{ end }}
           </div>
 
-          <aside class="home-sidebar" aria-labelledby="latest-heading">
-            <div class="sidebar-panel">
-              <div class="section-heading"><h2 id="latest-heading">Latest updates</h2><span class="section-line" aria-hidden="true"></span></div>
-              {{ with $latest }}
-              {{ if $latestFallback }}<p class="latest-note">Every current story is shown on this page. Newest first:</p>{{ end }}
-              <ol class="latest-list"{{ if $latestFallback }} data-latest-fallback{{ end }}>
-                {{ range . }}
-                  {{ $story := . }}
-                  {{ $link := partial "story-link.html" $story }}
-                  {{ $primary := $link.primary }}
-                  <li class="latest-item">
-                    {{ with $link.href }}<a href="{{ . }}"{{ if not $link.internal }} rel="noopener nofollow"{{ end }}>{{ $story.title }}</a>{{ else }}<span>{{ $story.title }}</span>{{ end }}
-                    <p class="latest-meta"><span>{{ $primary.name | default "Original source" }}</span><span aria-hidden="true">·</span><time datetime="{{ .lastPublishedAt }}">{{ time.Format "Jan 2 · 15:04 UTC" .lastPublishedAt }}</time></p>
-                  </li>
+          {{/* Issue #563 (HS-RD-06): Trending now and Latest updates
+               share one panel behind two tabs. Both lists render in the
+               HTML; assets/js/sidebar-tabs.js reveals the tabs and shows
+               Trending first, so without JavaScript the two lists simply
+               stack, newest-ranked content on top. League and team
+               context travels with every item in both lists. */}}
+          <aside class="home-sidebar" aria-label="Trending and latest updates">
+            <div class="sidebar-panel" data-sidebar-panels>
+              <div class="sidebar-tabs" data-sidebar-tabs hidden role="group" aria-label="Sidebar section">
+                <button class="sidebar-tab" type="button" data-sidebar-tab="trending" aria-pressed="true">Trending now</button>
+                <button class="sidebar-tab" type="button" data-sidebar-tab="latest" aria-pressed="false">Latest updates</button>
+              </div>
+              <div class="sidebar-tab-panel" data-sidebar-tab-panel="trending">
+                <div class="section-heading"><h2 id="trending-heading">Trending now</h2><span class="section-line" aria-hidden="true"></span></div>
+                {{ with $trending }}
+                <ol class="trending-list">
+                  {{ range . }}
+                    {{ $story := .story }}
+                    {{ $link := partial "story-link.html" $story }}
+                    {{ $leagueLabel := partial "item-league-label.html" (dict "story" $story "leagueNames" $leagueNames) }}
+                    <li class="trending-item" data-story="{{ $story.id }}">
+                      {{ with $link.href }}<a href="{{ . }}"{{ if not $link.internal }} rel="noopener nofollow"{{ end }}>{{ $story.title }}</a>{{ else }}<span>{{ $story.title }}</span>{{ end }}
+                      <p class="latest-meta">
+                        {{ with $leagueLabel }}<span>{{ . }}</span><span aria-hidden="true">·</span>{{ end }}
+                        <span>{{ .coverage }} {{ if eq (int .coverage) 1 }}outlet{{ else }}outlets{{ end }}</span>
+                        {{ with $story.lastPublishedAt }}
+                        <span aria-hidden="true">·</span>
+                        {{ partial "relative-time.html" (dict "time" .) }}
+                        {{ end }}
+                      </p>
+                      {{ with $story.teams }}
+                      <p class="item-team-marks">
+                        {{ range . }}{{ with site.GetPage (printf "/teams/%s" .) }}<a href="{{ .RelPermalink }}">{{ .Params.abbreviation | default .Title }}</a>{{ end }}{{ end }}
+                      </p>
+                      {{ end }}
+                    </li>
+                  {{ end }}
+                </ol>
+                <p class="trending-note">Ranked by how many outlets covered each story in the last 72 hours.</p>
+                {{ else }}
+                <p class="trending-empty">No trending stories right now. <a href="{{ "stories/" | relURL }}">Browse all stories</a>.</p>
                 {{ end }}
-              </ol>
-              {{ else }}
-              <p class="latest-empty">No recent updates to list.</p>
-              {{ end }}
+              </div>
+              <div class="sidebar-tab-panel" data-sidebar-tab-panel="latest">
+                <div class="section-heading"><h2 id="latest-heading">Latest updates</h2><span class="section-line" aria-hidden="true"></span></div>
+                {{ with $latest }}
+                {{ if $latestFallback }}<p class="latest-note">Every current story is shown on this page. Newest first:</p>{{ end }}
+                <ol class="latest-list"{{ if $latestFallback }} data-latest-fallback{{ end }}>
+                  {{ range . }}
+                    {{ $story := . }}
+                    {{ $link := partial "story-link.html" $story }}
+                    {{ $primary := $link.primary }}
+                    {{ $leagueLabel := partial "item-league-label.html" (dict "story" $story "leagueNames" $leagueNames) }}
+                    <li class="latest-item" data-story="{{ $story.id }}">
+                      {{ with $link.href }}<a href="{{ . }}"{{ if not $link.internal }} rel="noopener nofollow"{{ end }}>{{ $story.title }}</a>{{ else }}<span>{{ $story.title }}</span>{{ end }}
+                      <p class="latest-meta">
+                        {{ with $leagueLabel }}<span>{{ . }}</span><span aria-hidden="true">·</span>{{ end }}
+                        <span>{{ $primary.name | default "Original source" }}</span>
+                        {{ with $story.lastPublishedAt }}
+                        <span aria-hidden="true">·</span>
+                        <time datetime="{{ . }}">{{ time.Format "Jan 2 · 15:04 UTC" . }}</time>
+                        {{ end }}
+                      </p>
+                      {{ with $story.teams }}
+                      <p class="item-team-marks">
+                        {{ range . }}{{ with site.GetPage (printf "/teams/%s" .) }}<a href="{{ .RelPermalink }}">{{ .Params.abbreviation | default .Title }}</a>{{ end }}{{ end }}
+                      </p>
+                      {{ end }}
+                    </li>
+                  {{ end }}
+                </ol>
+                {{ else }}
+                <p class="latest-empty">No recent updates to list.</p>
+                {{ end }}
+              </div>
+            </div>
+            {{/* My teams panel (issue #563 / HS-RD-06, filled by issue
+                 #566 / HS-RD-09): the reserved slot below the
+                 Trending/Latest panel. assets/js/following.js reveals it
+                 while at least one team is followed on this device and
+                 fills it with the count plus Manage and View my feed.
+                 It reserves no space while empty. */}}
+            <div class="sidebar-panel" data-my-teams-panel hidden>
+              <div class="section-heading"><h2 id="my-teams-heading">My teams</h2><span class="section-line" aria-hidden="true"></span></div>
             </div>
             {{ with hugo.Data.homepage.tagCloud }}
             <div class="sidebar-panel">
-              <div class="section-heading"><h2 id="trending-heading">Trending</h2><span class="section-line" aria-hidden="true"></span></div>
+              <div class="section-heading"><h2 id="topics-heading">Browse by topic</h2><span class="section-line" aria-hidden="true"></span></div>
               {{ partial "tag-cloud.html" . }}
               <p class="tag-cloud-more"><a href="{{ "tags/" | relURL }}">All topics</a></p>
             </div>

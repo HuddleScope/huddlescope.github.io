@@ -3,6 +3,7 @@ package application
 import (
 	"context"
 	"errors"
+	"sync"
 	"testing"
 	"time"
 
@@ -17,12 +18,24 @@ type qualityFetcher struct {
 	err     error
 	status  int
 	diag    domain.FetchDiagnostics
-	calls   int
+	// mu guards calls: ingest fetches run through a bounded pool
+	// (issue #581), so a double that counts calls is written concurrently.
+	mu    sync.Mutex
+	calls int
 }
 
 func (f *qualityFetcher) Fetch(context.Context, string) ([]domain.FeedEntry, error) {
+	f.mu.Lock()
 	f.calls++
+	f.mu.Unlock()
 	return f.entries, f.err
+}
+
+// callCount reports how many times this fetcher was asked for a feed.
+func (f *qualityFetcher) callCount() int {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.calls
 }
 func (f *qualityFetcher) LastHTTPStatus() int                           { return f.status }
 func (f *qualityFetcher) LastFetchDiagnostics() domain.FetchDiagnostics { return f.diag }
@@ -135,8 +148,8 @@ func TestPipeline_BackoffSkipsSourceWithoutFetching(t *testing.T) {
 
 	rec := app.RunPipeline(context.Background(), now)
 
-	if down.calls != 0 {
-		t.Fatalf("a source in backoff must not be fetched (%d calls)", down.calls)
+	if down.callCount() != 0 {
+		t.Fatalf("a source in backoff must not be fetched (%d calls)", down.callCount())
 	}
 	if len(rec.Sources) != 1 || rec.Sources[0].BackoffUntil == nil || !rec.Sources[0].BackoffUntil.Equal(until) {
 		t.Fatalf("skip not recorded: %+v", rec.Sources)
@@ -160,8 +173,8 @@ func TestPipeline_BackoffSkipsSourceWithoutFetching(t *testing.T) {
 	// Once the backoff expires the source is fetched again.
 	app2 := qualityApp(t, map[string]*qualityFetcher{"down": down}, sources, WithSourceHealth(app.SourceHealth(), nil))
 	app2.RunPipeline(context.Background(), until)
-	if down.calls != 1 {
-		t.Fatalf("expired backoff must allow a fetch (%d calls)", down.calls)
+	if down.callCount() != 1 {
+		t.Fatalf("expired backoff must allow a fetch (%d calls)", down.callCount())
 	}
 }
 

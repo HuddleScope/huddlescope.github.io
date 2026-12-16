@@ -1,14 +1,16 @@
 {{ define "main" }}
   {{/* One month of the date archive (issue #33 / HS-033): the ordered story
        slugs come from the month page's params (content/archive/_content.gotmpl,
-       newest first); the story pages are resolved here and paginated with
+       newest first) and are resolved to story pages once per build by
+       partials/archive/month-stories.html, then paginated with
        [params.archive] pageSize, like every other archive listing. A slug
        whose story page is gone (a merged identity, issue #345) is skipped,
-       so a month page can never link a missing story. */}}
-  {{ $stories := slice }}
-  {{ range .Params.stories }}
-    {{ with site.GetPage (printf "/stories/%s" .) }}{{ $stories = $stories | append . }}{{ end }}
-  {{ end }}
+       so a month page can never link a missing story.
+
+       The resolution is cached per month (issue #573): Hugo renders this
+       template once per paginator page, so resolving the slugs inline made
+       every page of a month repeat the whole month's lookups. */}}
+  {{ $stories := partialCached "archive/month-stories.html" . .Params.month }}
   {{ $pageSize := 24 }}{{ with site.Params.archive }}{{ if isset . "pagesize" }}{{ $pageSize = int .pagesize }}{{ end }}{{ end }}
   <section class="content-list" aria-labelledby="archive-month-heading">
     <header class="page-header">

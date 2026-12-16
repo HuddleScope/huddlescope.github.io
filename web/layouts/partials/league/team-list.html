@@ -5,7 +5,8 @@
 
    Issue #406: each entry carries what the directory search and filters
    (web/assets/js/team-directory.js) read: its searchable terms (name,
-   abbreviation, short name), its league and its league-scoped
+   abbreviation, short name and, since issue #564, the conf/teams/ aliases
+   such as "stampeders"), its league and its league-scoped
    conference ("<league>/<conference>"). */ -}}
 {{- $items := slice }}
 {{- range sort . "name" }}
@@ -17,7 +18,11 @@
   {{- range . }}
   {{- $team := .team }}
   {{- with .page }}
-  <li data-team data-terms="{{ delimit (slice .Title .Params.abbreviation .Params.shortName) "|" }}"
+  {{- /* Searchable terms, pipe-separated (issue #564): the page title,
+       the abbreviation and short name, then every conf/teams/ alias. */ -}}
+  {{- $terms := slice .Title .Params.abbreviation .Params.shortName }}
+  {{- range $team.aliases | default slice }}{{ $terms = $terms | append . }}{{ end }}
+  <li data-team data-terms="{{ delimit $terms "|" }}"
     {{- with $team.league }} data-league="{{ . }}"{{ end }}
     {{- with $team.conference }} data-conference="{{ $team.league }}/{{ . }}"{{ end }}>
     <a class="teams-link" href="{{ .RelPermalink }}">
@@ -25,6 +30,9 @@
       <span class="teams-name">{{ .Title }}</span>
       <span class="teams-count">{{ len .Pages }} {{ if eq (len .Pages) 1 }}story{{ else }}stories{{ end }}</span>
     </a>
+    {{- /* Issue #566 (HS-RD-09): the follow star on every directory
+           entry. Rendered hidden; assets/js/following.js reveals it. */ -}}
+    {{ partial "follow-star.html" (dict "slug" $team.slug "name" .Title) }}
   </li>
   {{- end }}
   {{- end }}

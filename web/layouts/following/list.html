@@ -1,0 +1,40 @@
+{{ define "main" }}
+  {{/* Following — the merged feed of the teams you follow (issue #566 /
+       HS-RD-09). The page is the destination for the sidebar's "View my
+       feed" link and for the masthead's Following entry (Explore menu on
+       narrow screens); both open this same feed.
+
+       Server-rendered: the shell and the empty state are the complete
+       experience for a fresh browser (and the no-JS path). With the
+       script (assets/js/following.js) the followed teams stored on the
+       device merge into one feed — newest first, deduplicated by story
+       ID, league-filterable — from the bounded public index
+       /following/index.json, fetched on first use only. No account, no
+       server writes. */}}
+  <section class="content-list following-page" aria-labelledby="following-heading" data-following-page
+    data-following-index="{{ printf "%sindex.json" .RelPermalink }}">
+    <header class="page-header">
+      <h1 class="content-title" id="following-heading">Your feed</h1>
+      <p class="content-intro">The recent stories from the teams you follow, newest first.</p>
+      <p class="page-note">Following is stored on this device only — no account, and nothing is sent to a server. The teams live in this browser, and clearing the browser data clears them.</p>
+    </header>
+
+    <div class="page-block">
+      <p class="following-empty" data-following-empty>{{ partial "following-empty.html" . }}</p>
+      <p class="following-status" data-following-status role="status"></p>
+      <div class="following-controls" data-following-controls hidden>
+        <span class="following-league-filter" data-following-league-filter hidden>
+          <label class="following-league-label" for="following-league">League</label>
+          <select id="following-league" class="following-league" data-following-league>
+            <option value="All">All leagues</option>
+          </select>
+        </span>
+        <button type="button" class="following-clear" data-following-clear>Clear followed teams</button>
+      </div>
+      <div class="following-feed" data-following-feed></div>
+      <noscript>
+        <p class="page-note">Following needs JavaScript to merge stories from the teams you follow. Without it, browse the <a href="{{ "teams/" | relURL }}">team directory</a> or the <a href="{{ "stories/" | relURL }}">story archive</a>.</p>
+      </noscript>
+    </div>
+  </section>
+{{ end }}

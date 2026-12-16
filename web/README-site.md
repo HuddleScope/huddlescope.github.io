@@ -11,9 +11,14 @@ data files it renders are described in [README-data.md](README-data.md).
   - [Shared story card (issue #560)](#shared-story-card-issue-560)
   - [Story view modes (issue #561)](#story-view-modes-issue-561)
   - [Top-story rotator (issue #562)](#top-story-rotator-issue-562)
+  - [Sidebar Trending and Latest tabs (issue #563)](#sidebar-trending-and-latest-tabs-issue-563)
   - [Interior page rhythm (issue #402)](#interior-page-rhythm-issue-402)
   - [Publisher directory (issue #409)](#publisher-directory-issue-409)
   - [Team pages (issue #266)](#team-pages-issue-266)
+  - [Team directory search with aliases (issue #564)](#team-directory-search-with-aliases-issue-564)
+  - [Global search dialog (issue #565)](#global-search-dialog-issue-565)
+  - [Following and My teams (issue #566)](#following-and-my-teams-issue-566)
+  - [Saved stories and reading history (issue #567)](#saved-stories-and-reading-history-issue-567)
   - [League sections (issue #313)](#league-sections-issue-313)
   - [Scoped RSS feeds (issues #441/#442/#443/#444/#445)](#scoped-rss-feeds-issues-441442443444445)
   - [People, topics and the tag cloud (issues #264/#265)](#people-topics-and-the-tag-cloud-issues-264265)
@@ -162,6 +167,37 @@ label, a short excerpt, publisher attribution and one quiet relevance hint.
 - Below 720 px of feed width the slide stacks photo over text; a story
   without an image it may shows renders no empty frame.
 
+### Sidebar Trending and Latest tabs (issue #563)
+
+The homepage sidebar unifies **Trending now** and **Latest updates** in one
+panel behind two tabs, with a My teams panel reserved below (issue #567).
+
+- **Trending now** ranks by a documented, deterministic recent-coverage
+  measure: stories first published or updated within 72 hours of
+  `generatedAt` come first, ordered by the count of distinct publishers
+  (descending), then by recency, then by story ID — the sort chain is a
+  sequence of stable Hugo `sort` calls, so two builds of an identical
+  snapshot produce byte-identical pages. Missing or unparseable dates rank
+  last without breaking the build. The list is capped at
+  `[params.homepage].trending` (default five), numbered by a CSS counter,
+  and deduplicated by story ID and primary article URL.
+- **Coordination with the rotator (issue #562)**: Trending candidates
+  exclude the rotator's stories, and a first pass skips stories whose
+  article already appears in Latest updates; a second pass fills any
+  remaining slots from the same order only when no alternatives exist.
+- **League and team context** travel with every item in both tabs: the
+  league label comes from the snapshot's competitions index (`partials/
+  item-league-label.html`, at most two leagues) and the team marks link to
+  team pages. Neither is hard-coded in templates.
+- **Tabs without scripts** (`assets/js/sidebar-tabs.js`, homepage only):
+  both lists are fully server-rendered; the script only reveals the hidden
+  tab strip and opens on Trending, toggling `aria-pressed` and panel
+  `hidden` — no re-render, no network, no content lost. Without JavaScript
+  the strip stays hidden and both lists stack.
+- **Empty states**: an accessible worded fallback with a working static
+  link to `/stories/` replaces each list when the snapshot has nothing to
+  show.
+
 ### Interior page rhythm (issue #402)
 
 League, team, conference and source pages share one vertical rhythm with the
@@ -264,6 +300,168 @@ for before/after comparisons of a layout change.
   cards and story pages.
 - RSS feeds are capped at the 50 most recent entries (`[services.rss]`).
 
+### Team directory search with aliases (issue #564)
+
+The searchable team directories (`/teams/` and `/<league>/teams/`, issue
+#406) also match the **aliases** of `conf/teams/`: "stamps" finds the
+Calgary Stampeders, "canes" the Miami Hurricanes, and an ambiguous name
+like "miami" lists every Miami team, each on its canonical league-section
+page.
+
+- The snapshot team entries carry a sorted, deduplicated `aliases` list
+  (`domain.sortedAliases`; omitempty, so teams without aliases marshal
+  byte-identically). The projection resolves team metadata from the
+  configured registry, so the committed visual fixture carries the aliases
+  too.
+- `partials/league/team-list.html` appends the aliases to each entry's
+  `data-terms` after the name, abbreviation and short name;
+  `assets/js/team-directory.js` indexes them like the other terms (no
+  change to the matcher). The form is rendered hidden, so the complete
+  directory and its canonical links work without JavaScript.
+- **Keyboard focus**: a filter that hides the team entry a keyboard user
+  is standing on returns focus to the search input instead of dropping it
+  on `<body>`.
+- League switching stays a local filter: it never pushes a history entry,
+  so Back restores the unfiltered directory, and the official site link
+  (#526), the team RSS link and the story counts are untouched. The
+  separate star control for following teams arrives with the My teams
+  work (#567); nothing in the directory claims it.
+- Contract tests: the HS-RD-07 block in `scripts/site-test.sh` (rendered
+  `data-terms`), `tests/visual/team-directory.spec.mjs` (alias and
+  ambiguous-name search, focus return, history/scroll behaviour on the
+  complete 300+ team directory built by `scripts/team-directory-build.sh`
+  from the live catalog).
+
+### Global search dialog (issue #565)
+
+One search box covers **teams and recent headlines** from any page: the
+masthead's Search control (still a plain link to the story archive without
+JavaScript) and the **Cmd/Ctrl+K** shortcut open the dialog
+(`partials/search-dialog.html`, `assets/js/global-search.js`).
+
+- **First use only**: the dialog is rendered hidden and costs nothing until
+  a query triggers the single fetch of the public index; later queries
+  reuse it. The index (`/search/index.json`, issue #33) grew two public
+  additions built from the same snapshot the pages come from: story
+  entries carry `at` (publication time), `lg` (league) and `src`
+  (publisher) for the result chips, and a new `teams` array carries
+  `n`/`a`/`al`/`l`/`u` (name, abbreviation, aliases, league, canonical
+  team URL), sorted by name and capped at `[params.search] maxTeams`
+  (500) beside `maxEntries`. Never article bodies, never private
+  metadata. Measured on the fixture catalog (314 teams + 7 stories):
+  38 KB raw / 9.6 KB gzip — the team half is about 8 KB of the raw.
+- **Matching**: case, accents and quote styles never matter; teams match
+  by name, abbreviation and `conf/teams/` aliases, stories by headline.
+  "miami" lists the Dolphins and the Hurricanes side by side, each on its
+  own canonical URL; results are grouped (Teams first) and bounded
+  (8 teams, 12 stories).
+- **States**: loading and error statuses on the `role="status"` line, an
+  empty result message, and a server-rendered fallback line with the team
+  and story directory links that works in every state — a failed index
+  fetch is not cached and the next query retries.
+- **Keyboard**: ArrowDown/ArrowUp move through the results
+  (`aria-activedescendant`), Enter follows the highlighted one, Escape
+  closes the dialog and returns focus to the control that opened it; Tab
+  stays inside the panel while it is open.
+- Results are built with `createElement`/`textContent`, so hostile feed
+  text renders as text and can never inject markup (pinned by
+  `tests/visual/global-search.spec.mjs`, which serves an index with
+  injected `<script>`/`<img>` payloads, and `tests/js/global-search.test.mjs`).
+- Contract tests: the HS-RD-08 block in `scripts/site-test.sh` (index
+  shape and caps, public fields only, hidden dialog + fingerprinted
+  script on every page, script hygiene), `tests/visual/search.spec.mjs`
+  (the archive index keeps its contract with the new fields).
+
+### Following and My teams (issue #566)
+
+A reader can follow teams **on the device** — no account, no server
+writes — and get one merged, newest-first feed across those teams:
+
+- **The star**: `partials/follow-star.html` renders the labeled
+  follow/unfollow button on team pages (`teams/term.html`) and every team
+  directory entry (`partials/league/team-list.html`). It renders hidden;
+  `assets/js/following.js` reveals it and keeps `aria-pressed`, the
+  "Follow"/"Following" label and the sidebar panel in sync. Without
+  JavaScript no dead control is served.
+- **Stable ID on the device**: the followed teams are the team **slugs**
+  (the registry ID used by the snapshot and the directories), stored as a
+  bounded list (50 teams) through `assets/js/prefs.js` under the versioned
+  key `huddlescope:following:v1`. Blocked storage degrades to a
+  per-page session instead of failing; the feed page says so.
+- **The merged feed**: `/following/` (`layouts/following/list.html`)
+  merges recent stories across the followed teams, deduplicated by story
+  ID, newest first, with a league filter when the followed teams span
+  more than one league. It fetches exactly one bounded public file,
+  `/following/index.json` (the `followingIndex` output format, capped by
+  `[params.following]` maxStories/maxTeams), on first use only. Stories
+  carry only public fields (`i/s/t/at/lg/ts`); teams only `s/n/l`.
+- **Empty, removed and disabled**: a fresh browser gets the server-rendered
+  empty state; followed teams that no longer publish coverage are reported
+  ("One followed team no longer publishes coverage here."), never
+  silently dropped; Clear returns the device to the empty state.
+- **My teams sidebar panel** (`_default/home.html`): reserved hidden,
+  revealed by the script with the followed count, Manage (the directory)
+  and View my feed links, and a session-only note when storage is
+  blocked. It never fetches the index — only the feed page does.
+- Masthead: **Following** joins the server-rendered navigation
+  (`hugo.toml` menu weight 26; the Explore disclosure is its narrow-screen
+  home).
+- Tests: `tests/js/following.test.mjs` (pure helpers: parsing, merging,
+  dedup, caps, league labels) and `tests/visual/following.spec.mjs`
+  (stars, reload persistence, two teams sharing a story appearing once,
+  league filter, removed team, failed fetch retry, blocked storage, and
+  **GET-only** network: no account or server writes). The HS-RD-09 block
+  in `scripts/site-test.sh` pins the index shape/caps, the hidden-star
+  markup and the script hygiene.
+
+### Saved stories and reading history (issue #567)
+
+A reader can bookmark stories and keep a reading history **on the
+device** — no account, no server writes, never an article body:
+
+- **The toggle**: `partials/bookmark-toggle.html` renders the labeled
+  save/unsaved button inside the story card slot
+  (`partials/story-card.html`), on every rotator slide
+  (`partials/featured-rotator.html`) and on the story detail page
+  (`stories/single.html` via `partials/story-card.html`). It renders
+  hidden; `assets/js/saved.js` reveals it and keeps `aria-pressed` and
+  the "Save"/"Saved" label in sync across **every** reference to the
+  story on the page. Pages without a snapshot story ID (legacy
+  single-source projections) render no control at all, never a dead one.
+  It is a `<button>` and the handler calls `preventDefault()`: a
+  bookmark can never navigate.
+- **Stable IDs on the device**: the saved stories are the snapshot
+  **story IDs** (the `data-story` value the cards already carry),
+  stored as a bounded list (100) through `assets/js/prefs.js` under the
+  versioned key `huddlescope:saved:v1`; the reading history is a second
+  bounded list (200) under `huddlescope:history:v1`. Corrupt or hostile
+  stored data parses to an empty list (migration, not a crash); blocked
+  storage degrades to a per-page session and the Saved page says so.
+- **Read headlines**: visiting a story detail page (or clicking through
+  to the publisher directly — the click is recorded before the browser
+  leaves) marks every card and sidebar entry of that story with
+  `data-read="true"`: an underline and a screen-reader "(read)" note,
+  **never** reduced contrast.
+- **The Saved page**: `/saved/` (`layouts/saved/list.html`) lists the
+  saved stories newest first, with relative times and an inline Remove
+  button, and shows the bounded reading history with a Clear control.
+  It resolves the stored IDs against the public search index
+  (`search/index.json`, extended with the story ID field `i` for issue
+  #567), fetched on first use only. Stories that left recent coverage
+  are reported as a count, never silently dropped.
+- Masthead: **Saved** joins the server-rendered navigation (`hugo.toml`
+  menu weight 27, the Explore disclosure is its narrow-screen home) plus
+  a direct masthead action with the reserved count badge
+  (`data-saved-count`, hidden at zero).
+- Tests: `tests/js/saved.test.mjs` (pure helpers: parsing and corrupt-
+  data migration, toggle, history bounds, expiry reporting, labels) and
+  `tests/visual/saved.spec.mjs` (toggles across layouts, sync across
+  repeated references, keyboard, reload persistence, read marks
+  without contrast loss, external click-through, expiry, corrupt data,
+  failed fetch, blocked storage, Clear, and **GET-only** network). The
+  HS-RD-10 block in `scripts/site-test.sh` pins the markup contract, the
+  story ID field in the search index and the script hygiene.
+
 ### League sections (issue #313)
 
 - `content/_content.gotmpl` creates one section per entry of the snapshot
@@ -361,6 +559,13 @@ troubleshooting: [docs/rss-publication.md](../docs/rss-publication.md).
   pages. Stories without a publication date get no month and live only in
   the newest-first story archive. See
   [docs/static-browsing.md](../docs/static-browsing.md).
+- A month's story pages are resolved once per build by
+  `partials/archive/month-stories.html`, read through `partialCached` keyed
+  by the month: Hugo renders a list template once per paginator page, so
+  resolving the slugs inside `layouts/archive/term.html` would scan the whole
+  month on every page of it (issue #573, the same trap
+  `partials/stories/archive-order.html` records for `/stories/` in
+  issue #506). `scripts/site-test.sh` fails if that resolution moves back.
 - The search on `/stories/` (`partials/site-search.html` +
   `assets/js/site-search.js`) is a progressive enhancement: the form is
   rendered hidden and one inline script reveals it, the paginated archive is

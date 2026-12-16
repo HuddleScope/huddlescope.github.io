@@ -62,6 +62,17 @@ export const PAGES = [
   // its baselines pin that the two blocks stay visibly separate, and the
   // division grid (issue #403) is reviewed at all three directory widths.
   { name: 'league-conference', path: '/nfl/conferences/nfc/', screenshots: [375, 768, 1440] },
+  // Issue #566 (HS-RD-09): the merged Following feed. Its behaviour (stars,
+  // deduplication, league filter, blocked storage) lives in
+  // following.spec.mjs; here the page gets the shared overflow and
+  // accessibility checks. No screenshot baselines: the fixture follows no
+  // teams, so a static empty state would pin nothing.
+  { name: 'following', path: '/following/', screenshots: [] },
+  // Saved stories and reading history (issue #567): the behaviour lives
+  // in saved.spec.mjs; here the page gets the shared overflow and
+  // accessibility checks. No screenshot baselines: the fixture saves no
+  // stories, so a static empty state would pin nothing.
+  { name: 'saved', path: '/saved/', screenshots: [] },
 ];
 
 export const VIEWPORT_HEIGHT = 900;

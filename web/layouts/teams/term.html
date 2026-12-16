@@ -92,6 +92,10 @@
           {{- with .Params.website }}<a href="{{ . }}" rel="noopener">Official site</a>{{ end -}}
           {{- partial "rss-link.html" . -}}
         </p>
+        {{- /* Issue #566 (HS-RD-09): the labeled follow star. Rendered
+               hidden; assets/js/following.js reveals it and keeps the
+               device preference in sync. */ -}}
+        <p class="team-follow">{{ partial "follow-star.html" (dict "slug" .Params.slug "name" .Title) }}</p>
         {{ with $comp }}{{ partial "league/state.html" (dict "c" . "generatedAt" hugo.Data.homepage.generatedAt) }}{{ end }}
         {{ with $teamsIndex }}<p class="page-back"><a href="{{ .RelPermalink }}">All {{ $label }} teams</a></p>{{ end }}
       </div>

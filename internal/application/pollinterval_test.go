@@ -31,11 +31,11 @@ func TestPipeline_PollIntervalDefersSource(t *testing.T) {
 
 	rec := app.RunPipeline(context.Background(), now)
 
-	if mixed.calls != 0 {
-		t.Fatalf("a source polled 20m ago with a 1h interval must not be fetched (%d calls)", mixed.calls)
+	if mixed.callCount() != 0 {
+		t.Fatalf("a source polled 20m ago with a 1h interval must not be fetched (%d calls)", mixed.callCount())
 	}
-	if team.calls != 1 {
-		t.Fatalf("a never-attempted source is due (%d calls)", team.calls)
+	if team.callCount() != 1 {
+		t.Fatalf("a never-attempted source is due (%d calls)", team.callCount())
 	}
 	var deferred *domain.SourceRunStatus
 	for i := range rec.Sources {
@@ -68,8 +68,8 @@ func TestPipeline_PollIntervalDefersSource(t *testing.T) {
 	app2 := qualityApp(t, map[string]*qualityFetcher{"mixed": mixed, "team": team}, sources,
 		WithSourceHealth(app.SourceHealth(), nil), WithRelevanceClassifier(gateTestClassifier(t)))
 	rec2 := app2.RunPipeline(context.Background(), last.Add(time.Hour))
-	if mixed.calls != 1 {
-		t.Fatalf("an elapsed interval must allow a fetch (%d calls)", mixed.calls)
+	if mixed.callCount() != 1 {
+		t.Fatalf("an elapsed interval must allow a fetch (%d calls)", mixed.callCount())
 	}
 	for _, s := range rec2.Sources {
 		if s.SourceID == "mixed" && (s.NextPollAt != nil || s.Relevance == nil) {

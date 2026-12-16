@@ -1,0 +1,19 @@
+{{- /* League context label (issue #563 / HS-RD-06). Input: dict
+     story        the story whose `leagues` field is labelled
+     leagueNames  map of league ID to short name (from the snapshot's
+                  competitions index, never hard-coded in a template)
+
+  Returns the league short names joined with ", " (at most two, so a
+  wide story never floods the compact sidebar lines); empty when the
+  story carries no known league. */ -}}
+{{- $labels := slice -}}
+{{- range .story.leagues -}}
+  {{- with index $.leagueNames . -}}
+    {{- if not (in $labels .) -}}{{- $labels = $labels | append . -}}{{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- if gt (len $labels) 2 -}}
+  {{- delimit (first 2 $labels) ", " -}}
+{{- else -}}
+  {{- delimit $labels ", " -}}
+{{- end -}}

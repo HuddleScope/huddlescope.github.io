@@ -9,7 +9,8 @@
 // Markup contract (web/layouts/partials/league/team-filter.html,
 // team-list.html and team-groups.html):
 //   [data-team-directory]   the directory the form filters
-//   [data-team]             one team entry; data-terms "name|abbr|alias",
+//   [data-team]             one team entry; data-terms "name|abbr|alias"
+//                           (the conf/teams/ aliases since issue #564),
 //                           data-league (league ID) and data-conference
 //                           ("<league>/<conference>", scoped by league, so
 //                           conferences sharing an ID across subdivisions
@@ -172,6 +173,13 @@
       };
       var active = isActive(state);
       var shown = 0;
+      // Issue #564 (keyboard traversal): a filter can hide the entry a
+      // keyboard user is standing on, and the browser then drops focus to
+      // <body>. Remember it here so apply() can return focus to the search
+      // input once the entry is hidden.
+      var doc = scope.ownerDocument;
+      var focused = doc && doc.activeElement;
+      var focusedEntry = focused && focused.closest ? focused.closest('[data-team]') : null;
       entries.forEach(function (entry) {
         var visible = !active || matches(entry, state);
         entry.el.hidden = !visible;
@@ -184,6 +192,9 @@
         var target = document.getElementById(a.getAttribute('href').slice(1));
         a.parentElement.hidden = active && !!target && target.hidden;
       });
+      if (focusedEntry && focusedEntry.hidden && search) {
+        search.focus();
+      }
       if (count) {
         count.textContent = active
           ? 'Showing ' + shown + ' of ' + plural(entries.length, 'team', 'teams')
