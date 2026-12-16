@@ -288,6 +288,9 @@ func (r *Runner) RunIngestLeagues(ctx context.Context, mode string, staleAfter t
 	appOpts = append(appOpts, application.WithRepository(repo))
 	appOpts = append(appOpts, application.WithLookback(cfg.LookbackWindow))
 	appOpts = append(appOpts, application.WithPublicationSkew(cfg.PublicationSkew))
+	// Issue #581: bound the ingest fan-out; FetchLimit resolves the
+	// default when the operator has not set HSC_FETCH_CONCURRENCY.
+	appOpts = append(appOpts, application.WithFetchConcurrency(cfg.FetchLimit()))
 
 	// Registry-driven ingestion with real HTTP fetchers
 	rateLimiter := rss.NewHostRateLimiter(1 * time.Second)
@@ -697,6 +700,12 @@ func (r *Runner) RunIngestLeagues(ctx context.Context, mode string, staleAfter t
 	runRecord := app.RunIngestOnly(runCtx, now)
 	result.Result = &runRecord
 	result.StoryReads = app.StoryReads()
+
+	// Issue #581: report how the network stage actually ran, so the fan-out
+	// is measurable from the run output rather than assumed from the config.
+	if phase := app.FetchPhase(); phase.Sources > 0 {
+		_, _ = fmt.Fprintf(r.out, "Fetch phase: %s\n", phase)
+	}
 
 	// If the lease was lost during the pipeline, force a failed outcome: the
 	// homepage must NOT be committed by a holder that no longer owns the lease
