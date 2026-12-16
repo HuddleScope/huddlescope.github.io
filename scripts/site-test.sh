@@ -2919,6 +2919,88 @@ check_internal_links "$RD08_OUT"
 log "PASS: HS-RD-08 global search index and dialog"
 
 # =============================================================================
+# Issue #566 / HS-RD-09: Following and My teams with local preferences
+# =============================================================================
+# The follow stars (web/layouts/partials/follow-star.html) and the merged
+# feed (web/layouts/following/, web/assets/js/following.js) store the
+# followed team slugs on the device through assets/js/prefs.js — no
+# account, no server writes. The feed reads the bounded public index
+# /following/index.json (story i/s/t/at/lg/ts plus team s/n/l), fetched on
+# first use only. Browsers test the behaviour (stars, the sidebar panel,
+# deduplication, the league filter, blocked storage) in
+# tests/visual/following.spec.mjs and tests/js/following.test.mjs; here
+# the rendered index and markup contract.
+rd09_fail() { log "FAIL: HS-RD-09: $*"; exit 1; }
+log "TEST: HS-RD-09 following feed index and markup"
+RD09_WS="$WORK_DIR/case-rd09"
+fixture_workspace "$RD09_WS" leagues
+RD09_OUT="$WORK_DIR/case-rd09-out"
+if ! hugo -s "$RD09_WS" --destination "$RD09_OUT" >> "$LOG_FILE" 2>&1; then
+  rd09_fail "the following snapshot must build"
+fi
+RD09_INDEX="$RD09_OUT/following/index.json"
+[[ -f "$RD09_INDEX" ]] || rd09_fail "the site must publish /following/index.json"
+# Counts and caps: the index reports its own sizes and never exceeds the
+# configured bounds ([params.following] maxStories / maxTeams).
+jq -e '(.count == (.stories | length)) and (.teamCount == (.teams | length))
+       and (.count <= .maxStories) and (.teamCount <= .maxTeams)' "$RD09_INDEX" > /dev/null \
+  || rd09_fail "the index counts must match its arrays and respect the caps"
+# Story entries carry the merge contract only: story ID (the dedup key),
+# slug, title, time, league and team slugs — never an article body.
+jq -e '(([.stories[] | keys] | add | unique) - ["i","s","t","at","lg","ts"] | length) == 0' "$RD09_INDEX" > /dev/null \
+  || rd09_fail "story entries must carry only the public fields i, s, t, at, lg, ts"
+jq -e '[.stories[].i] | length == (unique | length)' "$RD09_INDEX" > /dev/null \
+  || rd09_fail "story IDs must be unique (the client deduplicates by them)"
+# Team entries: slug and name required, league label optional.
+jq -e 'all(.teams[]; (.s | type == "string") and (.n | type == "string") and ((.l? // "x") | type == "string"))' "$RD09_INDEX" > /dev/null \
+  || rd09_fail "team entries must carry a slug, a name and an optional league label"
+jq -e '[.teams[].s] | length == (unique | length)' "$RD09_INDEX" > /dev/null \
+  || rd09_fail "two teams must not share one slug (the stored preference keys on it)"
+# Public data only: no demo markers, no absolute URLs, no secrets.
+if grep -qE 'example\.com|seed-run-|summary|token|password|https?://' "$RD09_INDEX"; then
+  rd09_fail "the index must carry public fields only (no bodies, URLs or markers)"
+fi
+RD09_SIZE=$(wc -c < "$RD09_INDEX" | tr -d ' ')
+[[ "$RD09_SIZE" -lt 65536 ]] || rd09_fail "the fixture index is $RD09_SIZE bytes (must stay under 64 KiB)"
+# The feed page renders its shell and the server-side empty state; the
+# index URL is absolute on the page so the client fetches exactly one file.
+grep -q 'data-following-page' "$RD09_OUT/following/index.html" \
+  || rd09_fail "the feed page must render the following page shell"
+grep -q 'data-following-index="/following/index.json"' "$RD09_OUT/following/index.html" \
+  || rd09_fail "the feed page must point at the published index"
+grep -q 'You are not following any teams yet.' "$RD09_OUT/following/index.html" \
+  || rd09_fail "the feed page must render the empty state server-side"
+grep -q '<div class="following-controls" data-following-controls hidden>' "$RD09_OUT/following/index.html" \
+  || rd09_fail "the feed controls must render hidden until teams are followed"
+# The stars render hidden on the team page and every directory entry, and
+# the script is fingerprinted on every page that can show one.
+for page in "$RD09_OUT/index.html" "$RD09_OUT/following/index.html" "$RD09_OUT/nfl/teams/detroit-lions/index.html" "$RD09_OUT/teams/index.html"; do
+  grep -qE '<script src="/js/following\.min\.[0-9a-f]+\.js" integrity="sha256-[^"]+" defer></script>' "$page" \
+    || rd09_fail "$page must load the fingerprinted following script"
+done
+grep -q '<button type="button" class="follow-star" data-follow-star' "$RD09_OUT/nfl/teams/detroit-lions/index.html" \
+  || rd09_fail "the team page must render the follow star"
+grep -q 'aria-pressed="false" hidden' "$RD09_OUT/nfl/teams/detroit-lions/index.html" \
+  || rd09_fail "the follow star must render hidden with aria-pressed false"
+RD09_STARS=$(grep -c 'class="follow-star" data-follow-star' "$RD09_OUT/teams/index.html" | tr -d ' ')
+[[ "$RD09_STARS" -ge 5 ]] || rd09_fail "the team directory must carry a star per entry (got $RD09_STARS)"
+# The masthead carries Following (server-rendered; the Explore disclosure
+# is its narrow-screen home) and the sidebar keeps the reserved panel.
+grep -q '<a href="/following/">Following</a>' "$RD09_OUT/index.html" \
+  || rd09_fail "the masthead must link Following server-rendered"
+grep -q '<div class="sidebar-panel" data-my-teams-panel hidden>' "$RD09_OUT/index.html" \
+  || rd09_fail "the homepage must keep the My teams panel reserved (hidden)"
+# The script stores through the shared preference helper only: no direct
+# storage APIs, no HTML injection, no cookies, no absolute URLs.
+if grep -nE 'innerHTML|insertAdjacentHTML|document\.write|localStorage|sessionStorage|document\.cookie|https?://' "$SRC_WEB_DIR/assets/js/following.js"; then
+  rd09_fail "the following script must not use HTML injection, direct storage or absolute URLs"
+fi
+grep -q 'HSPrefs' "$SRC_WEB_DIR/assets/js/following.js" \
+  || rd09_fail "the following script must store through the shared preference helper"
+check_internal_links "$RD09_OUT"
+log "PASS: HS-RD-09 following feed index and markup"
+
+# =============================================================================
 # Issue #409 / UX-08: publisher directory
 # =============================================================================
 # /sources/ is built from data/sources.json (issue #408): one card per

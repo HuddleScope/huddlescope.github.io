@@ -30,6 +30,9 @@
       <span class="teams-name">{{ .Title }}</span>
       <span class="teams-count">{{ len .Pages }} {{ if eq (len .Pages) 1 }}story{{ else }}stories{{ end }}</span>
     </a>
+    {{- /* Issue #566 (HS-RD-09): the follow star on every directory
+           entry. Rendered hidden; assets/js/following.js reveals it. */ -}}
+    {{ partial "follow-star.html" (dict "slug" $team.slug "name" .Title) }}
   </li>
   {{- end }}
   {{- end }}

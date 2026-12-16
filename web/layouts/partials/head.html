@@ -77,6 +77,15 @@
   {{- $prefs := . | resources.Minify | resources.Fingerprint }}
 <script src="{{ $prefs.RelPermalink }}" integrity="{{ $prefs.Data.Integrity }}" defer></script>
 {{- end }}
+{{- /* Issue #566 (HS-RD-09): the follow stars and the My teams feed.
+   Loaded everywhere because the stars live on team pages, the team
+   directories and the reserved homepage panel; the feed index is fetched
+   only on the /following/ page, on first use. Progressive enhancement:
+   without it the stars stay hidden. */}}
+{{- with resources.Get "js/following.js" }}
+  {{- $following := . | resources.Minify | resources.Fingerprint }}
+<script src="{{ $following.RelPermalink }}" integrity="{{ $following.Data.Integrity }}" defer></script>
+{{- end }}
 {{- with resources.Get "js/views.js" }}
   {{- $views := . | resources.Minify | resources.Fingerprint }}
 <script src="{{ $views.RelPermalink }}" integrity="{{ $views.Data.Integrity }}" defer></script>

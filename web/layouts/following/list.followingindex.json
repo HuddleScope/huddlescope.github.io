@@ -1,0 +1,82 @@
+{{- /* The following feed index (issue #566 / HS-RD-09): /following/index.json.
+
+       Built at publication time from the same `storyPages`/`teams`
+       projection the pages come from (the same source as the search
+       index, issue #33), so it can never name a story the site does not
+       publish. The client (assets/js/following.js) fetches it on FIRST
+       USE only, on the /following/ page, and merges the stories of the
+       teams stored on the device — deduplicating by story ID (`i`).
+
+       Public fields only:
+         i  story ID (the deduplication key — the same ID the pages use)
+         s  story slug (the story page lives at /stories/<s>/)
+         t  story title
+         at last publication time, RFC3339 ("" when unknown)
+         lg first league short name ("" when the story has no league)
+         ts the story's team slugs (omitted when it names none)
+         s/n/l team slug, name and league short name (the `teams` array)
+
+       Bounded by [params.following] maxStories (newest stories first) and
+       maxTeams. Deterministic: the projection is ordered newest first with
+       the slug breaking ties and the teams sort by slug, so two builds
+       emit byte-identical files. */ -}}
+{{- $idx := partialCached "league/index.html" "league-index" }}
+{{- $max := 2000 }}
+{{- $maxTeams := 500 }}
+{{- with site.Params.following }}
+  {{- with .maxStories }}{{ $max = int . }}{{ end }}
+  {{- with .maxTeams }}{{ $maxTeams = int . }}{{ end }}
+{{- end }}
+{{- $pages := slice }}
+{{- $stories := slice }}
+{{- $teams := slice }}
+{{- with hugo.Data.homepage }}
+  {{- $pages = .storyPages | default slice }}
+  {{- $stories = .stories | default slice }}
+  {{- $teams = .teams | default slice }}
+{{- end }}
+{{- $storyIdx := newScratch }}
+{{- range $stories }}{{ $storyIdx.SetInMap "stories" .id . }}{{ end }}
+{{- /* A later entry owns a repeated slug (issue #345): index the owning
+       entry, exactly like the search index. */}}
+{{- $lastIdx := newScratch }}
+{{- range $i, $p := $pages }}{{ $lastIdx.Set $p.slug $i }}{{ end }}
+{{- $all := slice }}
+{{- range $i, $p := $pages }}
+  {{- if eq ($lastIdx.Get $p.slug) $i }}
+    {{- $at := $p.lastPublishedAt | default "" }}
+    {{- $lg := "" }}
+    {{- with ($storyIdx.Get "stories") }}{{ with index . $p.storyId }}
+      {{- with .leagues }}{{ with index $idx.byID (index . 0) }}{{ $lg = .shortName | default .name }}{{ end }}{{ end }}
+    {{- end }}{{- end }}
+    {{- $all = $all | append (dict "at" $at "slug" $p.slug "storyId" $p.storyId "title" $p.title "league" $lg "teams" ($p.teams | default slice)) }}
+  {{- end }}
+{{- end }}
+{{- /* Newest first; undated stories (at "") sort last; the slug breaks ties
+       (stable sort) so the file is byte-identical across builds. */}}
+{{- $ordered := sort (sort $all "slug" "asc") "at" "desc" }}
+{{- $entries := slice }}
+{{- range $ordered }}
+  {{- if ge (len $entries) $max }}{{- break }}{{ end }}
+  {{- $e := dict "i" .storyId "s" .slug "t" .title }}
+  {{- with .at }}{{ $e = merge $e (dict "at" .) }}{{ end }}
+  {{- with .league }}{{ $e = merge $e (dict "lg" .) }}{{ end }}
+  {{- with .teams }}{{ $e = merge $e (dict "ts" .) }}{{ end }}
+  {{- $entries = $entries | append $e }}
+{{- end }}
+{{- /* One entry per team that has a page (a league without a section has
+       none), sorted by slug and capped — the client resolves the followed
+       IDs against this list and reports the ones it no longer knows. */}}
+{{- $teamEntries := slice }}
+{{- range sort $teams "slug" "asc" }}
+  {{- if ge (len $teamEntries) $maxTeams }}{{- break }}{{ end }}
+  {{- $team := . }}
+  {{- with site.GetPage (printf "/teams/%s" .slug) }}
+    {{- $e := dict "s" $team.slug "n" $team.name }}
+    {{- with $team.league }}{{ with index $idx.byID . }}{{ $e = merge $e (dict "l" (.shortName | default .name)) }}{{ end }}{{ end }}
+    {{- $teamEntries = $teamEntries | append $e }}
+  {{- end }}
+{{- end }}
+{{- $generatedAt := "" }}
+{{- with hugo.Data.homepage }}{{ with .generatedAt }}{{ $generatedAt = . }}{{ end }}{{ end }}
+{{- jsonify (dict "maxStories" $max "maxTeams" $maxTeams "count" (len $entries) "teamCount" (len $teamEntries) "generatedAt" $generatedAt "stories" $entries "teams" $teamEntries) }}

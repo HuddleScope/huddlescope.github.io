@@ -1,0 +1,10 @@
+{{- /* The follow star (issue #566 / HS-RD-09): the labeled follow/unfollow
+       control for one team, on team pages and in the team directories.
+       Rendered hidden: assets/js/following.js reveals it and keeps its
+       label ("Follow"/"Following"), aria-pressed and accessible name in
+       sync with the device preference (stable ID = the team slug). Without
+       the script the star does not exist and no dead control is served.
+       Input: dict "slug" (the stable team ID) and "name" (the label). */ -}}
+<button type="button" class="follow-star" data-follow-star
+  data-team-slug="{{ .slug }}" data-team-name="{{ .name }}"
+  aria-pressed="false" hidden><span class="follow-star-mark" aria-hidden="true">&#9733;</span> <span data-follow-star-label>Follow</span></button>

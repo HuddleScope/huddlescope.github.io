@@ -17,6 +17,7 @@ data files it renders are described in [README-data.md](README-data.md).
   - [Team pages (issue #266)](#team-pages-issue-266)
   - [Team directory search with aliases (issue #564)](#team-directory-search-with-aliases-issue-564)
   - [Global search dialog (issue #565)](#global-search-dialog-issue-565)
+  - [Following and My teams (issue #566)](#following-and-my-teams-issue-566)
   - [League sections (issue #313)](#league-sections-issue-313)
   - [Scoped RSS feeds (issues #441/#442/#443/#444/#445)](#scoped-rss-feeds-issues-441442443444445)
   - [People, topics and the tag cloud (issues #264/#265)](#people-topics-and-the-tag-cloud-issues-264265)
@@ -369,6 +370,48 @@ JavaScript) and the **Cmd/Ctrl+K** shortcut open the dialog
   shape and caps, public fields only, hidden dialog + fingerprinted
   script on every page, script hygiene), `tests/visual/search.spec.mjs`
   (the archive index keeps its contract with the new fields).
+
+### Following and My teams (issue #566)
+
+A reader can follow teams **on the device** — no account, no server
+writes — and get one merged, newest-first feed across those teams:
+
+- **The star**: `partials/follow-star.html` renders the labeled
+  follow/unfollow button on team pages (`teams/term.html`) and every team
+  directory entry (`partials/league/team-list.html`). It renders hidden;
+  `assets/js/following.js` reveals it and keeps `aria-pressed`, the
+  "Follow"/"Following" label and the sidebar panel in sync. Without
+  JavaScript no dead control is served.
+- **Stable ID on the device**: the followed teams are the team **slugs**
+  (the registry ID used by the snapshot and the directories), stored as a
+  bounded list (50 teams) through `assets/js/prefs.js` under the versioned
+  key `huddlescope:following:v1`. Blocked storage degrades to a
+  per-page session instead of failing; the feed page says so.
+- **The merged feed**: `/following/` (`layouts/following/list.html`)
+  merges recent stories across the followed teams, deduplicated by story
+  ID, newest first, with a league filter when the followed teams span
+  more than one league. It fetches exactly one bounded public file,
+  `/following/index.json` (the `followingIndex` output format, capped by
+  `[params.following]` maxStories/maxTeams), on first use only. Stories
+  carry only public fields (`i/s/t/at/lg/ts`); teams only `s/n/l`.
+- **Empty, removed and disabled**: a fresh browser gets the server-rendered
+  empty state; followed teams that no longer publish coverage are reported
+  ("One followed team no longer publishes coverage here."), never
+  silently dropped; Clear returns the device to the empty state.
+- **My teams sidebar panel** (`_default/home.html`): reserved hidden,
+  revealed by the script with the followed count, Manage (the directory)
+  and View my feed links, and a session-only note when storage is
+  blocked. It never fetches the index — only the feed page does.
+- Masthead: **Following** joins the server-rendered navigation
+  (`hugo.toml` menu weight 26; the Explore disclosure is its narrow-screen
+  home).
+- Tests: `tests/js/following.test.mjs` (pure helpers: parsing, merging,
+  dedup, caps, league labels) and `tests/visual/following.spec.mjs`
+  (stars, reload persistence, two teams sharing a story appearing once,
+  league filter, removed team, failed fetch retry, blocked storage, and
+  **GET-only** network: no account or server writes). The HS-RD-09 block
+  in `scripts/site-test.sh` pins the index shape/caps, the hidden-star
+  markup and the script hygiene.
 
 ### League sections (issue #313)
 
