@@ -3232,6 +3232,108 @@ grep -q '<a href="/stories/">Browse all stories</a>' "$EMPTY_WS/public/archive/i
 log "PASS: HS-033 date archive (months, pagination, ownership) and static search (index, cap, no-JS fallback)"
 
 # =============================================================================
+# Issue #573: a month of the date archive is resolved once per build
+# =============================================================================
+# Hugo renders a list template once per paginator page, so the month's story
+# slugs must not be resolved inside layouts/archive/term.html: an n-story
+# month at pageSize P would then run n site.GetPage lookups on each of its
+# ceil(n/P) pages (n x ceil(n/P) instead of n), which is what made the date
+# archive quadratic in the size of its largest month — the same mistake the
+# note in partials/stories/archive-order.html records for /stories/
+# (issue #506). The term layout reads the month through partialCached keyed
+# by the month, so the lookups run once per month per build. These guards
+# fail if that resolution moves back into the per-page template.
+log "TEST: HS-573 date archive month resolution"
+hs573_fail() { log "FAIL: HS-573: $*"; exit 1; }
+
+if grep -rn 'site\.GetPage' "$SRC_WEB_DIR/layouts/archive/" >> "$LOG_FILE" 2>&1; then
+  hs573_fail "an archive layout resolves story pages inline: Hugo renders it once per paginator page, so a month would be scanned once per output page instead of once per build"
+fi
+[[ -f "$SRC_WEB_DIR/layouts/partials/archive/month-stories.html" ]] \
+  || hs573_fail "the cached month resolver partial is missing"
+grep -q 'partialCached "archive/month-stories.html" . .Params.month' "$SRC_WEB_DIR/layouts/archive/term.html" \
+  || hs573_fail "the month pages must read their stories through partialCached keyed by the month (a constant key would make every month share one list)"
+# The resolver is only ever reached through the cache: an uncached partial
+# call runs the month's lookups again on every paginator page, which is the
+# regression this guard exists to catch.
+if grep -rn 'partial "archive/month-stories.html"' "$SRC_WEB_DIR/layouts/" >> "$LOG_FILE" 2>&1; then
+  hs573_fail "the month resolver must be called through partialCached, never through a plain partial call"
+fi
+
+# The cached list is the whole month, not a page of it: a month of 30 stories
+# at pageSize 7 renders 5 pages and every story lands on exactly one of them,
+# newest first. The HS-033 case has two and three stories per month, so this
+# is the shape that exercises a month spanning several pages.
+ARCHIVE_BULK_WS="$WORK_DIR/case-archive-bulk"
+fixture_workspace "$ARCHIVE_BULK_WS" archive
+jq '
+  ([range(0; 28)] | map(
+    . as $i | ("archive-case-bulk-" + ($i | tostring)) as $s
+    | { storyId: $s, slug: $s,
+        firstSeenAt: "2024-03-01T00:00:00Z",
+        title: ("Archive case: bulk " + ($i | tostring)),
+        description: ("Archive case: bulk " + ($i | tostring) + " \u2014 summary."),
+        canonical: ("/stories/" + $s + "/"),
+        teams: [],
+        articles: [{ sourceId: "espn", sourceName: "ESPN",
+                     url: ("https://espn.example.com/nfl/" + $s),
+                     title: ("ESPN coverage of " + $s),
+                     publishedAt: "2024-03-02T00:00:00Z" }],
+        source: "espn", pageKey: $s,
+        firstPublishedAt: "2024-03-01T00:00:00Z",
+        lastPublishedAt: "2024-03-02T00:00:00Z" })) as $bulk
+  | .storyPages += $bulk
+  | .stories += ($bulk | map({
+      id: .storyId, title: .title, summary: .description,
+      firstPublishedAt: .firstPublishedAt, lastPublishedAt: .lastPublishedAt,
+      score: 50, evidenceLevel: "reported", evidenceLevelCSS: "reported",
+      publishers: [{ id: "espn-nfl", name: "ESPN", url: "https://espn.example.com/nfl/x" }],
+      teams: [], storyPath: .canonical }))
+' "$FIXTURES_DIR/cases/archive/homepage.json" > "$ARCHIVE_BULK_WS/data/homepage.json"
+ARCHIVE_BULK_OUT="$WORK_DIR/case-archive-bulk-out"
+if ! HUGO_PARAMS_ARCHIVE_PAGESIZE=7 hugo -s "$ARCHIVE_BULK_WS" --destination "$ARCHIVE_BULK_OUT" >> "$LOG_FILE" 2>&1; then
+  hs573_fail "the archive snapshot must build with a 30-story month"
+fi
+ARCHIVE_BULK_MONTH="$ARCHIVE_BULK_OUT/archive/2024-03"
+# 30 stories at pageSize 7: page 1 plus page/2..page/5.
+# The month's stories are read back through the story identity every card
+# carries (data-story, set from the projection's storyId by
+# content/stories/_content.gotmpl). Pinning the headline markup instead would
+# make this test fail on any card change: the headline target depends on the
+# publisher count (#560) and the card is shared with the homepage views
+# (#561), so a listing test must not depend on either.
+ARCHIVE_BULK_IDS=()
+for page_file in "$ARCHIVE_BULK_MONTH/index.html" "$ARCHIVE_BULK_MONTH"/page/{2..5}/index.html; do
+  [[ -f "$page_file" ]] || hs573_fail "a 30-story month at pageSize 7 must render page 1 and pages 2-5 (missing $page_file)"
+  # A page without a single story is a failure to report, not a pipeline exit:
+  # grep finds nothing, and under pipefail that would end the run with no
+  # message at all.
+  page_ids="$(grep -o 'data-story="[^"]*"' "$page_file" | sed 's/^data-story="//; s/"$//')" || page_ids=""
+  [[ -n "$page_ids" ]] || hs573_fail "a page of a 30-story month must list its stories (${page_file#"$ARCHIVE_BULK_OUT"})"
+  while IFS= read -r story_id; do
+    if [[ -n "$story_id" ]]; then
+      ARCHIVE_BULK_IDS+=("$story_id")
+    fi
+  done <<< "$page_ids"
+done
+ARCHIVE_BULK_COUNT=${#ARCHIVE_BULK_IDS[@]}
+[[ "$ARCHIVE_BULK_COUNT" == "30" ]] \
+  || hs573_fail "a 30-story month must list all 30 stories across its pages (got $ARCHIVE_BULK_COUNT)"
+ARCHIVE_BULK_UNIQUE=$(printf '%s\n' "${ARCHIVE_BULK_IDS[@]}" | sort -u | wc -l | tr -d ' ')
+[[ "$ARCHIVE_BULK_UNIQUE" == "30" ]] \
+  || hs573_fail "every story of a month must land on exactly one of its pages (30 listed, $ARCHIVE_BULK_UNIQUE distinct)"
+[[ "${ARCHIVE_BULK_IDS[0]}" == "archive-case-march-c" ]] \
+  || hs573_fail "the cached month list must keep the projection order (newest first): ${ARCHIVE_BULK_IDS[0]}"
+# The cached list is the projection's order, not a re-sort: the fixture's own
+# stories (the newest of the month) come before the injected ones.
+[[ "${ARCHIVE_BULK_IDS[*]}" == "archive-case-march-c archive-case-march-b"* ]] \
+  || hs573_fail "the cached month list must keep the projection order (newest first): ${ARCHIVE_BULK_IDS[*]}"
+[[ ! -f "$ARCHIVE_BULK_MONTH/page/6/index.html" ]] \
+  || hs573_fail "a 30-story month at pageSize 7 must stop at page 5"
+
+log "PASS: HS-573 date archive (a month resolved once per build, complete across its pages)"
+
+# =============================================================================
 # Issue #251 / PUB-05: the repository tree was not touched
 # =============================================================================
 if [[ "$(site_tree_digest "$SRC_WEB_DIR")" != "$WEB_DIGEST_BEFORE" ]]; then
