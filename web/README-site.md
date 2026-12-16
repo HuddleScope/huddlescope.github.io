@@ -11,9 +11,11 @@ data files it renders are described in [README-data.md](README-data.md).
   - [Shared story card (issue #560)](#shared-story-card-issue-560)
   - [Story view modes (issue #561)](#story-view-modes-issue-561)
   - [Top-story rotator (issue #562)](#top-story-rotator-issue-562)
+  - [Sidebar Trending and Latest tabs (issue #563)](#sidebar-trending-and-latest-tabs-issue-563)
   - [Interior page rhythm (issue #402)](#interior-page-rhythm-issue-402)
   - [Publisher directory (issue #409)](#publisher-directory-issue-409)
   - [Team pages (issue #266)](#team-pages-issue-266)
+  - [Team directory search with aliases (issue #564)](#team-directory-search-with-aliases-issue-564)
   - [League sections (issue #313)](#league-sections-issue-313)
   - [Scoped RSS feeds (issues #441/#442/#443/#444/#445)](#scoped-rss-feeds-issues-441442443444445)
   - [People, topics and the tag cloud (issues #264/#265)](#people-topics-and-the-tag-cloud-issues-264265)
@@ -162,6 +164,37 @@ label, a short excerpt, publisher attribution and one quiet relevance hint.
 - Below 720 px of feed width the slide stacks photo over text; a story
   without an image it may shows renders no empty frame.
 
+### Sidebar Trending and Latest tabs (issue #563)
+
+The homepage sidebar unifies **Trending now** and **Latest updates** in one
+panel behind two tabs, with a My teams panel reserved below (issue #567).
+
+- **Trending now** ranks by a documented, deterministic recent-coverage
+  measure: stories first published or updated within 72 hours of
+  `generatedAt` come first, ordered by the count of distinct publishers
+  (descending), then by recency, then by story ID — the sort chain is a
+  sequence of stable Hugo `sort` calls, so two builds of an identical
+  snapshot produce byte-identical pages. Missing or unparseable dates rank
+  last without breaking the build. The list is capped at
+  `[params.homepage].trending` (default five), numbered by a CSS counter,
+  and deduplicated by story ID and primary article URL.
+- **Coordination with the rotator (issue #562)**: Trending candidates
+  exclude the rotator's stories, and a first pass skips stories whose
+  article already appears in Latest updates; a second pass fills any
+  remaining slots from the same order only when no alternatives exist.
+- **League and team context** travel with every item in both tabs: the
+  league label comes from the snapshot's competitions index (`partials/
+  item-league-label.html`, at most two leagues) and the team marks link to
+  team pages. Neither is hard-coded in templates.
+- **Tabs without scripts** (`assets/js/sidebar-tabs.js`, homepage only):
+  both lists are fully server-rendered; the script only reveals the hidden
+  tab strip and opens on Trending, toggling `aria-pressed` and panel
+  `hidden` — no re-render, no network, no content lost. Without JavaScript
+  the strip stays hidden and both lists stack.
+- **Empty states**: an accessible worded fallback with a working static
+  link to `/stories/` replaces each list when the snapshot has nothing to
+  show.
+
 ### Interior page rhythm (issue #402)
 
 League, team, conference and source pages share one vertical rhythm with the
@@ -263,6 +296,38 @@ for before/after comparisons of a layout change.
 - `partials/team-chips.html` renders team links on homepage cards, story
   cards and story pages.
 - RSS feeds are capped at the 50 most recent entries (`[services.rss]`).
+
+### Team directory search with aliases (issue #564)
+
+The searchable team directories (`/teams/` and `/<league>/teams/`, issue
+#406) also match the **aliases** of `conf/teams/`: "stamps" finds the
+Calgary Stampeders, "canes" the Miami Hurricanes, and an ambiguous name
+like "miami" lists every Miami team, each on its canonical league-section
+page.
+
+- The snapshot team entries carry a sorted, deduplicated `aliases` list
+  (`domain.sortedAliases`; omitempty, so teams without aliases marshal
+  byte-identically). The projection resolves team metadata from the
+  configured registry, so the committed visual fixture carries the aliases
+  too.
+- `partials/league/team-list.html` appends the aliases to each entry's
+  `data-terms` after the name, abbreviation and short name;
+  `assets/js/team-directory.js` indexes them like the other terms (no
+  change to the matcher). The form is rendered hidden, so the complete
+  directory and its canonical links work without JavaScript.
+- **Keyboard focus**: a filter that hides the team entry a keyboard user
+  is standing on returns focus to the search input instead of dropping it
+  on `<body>`.
+- League switching stays a local filter: it never pushes a history entry,
+  so Back restores the unfiltered directory, and the official site link
+  (#526), the team RSS link and the story counts are untouched. The
+  separate star control for following teams arrives with the My teams
+  work (#567); nothing in the directory claims it.
+- Contract tests: the HS-RD-07 block in `scripts/site-test.sh` (rendered
+  `data-terms`), `tests/visual/team-directory.spec.mjs` (alias and
+  ambiguous-name search, focus return, history/scroll behaviour on the
+  complete 300+ team directory built by `scripts/team-directory-build.sh`
+  from the live catalog).
 
 ### League sections (issue #313)
 
