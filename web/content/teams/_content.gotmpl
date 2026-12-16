@@ -51,6 +51,7 @@
         "divisionId" (.divisionId | default "")
         "divisionName" $division
         "website" (.website | default "")
+        "slug" .slug
         "aliases" (.aliases | default slice)
         "description" (printf "%s news on HuddleScope: the top-ranked active stories and the latest coverage, gathered from across the %s and credited to the original publishers." $about $where)
       )

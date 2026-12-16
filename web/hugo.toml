@@ -73,6 +73,18 @@ hasCJKLanguage = false
     isPlainText = true
     notAlternative = true
 
+  # Issue #566 (HS-RD-09): the following feed index. One JSON output on the
+  # /following/ page (content/following/_index.md,
+  # layouts/following/list.followingindex.json): story IDs, titles, slugs,
+  # times, leagues, team slugs and team names — public data only. Bounded by
+  # [params.following] (newest stories first); assets/js/following.js fetches
+  # it on first use only, on the feed page.
+  [outputFormats.followingIndex]
+    mediaType = "application/json"
+    baseName = "index"
+    isPlainText = true
+    notAlternative = true
+
 # Permalinks
 [permalinks]
   stories = "/stories/:slug/"
@@ -165,6 +177,15 @@ hasCJKLanguage = false
     maxEntries = 2000
     maxTeams = 500
 
+  # Following (issue #566 / HS-RD-09): the feed index at
+  # /following/index.json carries the `maxStories` most recently published
+  # stories (newest first, deduplicated by story ID on the client) and
+  # every team the client resolves the followed slugs against, bounded by
+  # `maxTeams`. Public data only; fetched on first use only.
+  [params.following]
+    maxStories = 2000
+    maxTeams = 500
+
 # Disable external CDNs
 disableCDN = true
 
@@ -198,6 +219,15 @@ enableEmoji = false
     name = "Teams"
     url = "/teams/"
     weight = 25
+
+  # Issue #566 (HS-RD-09): Following — the merged feed of the teams
+  # stored on the device. Like every other entry it is server-rendered;
+  # on narrow screens the Explore disclosure carries it.
+  [[menu.main]]
+    identifier = "following"
+    name = "Following"
+    url = "/following/"
+    weight = 26
 
   [[menu.main]]
     identifier = "topics"

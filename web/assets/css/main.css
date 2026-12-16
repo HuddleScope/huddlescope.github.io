@@ -3744,3 +3744,194 @@ html.search-dialog-open {
   color: var(--hs-muted);
   font-size: var(--hs-text-sm);
 }
+
+/* ------------------------------------------------------------------
+   15. Following and My teams (issue #566 / HS-RD-09)
+
+   The follow star, the reserved homepage panel once it is revealed and
+   the /following/ feed. The star is rendered hidden until
+   assets/js/following.js reveals it, so [hidden] must win over the
+   display rules below. */
+
+.follow-star {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--hs-space-1);
+  padding: 0.3rem 0.7rem;
+  border: 1px solid var(--hs-border-strong);
+  border-radius: 999px;
+  background: var(--hs-surface);
+  color: var(--hs-muted);
+  font: inherit;
+  font-size: var(--hs-text-sm);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.follow-star[hidden] {
+  display: none;
+}
+
+.follow-star:hover {
+  border-color: var(--hs-teal-ink);
+  color: var(--hs-teal-ink);
+}
+
+.follow-star[aria-pressed="true"] {
+  background: var(--hs-teal-tint);
+  border-color: var(--hs-teal-ink);
+  color: var(--hs-teal-ink);
+  font-weight: 600;
+}
+
+/* The star only takes space once the script reveals it, so the team page
+   is pixel-identical before the enhancement (and without it). */
+.team-follow {
+  margin: 0;
+}
+
+.team-follow > .follow-star:not([hidden]) {
+  margin-top: var(--hs-space-2);
+}
+
+/* Directory entries: the link fills the row, the star sits beside it. */
+.teams-list > li {
+  display: flex;
+  align-items: center;
+  gap: var(--hs-space-2);
+}
+
+.teams-list > li > .teams-link {
+  flex: 1;
+  min-width: 0;
+}
+
+.teams-list > li > .follow-star {
+  margin-right: var(--hs-space-2);
+}
+
+/* The reserved My teams panel, revealed while teams are followed. */
+.my-teams-body p {
+  margin: 0 0 var(--hs-space-2);
+}
+
+.my-teams-summary,
+.my-teams-session {
+  color: var(--hs-muted);
+  font-size: var(--hs-text-sm);
+}
+
+.my-teams-links {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: var(--hs-space-1);
+}
+
+.my-teams-link {
+  color: var(--hs-teal-ink);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.my-teams-link:hover {
+  text-decoration: underline;
+}
+
+.my-teams-clear,
+.following-clear {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--hs-muted);
+  font: inherit;
+  font-size: var(--hs-text-sm);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.my-teams-clear:hover,
+.following-clear:hover {
+  color: var(--hs-teal-ink);
+}
+
+/* The /following/ feed page. */
+.following-empty {
+  color: var(--hs-muted);
+}
+
+.following-status {
+  min-height: 1.5em;
+  margin: 0 0 var(--hs-space-2);
+  color: var(--hs-muted);
+  font-size: var(--hs-text-sm);
+}
+
+.following-controls[hidden] {
+  display: none;
+}
+
+.following-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--hs-space-3);
+  margin: 0 0 var(--hs-space-3);
+}
+
+.following-league-filter[hidden] {
+  display: none;
+}
+
+.following-league-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--hs-space-2);
+}
+
+.following-league-label {
+  color: var(--hs-muted);
+  font-size: var(--hs-text-sm);
+}
+
+.following-league {
+  padding: 0.3rem 0.5rem;
+  border: 1px solid var(--hs-border-strong);
+  border-radius: var(--hs-radius-sm);
+  background: var(--hs-surface);
+  color: var(--hs-text);
+  font: inherit;
+}
+
+.following-list {
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--hs-border);
+  list-style: none;
+}
+
+.following-item {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--hs-space-3);
+  padding: var(--hs-space-2);
+  border-bottom: 1px solid var(--hs-border);
+}
+
+.following-link {
+  color: var(--hs-text);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.following-link:hover {
+  color: var(--hs-teal-ink);
+  text-decoration: underline;
+}
+
+.following-meta {
+  color: var(--hs-muted);
+  font-size: var(--hs-text-sm);
+  white-space: nowrap;
+}

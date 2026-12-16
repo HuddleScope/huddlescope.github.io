@@ -388,9 +388,12 @@
                 {{ end }}
               </div>
             </div>
-            {{/* Reserved My teams panel (issue #563 / HS-RD-06): the slot
-                 below the Trending/Latest panel that the saved-teams work
-                 (#567) fills. It reserves no space until then. */}}
+            {{/* My teams panel (issue #563 / HS-RD-06, filled by issue
+                 #566 / HS-RD-09): the reserved slot below the
+                 Trending/Latest panel. assets/js/following.js reveals it
+                 while at least one team is followed on this device and
+                 fills it with the count plus Manage and View my feed.
+                 It reserves no space while empty. */}}
             <div class="sidebar-panel" data-my-teams-panel hidden>
               <div class="section-heading"><h2 id="my-teams-heading">My teams</h2><span class="section-line" aria-hidden="true"></span></div>
             </div>
