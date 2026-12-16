@@ -10,6 +10,7 @@ data files it renders are described in [README-data.md](README-data.md).
   - [Homepage shell (issue #558)](#homepage-shell-issue-558)
   - [Shared story card (issue #560)](#shared-story-card-issue-560)
   - [Story view modes (issue #561)](#story-view-modes-issue-561)
+  - [Top-story rotator (issue #562)](#top-story-rotator-issue-562)
   - [Interior page rhythm (issue #402)](#interior-page-rhythm-issue-402)
   - [Publisher directory (issue #409)](#publisher-directory-issue-409)
   - [Team pages (issue #266)](#team-pages-issue-266)
@@ -138,6 +139,28 @@ the loaded items and the scroll position; nothing is re-rendered.
   handled centrally, and `HSPrefs.persistent` reports whether the write
   survives a reload. Theme (#570), teams (#571) and bookmarks/history
   (#567) reuse it instead of touching storage directly.
+
+### Top-story rotator (issue #562)
+
+The homepage opens on the **top-story rotator** instead of a slogan and
+stacked highlight cards: the top `[params.homepage].featured` stories (capped
+at four) as split slides — photo left at 52%, text right — with a TOP STORY
+label, a short excerpt, publisher attribution and one quiet relevance hint.
+
+- **Manual navigation only** (`assets/js/featured.js`, loaded on the
+  homepage alone): previous/next buttons with a `1 / N` position readout in
+  a polite status region, arrow keys while a control has focus, wrap-around
+  at both ends, and never autoplay. The controls render `hidden` and are
+  revealed by the script in a reserved row, so nothing shifts (CLS).
+- **Without JavaScript** every slide stays visible in order and the controls
+  stay hidden; a single candidate renders one split card without controls
+  and zero candidates render no rotator at all.
+- **One story at a time**: the rotator's stories are the top of the same
+  by-score order as the ranked feed, so they stay out of the feed and the
+  sidebar, and a story that loses the lead in a later snapshot returns to
+  the feed in rank order by itself.
+- Below 720 px of feed width the slide stacks photo over text; a story
+  without an image it may shows renders no empty frame.
 
 ### Interior page rhythm (issue #402)
 

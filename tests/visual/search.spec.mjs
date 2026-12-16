@@ -29,7 +29,7 @@ test.describe('without JavaScript', () => {
   test('/stories/ lists every story and keeps the search form hidden', async ({ page }) => {
     await page.goto('/stories/');
     await expect(form(page)).toBeHidden();
-    await expect(storyCards(page)).toHaveCount(3);
+    await expect(storyCards(page)).toHaveCount(7);
     await expect(page.locator('.page-note a[href="/archive/"]')).toHaveText('Browse the archives by month');
   });
 
@@ -37,13 +37,13 @@ test.describe('without JavaScript', () => {
     await page.goto('/archive/');
     await expect(page.locator('.archive-year-title')).toHaveText(['2026']);
     await expect(page.locator('.archive-months a[href="/archive/2026-11/"]')).toHaveText('November 2026');
-    await expect(page.locator('.archive-count')).toHaveText('3 stories');
+    await expect(page.locator('.archive-count')).toHaveText('7 stories');
 
     await page.goto('/archive/2026-11/');
     await expect(page.locator('h1')).toHaveText('November 2026');
-    await expect(storyCards(page)).toHaveCount(3);
-    // Newest first: the 09:30 Cowboys trade leads the month.
-    await expect(storyCards(page).first().locator('.story-title a')).toHaveText(COWBOYS);
+    await expect(storyCards(page)).toHaveCount(7);
+    // Newest first: the injury report (Nov 20) leads the month.
+    await expect(storyCards(page).first().locator('.story-title a')).toHaveText('Week 12 injury report: three starters limited, one added to taxi');
   });
 });
 
@@ -99,12 +99,17 @@ test.describe('the precomputed index', () => {
     expect(response.ok()).toBeTruthy();
     expect(response.headers()['content-type']).toContain('application/json');
     const doc = await response.json();
-    expect(doc.count).toBe(3);
+    expect(doc.count).toBe(7);
     expect(doc.maxEntries).toBeGreaterThan(0);
+    // Newest first: the Week 12 injury report (09:30) leads the month.
     expect(doc.entries.map((e) => e.s)).toEqual([
+      'week-12-injury-report-three-starters-limited-one-added-to-taxi',
       'cowboys-acquire-pro-bowl-edge-rusher-in-deadline-trade-with-jaguars',
       'report-chiefs-and-all-pro-quarterback-agree-to-record-breaking-five-year-310-million-contract-extension-that-includes-a-no-trade-clause-250-million-guaranteed-and-an-option-year-the-richest-deal-in',
       '49ers-sign-kicker',
+      'rookie-rusher-answers-critics-with-career-best-142-yards',
+      'trading-week-three-veteran-starters-courted-around-the-league',
+      'schedule-note-contenders-face-four-road-games-in-five-weeks',
     ]);
     for (const entry of doc.entries) {
       // Title, slug and month only — never credentials or internal IDs.

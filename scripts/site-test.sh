@@ -1092,14 +1092,20 @@ log "PASS: idempotency path (outputs identical across builds)"
 
 log "TEST: HS-015 homepage assertions"
 
-# HS-015: Verify homepage contains featured section
-if ! grep -q 'Featured story' "$WEB_DIR/public/index.html"; then
-  log "FAIL: featured story section not found in homepage"
+# HS-015: Verify the homepage opens on the top-story rotator (issue #562):
+# one featured story with manual navigation, the TOP STORY label and the
+# position/previous/next controls.
+if ! grep -q 'data-featured-rotator' "$WEB_DIR/public/index.html" || ! grep -q '>Top story</span>' "$WEB_DIR/public/index.html" || ! grep -q 'data-featured-controls hidden' "$WEB_DIR/public/index.html"; then
+  log "FAIL: top-story rotator not found in homepage"
   exit 1
 fi
 
-# HS-015: Verify homepage contains ranked/latest sections
-if ! grep -q 'Top ranked stories' "$WEB_DIR/public/index.html"; then
+# HS-015: Verify homepage contains ranked/latest sections. Issue #562: the
+# top-story rotator holds the top stories, and the ranked feed only renders
+# when stories remain beyond its slots — this 3-story sample has none, so
+# the rotator satisfies the homepage-sections contract here (the featured=1
+# build in the HS-RD-05 block asserts the ranked feed explicitly).
+if ! grep -q 'Top ranked stories' "$WEB_DIR/public/index.html" && ! grep -q 'data-featured-rotator' "$WEB_DIR/public/index.html"; then
   log "FAIL: top ranked stories section not found in homepage"
   exit 1
 fi
@@ -1251,7 +1257,7 @@ log "PASS: editorial homepage layout regressions"
 # and the paginated story archive. The default config renders featured +
 # ranked capacity; a second build overrides the limits through config only
 # (HUGO_PARAMS_* environment variables) and must change the homepage.
-if ! grep -q 'data-home-cards="21"' "$WEB_DIR/public/index.html"; then
+if ! grep -q 'data-home-cards="24"' "$WEB_DIR/public/index.html"; then
   log "FAIL: homepage must declare its configured card capacity (featured + ranked)"
   exit 1
 fi
@@ -1261,8 +1267,11 @@ if ! grep -q 'href="/stories/">More stories' "$WEB_DIR/public/index.html"; then
 fi
 NEWS06_OUT="$TEST_FIXTURES_DIR/news06-public"
 # latestmin=0 turns off the latest reservation (issue #132) so the by-team
-# section, not latest, gets the unseen stories of this small sample.
-if ! HUGO_PARAMS_HOMEPAGE_RANKED=0 HUGO_PARAMS_HOMEPAGE_LATESTMIN=0 HUGO_PARAMS_ARCHIVE_PAGESIZE=1 hugo -s "$WEB_DIR" --destination "$NEWS06_OUT" >> "$LOG_FILE" 2>&1; then
+# section, not latest, gets the unseen stories of this small sample. Issue
+# #562: the default featured count is 4, which on this 3-story sample would
+# leave the small sections nothing to pick, so featured=1 keeps the NEWS-06
+# contract under test (featured excluded, by-team picks the next team).
+if ! HUGO_PARAMS_HOMEPAGE_FEATURED=1 HUGO_PARAMS_HOMEPAGE_RANKED=0 HUGO_PARAMS_HOMEPAGE_LATESTMIN=0 HUGO_PARAMS_ARCHIVE_PAGESIZE=1 hugo -s "$WEB_DIR" --destination "$NEWS06_OUT" >> "$LOG_FILE" 2>&1; then
   log "FAIL: hugo build with homepage config overrides failed"
   exit 1
 fi
@@ -1271,8 +1280,9 @@ if ! grep -q 'data-home-cards="1"' "$NEWS06_INDEX" || [[ "$(grep -c '<article cl
   log "FAIL: homepage limits must change through config only (ranked=0 → 1 card)"
   exit 1
 fi
-# Fixture: the featured story is the chiefs story, so the by-team section
-# picks the next most recent team story (49ers) and latest gets the rest.
+# Fixture: with featured=1 ranked=0 the featured story is the chiefs story,
+# so the by-team section picks the next most recent team story (49ers) and
+# latest gets the rest.
 if ! grep -q 'class="team-headline-team" href="/nfl/teams/49ers/"' "$NEWS06_INDEX" || grep -q 'class="team-headline-team" href="/nfl/teams/chiefs/"' "$NEWS06_INDEX"; then
   log "FAIL: by-team section must show the latest unseen story per team"
   exit 1
@@ -1282,7 +1292,7 @@ section_urls() {
   sed -n "/$1/,/$2/p" "$NEWS06_INDEX" | grep -o 'href="https://[^"]*"' | sort -u
 }
 DUP_URLS=$({
-  section_urls 'id="featured-heading"' 'id="teams-heading"'
+  section_urls 'data-featured-rotator' 'id="teams-heading"'
   section_urls 'id="teams-heading"' 'id="latest-heading"'
   section_urls 'id="latest-heading"' 'class="sidebar-about"'
 } | sort | uniq -d)
@@ -1298,13 +1308,14 @@ fi
 log "PASS: NEWS-06 configurable homepage, team section, dedup and archive pagination"
 
 # Issue #132 / UI-03: latest updates are deduplicated against featured,
-# ranked and by-team stories. With default limits (1 featured, 20 ranked,
+# ranked and by-team stories. With default limits (4 featured, 20 ranked,
 # 8 teams, 15 latest, latestmin 5):
 #   large   (40 stories): >= 5 latest items, no URL repeated across sections;
-#   partial (24 stories): only 3 unseen stories, all 3 go to latest, no
-#                         repeats and no fallback;
-#   small   (the 3-story sample): every story is shown above, so latest
-#                         falls back to the newest stories, marked as such;
+#   partial (24 stories): every story is in featured or ranked, so latest
+#                         falls back to the newest non-featured stories;
+#   small   (the 3-story sample): every story is a rotator slide, so there
+#                         is nothing left for latest (issue #562: the lead
+#                         never repeats beside the top of the page);
 #   empty:  no latest list at all (checked with the PUB-05 empty case).
 log "TEST: UI-03 latest updates deduplication"
 latest_items() {
@@ -1312,7 +1323,7 @@ latest_items() {
 }
 latest_dup_urls() {
   {
-    sed -n '/id="featured-heading"/,/id="latest-heading"/p' "$1" | grep -o 'href="https://[^"]*"' | sort -u
+    sed -n '/data-featured-rotator/,/id="latest-heading"/p' "$1" | grep -o 'href="https://[^"]*"' | sort -u
     sed -n '/id="latest-heading"/,/class="sidebar-about"/p' "$1" | grep -o 'href="https://[^"]*"' | sort -u
   } | sort | uniq -d
 }
@@ -1338,13 +1349,17 @@ if [[ -n "$(latest_dup_urls "$LARGE_INDEX")" ]] || grep -q 'data-latest-fallback
   exit 1
 fi
 PARTIAL_INDEX="$(latest_case 24)"
-if [[ "$(latest_items "$PARTIAL_INDEX")" != "3" ]] || [[ -n "$(latest_dup_urls "$PARTIAL_INDEX")" ]] || grep -q 'data-latest-fallback' "$PARTIAL_INDEX"; then
-  log "FAIL: partial snapshot latest must list exactly its 3 unseen stories, without repeats"
+# Issue #562: featured + ranked cover all 24 stories, so latest falls back
+# to the newest non-featured stories (the fallback may repeat the ranked
+# feed — that is its documented small-feed behaviour — but never the
+# rotator's stories, and the lead never repeats beside the top of the page).
+if [[ "$(latest_items "$PARTIAL_INDEX")" != "5" ]] || ! grep -q 'data-latest-fallback' "$PARTIAL_INDEX" || sed -n '/id="latest-heading"/,/class="sidebar-about"/p' "$PARTIAL_INDEX" | grep -q '>Demo latest headline 1</a>'; then
+  log "FAIL: partial snapshot latest must fall back to the newest non-featured stories, never repeating the lead"
   exit 1
 fi
 SMALL_INDEX="$WEB_DIR/public/index.html"
-if ! grep -q 'data-latest-fallback' "$SMALL_INDEX" || [[ "$(latest_items "$SMALL_INDEX")" != "$(jq '.stories | length' "$WEB_DIR/data/homepage.json")" ]]; then
-  log "FAIL: small snapshot latest must fall back to the newest stories"
+if grep -q 'data-latest-fallback' "$SMALL_INDEX" || [[ "$(latest_items "$SMALL_INDEX")" != "0" ]] || ! grep -q 'class="latest-empty"' "$SMALL_INDEX"; then
+  log "FAIL: small snapshot: every story is a rotator slide, so latest must stay empty"
   exit 1
 fi
 log "PASS: UI-03 latest updates deduplication (large, partial, small)"
@@ -1716,7 +1731,10 @@ grep -q '>Original source</a>' "$CARDS" || card_fail "a publisher without a name
 # #132) lists the same headline again in the sidebar newswire. The feed
 # column carries the stable data-feed-container hook (issue #558).
 [[ "$(sed -n '/data-feed-container/,/class="home-sidebar"/p' "$CARDS" | grep -c 'Chiefs activate veteran tackle from injured reserve')" == "1" ]] || card_fail "a summary equal to the headline must not be repeated"
-[[ "$(grep -c '<p class="story-summary">' "$CARDS")" == "4" ]] || card_fail "empty summaries must render no summary paragraph"
+# Issue #562: the rotator slides carry featured-summary excerpts, the
+# ranked cards story-summary ones; between the two, every story with a
+# distinct, non-empty summary renders exactly one.
+[[ "$(grep -cE 'class="(story|featured)-summary"' "$CARDS")" == "4" ]] || card_fail "empty summaries must render no summary paragraph"
 sed -n '/Cowboys open the 21-day practice window/,/<\/article>/p' "$CARDS" > "$WORK_DIR/card-no-publishers.html"
 if grep -q '<a href=""' "$CARDS" || grep -q 'class="story-source"' "$WORK_DIR/card-no-publishers.html"; then
   card_fail "a story without publishers must render no empty link or source block"
@@ -1768,15 +1786,17 @@ fi
 IMG_HOME="$IMG_WS/public/index.html"
 img_fail() { log "FAIL: images: $*"; exit 1; }
 tr '\n' ' ' < "$IMG_HOME" | sed 's/<article /\n<article /g; s/<\/article>/<\/article>\n/g' > "$WORK_DIR/image-cards.html"
-FEATURED_CARD="$(grep '^<article class="story-card story-card-featured' "$WORK_DIR/image-cards.html")"
+# The lead slide (issue #562: the rotator's first slide is the featured
+# story); the image-bearing stories below sit on later slides.
+FEATURED_CARD="$(grep '^<article class="story-card featured-split' "$WORK_DIR/image-cards.html" | head -1)"
 LOCAL_CARD="$(grep '^<article ' "$WORK_DIR/image-cards.html" | grep 'NFL preseason Week 1 outlook' || true)"
 REMOTE_CARD="$(grep '^<article ' "$WORK_DIR/image-cards.html" | grep 'Pro Bowl Game 2025 format' || true)"
 echo "$FEATURED_CARD" | grep -q 'Top free agents 2024' || img_fail "image availability must not change the featured (top-scored) story"
 if echo "$FEATURED_CARD" | grep -qE 'data-has-media|<figure|<img'; then img_fail "an image without delivery must never be shown"; fi
 if grep -q 'images.espn.test/photo/top-free-agents' "$IMG_HOME"; then img_fail "an undeliverable image URL leaked into the page"; fi
 echo "$LOCAL_CARD" | grep -q 'data-has-media' || img_fail "a card with a local image must be marked data-has-media"
-echo "$LOCAL_CARD" | grep -q 'src="/media/0123456789abcdef0123456789abcdef.jpg" srcset="/media/0123456789abcdef0123456789abcdef.jpg 320w, /media/fedcba9876543210fedcba9876543210.jpg 640w" sizes="' || img_fail "a local image must use its variants with srcset and sizes"
-echo "$LOCAL_CARD" | grep -q 'width="320" height="180"' || img_fail "a local thumbnail must declare its size"
+echo "$LOCAL_CARD" | grep -q 'src="/media/fedcba9876543210fedcba9876543210.jpg" srcset="/media/0123456789abcdef0123456789abcdef.jpg 320w, /media/fedcba9876543210fedcba9876543210.jpg 640w" sizes="' || img_fail "a local image must use its variants with srcset and sizes (the split slide defaults to the largest variant)"
+echo "$LOCAL_CARD" | grep -q 'width="640" height="360"' || img_fail "the split slide image must declare its size"
 if echo "$LOCAL_CARD" | grep -q 'images.espn.test'; then img_fail "a local image must never show the publisher URL"; fi
 echo "$LOCAL_CARD" | grep -q 'alt="" decoding="async" loading="lazy"' || img_fail "a card thumbnail must be lazy with empty alt (no invented description)"
 echo "$LOCAL_CARD" | grep -q '<a href="https://www.espn.com/nfl/story/_/id/40000002" rel="noopener nofollow">Photo: ESPN' || img_fail "the credit must link to the image's article"
@@ -1795,14 +1815,14 @@ grep -q 'class="story-media story-media-detail"' "$IMG_STORY" || img_fail "the s
 # variant of the same two-variant image the thumbnail starts from.
 tr '\n' ' ' < "$IMG_STORY" | grep -q 'width="640" height="360" *alt="" decoding="async" loading="eager"' || img_fail "the story page image is its lead image (eager)"
 grep -q 'src="/media/0123456789abcdef0123456789abcdef.jpg"' "$IMG_WS/public/stories/index.html" || img_fail "archive cards must show the thumbnail"
-# Featured story with an eligible image: hero, the only eager image.
+# Featured story with an eligible image: the split slide, the only eager image.
 jq '
   .stories |= map(if .id == "top-free-agents-2024" then .image.delivery = "remote" else . end)
   | .storyPages |= map(if .slug == "top-free-agents-2024" then .image.delivery = "remote" else . end)
 ' "$IMG_WS/data/homepage.json" > "$IMG_WS/data/homepage.tmp" && mv "$IMG_WS/data/homepage.tmp" "$IMG_WS/data/homepage.json"
 rm -rf "$IMG_WS/public"
 hugo -s "$IMG_WS" >> "$LOG_FILE" 2>&1 || img_fail "the featured-image snapshot must build"
-grep -q 'class="story-media story-media-hero"' "$IMG_HOME" || img_fail "a featured image must render as the hero"
+grep -q 'class="story-media story-media-split"' "$IMG_HOME" || img_fail "a featured image must render as the split slide image"
 [[ "$(grep -c 'loading="eager"' "$IMG_HOME")" == "1" ]] || img_fail "exactly the lead image loads eagerly"
 log "PASS: BRAND-11 optional photography (no-image pages, local/remote/undeliverable images, ranking unchanged, credits, loading)"
 
@@ -1813,8 +1833,9 @@ log "PASS: BRAND-11 optional photography (no-image pages, local/remote/undeliver
 #    javascript: URL, local delivery without variants, an unknown delivery
 #    value, delivery none after a revoked permission) render as text-only
 #    cards with no media marker, no empty frame and no leaked URL.
-# card_order PAGE: the homepage cards' headline links, in page order.
-card_order() { tr '\n' ' ' < "$1" | grep -oE 'class="story-title[^"]*">[[:space:]]*<a href="[^"]*"' | sed 's/.*href="//; s/"$//' || true; }
+# card_order PAGE: the homepage cards' headline links, in page order (the
+# rotator slides carry featured-title headlines, the feed story-title ones).
+card_order() { tr '\n' ' ' < "$1" | grep -oE 'class="(story-title|featured-title)[^"]*">[[:space:]]*<a href="[^"]*"' | sed 's/.*href="//; s/"$//' || true; }
 ORDER_TEXT="$(card_order "$WEB_DIR/public/index.html")"
 [[ -n "$ORDER_TEXT" ]] || img_fail "cannot read the homepage card order"
 ALL_WS="$WORK_DIR/case-all-images"
@@ -1914,10 +1935,12 @@ echo "$DUP_CARD" | grep -q '<p class="story-source-single">From <a href="https:/
 if tr '\n' ' ' < "$LINKS" | grep -qE '<a [^>]*>([^<]|<(span|img)[^>]*>|</span>)*<a '; then link_fail "nested anchors"; fi
 if grep -q '<a href=""' "$LINKS" || grep -qE '<article[^>]* onclick=' "$LINKS"; then link_fail "an empty link or a card click handler was rendered"; fi
 check_story_links "$LINKS" "$LINKS_WS/public" "/"
-# By team and Latest updates: ranked=0 leaves the featured card only;
-# latestmin=0 lets the team section pick first.
+# By team and Latest updates: featured=1 (issue #562: the rotator takes the
+# top of the ranking) and ranked=0 leave the lead story alone on top; the
+# by-team section picks the next stories. latestmin=0 lets the team section
+# pick first.
 LINKS_SEC="$WORK_DIR/case-links-sections"
-if ! HUGO_PARAMS_HOMEPAGE_RANKED=0 HUGO_PARAMS_HOMEPAGE_LATESTMIN=0 hugo -s "$LINKS_WS" --destination "$LINKS_SEC" >> "$LOG_FILE" 2>&1; then
+if ! HUGO_PARAMS_HOMEPAGE_FEATURED=1 HUGO_PARAMS_HOMEPAGE_RANKED=0 HUGO_PARAMS_HOMEPAGE_LATESTMIN=0 hugo -s "$LINKS_WS" --destination "$LINKS_SEC" >> "$LOG_FILE" 2>&1; then
   link_fail "the links snapshot must build with section overrides"
 fi
 TEAMS_HTML="$WORK_DIR/links-teams.html"; LATEST_HTML="$WORK_DIR/links-latest.html"
@@ -2119,14 +2142,23 @@ fi
 # so they apply without JavaScript.
 rd04_fail() { log "FAIL: view modes (#561): $*"; exit 1; }
 RD04_LEAGUE="$WEB_DIR/public/nfl/index.html"
-grep -q '<div class="view-selector" data-view-selector hidden>' "$RD03_HOME" || rd04_fail "the view selector must render hidden until its script reveals it"
+# Issue #562: the 3-story sample now fits entirely in the rotator, leaving
+# the ranked feed empty; the view-mode checks run on a featured=1 build
+# where the feed keeps stories.
+RD04_WS="$WORK_DIR/case-view-modes"
+fixture_workspace "$RD04_WS"
+if ! HUGO_PARAMS_HOMEPAGE_FEATURED=1 hugo -s "$RD04_WS" >> "$LOG_FILE" 2>&1; then
+  rd04_fail "the view-mode build must succeed"
+fi
+RD04_HOME="$WORK_DIR/case-view-modes/public/index.html"
+grep -q '<div class="view-selector" data-view-selector hidden>' "$RD04_HOME" || rd04_fail "the view selector must render hidden until its script reveals it"
 for mode in list grid compact; do
-  grep -q "data-view-mode-button=\"$mode\" aria-pressed=\"false\"" "$RD03_HOME" || rd04_fail "the $mode button must render with its pressed state off"
+  grep -q "data-view-mode-button=\"$mode\" aria-pressed=\"false\"" "$RD04_HOME" || rd04_fail "the $mode button must render with its pressed state off"
 done
-grep -q '<li class="nav-item nav-item-view" data-view-auto-item hidden><button class="nav-view-auto" type="button" data-view-auto aria-pressed="false">Use automatic layout</button></li>' "$RD03_HOME" || rd04_fail "Explore must offer 'Use automatic layout', hidden until its script reveals it"
-grep -qE 'src="/js/prefs\.min\.[a-f0-9]+\.js" integrity=' "$RD03_HOME" || rd04_fail "the shared preference helper must load fingerprinted with integrity"
-grep -qE 'src="/js/views\.min\.[a-f0-9]+\.js" integrity=' "$RD03_HOME" || rd04_fail "the view-mode script must load fingerprinted with integrity"
-RD04_CSS=$(grep -oE 'href="/css/[^"]+\.css"' "$RD03_HOME" | head -1 | sed 's/^href="//; s/"$//')
+grep -q '<li class="nav-item nav-item-view" data-view-auto-item hidden><button class="nav-view-auto" type="button" data-view-auto aria-pressed="false">Use automatic layout</button></li>' "$RD04_HOME" || rd04_fail "Explore must offer 'Use automatic layout', hidden until its script reveals it"
+grep -qE 'src="/js/prefs\.min\.[a-f0-9]+\.js" integrity=' "$RD04_HOME" || rd04_fail "the shared preference helper must load fingerprinted with integrity"
+grep -qE 'src="/js/views\.min\.[a-f0-9]+\.js" integrity=' "$RD04_HOME" || rd04_fail "the view-mode script must load fingerprinted with integrity"
+RD04_CSS=$(grep -oE 'href="/css/[^"]+\.css"' "$RD04_HOME" | head -1 | sed 's/^href="//; s/"$//')
 [[ -n "$RD04_CSS" && -f "$WEB_DIR/public/$RD04_CSS" ]] || rd04_fail "the stylesheet must be linked"
 for rule in '46\.25rem' '72\.5rem' 'data-view-mode="compact"' 'data-view-mode="grid"'; do
   grep -q "$rule" "$WEB_DIR/public/$RD04_CSS" || rd04_fail "the stylesheet must carry the view-mode rules ($rule)"
@@ -2134,6 +2166,68 @@ done
 if grep -q 'data-view-selector' "$RD04_LEAGUE"; then
   rd04_fail "the view selector belongs to the homepage feed only"
 fi
+
+# Issue #562 (HS-RD-05): the homepage opens on the split top-story rotator
+# instead of a slogan and stacked highlight cards. Up to four distinct
+# ranked stories, one at a time, with manual previous/next navigation and a
+# position readout; the rotator's stories stay out of the feed and the
+# sidebar. Zero candidates render no rotator; one candidate renders a single
+# split card without navigation controls.
+rd05_fail() { log "FAIL: top-story rotator (#562): $*"; exit 1; }
+RD05_HOME="$WEB_DIR/public/index.html"
+RD05_STORIES=$(jq '.stories | length' "$WEB_DIR/data/homepage.json")
+if grep -q 'Around the game\|FOOTBALL NEWS · ONE DESTINATION' "$RD05_HOME"; then
+  rd05_fail "the slogan and eyebrow must give way to the rotator"
+fi
+grep -q '<h1 class="home-title" id="home-heading">Top stories</h1>' "$RD05_HOME" || rd05_fail "the page must open on a visible, singular 'Top stories' H1"
+grep -q '<section class="featured-story" data-featured-rotator aria-labelledby="home-heading">' "$RD05_HOME" || rd05_fail "the rotator section is missing"
+RD05_SLIDES=$(grep -c 'data-featured-slide data-evidence' "$RD05_HOME")
+[[ "$RD05_SLIDES" == "$RD05_STORIES" && "$RD05_SLIDES" -le 4 ]] || rd05_fail "the rotator must hold every candidate story, at most four (got $RD05_SLIDES of $RD05_STORIES)"
+RD05_LABELS=$(grep -o '>Top story</span>' "$RD05_HOME" | wc -l | tr -d ' ')
+[[ "$RD05_LABELS" == "$RD05_SLIDES" ]] || rd05_fail "every slide must carry the TOP STORY label"
+grep -q '<div class="featured-controls" data-featured-controls hidden>' "$RD05_HOME" || rd05_fail "the navigation controls must render hidden until the script reveals them"
+grep -q "<span data-featured-position>1 / ${RD05_STORIES}</span>" "$RD05_HOME" || rd05_fail "the controls must announce the starting position"
+grep -q 'class="featured-position" role="status"' "$RD05_HOME" || rd05_fail "the position readout must be a polite status region"
+grep -q 'data-featured-prev aria-label="Previous top story"' "$RD05_HOME" || rd05_fail "the previous control needs a label"
+grep -q 'data-featured-next aria-label="Next top story"' "$RD05_HOME" || rd05_fail "the next control needs a label"
+grep -qE 'src="/js/featured\.min\.[a-f0-9]+\.js" integrity=' "$RD05_HOME" || rd05_fail "the rotator script must load fingerprinted with integrity"
+RD05_JS=$(ls "$WEB_DIR"/public/js/featured.min.*.js | head -1)
+grep -q 'setInterval\|autoplay' "$RD05_JS" && rd05_fail "the rotator must never autoplay"
+# The lead story stays out of everything below the rotator (feed, sidebar,
+# by-team); a story that loses the lead returns to the feed in rank order.
+RD05_LEAD=$(jq -r '(.stories | sort_by(-.score) | .[0].title)' "$WEB_DIR/data/homepage.json")
+if sed '/<section class="featured-story"/,/<\/section>/d' "$RD05_HOME" | grep -q "$RD05_LEAD"; then
+  rd05_fail "the current lead must not repeat outside the rotator"
+fi
+# Only the lead slide's photograph may load eagerly.
+RD05_EAGER=$(grep -c 'loading="eager"' "$RD05_HOME" || true)
+[[ "$RD05_EAGER" -le 1 ]] || rd05_fail "only the lead image may load eagerly (got $RD05_EAGER eager images)"
+RD05_CSS=$(grep -oE 'href="/css/[^"]+\.css"' "$RD05_HOME" | head -1 | sed 's/^href="//; s/"$//')
+for rule in '52%' '44\.9375rem' 'clamp(1\.6875rem'; do
+  grep -q "$rule" "$WEB_DIR/public/$RD05_CSS" || rd05_fail "the stylesheet must carry the split rules ($rule)"
+done
+# One candidate: a single split card and no navigation controls.
+[[ "$(grep -c 'data-featured-slide data-evidence' "$SINGLE_WS/public/index.html")" == "1" ]] || rd05_fail "a single candidate must render one slide"
+if grep -q 'data-featured-controls' "$SINGLE_WS/public/index.html"; then
+  rd05_fail "a single candidate must not offer navigation"
+fi
+# Zero candidates: no rotator at all.
+if grep -q 'data-featured-rotator' "$EMPTY_WS/public/index.html"; then
+  rd05_fail "an empty snapshot must not render a rotator"
+fi
+# The configured featured count drives the rotator: featured=1 puts the
+# lead alone on top and the next story back into the ranked feed.
+RD05_ONE_OUT="$TEST_FIXTURES_DIR/rd05-one-public"
+if ! HUGO_PARAMS_HOMEPAGE_FEATURED=1 hugo -s "$WEB_DIR" --destination "$RD05_ONE_OUT" >> "$LOG_FILE" 2>&1; then
+  rd05_fail "the featured=1 build must succeed"
+fi
+[[ "$(grep -c 'data-featured-slide data-evidence' "$RD05_ONE_OUT/index.html")" == "1" ]] || rd05_fail "featured=1 must render one slide"
+if grep -q 'data-featured-controls' "$RD05_ONE_OUT/index.html"; then
+  rd05_fail "featured=1 must not offer navigation"
+fi
+RD05_SECOND=$(jq -r '(.stories | sort_by(-.score) | .[1].title)' "$WEB_DIR/data/homepage.json")
+sed '/<section class="featured-story"/,/<\/section>/d' "$RD05_ONE_OUT/index.html" | grep -q "$RD05_SECOND" || rd05_fail "the previous lead must return to the ranked feed"
+log "PASS: top-story rotator (split card, manual navigation, exclusions, zero/one candidates)"
 
 # Issue #149 (BRAND-06): archive, story detail, sources, feed status and
 # About share the design system: breadcrumbs, one readable column, labelled
@@ -2358,7 +2452,10 @@ check_internal_links "$NEW"
 # generic homepage: no overview, no league entries.
 LEGACY="$(ml08_variant legacy 'del(.competitions, .leagues)')"
 if grep -q 'league-overview' "$LEGACY/index.html"; then ml16_fail "a snapshot without competitions must render no league overview"; fi
-grep -q 'The latest football headlines' "$LEGACY/index.html" || ml16_fail "a snapshot without competitions must keep the generic intro"
+# Issue #562: the generic homepage opens on the Top stories rotator (the
+# old league-named intro sentence is gone); the rotator stays the proof
+# that the ordinary homepage renders without the competitions index.
+grep -q 'data-featured-rotator' "$LEGACY/index.html" || ml16_fail "a snapshot without competitions must keep the generic Top stories homepage"
 for out in "$ML_OUT" "$DUP" "$OFF" "$QUIET2"; do check_internal_links "$out"; done
 log "PASS: ML-16 homepage overview shows one entry per top-level section"
 ML_STALE="$WORK_DIR/case-leagues-stale"

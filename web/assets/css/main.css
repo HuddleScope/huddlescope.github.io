@@ -59,6 +59,8 @@
   --hs-on-navy-muted: #c9d6e3;
   --hs-on-navy-hover: rgba(255, 255, 255, 0.12);
   --hs-on-navy-current: rgba(82, 222, 201, 0.16);
+  /* Scrim behind the rotator photo credit (issue #562). */
+  --hs-media-scrim: rgba(9, 34, 62, 0.72);
 
   /* Status: ink on tint, each pair >= 4.5:1. Never used without a label. */
   --hs-success-ink: #1e6b47;
@@ -1240,36 +1242,32 @@ main > .breadcrumbs + * {
 
 /* Centered masthead: eyebrow, one H1, a short explanation and a subdued
    data timestamp. */
+/* Issue #562 (HS-RD-05): the slim topbar. The page opens on the top-story
+   rotator, not on a slogan: the H1 ("Top stories") stays visible and
+   singular, with the freshness note and the RSS discovery line as the meta
+   bar under it. */
 .home-intro {
-  margin-bottom: clamp(1.75rem, 3vw, 2.5rem);
-  padding-block: var(--hs-space-4) var(--hs-space-8);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--hs-space-2) var(--hs-space-5);
+  margin-bottom: var(--hs-space-5);
+  padding-bottom: var(--hs-space-3);
   border-bottom: 1px solid var(--hs-border);
-  text-align: center;
 }
 
-.home-intro .content-title {
-  max-width: 22ch;
-  margin: 0 auto var(--hs-space-3);
-  font-size: var(--hs-title-hero);
-  line-height: 1.08;
-  letter-spacing: -0.04em;
-  text-wrap: balance;
-}
-
-.home-intro .content-title span {
-  color: var(--hs-teal-ink);
-}
-
-.home-intro .content-intro {
-  max-width: 60ch;
-  margin: 0 auto var(--hs-space-4);
+.home-title {
+  margin: 0;
+  font-size: 1.375rem;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
 }
 
 .update-note {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: center;
   gap: var(--hs-space-1) var(--hs-space-2);
   margin: 0;
   color: var(--hs-muted);
@@ -1314,7 +1312,202 @@ main > .breadcrumbs + * {
 }
 
 .featured-story {
+  position: relative;
+  /* The reserved row the navigation overlay appears in: revealing the
+     controls never shifts the page (issue #324 / #562, CLS). */
+  padding-top: 3rem;
   margin-bottom: var(--hs-space-8);
+}
+
+/* Issue #562 (HS-RD-05): the top-story rotator. One story at a time in a
+   split card (52% image left, text right); below 720px of feed width the
+   image stacks above the text. Without JavaScript every slide stays
+   visible (stacked) and the controls stay hidden. */
+.featured-controls {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: var(--hs-space-2);
+  padding: 0.25rem 0.375rem 0.25rem var(--hs-space-2);
+  border: 1px solid var(--hs-border);
+  border-radius: 999px;
+  background: var(--hs-surface);
+  box-shadow: var(--hs-shadow);
+}
+
+.featured-controls[hidden] {
+  display: none;
+}
+
+.featured-position {
+  margin: 0;
+  color: var(--hs-muted);
+  font-size: var(--hs-text-xs);
+  font-weight: 650;
+  letter-spacing: 0.05em;
+}
+
+.featured-buttons {
+  display: flex;
+  gap: 0.375rem;
+}
+
+.featured-nav {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
+  border: 1px solid var(--hs-border);
+  border-radius: 50%;
+  background: var(--hs-surface);
+  color: var(--hs-text);
+  cursor: pointer;
+}
+
+.featured-nav:hover {
+  border-color: var(--hs-border-strong);
+  background: var(--hs-surface-alt);
+  color: var(--hs-teal-ink);
+}
+
+/* No-JS fallback: all slides render, stacked. The script hides all but
+   the current one. */
+.featured-slides {
+  display: grid;
+  gap: var(--hs-space-4);
+}
+
+/* The card grid beats the user-agent [hidden] rule; keep hiding the
+   non-current slides explicit (issue #562). */
+.featured-slides [data-featured-slide][hidden] {
+  display: none;
+}
+
+.story-card.featured-split {
+  display: grid;
+  grid-template-columns: 52% minmax(0, 1fr);
+  align-items: stretch;
+  gap: var(--hs-space-5);
+  border-top: 3px solid var(--hs-teal);
+}
+
+/* A story without an image it may show is text only: story-media renders
+   nothing, so the single column takes the full card and no frame is
+   reserved. */
+.story-card.featured-split:not([data-has-media]) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.featured-split > .story-media {
+  position: relative;
+  overflow: hidden;
+  margin: 0;
+  min-width: 0;
+  border-radius: var(--hs-radius-thumb);
+}
+
+/* The slide's team chips keep a 24px touch target (issue #562). */
+.featured-split .team-chip {
+  padding: 0.25rem var(--hs-space-2);
+}
+
+.featured-split > .story-media img {
+  /* Fills the stretched media column exactly (the figure never reserves
+     blank space around the photograph, issue #324); the absolute
+     positioning resolves against the grid's stretched height. */
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  object-fit: cover;
+}
+
+.featured-split .story-media-credit {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  margin-top: 0;
+  padding: var(--hs-space-1) var(--hs-space-2);
+  background: var(--hs-media-scrim);
+  color: var(--hs-on-navy);
+}
+
+.featured-split .story-media-credit a {
+  color: var(--hs-on-navy);
+}
+
+.featured-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.featured-label {
+  color: var(--hs-teal-ink);
+  font-size: var(--hs-text-xs);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.featured-title {
+  margin: 0 0 var(--hs-space-3);
+  font-size: clamp(1.6875rem, 1rem + 1.5vw, 2.75rem);
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  overflow-wrap: anywhere;
+}
+
+.featured-title a {
+  color: var(--hs-text);
+  text-decoration: none;
+}
+
+.featured-title a:hover {
+  color: var(--hs-teal-ink);
+  text-decoration: underline;
+}
+
+.featured-summary {
+  display: -webkit-box;
+  margin: 0 0 var(--hs-space-3);
+  overflow: hidden;
+  color: var(--hs-muted);
+  font-size: var(--hs-text-md);
+  line-height: 1.6;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+}
+
+.featured-when {
+  margin: 0 0 var(--hs-space-2);
+}
+
+/* Attribution pins to the bottom of the text column, like the cards. */
+.featured-split .story-source {
+  margin-top: auto;
+}
+
+/* Below 720px of feed width the split stacks: image above the text. */
+@container home-feed (max-width: 44.9375rem) {
+  .story-card.featured-split {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--hs-space-4);
+  }
+
+  .featured-split > .story-media img {
+    position: static;
+    height: auto;
+    max-height: 16rem;
+  }
 }
 
 .team-stories {
