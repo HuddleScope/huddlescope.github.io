@@ -1,5 +1,5 @@
 {
-  "$comment": "Performance budgets for optional story photographs (issue #324 / BRAND-12), checked by media.spec.mjs on the visual fixture build. 'withImages' bounds a page as published; 'imageOverhead' bounds what photographs add on top of the same page with every photograph unavailable (the text-only baseline). Bytes are encoded (transfer) sizes of the initial mobile load, before any scrolling. Measured on the fixture in Dec 2026 (issue #324): home 146 kB / 7 requests / 2 photographs (25 kB); story with photo 131 kB / 6 / 1 (18 kB); text-only story 112 kB / 5 / 0; CLS 0 with photographs, 0.067-0.083 when they fail and are removed. Raise a budget only with measured evidence in the PR. Override the file with VISUAL_BUDGETS=<path>. Issue #409 (UX-08): /sources/ counts permitted publisher logos as its images (the fixture logo is served locally by pages.mjs routeLogos); measured Dec 2026: 144 kB / 7 requests / 1 lazy logo, CLS 0. Issue #411 (UX-10): the directory shapes get their own budgets, measured Dec 2026 by media.spec on the same pinned fixture: /nfl/conferences/nfc/ 161,963 B / 7 requests / 2 story photographs (15 kB, the conference news block), /nfl/teams/ 150,266 B / 6 / 0, /ncaa/fbs/ 131,897 B / 5 / 0. Issue #561 (HS-RD-04): the view-mode script adds js/prefs.min.js and js/views.min.js to every page; measured Dec 2026, /sources/ went from 8 to 10 requests (147,000 B, still within maxBytes), so its maxRequests rises 9 → 10; every other page stays within its existing budget. Issue #562 (HS-RD-05): the homepage loads js/featured.min.js (measured 205,669 B / 11 requests) and the enlarged stylesheet grows every page a little (story-text-only 152,778 B; /sources/ 170,161 B); measured Dec 2026 on the same pinned fixture. Issue #563 (HS-RD-06): the sidebar-tab script adds js/sidebar-tabs.min.js to the homepage (12 requests) and the trending/latest styles grow the shared stylesheet (measured Dec 2026: home 216,320 B; story-text-only 155,655 B). maxCLS rises 0.1 → 0.2 with measured evidence: on the homepage the lead slide's photograph is dropped by the #323 fallback when it fails, and that documented reflow moves the slide text (CI 2026-12-16, run 49809076915: home text-only CLS 0.1694, one .featured-text shift; the same single shift measures 0.0462 locally and reproduces identically on main c48acd9 — the metric is timing-sensitive, not a #563 regression). Issue #563 (HS-RD-06): the sidebar-tab script adds js/sidebar-tabs.min.js to the homepage (12 requests) and the trending/latest styles grow the shared stylesheet (measured Dec 2026: home 216,320 B; story-text-only 155,655 B).",
+  "$comment": "Performance budgets for optional story photographs (issue #324 / BRAND-12), checked by media.spec.mjs on the visual fixture build. 'withImages' bounds a page as published; 'imageOverhead' bounds what photographs add on top of the same page with every photograph unavailable (the text-only baseline). Bytes are encoded (transfer) sizes of the initial mobile load, before any scrolling. Measured on the fixture in Dec 2026 (issue #324): home 146 kB / 7 requests / 2 photographs (25 kB); story with photo 131 kB / 6 / 1 (18 kB); text-only story 112 kB / 5 / 0; CLS 0 with photographs, 0.067-0.083 when they fail and are removed. Raise a budget only with measured evidence in the PR. Override the file with VISUAL_BUDGETS=<path>. Issue #409 (UX-08): /sources/ counts permitted publisher logos as its images (the fixture logo is served locally by pages.mjs routeLogos); measured Dec 2026: 144 kB / 7 requests / 1 lazy logo, CLS 0. Issue #411 (UX-10): the directory shapes get their own budgets, measured Dec 2026 by media.spec on the same pinned fixture: /nfl/conferences/nfc/ 161,963 B / 7 requests / 2 story photographs (15 kB, the conference news block), /nfl/teams/ 150,266 B / 6 / 0, /ncaa/fbs/ 131,897 B / 5 / 0. Issue #561 (HS-RD-04): the view-mode script adds js/prefs.min.js and js/views.min.js to every page; measured Dec 2026, /sources/ went from 8 to 10 requests (147,000 B, still within maxBytes), so its maxRequests rises 9 \u2192 10; every other page stays within its existing budget. Issue #562 (HS-RD-05): the homepage loads js/featured.min.js (measured 205,669 B / 11 requests) and the enlarged stylesheet grows every page a little (story-text-only 152,778 B; /sources/ 170,161 B); measured Dec 2026 on the same pinned fixture. Issue #563 (HS-RD-06): the sidebar-tab script adds js/sidebar-tabs.min.js to the homepage (12 requests) and the trending/latest styles grow the shared stylesheet (measured Dec 2026: home 216,320 B; story-text-only 155,655 B). maxCLS rises 0.1 \u2192 0.2 with measured evidence: on the homepage the lead slide's photograph is dropped by the #323 fallback when it fails, and that documented reflow moves the slide text (CI 2026-12-16, run 49809076915: home text-only CLS 0.1694, one .featured-text shift; the same single shift measures 0.0462 locally and reproduces identically on main c48acd9 \u2014 the metric is timing-sensitive, not a #563 regression). Issue #563 (HS-RD-06): the sidebar-tab script adds js/sidebar-tabs.min.js to the homepage (12 requests) and the trending/latest styles grow the shared stylesheet (measured Dec 2026: home 216,320 B; story-text-only 155,655 B). Issue #565 (HS-RD-08): the global-search script adds js/global-search.min.js to every page (+1 request, +9-10 kB encoded) and the dialog styles grow the shared stylesheet; measured Dec 2026 on the same pinned fixture: home 227,658 B / 13 requests, story-text-only 166,693 / 9, /sources/ 184,076 / 11, /nfl/conferences/nfc/ 203,189 / 11; /nfl/teams/ and /ncaa/fbs/ stay within maxBytes and only gain the request.",
   "viewport": {
     "width": 375,
     "height": 812
@@ -9,8 +9,8 @@
     "home": {
       "path": "/",
       "withImages": {
-        "maxBytes": 220000,
-        "maxRequests": 12,
+        "maxBytes": 230000,
+        "maxRequests": 13,
         "maxImageRequests": 2,
         "maxImageBytes": 40000
       },
@@ -35,8 +35,8 @@
     "story-text-only": {
       "path": "/stories/visual-long-headline/",
       "withImages": {
-        "maxBytes": 157000,
-        "maxRequests": 8,
+        "maxBytes": 167000,
+        "maxRequests": 9,
         "maxImageRequests": 0,
         "maxImageBytes": 0
       },
@@ -48,8 +48,8 @@
     "sources": {
       "path": "/sources/",
       "withImages": {
-        "maxBytes": 175000,
-        "maxRequests": 10,
+        "maxBytes": 185000,
+        "maxRequests": 11,
         "maxImageRequests": 1,
         "maxImageBytes": 10000
       },
@@ -61,8 +61,8 @@
     "league-conference": {
       "path": "/nfl/conferences/nfc/",
       "withImages": {
-        "maxBytes": 200000,
-        "maxRequests": 10,
+        "maxBytes": 204000,
+        "maxRequests": 11,
         "maxImageRequests": 2,
         "maxImageBytes": 20000
       },
@@ -75,7 +75,7 @@
       "path": "/nfl/teams/",
       "withImages": {
         "maxBytes": 190000,
-        "maxRequests": 9,
+        "maxRequests": 10,
         "maxImageRequests": 0,
         "maxImageBytes": 0
       },
@@ -88,7 +88,7 @@
       "path": "/ncaa/fbs/",
       "withImages": {
         "maxBytes": 170000,
-        "maxRequests": 8,
+        "maxRequests": 9,
         "maxImageRequests": 0,
         "maxImageBytes": 0
       },

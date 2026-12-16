@@ -3609,3 +3609,138 @@ a.league-label:hover {
   font-size: var(--hs-text-sm);
   white-space: nowrap;
 }
+
+/* 14. Global search dialog (issue #565 / HS-RD-08) =========================
+ * Rendered hidden on every page; assets/js/global-search.js reveals it
+ * from the masthead's Search control and the Cmd/Ctrl+K shortcut. Without
+ * the script the control stays a link to the story archive, so nothing
+ * here is ever visible by default. */
+
+html.search-dialog-open {
+  overflow: hidden;
+}
+
+.search-dialog {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: var(--hs-space-6) var(--hs-space-4);
+}
+
+.search-dialog[hidden] {
+  display: none;
+}
+
+.search-dialog-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(9, 34, 62, 0.55);
+}
+
+.search-dialog-panel {
+  position: relative;
+  width: 100%;
+  max-width: 34rem;
+  max-height: 100%;
+  overflow-y: auto;
+  background: var(--hs-surface);
+  color: var(--hs-text);
+  border-radius: var(--hs-radius-panel);
+  box-shadow: var(--hs-shadow-hover);
+  padding: var(--hs-space-5);
+}
+
+.search-dialog-label {
+  margin: 0 0 var(--hs-space-3);
+  font-size: var(--hs-text-md);
+}
+
+.search-dialog-form {
+  display: flex;
+  gap: var(--hs-space-2);
+}
+
+.search-dialog-input {
+  flex: 1;
+  min-width: 0;
+  font: inherit;
+  color: inherit;
+  padding: var(--hs-space-2) var(--hs-space-3);
+  border: 1px solid var(--hs-border-strong);
+  border-radius: var(--hs-radius-sm);
+  background: var(--hs-surface);
+}
+
+.search-dialog-close {
+  font: inherit;
+  color: var(--hs-muted);
+  background: none;
+  border: 1px solid var(--hs-border);
+  border-radius: var(--hs-radius-sm);
+  padding: var(--hs-space-2) var(--hs-space-3);
+  cursor: pointer;
+}
+
+.search-dialog-close:hover {
+  color: var(--hs-text);
+  border-color: var(--hs-border-strong);
+}
+
+.search-dialog-status {
+  margin: var(--hs-space-2) 0 0;
+  color: var(--hs-muted);
+  font-size: var(--hs-text-sm);
+  min-height: 1.4em;
+}
+
+.search-dialog-group-heading {
+  margin: var(--hs-space-4) 0 var(--hs-space-1);
+  color: var(--hs-muted);
+  font-size: var(--hs-text-sm);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.search-dialog-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.search-dialog-result {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--hs-space-1) var(--hs-space-4);
+  padding: var(--hs-space-2);
+  border-radius: var(--hs-radius-sm);
+  color: var(--hs-text);
+  text-decoration: none;
+}
+
+.search-dialog-result:hover,
+.search-dialog-result[aria-current="true"] {
+  background: var(--hs-teal-tint);
+}
+
+.search-dialog-result-name {
+  font-weight: 600;
+}
+
+.search-dialog-result-meta {
+  color: var(--hs-muted);
+  font-size: var(--hs-text-sm);
+  white-space: nowrap;
+}
+
+.search-dialog-fallback {
+  margin: var(--hs-space-4) 0 0;
+  padding-top: var(--hs-space-3);
+  border-top: 1px solid var(--hs-border);
+  color: var(--hs-muted);
+  font-size: var(--hs-text-sm);
+}

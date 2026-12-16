@@ -157,8 +157,13 @@ hasCJKLanguage = false
   # date archive, topic pages and the paginated story archive. The index is
   # public data (title, slug, month); raising the cap grows the JSON
   # download roughly linearly (see docs/static-browsing.md).
+  # Issue #565 (HS-RD-08) adds `maxTeams`: the global search dialog also
+  # indexes teams (name, abbreviation, aliases, league, URL), bounded the
+  # same way. Measured with the fixture catalog (314 teams + 7 stories):
+  # 38 KB raw / 9.6 KB gzip; the team half is ~8 KB of that raw.
   [params.search]
     maxEntries = 2000
+    maxTeams = 500
 
 # Disable external CDNs
 disableCDN = true

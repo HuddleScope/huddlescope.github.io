@@ -1,30 +1,56 @@
-{{- /* Client-side search index (issue #33 / HS-033): /search/index.json.
-       One entry per story of the `storyPages` projection, newest publication
-       first, capped at [params.search] maxEntries so the download stays
-       small; older stories stay reachable through the date archive, the
-       topic pages and the paginated story archive. The index is built at
-       publication time from the same projection the pages come from, so it
-       can never name a story the site does not publish. A slug the
-       projection repeats is indexed from its owning entry — the last one,
-       exactly like the stories adapter (issue #345) — so a result always
-       matches the story page it links to. Stories whose owning entry has
-       no publication date sort last (they have no month either).
+{{- /* Client-side search index (issue #33 / HS-033, global search issue
+       #565 / HS-RD-08): /search/index.json.
 
-       Public fields only — the search form (assets/js/site-search.js) is
-       served to anyone and the file must never carry credentials, tokens,
-       internal IDs or publisher-internal state:
+       Stories: one entry per story of the `storyPages` projection, newest
+       publication first, capped at [params.search] maxEntries so the
+       download stays small; older stories stay reachable through the date
+       archive, the topic pages and the paginated story archive. The index
+       is built at publication time from the same projection the pages come
+       from, so it can never name a story the site does not publish. A slug
+       the projection repeats is indexed from its owning entry — the last
+       one, exactly like the stories adapter (issue #345) — so a result
+       always matches the story page it links to. Stories whose owning
+       entry has no publication date sort last (they have no month either).
+
+       Teams (issue #565): one entry per team that has a page, sorted by
+       name and capped at [params.search] maxTeams. The global search
+       dialog (assets/js/global-search.js) matches teams by name,
+       abbreviation and conf/teams/ aliases, and stories by headline.
+
+       Public fields only — the search form is served to anyone and the
+       file must never carry credentials, tokens, internal IDs, article
+       bodies or publisher-internal state:
          t  story title (the searchable text)
          s  story slug (the story page lives at /stories/<s>/)
          m  publication month, "YYYY-MM" ("" for undated stories)
+         at last publication time, RFC3339 ("" when unknown; the age chip)
+         lg first league short name ("" when the story has no league)
+         src first publisher name ("" when unknown)
+         n  team name, a abbreviation, al aliases, l league short name,
+            u the team page URL (its canonical league-section route)
 
-       The output is deterministic: the projection is ordered newest first
-       with the slug breaking ties, so two builds emit byte-identical
-       files. jsonify escapes the HTML-sensitive characters; the result is
-       plain application/json (isPlainText on the output format). */ -}}
+       The output is deterministic: the story projection is ordered newest
+       first with the slug breaking ties and the teams sort by name, so two
+       builds emit byte-identical files. jsonify escapes the HTML-sensitive
+       characters; the result is plain application/json (isPlainText on the
+       output format). */ -}}
+{{- $idx := partialCached "league/index.html" "league-index" }}
 {{- $max := 2000 }}
-{{- with site.Params.search }}{{ with .maxEntries }}{{ $max = int . }}{{ end }}{{ end }}
+{{- $maxTeams := 500 }}
+{{- with site.Params.search }}
+  {{- with .maxEntries }}{{ $max = int . }}{{ end }}
+  {{- with .maxTeams }}{{ $maxTeams = int . }}{{ end }}
+{{- end }}
 {{- $pages := slice }}
-{{- with hugo.Data.homepage }}{{ $pages = .storyPages | default slice }}{{ end }}
+{{- $stories := slice }}
+{{- $teams := slice }}
+{{- with hugo.Data.homepage }}
+  {{- $pages = .storyPages | default slice }}
+  {{- $stories = .stories | default slice }}
+  {{- $teams = .teams | default slice }}
+{{- end }}
+{{- $storyIdx := newScratch }}
+{{- range $stories }}{{ $storyIdx.SetInMap "stories" .id . }}{{ end }}
 {{- /* Issue #345: a later entry owns the slug — index the owning entry. */}}
 {{- $lastIdx := newScratch }}
 {{- range $i, $p := $pages }}{{ $lastIdx.Set $p.slug $i }}{{ end }}
@@ -34,7 +60,16 @@
     {{- $at := $p.lastPublishedAt | default "" }}
     {{- $month := "" }}
     {{- with $p.lastPublishedAt }}{{ $month = slicestr . 0 7 }}{{ end }}
-    {{- $all = $all | append (dict "at" $at "slug" $p.slug "title" $p.title "month" $month) }}
+    {{- /* Issue #565: the league and source chips come from the story the
+         page belongs to (publishers and leagues are story fields); a story
+         the projection does not carry simply shows no chip. */}}
+    {{- $lg := "" }}
+    {{- $src := "" }}
+    {{- with ($storyIdx.Get "stories") }}{{ with index . $p.storyId }}
+      {{- with .leagues }}{{ with index $idx.byID (index . 0) }}{{ $lg = .shortName | default .name }}{{ end }}{{ end }}
+      {{- with .publishers }}{{ with index . 0 }}{{ $src = .name }}{{ end }}{{ end }}
+    {{- end }}{{- end }}
+    {{- $all = $all | append (dict "at" $at "slug" $p.slug "title" $p.title "month" $month "league" $lg "source" $src) }}
   {{- end }}
 {{- end }}
 {{- /* Newest first; undated stories (at "") sort last; the slug breaks
@@ -43,6 +78,29 @@
 {{- $entries := slice }}
 {{- range $ordered }}
   {{- if ge (len $entries) $max }}{{- break }}{{ end }}
-  {{- $entries = $entries | append (dict "t" .title "s" .slug "m" .month) }}
+  {{- $e := dict "t" .title "s" .slug "m" .month }}
+  {{- with .at }}{{ $e = merge $e (dict "at" .) }}{{ end }}
+  {{- with .league }}{{ $e = merge $e (dict "lg" .) }}{{ end }}
+  {{- with .source }}{{ $e = merge $e (dict "src" .) }}{{ end }}
+  {{- $entries = $entries | append $e }}
 {{- end }}
-{{- jsonify (dict "maxEntries" $max "count" (len $entries) "entries" $entries) }}
+{{- /* Teams (issue #565): every team with a page, sorted by name (slug
+       breaks ties), capped. A team without a page (a league without a
+       section) is skipped, exactly like the directory list, so the index
+       never links to a missing page. */}}
+{{- $teamEntries := slice }}
+{{- range sort (sort $teams "slug" "asc") "name" "asc" }}
+  {{- if ge (len $teamEntries) $maxTeams }}{{- break }}{{ end }}
+  {{- $team := . }}
+  {{- with site.GetPage (printf "/teams/%s" .slug) }}
+    {{- $e := dict "n" $team.name "u" .RelPermalink }}
+    {{- with $team.abbreviation }}{{ $e = merge $e (dict "a" .) }}{{ end }}
+    {{- with $team.aliases }}{{ $e = merge $e (dict "al" .) }}{{ end }}
+    {{- with $team.league }}{{ with index $idx.byID . }}{{ $e = merge $e (dict "l" (.shortName | default .name)) }}{{ end }}{{ end }}
+    {{- $teamEntries = $teamEntries | append $e }}
+  {{- end }}
+{{- end }}
+{{- $generatedAt := "" }}
+{{- with hugo.Data.homepage }}{{ with .generatedAt }}{{ $generatedAt = . }}{{ end }}{{ end }}
+{{- jsonify (dict "maxEntries" $max "maxTeams" $maxTeams "count" (len $entries) "teamCount" (len $teamEntries) "generatedAt" $generatedAt "entries" $entries "teams" $teamEntries) }}
+
