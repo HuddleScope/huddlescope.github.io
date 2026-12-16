@@ -42,10 +42,17 @@ from the same `storyPages` projection the story pages are built from:
 - ordering is deterministic everywhere (slug ascending, then date
   descending, stable sorts), so rebuilds are byte-identical.
 
-Month pages resolve their story slugs through `site.GetPage` and skip any
-slug whose story page is gone (a merged identity), so a month page can never
-link a missing story. Page size is `[params.archive] pageSize`, shared with
-every other paginated listing.
+Month pages resolve their story slugs through
+`partials/archive/month-stories.html` and skip any slug whose story page is
+gone (a merged identity), so a month page can never link a missing story.
+The resolver runs **once per month per build**: Hugo renders a list template
+once per paginator page, and `layouts/archive/term.html` reads the month
+through `partialCached` keyed by the month, so an `n`-story month costs `n`
+lookups per build instead of `n` per output page (issue #573 — resolving the
+slugs inline made a month quadratic in its own size, the same trap the note
+in `partials/stories/archive-order.html` records for `/stories/` in issue
+#506). Page size is `[params.archive] pageSize`, shared with every other
+paginated listing.
 
 Neither the archive nor its month pages publish a feed: taxonomy and term
 outputs are HTML only (the same decision as the RSS scoping in issues
@@ -106,6 +113,10 @@ for the unit tests in `tests/js/site-search.test.mjs`.
   order, cap (`HUGO_PARAMS_SEARCH_MAXENTRIES`), the hidden form + reveal
   script + fingerprinted integrity-checked script, the sitemap entries, the
   empty state, and byte-identical rebuilds.
+- `scripts/site-test.sh` (HS-573 block): no archive layout resolves story
+  pages on its own, the term layout reads the month through `partialCached`
+  keyed by the month, and a 30-story month at `pageSize=7` lists all 30
+  stories exactly once across its five pages, newest first.
 - `tests/js/site-search.test.mjs`: the pure helpers and the status wording.
 - `tests/visual/search.spec.mjs`: the no-JavaScript fallback, month
   grouping, search interaction, accessibility of shown results and the
