@@ -361,6 +361,13 @@ troubleshooting: [docs/rss-publication.md](../docs/rss-publication.md).
   pages. Stories without a publication date get no month and live only in
   the newest-first story archive. See
   [docs/static-browsing.md](../docs/static-browsing.md).
+- A month's story pages are resolved once per build by
+  `partials/archive/month-stories.html`, read through `partialCached` keyed
+  by the month: Hugo renders a list template once per paginator page, so
+  resolving the slugs inside `layouts/archive/term.html` would scan the whole
+  month on every page of it (issue #573, the same trap
+  `partials/stories/archive-order.html` records for `/stories/` in
+  issue #506). `scripts/site-test.sh` fails if that resolution moves back.
 - The search on `/stories/` (`partials/site-search.html` +
   `assets/js/site-search.js`) is a progressive enhancement: the form is
   rendered hidden and one inline script reveals it, the paginated archive is

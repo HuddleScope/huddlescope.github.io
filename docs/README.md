@@ -100,6 +100,7 @@ runbook: [Publication architecture at a glance](ops-runbook.md#publication-archi
 | [site-sections.md](site-sections.md) | One section per competition (`/nfl/`, `/cfl/`, ...) |
 | [story-detail.md](story-detail.md) | The canonical story page |
 | [static-browsing.md](static-browsing.md) | Date archive, directories and the client-side search (issue #33) |
+| [archive-render-regression.md](archive-render-regression.md) | The archive/search Hugo render regression (issue #573): measurement, root cause, fix and how to re-measure |
 | [../web/README-heartbeat.md](../web/README-heartbeat.md) | `heartbeat.json`: what it reports and how staleness is checked |
 | [visual-testing.md](visual-testing.md) | Visual regression, accessibility and live smoke tests |
 
