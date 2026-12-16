@@ -1,0 +1,126 @@
+{{- /* Top-story rotator (issue #562 / HS-RD-05). The homepage opens on
+       one featured story instead of a slogan and a stack of highlight
+       cards: up to four distinct ranked stories, one at a time, with a
+       52% left image, the TOP STORY label, previous/next controls and the
+       current position. The rotator replaces the old featured section;
+       its stories stay out of the ranked feed and the sidebar, and a
+       story that loses the lead in a later snapshot returns to the feed
+       in rank order (home.html ranks by score, the rotator takes the
+       top of that same order).
+
+       Input (dict):
+         stories  the featured stories, best first (one or more; the
+                  caller caps the count)
+
+       Progressive enhancement: every slide is server-rendered, so
+       without JavaScript they stack and the whole top of the page stays
+       readable. assets/js/featured.js hides all but the first slide and
+       reveals the controls; there is no autoplay. The lead image loads
+       eagerly, every other slide's image is lazy. A story without an
+       image it may show gets the text-only layout — story-media renders
+       nothing, so no empty frame is reserved. */ -}}
+{{- $stories := .stories }}
+{{- $n := len $stories }}
+<section class="featured-story" data-featured-rotator aria-labelledby="home-heading">
+  {{- if gt $n 1 }}
+  {{- /* The controls render hidden; the script reveals them once it can
+         keep the slides and the position in sync. */}}
+  <div class="featured-controls" data-featured-controls hidden>
+    <p class="featured-position" role="status"><span data-featured-position>1 / {{ $n }}</span><span class="visually-hidden"> top stories</span></p>
+    <div class="featured-buttons">
+      <button class="featured-nav" type="button" data-featured-prev aria-label="Previous top story" aria-controls="featured-slides"><svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 16 16"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <button class="featured-nav" type="button" data-featured-next aria-label="Next top story" aria-controls="featured-slides"><svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 16 16"><path d="m6 3 5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    </div>
+  </div>
+  {{- end }}
+  <div class="featured-slides" id="featured-slides" data-featured-slides>
+    {{- range $i, $story := $stories }}
+    {{- /* The link and publisher resolution follows the story cards
+           (issues #345, #510-#513) through the same partials. */}}
+    {{- $link := partial "story-link.html" $story }}
+    {{- $publishers := $link.publishers }}
+    {{- $states := slice "unverified" "unknown" "reported" "corroborated" "confirmed" }}
+    {{- $elCSS := $story.evidenceLevelCSS | default $story.evidenceLevel }}
+    {{- if not (in $states $elCSS) }}{{- $elCSS = "unknown" }}{{ end }}
+    {{- /* Only the lead slide's photograph loads eagerly; the rest are
+           deferred until the visitor navigates to them. */}}
+    {{- $media := partial "story-media.html" (dict "image" $story.image "role" "split" "eager" (eq $i 0) "href" $link.href "internal" $link.internal "title" $story.title) | strings.TrimSpace }}
+    {{- $leagues := partial "league/labels.html" (dict "leagues" $story.leagues) | strings.TrimSpace }}
+    {{- $summary := "" }}
+    {{- with $story.summary }}{{ if ne (trim . " ") (trim $story.title " ") }}{{ $summary = . }}{{ end }}{{ end }}
+    <article class="story-card featured-split{{ if eq $elCSS "unverified" }} story-card-unverified{{ end }}" data-featured-slide data-evidence="{{ $elCSS }}"{{ with $story.id }} data-story="{{ . }}"{{ end }}{{ if $media }} data-has-media{{ end }}>
+      {{- $media | safeHTML }}
+      <div class="featured-text">
+        <div class="story-overline">
+          <span class="featured-label">Top story</span>
+          {{- $leagues | safeHTML }}
+          {{- partial "evidence-badge.html" (dict "state" $elCSS) | safeHTML }}
+        </div>
+        {{ partial "team-chips.html" $story.teams }}
+        <header class="story-header">
+          {{- $titleLink := "" }}
+          {{- with $link.href }}{{ $titleLink = printf "<a href=\"%s\"%s>%s</a>" . (cond $link.internal "" " rel=\"noopener nofollow\"") $story.title }}{{ else }}{{ $titleLink = $story.title }}{{ end }}
+          <h2 class="featured-title">{{ $titleLink | safeHTML }}</h2>
+        </header>
+        {{- with $summary }}
+        <p class="featured-summary">{{ . }}</p>
+        {{- end }}
+        {{- with $story.lastPublishedAt }}
+        <p class="featured-when">{{ partial "relative-time.html" (dict "time" .) }}</p>
+        {{- end }}
+        {{- /* Attribution follows the story cards (issues #345, #510-#513):
+              publisher chips always open the original articles; the
+              coverage affordance opens the story page. One publisher links
+              its article directly. */}}
+        {{- $count := len $publishers }}
+        {{- $maxTags := 4 }}
+        {{- if gt $count 0 }}
+        <div class="story-source">
+          {{- if gt $count 1 }}
+          {{- if and $link.page (le $count $maxTags) }}
+          <p class="story-publishers-count"><a href="{{ $link.page.RelPermalink }}">Covered by {{ $count }} sources<span class="visually-hidden">: see all coverage</span></a></p>
+          {{- else }}
+          <p class="story-publishers-count">Covered by {{ $count }} sources</p>
+          {{- end }}
+          <ul class="story-coverage" aria-label="Publishers covering this story">
+            {{- range first $maxTags $publishers }}
+            <li class="story-coverage-item"><a href="{{ .url }}" rel="noopener nofollow">{{ .name | default "Original source" }}</a></li>
+            {{- end }}
+            {{- if gt $count $maxTags }}
+            <li class="story-coverage-more">
+              {{- with $link.page }}
+              <a href="{{ .RelPermalink }}">+{{ sub $count $maxTags }} more<span class="visually-hidden">: see all {{ $count }} sources</span></a>
+              {{- else }}
+              +{{ sub $count $maxTags }} more
+              {{- end }}
+            </li>
+            {{- end }}
+          </ul>
+          {{- else }}
+          {{- $primary := index $publishers 0 }}
+          <p class="story-source-single">From <a href="{{ $primary.url }}" rel="noopener nofollow">{{ $primary.name | default "Original source" }}</a></p>
+          {{- end }}
+        </div>
+        {{- end }}
+        {{- /* Movement and the quiet relevance hint, like the cards (#29,
+              #148): the score is never the slide's focus. */}}
+        {{- $trend := partial "trend-badge.html" $story }}
+        {{- $rank := "" }}
+        {{- if or $trend $story.score }}
+          {{- $rank = printf "<span class=\"story-rank\">%s" $trend }}
+          {{- with $story.score }}{{ $rank = printf "%s<span class=\"story-score\" data-score=\"%v\" title=\"HuddleScope relevance score, 0–100\">Relevance %v</span>" $rank . (math.Round .) }}{{ end }}
+          {{- $rank = printf "%s</span>" $rank }}
+        {{- end }}
+        {{- with $rank }}
+        <div class="story-meta">{{ . | safeHTML }}</div>
+        {{- end }}
+        {{- /* Bookmark slot: the #567 hook, as on every card. */}}
+        <div class="story-bookmark" data-story-bookmark hidden></div>
+        {{- if eq $elCSS "unverified" }}
+        <p class="story-disclaimer">Rumor/speculation: This story contains unverified claims. Information should be treated with caution.</p>
+        {{- end }}
+      </div>
+    </article>
+    {{- end }}
+  </div>
+</section>
