@@ -81,6 +81,10 @@ from `HSC_SOURCES` and entries of unknown sources are classified strictly.
 | `priority` | Lower is polled first (default 0; ties by ID) |
 | `league_priority` | Per-league priority, e.g. `{nfl: 1, cfl: 5}`, used instead of `priority` when that league is polled. Keys must be leagues the source covers |
 | `poll_interval` | Minimum time between two fetches, e.g. `1h` (max `12h`; default: every run). A source not due is skipped, never counted as failing |
+
+Fetches run through a bounded pool sized by `HSC_FETCH_CONCURRENCY`
+(default 4, issue #581). The pool is global to the run, not per file, and
+the per-host rate limiter still spaces requests to the same publisher.
 | `max_entries` | Keep at most this many items per fetch, newest first (default: all). Bounds broad feeds |
 | `timeout` | HTTP timeout in seconds (0 = global default) |
 | `backoff` | Per-source override of the health backoff (`after`, `base`, `max`; `after: 0` disables it) |
@@ -126,6 +130,12 @@ Issue #310, checked by `huddlescope config check`:
   ambiguous `team`, and a malformed `language` are rejected.
 - Every source goes through the same fetch loop. A new competition is
   configuration, never a new fetch implementation.
+- The fetch loop runs several sources at a time (`HSC_FETCH_CONCURRENCY`,
+  default 4), but **per-host rate limiting is unchanged**: feeds sharing a
+  host are still spaced by the configured minimum interval, so adding a feed
+  to a busy publisher slows that publisher's own feeds down rather than
+  speeding the run up. Measure before adding a 30th feed to one host
+  (issue #581).
 
 ## Mixed-sport sources
 

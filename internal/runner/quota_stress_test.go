@@ -96,7 +96,10 @@ type failingFetcher struct {
 }
 
 func (f failingFetcher) Fetch(context.Context, string) ([]domain.FeedEntry, error) {
+	// Issue #581: ingest fetches run through a bounded pool.
+	fetchCallMu.Lock()
 	f.calls[f.id]++
+	fetchCallMu.Unlock()
 	return nil, errors.New("simulated primary source failure")
 }
 

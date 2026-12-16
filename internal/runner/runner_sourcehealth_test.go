@@ -26,7 +26,10 @@ import (
 type countingFailFetcher struct{ calls *int }
 
 func (f countingFailFetcher) Fetch(context.Context, string) ([]domain.FeedEntry, error) {
+	// Issue #581: ingest fetches run through a bounded pool.
+	fetchCallMu.Lock()
 	*f.calls++
+	fetchCallMu.Unlock()
 	return nil, errors.New("request failed with status 503")
 }
 

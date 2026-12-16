@@ -34,6 +34,7 @@ publishes it as an immutable JSON snapshot that Hugo renders.
 | [adr/0001-json-snapshot-contract.md](adr/0001-json-snapshot-contract.md) | ADR: the presentation-independent JSON snapshot contract (SNAP series) |
 | [working-set.md](working-set.md) | One bounded, fail-closed working-set load per generation (SNAP-02) |
 | [in-memory-ingest.md](in-memory-ingest.md) | Ingestion, dedupe and identity decided in memory (SNAP-03) |
+| [ingest-fetch-concurrency.md](ingest-fetch-concurrency.md) | Fetching the enabled feeds concurrently with a bounded, configurable pool (issue #581): what is parallel, what is not, and the measurement |
 | [transactional-generation-commit.md](transactional-generation-commit.md) | One atomic, fenced commit per ingest generation (SNAP-04) |
 | [story-upserts.md](story-upserts.md) | How stories are upserted; unchanged rows are not rewritten (DB-PERF-05) |
 | [league-storage.md](league-storage.md) | League-aware storage and the `storage memberships` migration (ML-02) |
