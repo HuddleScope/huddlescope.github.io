@@ -716,6 +716,7 @@ func TestWorkflowContract_HeartbeatCheck_Structure(t *testing.T) {
 	var foundTursoCheck bool
 	var foundHTTPCheck bool
 	var foundCheckoutFileCheck bool
+	var publicationScript string
 
 	for _, s := range steps {
 		step, ok := s.(map[string]any)
@@ -731,11 +732,16 @@ func TestWorkflowContract_HeartbeatCheck_Structure(t *testing.T) {
 			if !strings.Contains(run, "--output json") {
 				t.Error("Turso check must use --output json")
 			}
+			// Issue #580: the verdict must also carry the committed anchor.
+			if !strings.Contains(run, "committed_as_of") {
+				t.Error("Turso check must read committed_as_of from the verdict (issue #580)")
+			}
 		}
 
 		// AC-9: HTTP fetch of deployed site's data/heartbeat.json
 		if strings.Contains(run, "curl") && strings.Contains(run, "huddlescope.github.io") {
 			foundHTTPCheck = true
+			publicationScript = run
 			if strings.Contains(run, "web/data/heartbeat.json") {
 				foundCheckoutFileCheck = true
 			}
@@ -745,6 +751,21 @@ func TestWorkflowContract_HeartbeatCheck_Structure(t *testing.T) {
 		if strings.Contains(run, "heartbeat check --file web/data/heartbeat.json") {
 			foundCheckoutFileCheck = true
 			t.Errorf("step %q reads checkout web/data/heartbeat.json as a remote signal (AC-9 violation)", name)
+		}
+	}
+
+	// Issue #580 / SNAP-11: publication quiesces by design, so publication
+	// freshness is a LAG check (deployed anchor vs committed anchor), never a
+	// wall-clock threshold on published_at.
+	if publicationScript != "" {
+		if !strings.Contains(publicationScript, "ingested_at") {
+			t.Error("publication check must read the deployed data anchor (ingested_at, issue #580)")
+		}
+		if !strings.Contains(publicationScript, "committed_as_of") {
+			t.Error("publication check must compare against the committed anchor (issue #580)")
+		}
+		if strings.Contains(publicationScript, "THRESHOLD_SECONDS=5400") {
+			t.Error("publication check must not gate on a wall-clock published_at threshold (issue #580)")
 		}
 	}
 

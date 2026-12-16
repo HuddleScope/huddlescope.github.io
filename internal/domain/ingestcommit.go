@@ -121,6 +121,30 @@ type PendingSnapshot struct {
 	Status       string    `json:"status"`
 }
 
+// CommittedStateAsOf is implemented by repositories that can report the as-of
+// instant of the committed editorial state (issue #580 / SNAP-11).
+//
+// It is deliberately a SEPARATE optional interface from IngestCommitter: the
+// published snapshot's content identity must be a function of the committed
+// state, never of the moment it was packaged.
+//
+// The anchor is the start of the most recent successful ingest run that
+// CHANGED editorial content (stories created or updated). A run that fetches
+// the same feeds and finds nothing new changes nothing, so the anchor stays
+// put across quiet cycles — which is exactly what lets the publication gate
+// quiesce instead of redeploying identical content every cycle. The shared
+// run history is what the production ingest path actually writes
+// (Application.RunIngestOnly → ingest_runs); the generation commit of issue
+// #453 is not on that path, so it cannot serve as the anchor.
+//
+// The zero time means "no run has changed content yet": the caller must not
+// invent an anchor, it degrades explicitly.
+type CommittedStateAsOf interface {
+	// LatestCommittedAsOf returns the as-of of the committed state, or the
+	// zero time when no content-changing run is recorded.
+	LatestCommittedAsOf(ctx context.Context) (time.Time, error)
+}
+
 // IngestCommitter is the batch change-set persistence contract (issue #453).
 // Implementations: sqlite (driver-agnostic over *sql.DB) and turso. The
 // memory backend has no lease/revision state and does not implement it; the

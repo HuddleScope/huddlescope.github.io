@@ -164,6 +164,12 @@ type Application struct {
 	// enforcement (single-host dev).
 	ingestHolderID     string
 	ingestFencingToken int64
+	// lastDataAsOfSource names where the anchor the published identity is
+	// built on came from (issue #580 / SNAP-11): "committed state" when the
+	// store anchors it, or the reason the anchor degraded to the export
+	// clock. It is reported next to the anchor so the fallback is never
+	// silent.
+	lastDataAsOfSource string
 }
 
 // recordWorkingSet stores the instrumentation of one bounded load.

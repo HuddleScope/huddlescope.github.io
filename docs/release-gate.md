@@ -74,7 +74,7 @@ curl -s https://huddlescope.github.io/status/feeds/ | grep -o 'data-articles="[0
 # Compare against the deploy binding (GHCR) and the live heartbeat;
 # news data is never committed to Git
 huddlescope snapshot binding get | jq .
-curl -s https://huddlescope.github.io/data/heartbeat.json | jq -r '.published_at'
+curl -s https://huddlescope.github.io/data/heartbeat.json | jq -r '.ingested_at, .published_at'
 ```
 
 Verify that the live story counts and timestamps match the deploy binding and the run's `snapshot-<runId>` artifact.
@@ -180,8 +180,16 @@ The heartbeat check is split into two independent checks:
 1. **Ingest freshness (Turso)** — `huddlescope ingest should-run --stale-after 90m --output json`.
    Fail-closed on DB error. Answers "did any host successfully ingest recently?"
 2. **Publication freshness (deployed site)** — HTTP `curl` of
-   `https://huddlescope.github.io/data/heartbeat.json`, parse `published_at`,
-   compare to 90-minute threshold. Answers "is the live site fresh?"
+   `https://huddlescope.github.io/data/heartbeat.json`, then a **lag check**
+   (issue #580 / SNAP-11): the deployed `ingested_at` (the committed data
+   anchor the artifact carries) must not be older than Turso's
+   `committed_as_of`. Answers "does the live site reflect the newest committed
+   state?"
+
+Publication quiesces by design: a cycle that changes nothing produces the same
+generation and deploys nothing, so the live `published_at` legitimately stays
+at the last content change. It is reported for context, never used as a
+wall-clock gate.
 
 Neither check reads the checkout's `web/data/heartbeat.json` (a historical
 repo file) as a remote signal.

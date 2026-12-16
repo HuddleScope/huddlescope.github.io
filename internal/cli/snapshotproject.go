@@ -233,6 +233,16 @@ func feedStatusFromCommitted(status string) (domain.FeedStatus, error) {
 
 // writeHeartbeat maps the committed heartbeat document into the site's
 // heartbeat.json shape (the operational liveness record).
+//
+// Issue #580 / SNAP-11: every stamp comes from the artifact, never from the
+// projection's clock:
+//
+//   - attempted_at / ingested_at carry the committed state anchor, so the
+//     published site answers "how fresh is the data behind me?";
+//   - published_at carries the packaging instant of the generation this site
+//     was built from, so re-projecting a generation reproduces the same
+//     document byte for byte (issue #458 determinism, and the visual fixture
+//     parity gate) instead of stamping the moment of the build.
 func writeHeartbeat(cmd *cobra.Command, dataDir string, state snapshotv1.State) error {
 	hb := domain.NewHeartbeat(state.Generation.StateRevision)
 	if hb == nil {
@@ -242,6 +252,11 @@ func writeHeartbeat(cmd *cobra.Command, dataDir string, state snapshotv1.State) 
 	if state.Heartbeat.LastSuccessfulIngestAt != "" {
 		at := state.Heartbeat.LastSuccessfulIngestAt
 		hb.IngestedAt = &at
+	}
+	// A generation always carries its packaging instant; an unparseable one is
+	// reported by the projection's own validation, never silently dropped here.
+	if state.Generation.GeneratedAt != "" {
+		at := state.Generation.GeneratedAt
 		hb.PublishedAt = &at
 	}
 	for _, row := range state.FeedHealth.Sources {

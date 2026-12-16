@@ -3,6 +3,7 @@ package application
 import (
 	"fmt"
 	"sort"
+	"strings"
 	"time"
 
 	"github.com/HuddleScope/huddlescope.github.io/internal/domain"
@@ -27,6 +28,12 @@ func (a *Application) RestoreSiteSnapshot(st snapshotv1.State, generatedAt time.
 	if a.scorer == nil {
 		return domain.Snapshot{}, fmt.Errorf("restore: no scoring engine configured")
 	}
+	// Issue #580 / SNAP-11: the projection is evaluated at the committed
+	// state's as-of, exactly like the producer's — the scorer, the diversity
+	// windows and the tag cloud are a function of the committed state, never
+	// of the instant the artifact was packaged. generatedAt stays the
+	// generation instant the artifact carries (the #446 guards).
+	scoreAt := stateProjectionInstant(st, generatedAt)
 	articles := make(map[string]snapshotcontract.Article, len(st.Articles.Articles))
 	for _, ad := range st.Articles.Articles {
 		articles[ad.ID] = ad
@@ -229,14 +236,14 @@ func (a *Application) RestoreSiteSnapshot(st snapshotv1.State, generatedAt time.
 		snapshot.Tags = append(snapshot.Tags, domain.EntityRef{Slug: t.Slug, Name: t.Name})
 	}
 	if a.topicExtractor != nil {
-		snapshot.TagCloud = a.topicExtractor.BuildTagCloud(snapshot, generatedAt)
+		snapshot.TagCloud = a.topicExtractor.BuildTagCloud(snapshot, indexInstant(generatedAt, scoreAt))
 	}
 	var leagueErr error
-	snapshot.Leagues, leagueErr = a.scorer.WithTime(generatedAt).LeagueSections(snapshot.Stories, stories, latestLimit, a.sourceNameResolver())
+	snapshot.Leagues, leagueErr = a.scorer.WithScoreAt(scoreAt).WithTime(generatedAt).LeagueSections(snapshot.Stories, stories, latestLimit, a.sourceNameResolver())
 	if leagueErr != nil {
 		return domain.Snapshot{}, fmt.Errorf("restore: league sections: %w", leagueErr)
 	}
-	snapshot.Leagues = a.scorer.WithTime(generatedAt).GroupingSections(a.competitionRegistry, snapshot.Stories, snapshot.Leagues, latestLimit)
+	snapshot.Leagues = a.scorer.WithScoreAt(scoreAt).WithTime(generatedAt).GroupingSections(a.competitionRegistry, snapshot.Stories, snapshot.Leagues, latestLimit)
 	if a.competitionRegistry != nil {
 		snapshot.Competitions = domain.BuildCompetitions(a.competitionRegistry, snapshot, generatedAt)
 		// The team index carries the league-section placement (conference and
@@ -368,4 +375,21 @@ func storyImageFromDocument(sd snapshotcontract.StoryImage) *domain.StoryImage {
 		})
 	}
 	return img
+}
+
+// stateProjectionInstant is the instant a restored artifact is projected at:
+// the committed state's as-of the artifact declares (issue #580 / SNAP-11).
+// An artifact that carries none — or one this build cannot parse — is
+// projected at its generation instant, which is the same thing for the
+// fixtures and for every artifact this producer writes.
+func stateProjectionInstant(st snapshotv1.State, generatedAt time.Time) time.Time {
+	for _, raw := range []string{st.Rankings.DataAsOf, st.Generation.DataAsOf} {
+		if strings.TrimSpace(raw) == "" {
+			continue
+		}
+		if at, err := time.Parse(time.RFC3339, raw); err == nil {
+			return at.UTC()
+		}
+	}
+	return generatedAt
 }

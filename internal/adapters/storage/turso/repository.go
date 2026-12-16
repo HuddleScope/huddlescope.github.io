@@ -103,6 +103,13 @@ func (r *Repository) LatestCommittedRevision(ctx context.Context) (string, error
 	return sqlite.LatestCommittedRevisionDB(ctx, r.db, sqlite.ReadTxDefault)
 }
 
+// LatestCommittedAsOf implements domain.CommittedStateAsOf (issue #580 /
+// SNAP-11): the committed state's anchor for the published snapshot identity —
+// the newest successful ingest run that changed content.
+func (r *Repository) LatestCommittedAsOf(ctx context.Context) (time.Time, error) {
+	return sqlite.LatestContentChangeAtDB(ctx, r.db, sqlite.ReadTxDefault)
+}
+
 // ListPendingSnapshots implements domain.IngestCommitter.
 func (r *Repository) ListPendingSnapshots(ctx context.Context) ([]domain.PendingSnapshot, error) {
 	return sqlite.ListPendingSnapshotsDB(ctx, r.db)
