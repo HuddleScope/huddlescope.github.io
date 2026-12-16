@@ -136,6 +136,28 @@ func TestPutBindingSameDataNewerSiteRevisionAllowed(t *testing.T) {
 	}
 }
 
+func TestPutBindingDifferentGenerationSameTimestamp(t *testing.T) {
+	reg := newFakeRegistry(time.Now())
+	now := time.Date(2026, 12, 16, 19, 31, 42, 0, time.UTC)
+	first := bindingFixture("sha256:first", now, "ffec141a9aa2f0d6cd3297a816c375df", "commit", 1)
+	if _, err := PutBinding(context.Background(), reg, first, now, false); err != nil {
+		t.Fatal(err)
+	}
+	// Content IDs have no chronological ordering, even when they sort lower.
+	next := bindingFixture("sha256:next", now, "4dd3000c50ddbfa4147d634c93c5810c", "commit", 2)
+	stored, err := PutBinding(context.Background(), reg, next, now.Add(time.Minute), false)
+	if err != nil {
+		t.Fatalf("same timestamp put: %v", err)
+	}
+	if stored.GenerationID != next.GenerationID || stored.SnapshotDigest != next.SnapshotDigest || stored.RunID != next.RunID {
+		t.Fatalf("binding does not identify deployed artifact: %+v", stored)
+	}
+	older := bindingFixture("sha256:old", now.Add(-time.Nanosecond), "zzz", "commit", 3)
+	if _, err := PutBinding(context.Background(), reg, older, now.Add(time.Minute), false); !errors.Is(err, ErrStalePublish) {
+		t.Fatalf("older timestamp put: err = %v, want ErrStalePublish", err)
+	}
+}
+
 func TestPutBindingForceOverridesMonotonicity(t *testing.T) {
 	reg := newFakeRegistry(time.Now())
 	now := time.Date(2026, 12, 10, 12, 0, 0, 0, time.UTC)

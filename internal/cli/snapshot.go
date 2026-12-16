@@ -418,7 +418,7 @@ func newSnapshotBindingPutCmd() *cobra.Command {
 		Use:   "put",
 		Short: "Record the last deployment monotonically (refuses an older generation)",
 		Long: "Write the deployed binding after a verified deployment. The put refuses a " +
-			"candidate older than the stored binding (data-as-of, generation) unless --force; " +
+			"candidate with an older data-as-of than the stored binding unless --force; " +
 			"the same data from a newer site revision re-records with the newer commit and run. " +
 			"The write is verified by readback before success is reported.",
 		Args: cobra.NoArgs,
