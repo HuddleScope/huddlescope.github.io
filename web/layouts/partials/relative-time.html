@@ -1,0 +1,29 @@
+{{- /* Relative story time (issue #560 / HS-RD-03). Input: dict
+     time       the story's publication time (last export, capped)
+     reference  the clock the age is measured against (default: the
+                snapshot's generatedAt)
+
+  The visible text is a short relative age ("9 h ago"), computed at build
+  time against the snapshot's generation time — never against wall-clock
+  now — so two builds of the same snapshot are byte-identical. The
+  machine-readable `datetime` carries the exact publication instant and
+  the `title` the absolute time, so nothing is lost without JavaScript.
+
+  Ages: under a minute reads "just now" (also for future timestamps),
+  then minutes, hours, days; a week or older falls back to the date. */ -}}
+{{- $raw := .time }}
+{{- if eq (printf "%T" $raw) "string" }}{{- $raw = time.AsTime $raw }}{{ end }}
+{{- $t := $raw.UTC }}
+{{- $ref := .reference }}
+{{- if not $ref }}
+  {{- with hugo.Data.homepage }}{{ with .generatedAt }}{{ $ref = (time.AsTime .).UTC }}{{ end }}{{ end }}
+{{- end }}
+{{- if not $ref }}{{- $ref = now.UTC }}{{ end }}
+{{- $secs := int ($ref.Sub $t).Seconds }}
+{{- $label := "just now" }}
+{{- if and (ge $secs 60) (lt $secs 3600) }}{{ $label = printf "%d min ago" (div $secs 60) }}
+{{- else if and (ge $secs 3600) (lt $secs 86400) }}{{ $label = printf "%d h ago" (div $secs 3600) }}
+{{- else if and (ge $secs 86400) (lt $secs 604800) }}{{ $label = printf "%d d ago" (div $secs 86400) }}
+{{- else if ge $secs 604800 }}{{ $label = $t.Format "Jan 2, 2006" }}
+{{- end }}
+<time class="story-date" datetime="{{ $t.Format "2006-01-02T15:04:05Z07:00" }}" title="Published {{ $t.Format "Jan 2, 2006 · 15:04 UTC" }}">{{ $label }}</time>

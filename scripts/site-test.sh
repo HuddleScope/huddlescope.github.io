@@ -1700,7 +1700,10 @@ grep -q '<p class="story-publishers-count">Covered by 6 sources</p>' "$CARDS" ||
 grep -q '+2 more' "$CARDS" || card_fail "extra publishers must collapse into '+2 more'"
 grep -q '>Las Vegas Raiders</a>' "$CARDS" || card_fail "publisher label must be the exported name"
 if grep -qE '>[^<]*official-[a-z]+' "$CARDS"; then card_fail "a raw official-* feed slug is visible"; fi
-grep -q 'datetime="2026-11-18T23:00:00Z">Nov 18 · 23:00 UTC</time>' "$CARDS" || card_fail "dates must read 'Nov 18 · 23:00 UTC' with an exact datetime"
+# Issue #560 (HS-RD-03): the visible text is a build-time relative age
+# against the snapshot's generatedAt; the exact instant stays machine-
+# readable in datetime and the absolute time in the title.
+grep -q '<time class="story-date" datetime="2026-11-18T23:00:00Z" title="Published Nov 18, 2026 · 23:00 UTC">9 h ago</time>' "$CARDS" || card_fail "dates must read a relative age with an exact datetime and absolute title"
 if grep -qE '>[^<]*[0-9]{4}-[0-9]{2}-[0-9]{2}[T ][0-9]{2}:[0-9]{2}' "$CARDS"; then card_fail "a raw timestamp is shown as text"; fi
 grep -q 'data-score="91.46" title="HuddleScope relevance score, 0–100">Relevance 91</span>' "$CARDS" || card_fail "score must be a rounded, quiet 'Relevance N' hint"
 if grep -qE 'class="story-score"[^>]*>[^<]*[0-9]\.[0-9]' "$CARDS"; then card_fail "score must not show decimals"; fi
@@ -2071,6 +2074,45 @@ if grep -rq 'story-excerpt' "$S512_WS/public/stories/"; then s512_fail "a snapsh
 
 log "PASS: issue #512 attributed excerpt on story pages (representative article, deterministic fallback with its own attribution, no empty section, missing-field compatibility)"
 
+# Issue #560 (HS-RD-03): the shared story card. One partial renders every
+# listing card — homepage, league and team lists, story archive — in the
+# fixed order: approved thumbnail, league badges, team links, relative
+# time, headline, attributed excerpt, publisher and coverage count. Every
+# card carries the hidden bookmark slot #567 fills for Saved stories.
+rd03_fail() { log "FAIL: story card (#560): $*"; exit 1; }
+RD03_HOME="$WEB_DIR/public/index.html"
+RD03_ARCHIVE="$WEB_DIR/public/stories/index.html"
+RD03_TEAM="$WEB_DIR/public/nfl/teams/chiefs/index.html"
+for page in "$RD03_HOME" "$RD03_ARCHIVE" "$RD03_TEAM"; do
+  cards=$(grep -c '<article class="story-card' "$page")
+  slots=$(grep -c 'data-story-bookmark hidden' "$page")
+  [[ "$cards" != "0" && "$slots" == "$cards" ]] || rd03_fail "$page: every card must carry the hidden bookmark slot"
+done
+# The card order holds even where elements are missing: the markers that
+# do appear must appear in this sequence inside every card.
+python3 - "$RD03_HOME" "$RD03_ARCHIVE" "$RD03_TEAM" <<'PY' || rd03_fail "card element order"
+import re, sys
+ORDER = ["story-media", "story-overline", "team-chips", "story-when",
+         "story-header", "story-summary", "story-source", "story-meta"]
+for path in sys.argv[1:]:
+    html = re.sub(r"\s+", " ", open(path, encoding="utf-8").read())
+    for card in re.findall(r"<article class=\"story-card.*?</article>", html):
+        marks = sorted((card.find(marker), marker) for marker in ORDER if marker in card)
+        if [m for _, m in marks] != [m for _, m in sorted(marks)]:
+            sys.exit(f"{path}: card markers out of order: {[m for _, m in marks]}")
+PY
+# The relative time is machine-readable and carries the absolute time in
+# its title; the visible text is the build-time relative age.
+if ! grep -q '<time class="story-date" datetime="20[0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]:[0-9][0-9]Z" title="Published [^"]*">' "$RD03_HOME"; then
+  rd03_fail "card dates must keep an exact datetime and an absolute title"
+fi
+# One publisher opens the original article directly, two open the story
+# page; source and team links stay plain, keyboard reachable anchors and
+# no card nests one anchor inside another.
+if grep -q '<a[^>]*>[^<]*<a ' "$RD03_HOME"; then
+  rd03_fail "a card must never nest one link inside another"
+fi
+
 # Issue #149 (BRAND-06): archive, story detail, sources, feed status and
 # About share the design system: breadcrumbs, one readable column, labelled
 # statuses and an accessible status table. Checked on the full sample build.
@@ -2088,10 +2130,12 @@ if [[ -e "$PUB/status/index.html" ]] || grep -q 'href="/status/"' "$PUB/status/f
   b6_fail "/status/ must not be rendered or linked"
 fi
 
-# Archive: two-column card grid, each card linking to its story page.
+# Archive: two-column card grid, each card linking to its story page; a
+# single-source card's headline opens the original article directly
+# (issue #560 / HS-RD-03, keeping the #510-#513 link rule).
 grep -q '<div class="list-grid">' "$PUB/stories/index.html" || b6_fail "archive must use the card grid"
 grep -q '<h2 class="story-title"><a href="/stories/top-free-agents-2024/">' "$PUB/stories/index.html" || b6_fail "archive card must link to the grouped story page"
-grep -q 'class="story-original" href="https://www.espn.com/nfl/story/_/id/40000002"' "$PUB/stories/index.html" || b6_fail "single-source card must link to the original article"
+grep -q '<h2 class="story-title"><a href="https://www.espn.com/nfl/story/_/id/40000002" rel="noopener nofollow">' "$PUB/stories/index.html" || b6_fail "single-source card's headline must open the original article"
 
 # Story detail: one measured column, coverage links out, no article text.
 for page in stories/top-free-agents-2024/index.html stories/preseason-week-1-overview/index.html; do
