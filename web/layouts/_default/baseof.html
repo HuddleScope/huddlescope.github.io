@@ -11,6 +11,10 @@
     {{ block "main" . }}{{ end }}
   </main>
   {{ partial "footer.html" . }}
+  {{- /* Issue #565 (HS-RD-08): the global search dialog. Hidden on every
+     page; the masthead's Search control and Cmd/Ctrl+K open it, and it
+     reads the public search index on first use. */}}
+  {{ partial "search-dialog.html" . }}
   {{- /* Page-specific progressive enhancement (the feed status filters).
      Pages work without it; no framework, no external script. */}}
   {{ block "scripts" . }}{{ end }}

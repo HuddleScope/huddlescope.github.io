@@ -55,6 +55,13 @@
   {{- $script := . | resources.Fingerprint }}
 <script src="{{ $script.RelPermalink }}" integrity="{{ $script.Data.Integrity }}" defer></script>
 {{- end }}
+{{- /* Issue #565 (HS-RD-08): the global search dialog — Cmd/Ctrl+K and the
+   masthead's Search control. Fetches the public search index on first use
+   only; without the script Search stays a link to the story archive. */}}
+{{- with resources.Get "js/global-search.js" }}
+  {{- $globalSearch := . | resources.Minify | resources.Fingerprint }}
+<script src="{{ $globalSearch.RelPermalink }}" integrity="{{ $globalSearch.Data.Integrity }}" defer></script>
+{{- end }}
 {{- /* Issue #559 (HS-RD-02): the masthead's Explore disclosure. The menu
    is a plain inline list without this script; progressive enhancement
    only. */}}

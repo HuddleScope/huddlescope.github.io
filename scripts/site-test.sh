@@ -1526,7 +1526,7 @@ grep -q '<button class="nav-explore-toggle" type="button" data-explore-toggle hi
 for entry in '<a href="/stories/">Stories</a>' '<a href="/archive/">Archives</a>' '<a href="/tags/">Topics</a>' '<a href="/sources/">Sources</a>' '<a href="/rss/">RSS</a>'; do
   grep -q "$entry" "$HOME_HTML" || rd02_fail "the Explore menu must offer $entry"
 done
-grep -q '<a class="nav-action" href="/stories/" aria-label="Search stories">Search</a>' "$HOME_HTML" || rd02_fail "the masthead must carry the Search control"
+grep -q '<a class="nav-action" href="/stories/" data-search-open aria-label="Search teams and stories">Search</a>' "$HOME_HTML" || rd02_fail "the masthead must carry the Search control"
 if tr -d '\n' < "$HOME_HTML" | grep -o '<nav class="site-nav".*</nav>' | sed 's#</nav>.*##' | grep -q '/about/\|/status/feeds/'; then
   rd02_fail "About and Feed status must not be masthead links (the footer carries them)"
 fi
@@ -2855,6 +2855,70 @@ check_internal_links "$RD07_OUT"
 log "PASS: HS-RD-07 team directory alias terms"
 
 # =============================================================================
+# Issue #565 / HS-RD-08: global search over teams and stories
+# =============================================================================
+# The global search dialog (web/layouts/partials/search-dialog.html,
+# web/assets/js/global-search.js) reads the same public index as the
+# archive search, extended with teams (n/u/a/al/l) and story league and
+# source chips (lg/src). Browsers test the dialog behaviour (Cmd/Ctrl+K,
+# grouping, keyboard navigation, hostile text) in
+# tests/visual/global-search.spec.mjs and tests/js/global-search.test.mjs;
+# here the rendered index and script contract.
+rd08_fail() { log "FAIL: HS-RD-08: $*"; exit 1; }
+log "TEST: HS-RD-08 global search index and dialog"
+RD08_WS="$WORK_DIR/case-rd08"
+fixture_workspace "$RD08_WS" leagues
+RD08_OUT="$WORK_DIR/case-rd08-out"
+if ! hugo -s "$RD08_WS" --destination "$RD08_OUT" >> "$LOG_FILE" 2>&1; then
+  rd08_fail "the global search snapshot must build"
+fi
+RD08_INDEX="$RD08_OUT/search/index.json"
+[[ -f "$RD08_INDEX" ]] || rd08_fail "the site must publish /search/index.json"
+# Counts and caps: the index reports its own sizes and never exceeds the
+# configured bounds ([params.search] maxEntries / maxTeams).
+jq -e '(.count == (.entries | length)) and (.teamCount == (.teams | length))
+       and (.count <= .maxEntries) and (.teamCount <= .maxTeams)' "$RD08_INDEX" > /dev/null \
+  || rd08_fail "the index counts must match its arrays and respect the caps"
+# Story entries keep the archive contract (t/s/m) and add the dialog chips
+# (at publication time, lg league, src publisher). Every key is one of the
+# six public fields — no article body, no publisher URLs, no internal IDs.
+jq -e '(([.entries[] | keys] | add | unique) - ["t","s","m","at","lg","src"] | length) == 0' "$RD08_INDEX" > /dev/null \
+  || rd08_fail "story entries must carry only the public fields t, s, m, at, lg, src"
+# Team entries: name and canonical URL are required; abbreviation, aliases
+# and league label are optional but when present must be text.
+jq -e 'all(.teams[]; (.n | type == "string") and (.u | type == "string" and startswith("/"))
+         and ((.a? // "x") | type == "string") and ((.al? // ["x"]) | type == "array")
+         and ((.l? // "x") | type == "string"))' "$RD08_INDEX" > /dev/null \
+  || rd08_fail "team entries must carry a name, a site-rooted URL and text-only optional fields"
+# The dialog resolves the ambiguous "Miami" case client-side; the index
+# must at least keep every team's own canonical URL unique per slug.
+jq -e '[.teams[].u] | length == (unique | length)' "$RD08_INDEX" > /dev/null \
+  || rd08_fail "two teams must not share one URL"
+# Public data only: no demo markers, no absolute URLs, no secrets.
+if grep -qE 'example\.com|seed-run-|summary|token|password|https?://' "$RD08_INDEX"; then
+  rd08_fail "the index must carry public fields only (no bodies, URLs or markers)"
+fi
+# Bounded download: the fixture index stays far below any realistic limit.
+RD08_SIZE=$(wc -c < "$RD08_INDEX" | tr -d ' ')
+[[ "$RD08_SIZE" -lt 65536 ]] || rd08_fail "the fixture index is $RD08_SIZE bytes (must stay under 64 KiB)"
+# The dialog renders hidden on every page and the script is fingerprinted.
+for page in "$RD08_OUT/index.html" "$RD08_OUT/stories/index.html" "$RD08_OUT/teams/index.html"; do
+  grep -q '<div class="search-dialog" data-search-dialog data-search-index="/search/index.json" data-stories-base="/stories/" hidden>' "$page" \
+    || rd08_fail "$page must render the search dialog hidden"
+  grep -qE '<script src="/js/global-search\.min\.[0-9a-f]+\.js" integrity="sha256-[^"]+" defer></script>' "$page" \
+    || rd08_fail "$page must load the fingerprinted global search script"
+done
+# The Search control stays a plain link (no-JS fallback to the archive) and
+# the dialog script never touches storage, cookies or HTML injection.
+grep -q '<a class="nav-action" href="/stories/" data-search-open aria-label="Search teams and stories">Search</a>' "$RD08_OUT/index.html" \
+  || rd08_fail "the masthead Search control must keep its archive href and the dialog hook"
+if grep -nE 'innerHTML|insertAdjacentHTML|document\.write|localStorage|sessionStorage|document\.cookie|https?://' "$SRC_WEB_DIR/assets/js/global-search.js"; then
+  rd08_fail "the global search script must not use HTML injection, storage or absolute URLs"
+fi
+check_internal_links "$RD08_OUT"
+log "PASS: HS-RD-08 global search index and dialog"
+
+# =============================================================================
 # Issue #409 / UX-08: publisher directory
 # =============================================================================
 # /sources/ is built from data/sources.json (issue #408): one card per
@@ -3190,7 +3254,10 @@ ORDER=$(jq -r '.entries | map(.s) | join(" ")' "$SEARCH_INDEX")
 [[ "$(jq -r '[.entries[] | select(.m == "") | .s] | join(" ")' "$SEARCH_INDEX")" == "archive-case-flip archive-case-undated" ]] \
   || hs033_fail "undated stories must stay searchable with an empty month"
 FIELDS=$(jq -r '.entries[0] | keys_unsorted | join(",")' "$SEARCH_INDEX")
-[[ "$FIELDS" == "m,s,t" ]] || hs033_fail "the search index may carry public fields only (got '$FIELDS')"
+# Issue #565 (HS-RD-08) adds the dialog chips: at (publication time),
+# lg (league, when the story has one) and src (publisher). Public fields
+# only; the HS-RD-08 block pins the full contract.
+[[ "$FIELDS" == "at,m,s,src,t" || "$FIELDS" == "at,lg,m,s,src,t" ]] || hs033_fail "the search index may carry public fields only (got '$FIELDS')"
 [[ "$(jq -r '.maxEntries' "$SEARCH_INDEX")" == "2000" ]] || hs033_fail "the search index must declare its cap"
 
 # The cap: maxEntries=1 publishes exactly one entry (newest first).

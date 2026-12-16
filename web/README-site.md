@@ -16,6 +16,7 @@ data files it renders are described in [README-data.md](README-data.md).
   - [Publisher directory (issue #409)](#publisher-directory-issue-409)
   - [Team pages (issue #266)](#team-pages-issue-266)
   - [Team directory search with aliases (issue #564)](#team-directory-search-with-aliases-issue-564)
+  - [Global search dialog (issue #565)](#global-search-dialog-issue-565)
   - [League sections (issue #313)](#league-sections-issue-313)
   - [Scoped RSS feeds (issues #441/#442/#443/#444/#445)](#scoped-rss-feeds-issues-441442443444445)
   - [People, topics and the tag cloud (issues #264/#265)](#people-topics-and-the-tag-cloud-issues-264265)
@@ -328,6 +329,46 @@ page.
   ambiguous-name search, focus return, history/scroll behaviour on the
   complete 300+ team directory built by `scripts/team-directory-build.sh`
   from the live catalog).
+
+### Global search dialog (issue #565)
+
+One search box covers **teams and recent headlines** from any page: the
+masthead's Search control (still a plain link to the story archive without
+JavaScript) and the **Cmd/Ctrl+K** shortcut open the dialog
+(`partials/search-dialog.html`, `assets/js/global-search.js`).
+
+- **First use only**: the dialog is rendered hidden and costs nothing until
+  a query triggers the single fetch of the public index; later queries
+  reuse it. The index (`/search/index.json`, issue #33) grew two public
+  additions built from the same snapshot the pages come from: story
+  entries carry `at` (publication time), `lg` (league) and `src`
+  (publisher) for the result chips, and a new `teams` array carries
+  `n`/`a`/`al`/`l`/`u` (name, abbreviation, aliases, league, canonical
+  team URL), sorted by name and capped at `[params.search] maxTeams`
+  (500) beside `maxEntries`. Never article bodies, never private
+  metadata. Measured on the fixture catalog (314 teams + 7 stories):
+  38 KB raw / 9.6 KB gzip — the team half is about 8 KB of the raw.
+- **Matching**: case, accents and quote styles never matter; teams match
+  by name, abbreviation and `conf/teams/` aliases, stories by headline.
+  "miami" lists the Dolphins and the Hurricanes side by side, each on its
+  own canonical URL; results are grouped (Teams first) and bounded
+  (8 teams, 12 stories).
+- **States**: loading and error statuses on the `role="status"` line, an
+  empty result message, and a server-rendered fallback line with the team
+  and story directory links that works in every state — a failed index
+  fetch is not cached and the next query retries.
+- **Keyboard**: ArrowDown/ArrowUp move through the results
+  (`aria-activedescendant`), Enter follows the highlighted one, Escape
+  closes the dialog and returns focus to the control that opened it; Tab
+  stays inside the panel while it is open.
+- Results are built with `createElement`/`textContent`, so hostile feed
+  text renders as text and can never inject markup (pinned by
+  `tests/visual/global-search.spec.mjs`, which serves an index with
+  injected `<script>`/`<img>` payloads, and `tests/js/global-search.test.mjs`).
+- Contract tests: the HS-RD-08 block in `scripts/site-test.sh` (index
+  shape and caps, public fields only, hidden dialog + fingerprinted
+  script on every page, script hygiene), `tests/visual/search.spec.mjs`
+  (the archive index keeps its contract with the new fields).
 
 ### League sections (issue #313)
 

@@ -1,0 +1,24 @@
+{{- /* Global search dialog (issue #565 / HS-RD-08). Rendered hidden on
+   every page; assets/js/global-search.js opens it from the masthead's
+   Search control and the Cmd/Ctrl+K shortcut, and fetches the public
+   index at data-search-index (/search/index.json) on first use only.
+   Without JavaScript the control stays a plain link to the story archive
+   (which carries its own headline search), so nothing here is required
+   for the site to work. The fallback line is server-rendered: team and
+   story directory links that work in every state, including an index
+   that fails to load. Result markup is built with createElement/
+   textContent only — feed text can never inject markup. */}}
+<div class="search-dialog" data-search-dialog data-search-index="{{ "search/index.json" | relURL }}" data-stories-base="{{ "stories/" | relURL }}" hidden>
+  <div class="search-dialog-backdrop" data-search-backdrop></div>
+  <div class="search-dialog-panel" role="dialog" aria-modal="true" aria-labelledby="search-dialog-label">
+    <h2 class="search-dialog-label" id="search-dialog-label">Search teams and stories</h2>
+    <form class="search-dialog-form" data-search-form role="search">
+      <label class="visually-hidden" for="search-dialog-input">Search teams and stories</label>
+      <input class="search-dialog-input" id="search-dialog-input" type="search" data-search-input placeholder="Team name or headline" autocomplete="off" spellcheck="false" aria-describedby="search-dialog-status">
+      <button class="search-dialog-close" type="button" data-search-close>Close</button>
+    </form>
+    <p class="search-dialog-status" id="search-dialog-status" data-search-status role="status"></p>
+    <div class="search-dialog-results" data-search-results></div>
+    <p class="search-dialog-fallback">Looking for something else? <a href="{{ "teams/" | relURL }}">Browse all teams</a> or <a href="{{ "stories/" | relURL }}">browse every story</a>.</p>
+  </div>
+</div>
