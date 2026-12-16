@@ -4,12 +4,12 @@
          league names come from the snapshot competitions index, never from
          the template; without it the copy stays generic. */}}
     {{ $idx := partialCached "league/index.html" "league-index" }}
-    {{ $names := slice }}
-    {{ range $idx.top }}{{ $names = $names | append .shortName }}{{ end }}
+    {{/* Issue #562 (HS-RD-05): the page opens on the top-story rotator,
+         not on a slogan. The H1 stays visible and singular ("Top
+         stories"), with the freshness note and the RSS discovery line as
+         the slim meta bar under it. */}}
     <header class="home-intro">
-      <p class="eyebrow">FOOTBALL NEWS · ONE DESTINATION</p>
-      <h1 class="content-title" id="home-heading">Around the game. <span>All in one place.</span></h1>
-      <p class="content-intro">The latest {{ with $names }}{{ if gt (len .) 1 }}{{ delimit . ", " " and " }}{{ else }}{{ index . 0 }}{{ end }}{{ else }}football{{ end }} headlines, gathered from across the game and credited to their original publishers.</p>
+      <h1 class="home-title" id="home-heading">Top stories</h1>
       {{ with hugo.Data.homepage }}
         <p class="update-note">
           <span class="update-indicator" aria-hidden="true"></span>
@@ -59,6 +59,10 @@
              the template holds no limits. */}}
         {{ $cfg := site.Params.homepage | default dict }}
         {{ $featuredN := 1 }}{{ if isset $cfg "featured" }}{{ $featuredN = int $cfg.featured }}{{ end }}
+        {{/* Issue #562 (HS-RD-05): the top-story rotator holds at most
+             four distinct ranked stories; a larger configured featured
+             count cannot exceed the acceptance cap. */}}
+        {{ if gt $featuredN 4 }}{{ $featuredN = 4 }}{{ end }}
         {{ $rankedN := 20 }}{{ if isset $cfg "ranked" }}{{ $rankedN = int $cfg.ranked }}{{ end }}
         {{ $teamsN := 8 }}{{ if isset $cfg "teams" }}{{ $teamsN = int $cfg.teams }}{{ end }}
         {{ $latestN := 15 }}{{ if isset $cfg "latest" }}{{ $latestN = int $cfg.latest }}{{ end }}
@@ -143,13 +147,20 @@
 
         {{/* Fallback for small feeds: every story is already shown above, so
              there is no alternative to repeat-free latest updates. Keep the
-             newswire useful with the $latestMin newest stories. */}}
+             newswire useful with the $latestMin newest stories. Issue #562:
+             even in this fallback the rotator's stories stay out of the
+             sidebar, so the current lead is never repeated beside the top
+             of the page. */}}
         {{ $latestFallback := false }}
         {{ if not $latest }}
+          {{ $featuredIDs := slice }}
+          {{ range $featured }}{{ $featuredIDs = $featuredIDs | append .id }}{{ end }}
           {{ range $byRecency }}
             {{ if ge (len $latest) $latestMin }}{{ break }}{{ end }}
-            {{ $story := . }}
-            {{ with $story.publishers }}{{ $latest = $latest | append $story }}{{ end }}
+            {{ if not (in $featuredIDs .id) }}
+              {{ $story := . }}
+              {{ with $story.publishers }}{{ $latest = $latest | append $story }}{{ end }}
+            {{ end }}
           {{ end }}
           {{ $latestFallback = gt (len $latest) 0 }}
         {{ end }}
@@ -159,16 +170,16 @@
                size container (CSS: container home-feed); data-feed-container
                is the stable hook the shell regression spec asserts on. */}}
           <div class="home-primary home-feed" data-feed-container>
+            {{/* Issue #562 (HS-RD-05): one featured story with manual
+                 navigation replaces the stacked highlight cards. The
+                 rotator's stories are the top of the same by-score
+                 order, so they stay out of the ranked feed and the
+                 sidebar below; a story that loses the lead in a later
+                 snapshot returns to the feed in rank order. Zero
+                 candidates renders no section; one candidate renders a
+                 single split card without controls. */}}
             {{ with $featured }}
-            <section class="featured-story" aria-labelledby="featured-heading">
-              <div class="section-heading"><h2 id="featured-heading">Featured {{ if gt (len .) 1 }}stories{{ else }}story{{ end }}</h2><span class="section-line" aria-hidden="true"></span></div>
-              {{/* Only the lead (first featured) story's photo loads eagerly
-                   (issue #323). The lead is chosen by score alone: having an
-                   image never promotes or demotes a story. */}}
-              {{ range $i, $s := . }}
-                {{ partial "home-story.html" (dict "featured" true "lead" (eq $i 0) "story" $s) }}
-              {{ end }}
-            </section>
+              {{ partial "featured-rotator.html" (dict "stories" .) }}
             {{ end }}
 
             {{ with $ranked }}

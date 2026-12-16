@@ -28,13 +28,14 @@ import (
 )
 
 // HomepageStoryCards is the default number of story cards the homepage
-// renders at most (featured + ranked in [params.homepage] of web/hugo.toml).
+// renders at most (featured + ranked in [params.homepage] of web/hugo.toml;
+// 4 + 20 since the split top-story rotator of issue #562).
 // The homepage is a top-N view, so the verifier expects
 // min(stories, capacity) cards (issue #272). Since issue #267 the limits are
 // configuration: the homepage declares its capacity as data-home-cards="N"
 // and the verifier uses that; this default applies only when the attribute
 // is missing. A contract test keeps it in sync with hugo.toml.
-const HomepageStoryCards = 21
+const HomepageStoryCards = 24
 
 // homeCardsRe extracts the card capacity the homepage declares (issue #267).
 var homeCardsRe = regexp.MustCompile(`data-home-cards="(\d+)"`)

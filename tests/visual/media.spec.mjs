@@ -109,13 +109,13 @@ test.describe('photograph performance budgets', () => {
 test('the lead photograph is eager and requested before any lazy one', async ({ page }) => {
   await page.setViewportSize(budgets.viewport);
   await page.goto('/', { waitUntil: 'load' });
-  const lead = page.locator('.story-card-featured [data-story-media] img');
+  const lead = page.locator('.featured-split [data-story-media] img').first();
   await expect(lead).toHaveAttribute('loading', 'eager');
   await expect(lead).toHaveAttribute('fetchpriority', 'high');
   // Loaded at the load event, without any scrolling.
   expect(await lead.evaluate((img) => img.complete && img.naturalWidth > 0)).toBe(true);
   const order = await page.evaluate(() => {
-    const leadSrc = document.querySelector('.story-card-featured [data-story-media] img').currentSrc;
+    const leadSrc = document.querySelector('.featured-split [data-story-media] img').currentSrc;
     const entries = performance.getEntriesByType('resource');
     const leadEntry = entries.find((e) => e.name === leadSrc);
     const lazy = [...document.querySelectorAll('[data-story-media] img[loading="lazy"]')].map((img) => img.currentSrc).filter(Boolean);
@@ -212,6 +212,6 @@ test('a media-host outage leaves every story readable on every page', async ({ p
     expect(sw).toBeLessThanOrEqual(iw);
   }
   await page.goto('/');
-  await expect(page.locator('.story-card')).toHaveCount(3);
-  for (const title of await page.locator('.story-card .story-title a').all()) await expect(title).toBeVisible();
+  await expect(page.locator('.story-card')).toHaveCount(7);
+  for (const title of await page.locator('.story-card .story-title a:visible, .featured-split .featured-title a:visible').all()) await expect(title).toBeVisible();
 });

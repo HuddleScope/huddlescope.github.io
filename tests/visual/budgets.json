@@ -1,5 +1,5 @@
 {
-  "$comment": "Performance budgets for optional story photographs (issue #324 / BRAND-12), checked by media.spec.mjs on the visual fixture build. 'withImages' bounds a page as published; 'imageOverhead' bounds what photographs add on top of the same page with every photograph unavailable (the text-only baseline). Bytes are encoded (transfer) sizes of the initial mobile load, before any scrolling. Measured on the fixture in Dec 2026 (issue #324): home 146 kB / 7 requests / 2 photographs (25 kB); story with photo 131 kB / 6 / 1 (18 kB); text-only story 112 kB / 5 / 0; CLS 0 with photographs, 0.067-0.083 when they fail and are removed. Raise a budget only with measured evidence in the PR. Override the file with VISUAL_BUDGETS=<path>. Issue #409 (UX-08): /sources/ counts permitted publisher logos as its images (the fixture logo is served locally by pages.mjs routeLogos); measured Dec 2026: 144 kB / 7 requests / 1 lazy logo, CLS 0. Issue #411 (UX-10): the directory shapes get their own budgets, measured Dec 2026 by media.spec on the same pinned fixture: /nfl/conferences/nfc/ 161,963 B / 7 requests / 2 story photographs (15 kB, the conference news block), /nfl/teams/ 150,266 B / 6 / 0, /ncaa/fbs/ 131,897 B / 5 / 0. Issue #561 (HS-RD-04): the view-mode script adds js/prefs.min.js and js/views.min.js to every page; measured Dec 2026, /sources/ went from 8 to 10 requests (147,000 B, still within maxBytes), so its maxRequests rises 9 → 10; every other page stays within its existing budget.",
+  "$comment": "Performance budgets for optional story photographs (issue #324 / BRAND-12), checked by media.spec.mjs on the visual fixture build. 'withImages' bounds a page as published; 'imageOverhead' bounds what photographs add on top of the same page with every photograph unavailable (the text-only baseline). Bytes are encoded (transfer) sizes of the initial mobile load, before any scrolling. Measured on the fixture in Dec 2026 (issue #324): home 146 kB / 7 requests / 2 photographs (25 kB); story with photo 131 kB / 6 / 1 (18 kB); text-only story 112 kB / 5 / 0; CLS 0 with photographs, 0.067-0.083 when they fail and are removed. Raise a budget only with measured evidence in the PR. Override the file with VISUAL_BUDGETS=<path>. Issue #409 (UX-08): /sources/ counts permitted publisher logos as its images (the fixture logo is served locally by pages.mjs routeLogos); measured Dec 2026: 144 kB / 7 requests / 1 lazy logo, CLS 0. Issue #411 (UX-10): the directory shapes get their own budgets, measured Dec 2026 by media.spec on the same pinned fixture: /nfl/conferences/nfc/ 161,963 B / 7 requests / 2 story photographs (15 kB, the conference news block), /nfl/teams/ 150,266 B / 6 / 0, /ncaa/fbs/ 131,897 B / 5 / 0. Issue #561 (HS-RD-04): the view-mode script adds js/prefs.min.js and js/views.min.js to every page; measured Dec 2026, /sources/ went from 8 to 10 requests (147,000 B, still within maxBytes), so its maxRequests rises 9 → 10; every other page stays within its existing budget. Issue #562 (HS-RD-05): the homepage loads js/featured.min.js (measured 205,669 B / 11 requests) and the enlarged stylesheet grows every page a little (story-text-only 152,778 B; /sources/ 170,161 B); measured Dec 2026 on the same pinned fixture.",
   "viewport": {
     "width": 375,
     "height": 812
@@ -9,8 +9,8 @@
     "home": {
       "path": "/",
       "withImages": {
-        "maxBytes": 200000,
-        "maxRequests": 10,
+        "maxBytes": 210000,
+        "maxRequests": 11,
         "maxImageRequests": 2,
         "maxImageBytes": 40000
       },
@@ -35,7 +35,7 @@
     "story-text-only": {
       "path": "/stories/visual-long-headline/",
       "withImages": {
-        "maxBytes": 150000,
+        "maxBytes": 155000,
         "maxRequests": 8,
         "maxImageRequests": 0,
         "maxImageBytes": 0
@@ -48,7 +48,7 @@
     "sources": {
       "path": "/sources/",
       "withImages": {
-        "maxBytes": 170000,
+        "maxBytes": 175000,
         "maxRequests": 10,
         "maxImageRequests": 1,
         "maxImageBytes": 10000

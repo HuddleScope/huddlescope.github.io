@@ -68,18 +68,23 @@ for (const { name, path, screenshots } of PAGES) {
 
 test('home renders the expected story cards from the fixture', async ({ page }) => {
   await page.goto('/');
-  await expect(page.locator('.story-card')).toHaveCount(3);
-  await expect(page.locator('.story-card-featured .story-title')).toContainText('Cowboys acquire');
-  await expect(page.locator('.story-card .story-title', { hasText: 'Report: Chiefs and All-Pro quarterback' })).toBeVisible();
+  // Issue #562: the seven fixture stories split into four rotator slides
+  // and a ranked feed of three.
+  await expect(page.locator('.story-card')).toHaveCount(7);
+  // Four rotator slides in score order, the rest in the ranked feed.
+  await expect(page.locator('.story-card.featured-split')).toHaveCount(4);
+  await expect(page.locator('.featured-split .featured-title').first()).toContainText('Cowboys acquire');
+  await expect(page.locator('.featured-split .featured-title').nth(1)).toContainText('Report: Chiefs and All-Pro quarterback');
+  await expect(page.locator('.story-card:not(.featured-split)')).toHaveCount(3);
 });
 
 // Issue #323 (BRAND-11): optional article photography. The fixture mixes a
-// featured story with a photo, a ranked story with a thumbnail and a
-// text-only story.
+// rotator slide with a photo, a ranked card with a thumbnail and
+// text-only stories.
 test('home mixes real photos with text-only cards, without broken images', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('.story-card[data-has-media]')).toHaveCount(2);
-  await expect(page.locator('.story-card-featured .story-media-hero img')).toBeVisible();
+  await expect(page.locator('.featured-split .story-media-split img')).toBeVisible();
   const textOnly = page.locator('.story-card', { hasText: 'Report: Chiefs and All-Pro quarterback' });
   await expect(textOnly.locator('figure, img')).toHaveCount(0);
   await expect(textOnly).not.toHaveAttribute('data-has-media');
@@ -97,8 +102,8 @@ test('a photo that fails to load is removed and its card reflows as text', async
   await page.goto('/');
   await expect(page.locator('[data-story-media]')).toHaveCount(0);
   await expect(page.locator('[data-has-media]')).toHaveCount(0);
-  await expect(page.locator('.story-card')).toHaveCount(3);
-  await expect(page.locator('.story-card-featured .story-title a')).toBeVisible();
+  await expect(page.locator('.story-card')).toHaveCount(7);
+  await expect(page.locator('.featured-split .featured-title a').first()).toBeVisible();
 });
 
 // Issue #402 (UX-01): interior pages are built from page blocks (page header,

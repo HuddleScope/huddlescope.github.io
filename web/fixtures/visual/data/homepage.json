@@ -3,6 +3,48 @@
   "generatedAt": "2026-11-20T12:00:00Z",
   "stories": [
     {
+      "id": "visual-injury-report",
+      "title": "Week 12 injury report: three starters limited, one added to taxi",
+      "summary": "The league office posted the Wednesday report with three key starters limited and a depth lineman promoted from the taxi squad.",
+      "firstPublishedAt": "2026-11-20T10:30:00Z",
+      "lastPublishedAt": "2026-11-20T10:30:00Z",
+      "score": 66.2,
+      "contentType": "injury_report",
+      "evidenceLevel": "unknown",
+      "evidenceLevelCSS": "unknown",
+      "evidenceReasons": [
+        "no_evidence_signal"
+      ],
+      "evidenceRuleset": "3",
+      "evidenceClaims": [
+        {
+          "claim": "injury",
+          "state": "unknown",
+          "reports": 1,
+          "origins": 0,
+          "reasons": [
+            "no_evidence_signal"
+          ]
+        }
+      ],
+      "evidenceReports": 1,
+      "evidenceOrigins": 1,
+      "publishers": [
+        {
+          "id": "espn-nfl",
+          "name": "ESPN",
+          "url": "https://www.espn.test/nfl/story/_/id/visual-week-12-injury-report"
+        }
+      ],
+      "teams": [
+        "dallas-cowboys"
+      ],
+      "storyPath": "/stories/week-12-injury-report-three-starters-limited-one-added-to-taxi/",
+      "leagues": [
+        "nfl"
+      ]
+    },
+    {
       "id": "visual-long-headline",
       "title": "Report: Chiefs and All-Pro quarterback agree to record-breaking five-year, $310 million contract extension that includes a no-trade clause, $250 million guaranteed and an option year — the richest deal in NFL history",
       "summary": "The extension, first reported by multiple outlets on Wednesday night, runs through the 2033 season and resets the quarterback market. Full terms: https://www.nfl.com/news/visual-chiefs-extension-full-contract-terms-guarantees-and-incentives-explained",
@@ -187,6 +229,126 @@
       ]
     },
     {
+      "id": "visual-ot-trading-window",
+      "title": "Trading week: three veteran starters courted around the league",
+      "summary": "Agents on three contending rosters say the market for veteran starters picks up once the trade block opens.",
+      "firstPublishedAt": "2026-11-19T14:00:00Z",
+      "lastPublishedAt": "2026-11-19T16:30:00Z",
+      "score": 88.4,
+      "evidenceLevel": "reported",
+      "evidenceLevelCSS": "reported",
+      "evidenceReasons": [
+        "no_evidence_signal"
+      ],
+      "evidenceRuleset": "3",
+      "evidenceClaims": [
+        {
+          "claim": "trade",
+          "state": "unknown",
+          "reports": 1,
+          "origins": 0,
+          "reasons": [
+            "no_evidence_signal"
+          ]
+        }
+      ],
+      "evidenceReports": 1,
+      "evidenceOrigins": 1,
+      "publishers": [
+        {
+          "id": "yahoo-nfl",
+          "name": "Yahoo Sports",
+          "url": "https://sports.yahoo.test/nfl/article/trading-week-veteran-starters"
+        }
+      ],
+      "storyPath": "/stories/trading-week-three-veteran-starters-courted-around-the-league/",
+      "leagues": [
+        "nfl"
+      ]
+    },
+    {
+      "id": "visual-rookie-rush",
+      "title": "Rookie rusher answers critics with career-best 142 yards",
+      "summary": "The second-year back averaged 6.1 yards per carry and finished with the highest grade of the game from two independent charters.",
+      "firstPublishedAt": "2026-11-19T21:00:00Z",
+      "lastPublishedAt": "2026-11-20T06:00:00Z",
+      "score": 79.8,
+      "evidenceLevel": "confirmed",
+      "evidenceLevelCSS": "confirmed",
+      "evidenceReasons": [
+        "no_evidence_signal"
+      ],
+      "evidenceRuleset": "3",
+      "evidenceClaims": [
+        {
+          "claim": "event",
+          "state": "unknown",
+          "reports": 1,
+          "origins": 0,
+          "reasons": [
+            "no_evidence_signal"
+          ]
+        }
+      ],
+      "evidenceReports": 1,
+      "evidenceOrigins": 1,
+      "publishers": [
+        {
+          "id": "nfl-com",
+          "name": "NFL.com",
+          "url": "https://www.nfl.test/news/rookie-rusher-career-best-142-yards"
+        }
+      ],
+      "teams": [
+        "kansas-city-chiefs"
+      ],
+      "storyPath": "/stories/rookie-rusher-answers-critics-with-career-best-142-yards/",
+      "leagues": [
+        "nfl"
+      ]
+    },
+    {
+      "id": "visual-schedule-note",
+      "title": "Schedule note: contenders face four road games in five weeks",
+      "summary": "Four playoff hopefuls in the AFC West play four road games across five weeks, a stretch analysts flag as a separator.",
+      "firstPublishedAt": "2026-11-19T09:45:00Z",
+      "lastPublishedAt": "2026-11-19T09:45:00Z",
+      "score": 52.4,
+      "evidenceLevel": "reported",
+      "evidenceLevelCSS": "reported",
+      "evidenceReasons": [
+        "no_evidence_signal"
+      ],
+      "evidenceRuleset": "3",
+      "evidenceClaims": [
+        {
+          "claim": "absence_weeks",
+          "state": "unknown",
+          "reports": 1,
+          "origins": 0,
+          "reasons": [
+            "no_evidence_signal"
+          ]
+        }
+      ],
+      "evidenceReports": 1,
+      "evidenceOrigins": 1,
+      "publishers": [
+        {
+          "id": "yahoo-nfl",
+          "name": "Yahoo Sports",
+          "url": "https://news.testpublisher.test/schedule/schedule-note-contenders-road-games"
+        }
+      ],
+      "teams": [
+        "san-francisco-49ers"
+      ],
+      "storyPath": "/stories/schedule-note-contenders-face-four-road-games-in-five-weeks/",
+      "leagues": [
+        "nfl"
+      ]
+    },
+    {
       "id": "visual-short-story",
       "title": "49ers sign kicker",
       "summary": "San Francisco adds depth on special teams.",
@@ -262,6 +424,13 @@
   "latest": [
     {
       "source_id": "espn-nfl",
+      "source_name": "espn.test",
+      "title": "Week 12 injury report: three starters limited, one added to taxi",
+      "url": "https://www.espn.test/nfl/story/_/id/visual-week-12-injury-report",
+      "published_at": "2026-11-20T10:30:00Z"
+    },
+    {
+      "source_id": "espn-nfl",
       "source_name": "espn.com",
       "title": "Cowboys acquire Pro Bowl edge rusher in deadline trade with Jaguars",
       "url": "https://www.espn.com/nfl/story/_/id/visual-1",
@@ -280,6 +449,27 @@
       "title": "49ers sign kicker",
       "url": "https://www.49ers.com/news/visual-kicker",
       "published_at": "2026-11-20T07:15:00Z"
+    },
+    {
+      "source_id": "nfl-com",
+      "source_name": "NFL.com",
+      "title": "Rookie rusher answers critics with career-best 142 yards",
+      "url": "https://www.nfl.test/news/rookie-rusher-career-best-142-yards",
+      "published_at": "2026-11-20T06:00:00Z"
+    },
+    {
+      "source_id": "yahoo-nfl",
+      "source_name": "Yahoo Sports NFL",
+      "title": "Trading week: three veteran starters courted around the league",
+      "url": "https://sports.yahoo.test/nfl/article/trading-week-veteran-starters",
+      "published_at": "2026-11-19T16:30:00Z"
+    },
+    {
+      "source_id": "yahoo-nfl",
+      "source_name": "Yahoo Sports NFL",
+      "title": "Schedule note: contenders face four road games in five weeks",
+      "url": "https://news.testpublisher.test/schedule/schedule-note-contenders-road-games",
+      "published_at": "2026-11-19T09:45:00Z"
     }
   ],
   "teams": [
@@ -3196,29 +3386,29 @@
       "kind": "team",
       "slug": "san-francisco-49ers",
       "name": "49ers",
-      "stories": 1,
-      "weight": 2
+      "stories": 2,
+      "weight": 3
     },
     {
       "kind": "team",
       "slug": "kansas-city-chiefs",
       "name": "Chiefs",
-      "stories": 1,
-      "weight": 3
+      "stories": 2,
+      "weight": 4
     },
     {
       "kind": "team",
       "slug": "dallas-cowboys",
       "name": "Cowboys",
-      "stories": 1,
-      "weight": 4
+      "stories": 2,
+      "weight": 5
     },
     {
       "kind": "person",
       "slug": "visual-quarterback",
       "name": "Jordan Example",
       "stories": 1,
-      "weight": 5
+      "weight": 2
     }
   ],
   "leagues": [
@@ -3227,9 +3417,20 @@
       "stories": [
         "visual-multi-source-trade",
         "visual-long-headline",
-        "visual-short-story"
+        "visual-ot-trading-window",
+        "visual-rookie-rush",
+        "visual-short-story",
+        "visual-injury-report",
+        "visual-schedule-note"
       ],
       "latest": [
+        {
+          "source_id": "espn-nfl",
+          "source_name": "ESPN",
+          "title": "Week 12 injury report: three starters limited, one added to taxi",
+          "url": "https://www.espn.test/nfl/story/_/id/visual-week-12-injury-report",
+          "published_at": "2026-11-20T10:30:00Z"
+        },
         {
           "source_id": "espn-nfl",
           "source_name": "ESPN",
@@ -3250,6 +3451,27 @@
           "title": "49ers sign kicker",
           "url": "https://www.49ers.com/news/visual-kicker",
           "published_at": "2026-11-20T07:15:00Z"
+        },
+        {
+          "source_id": "nfl-com",
+          "source_name": "NFL.com",
+          "title": "Rookie rusher answers critics with career-best 142 yards",
+          "url": "https://www.nfl.test/news/rookie-rusher-career-best-142-yards",
+          "published_at": "2026-11-20T06:00:00Z"
+        },
+        {
+          "source_id": "yahoo-nfl",
+          "source_name": "Yahoo Sports",
+          "title": "Trading week: three veteran starters courted around the league",
+          "url": "https://sports.yahoo.test/nfl/article/trading-week-veteran-starters",
+          "published_at": "2026-11-19T16:30:00Z"
+        },
+        {
+          "source_id": "yahoo-nfl",
+          "source_name": "Yahoo Sports",
+          "title": "Schedule note: contenders face four road games in five weeks",
+          "url": "https://news.testpublisher.test/schedule/schedule-note-contenders-road-games",
+          "published_at": "2026-11-19T09:45:00Z"
         }
       ]
     }
@@ -3268,9 +3490,9 @@
       "active": true,
       "inSeason": true,
       "state": "active",
-      "stories": 3,
+      "stories": 7,
       "teams": 32,
-      "lastPublishedAt": "2026-11-20T09:30:00Z",
+      "lastPublishedAt": "2026-11-20T10:30:00Z",
       "conferences": [
         {
           "id": "afc",
@@ -3536,6 +3758,37 @@
   ],
   "storyPages": [
     {
+      "storyId": "visual-injury-report",
+      "slug": "week-12-injury-report-three-starters-limited-one-added-to-taxi",
+      "pageKey": "week 12 injury report: three starters limited, one added to taxi|espn-nfl|2026-11-20T10:30:00Z",
+      "firstSeenAt": "2026-11-20T12:00:00Z",
+      "title": "Week 12 injury report: three starters limited, one added to taxi",
+      "description": "week 12 injury report: three starters limited, one added to taxi",
+      "canonical": "/stories/week-12-injury-report-three-starters-limited-one-added-to-taxi/",
+      "teams": [
+        "dallas-cowboys"
+      ],
+      "leagues": [
+        "nfl"
+      ],
+      "evidence": "unknown",
+      "evidenceReasons": [
+        "no_evidence_signal"
+      ],
+      "firstPublishedAt": "2026-11-20T10:30:00Z",
+      "lastPublishedAt": "2026-11-20T10:30:00Z",
+      "articles": [
+        {
+          "sourceId": "espn-nfl",
+          "sourceName": "ESPN",
+          "url": "https://www.espn.test/nfl/story/_/id/visual-week-12-injury-report",
+          "title": "Week 12 injury report: three starters limited, one added to taxi",
+          "publishedAt": "2026-11-20T10:30:00Z",
+          "excerpt": "The league office posted the Wednesday report with three key starters limited and a depth lineman promoted from the taxi squad."
+        }
+      ]
+    },
+    {
       "storyId": "visual-long-headline",
       "slug": "report-chiefs-and-all-pro-quarterback-agree-to-record-breaking-five-year-310-million-contract-extension-that-includes-a-no-trade-clause-250-million-guaranteed-and-an-option-year-the-richest-deal-in",
       "pageKey": "report: chiefs and all-pro quarterback agree to record-breaking five-year, $310 million contract extension that includes a no-trade clause, $250 million guaranteed and an option year — the richest deal in nfl history|the-kansas-city-regional-football-newsletter-and-podcast-network|2026-11-19T22:00:00Z",
@@ -3694,6 +3947,96 @@
           "title": "Cowboys acquire Pro Bowl edge rusher in deadline trade with Jaguars",
           "publishedAt": "2026-11-19T15:00:00Z",
           "excerpt": "Dallas sends a 2027 second-round pick and a reserve linebacker to Jacksonville for the two-time Pro Bowl pass rusher, reshaping the NFC East race."
+        }
+      ]
+    },
+    {
+      "storyId": "visual-ot-trading-window",
+      "slug": "trading-week-three-veteran-starters-courted-around-the-league",
+      "pageKey": "trading week: three veteran starters courted around the league|yahoo-nfl|2026-11-19T14:00:00Z",
+      "firstSeenAt": "2026-11-20T12:00:00Z",
+      "title": "Trading week: three veteran starters courted around the league",
+      "description": "trading week: three veteran starters courted around the league",
+      "canonical": "/stories/trading-week-three-veteran-starters-courted-around-the-league/",
+      "leagues": [
+        "nfl"
+      ],
+      "evidence": "reported",
+      "evidenceReasons": [
+        "no_evidence_signal"
+      ],
+      "firstPublishedAt": "2026-11-19T14:00:00Z",
+      "lastPublishedAt": "2026-11-19T16:30:00Z",
+      "articles": [
+        {
+          "sourceId": "yahoo-nfl",
+          "sourceName": "Yahoo Sports",
+          "url": "https://sports.yahoo.test/nfl/article/trading-week-veteran-starters",
+          "title": "Trading week: three veteran starters courted around the league",
+          "publishedAt": "2026-11-19T14:00:00Z",
+          "excerpt": "Agents on three contending rosters say the market for veteran starters picks up once the trade block opens."
+        }
+      ]
+    },
+    {
+      "storyId": "visual-rookie-rush",
+      "slug": "rookie-rusher-answers-critics-with-career-best-142-yards",
+      "pageKey": "rookie rusher answers critics with career-best 142 yards|nfl-com|2026-11-19T21:00:00Z",
+      "firstSeenAt": "2026-11-20T12:00:00Z",
+      "title": "Rookie rusher answers critics with career-best 142 yards",
+      "description": "rookie rusher answers critics with career-best 142 yards",
+      "canonical": "/stories/rookie-rusher-answers-critics-with-career-best-142-yards/",
+      "teams": [
+        "kansas-city-chiefs"
+      ],
+      "leagues": [
+        "nfl"
+      ],
+      "evidence": "confirmed",
+      "evidenceReasons": [
+        "no_evidence_signal"
+      ],
+      "firstPublishedAt": "2026-11-19T21:00:00Z",
+      "lastPublishedAt": "2026-11-20T06:00:00Z",
+      "articles": [
+        {
+          "sourceId": "nfl-com",
+          "sourceName": "NFL.com",
+          "url": "https://www.nfl.test/news/rookie-rusher-career-best-142-yards",
+          "title": "Rookie rusher answers critics with career-best 142 yards",
+          "publishedAt": "2026-11-19T21:00:00Z",
+          "excerpt": "The second-year back averaged 6.1 yards per carry and finished with the highest grade of the game from two independent charters."
+        }
+      ]
+    },
+    {
+      "storyId": "visual-schedule-note",
+      "slug": "schedule-note-contenders-face-four-road-games-in-five-weeks",
+      "pageKey": "schedule note: contenders face four road games in five weeks|yahoo-nfl|2026-11-19T09:45:00Z",
+      "firstSeenAt": "2026-11-20T12:00:00Z",
+      "title": "Schedule note: contenders face four road games in five weeks",
+      "description": "schedule note: contenders face four road games in five weeks",
+      "canonical": "/stories/schedule-note-contenders-face-four-road-games-in-five-weeks/",
+      "teams": [
+        "san-francisco-49ers"
+      ],
+      "leagues": [
+        "nfl"
+      ],
+      "evidence": "reported",
+      "evidenceReasons": [
+        "no_evidence_signal"
+      ],
+      "firstPublishedAt": "2026-11-19T09:45:00Z",
+      "lastPublishedAt": "2026-11-19T09:45:00Z",
+      "articles": [
+        {
+          "sourceId": "yahoo-nfl",
+          "sourceName": "Yahoo Sports",
+          "url": "https://news.testpublisher.test/schedule/schedule-note-contenders-road-games",
+          "title": "Schedule note: contenders face four road games in five weeks",
+          "publishedAt": "2026-11-19T09:45:00Z",
+          "excerpt": "Four playoff hopefuls in the AFC West play four road games across five weeks, a stretch analysts flag as a separator."
         }
       ]
     },

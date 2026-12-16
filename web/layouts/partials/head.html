@@ -74,6 +74,15 @@
   {{- $views := . | resources.Minify | resources.Fingerprint }}
 <script src="{{ $views.RelPermalink }}" integrity="{{ $views.Data.Integrity }}" defer></script>
 {{- end }}
+{{- /* Issue #562 (HS-RD-05): manual navigation for the top-story rotator.
+   The rotator only exists on the homepage, so the script loads there
+   alone. Manual only, never autoplay; without it every slide stays visible. */}}
+{{- if .IsHome }}
+{{- with resources.Get "js/featured.js" }}
+  {{- $featured := . | resources.Minify | resources.Fingerprint }}
+<script src="{{ $featured.RelPermalink }}" integrity="{{ $featured.Data.Integrity }}" defer></script>
+{{- end }}
+{{- end }}
 {{- /* Issue #323: hides a story photograph that fails to load and reflows
    the card. Local, dependency-free progressive enhancement; headlines and
    source links work without it. */}}

@@ -6,7 +6,8 @@
    Input (dict):
      image   the story's `image` object, from homepage.json (camelCase keys)
              or a story page's front matter (keys as Hugo reads them);
-     role    "hero" (featured story), "thumb" (compact card) or "detail"
+     role    "hero" (featured story), "split" (top-story rotator slide,
+             issue #562), "thumb" (compact card) or "detail"
              (story page): picks `sizes` and the default `src` variant;
      eager   true for at most the page's lead image; every other image is
              lazy-loaded;
@@ -53,7 +54,7 @@
   {{- with $src }}
     {{- /* Card thumbnails are 6-8rem wide; hero and detail images fill
            their column (about 28rem and 42rem at most). */}}
-    {{- $sizes := dict "thumb" "(min-width: 40rem) 8rem, 6rem" "hero" "(min-width: 60rem) 28rem, (min-width: 48rem) 52vw, 100vw" "detail" "(min-width: 48rem) 42rem, 100vw" }}
+    {{- $sizes := dict "thumb" "(min-width: 40rem) 8rem, 6rem" "hero" "(min-width: 60rem) 28rem, (min-width: 48rem) 52vw, 100vw" "split" "(min-width: 72.5rem) 37rem, (min-width: 45rem) 45vw, 92vw" "detail" "(min-width: 48rem) 42rem, 100vw" }}
     {{- $source := $img.sourceName | default $img.sourcename | default $img.source | default "" }}
     {{- $article := $img.articleUrl | default $img.articleURL | default $img.articleurl | default "" }}
     {{- $attribution := trim ($img.attribution | default "") " " }}
