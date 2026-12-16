@@ -153,11 +153,17 @@ replacing it:
 - **Backup freshness threshold** (`ingest should-run --stale-after 75m`):
   unchanged. The budget pre-check runs **before** the freshness check, so an
   exhausted budget never even reads the ingest-run table.
-- **Redundant exports**: already suppressed by the CI publish gate
-  (`publish-site.yml`): a candidate whose `generationId` + `sourceCommit`
-  match the durable binding is `skip-identical` (no deploy), a superseded one
-  is `deny` (last-known-good retained). Degradation does not duplicate that
-  logic.
+- **Redundant exports**: the CI publish gate (`publish-site.yml`) suppresses
+  the *deployment* of a candidate whose `generationId` + `sourceCommit` match
+  the durable binding (`skip-identical`, no deploy), and a superseded one is
+  `deny` (last-known-good retained). Degradation does not duplicate that
+  logic. Note the gate suppresses deployment, not the export itself: the
+  supervisor still exports and publishes a generation every cycle. Since
+  issue #580 / SNAP-11 the candidate identity is anchored to the committed
+  state, so an unchanged news cycle produces the same `generationId` and the
+  gate can actually report `skip-identical`; skipping the export working-set
+  read itself is the follow-up (compare the committed anchor against the
+  binding's `dataAsOf` before exporting).
 - **`--force`** is the explicit recovery: it bypasses the budget skip with a
   visible warning (`Warning: --force overrides budget degradation: …`) and
   the cycle runs normally — lease included.

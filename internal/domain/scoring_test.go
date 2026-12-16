@@ -108,6 +108,50 @@ func TestExtractSourceBreakdown(t *testing.T) {
 	}
 }
 
+// TestScorer_ScoresAreAnchoredToTheCommittedState (issue #580 / SNAP-11)
+// asserts the scores are a property of the committed state, not of the instant
+// the projection happens to run: two cycles that discover no new news score the
+// same stories the same way, even though the second one evaluates an hour
+// later. Unanchored, the freshness decay and the momentum window would keep
+// moving every score and the published identity would never quiesce.
+func TestScorer_ScoresAreAnchoredToTheCommittedState(t *testing.T) {
+	committed := time.Date(2024, 1, 15, 12, 0, 0, 0, time.UTC)
+	group := StoryGroup{
+		ID: "anchored",
+		Articles: []Article{
+			{ID: "a1", SourceID: "one", URL: "https://one.example/a1", Title: "Quarterback ruled out for Sunday", PublishedAt: committed.Add(-3 * time.Hour).Format(time.RFC3339)},
+			{ID: "a2", SourceID: "two", URL: "https://two.example/a2", Title: "Coach confirms the starter will play", PublishedAt: committed.Add(-2 * time.Hour).Format(time.RFC3339)},
+		},
+		FirstPublishedAt: committed.Add(-3 * time.Hour),
+	}
+	after := committed.Add(time.Hour)
+
+	anchored := NewScorer().WithTime(committed).WithScoreAt(committed).Score(group)
+	anchoredLater := NewScorer().WithTime(after).WithScoreAt(committed).Score(group)
+	if anchored.TotalScore != anchoredLater.TotalScore || anchored.MomentumScore != anchoredLater.MomentumScore {
+		t.Errorf("score moved with the evaluation clock while anchored: %.6f/%.6f then %.6f/%.6f",
+			anchored.TotalScore, anchored.MomentumScore, anchoredLater.TotalScore, anchoredLater.MomentumScore)
+	}
+	if anchored.TotalScore == 0 {
+		t.Fatal("anchored score is zero; the fixture proves nothing")
+	}
+
+	// The same two clocks without the pin must disagree, or the assertion
+	// above would pass for the wrong reason.
+	free := NewScorer().WithTime(committed).Score(group)
+	freeLater := NewScorer().WithTime(after).Score(group)
+	if free.TotalScore == freeLater.TotalScore {
+		t.Fatalf("unanchored scores did not move with the clock (%.6f): the test cannot detect a regression", free.TotalScore)
+	}
+
+	// An article published after the anchor is future-dated for the committed
+	// state, so it earns the neutral freshness instead of the maximum (#446).
+	future := StoryGroup{ID: "future", Articles: group.Articles, FirstPublishedAt: after.Add(time.Hour)}
+	if got := NewScorer().WithTime(after).WithScoreAt(committed).computeFreshnessScore(future.FirstPublishedAt); got != 50 {
+		t.Errorf("future-dated freshness against the anchor = %.2f, want the neutral 50", got)
+	}
+}
+
 func TestScorer_ComputeFreshnessScore(t *testing.T) {
 	now := time.Date(2024, 1, 15, 12, 0, 0, 0, time.UTC)
 	s := NewScorer().WithTime(now)

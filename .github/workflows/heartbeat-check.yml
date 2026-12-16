@@ -3,7 +3,14 @@
 #   1. Ingest freshness — Turso-backed `ingest should-run` (fail-closed on DB
 #      error), answering "did any host successfully ingest recently?"
 #   2. Publication freshness — HTTP fetch of the deployed site's
-#      data/heartbeat.json, answering "is the live site fresh?"
+#      data/heartbeat.json, answering "does the live site reflect the newest
+#      committed state?"
+# Issue #580 / SNAP-11 changed check 2: publication QUIESCES by design (a quiet
+# news cycle publishes nothing), so a wall-clock threshold on `published_at`
+# would alarm on a perfectly healthy, unchanged site. The live signal is the
+# data anchor the artifact carries (`ingested_at`) compared against the anchor
+# of the newest committed generation in Turso (`committed_as_of`): the site is
+# behind when its anchor is older than the committed state's.
 # Never blocks merges; only monitoring. Never reads checkout files as a
 # remote signal (the checkout's web/data/heartbeat.json is a historical repo
 # file, not the deployed site).
@@ -45,6 +52,7 @@ jobs:
       # exits 0 on a correct query regardless of the verdict; non-zero on a DB
       # error, which we surface as a warning (this workflow is non-blocking).
       - name: Check ingest freshness (Turso)
+        id: ingest
         run: |
           set -uo pipefail
           echo "Checking ingest freshness from Turso (should-run --stale-after 90m)..."
@@ -55,6 +63,8 @@ jobs:
           echo "$JSON"
           SHOULD_RUN=$(echo "$JSON" | jq -r '.should_run')
           REASON=$(echo "$JSON" | jq -r '.reason')
+          COMMITTED_AS_OF=$(echo "$JSON" | jq -r '.committed_as_of // empty')
+          echo "committed_as_of=${COMMITTED_AS_OF}" >> "$GITHUB_OUTPUT"
           if [ "$SHOULD_RUN" = "true" ]; then
             echo "::warning::Ingest is stale or never succeeded (reason: $REASON); backup ingest should run"
           else
@@ -64,7 +74,13 @@ jobs:
       # AC-9: publication freshness by HTTP-fetching the deployed site's
       # data/heartbeat.json. Never reads the checkout's web/data/heartbeat.json
       # (a historical repo file) as a remote signal.
+      #
+      # Issue #580 / SNAP-11: the check is a LAG check, not a clock check.
+      # The deployed anchor (`ingested_at`) must not lag the newest committed
+      # generation (`committed_as_of`); an unchanged news cycle legitimately
+      # leaves an old `published_at` behind, and that is not a failure.
       - name: Check publication freshness (deployed site)
+        id: publication
         run: |
           set -uo pipefail
           BASE_URL="https://huddlescope.github.io"
@@ -77,22 +93,28 @@ jobs:
           fi
           echo "Fetched heartbeat.json (HTTP ${HTTP_CODE})"
           cat /tmp/heartbeat.json
-          # Parse published_at and check staleness (90-minute threshold)
+          DEPLOYED_ANCHOR=$(jq -r '.ingested_at // empty' /tmp/heartbeat.json)
           PUBLISHED_AT=$(jq -r '.published_at // empty' /tmp/heartbeat.json)
-          if [ -z "$PUBLISHED_AT" ]; then
-            echo "::warning::Deployed heartbeat has no published_at; publication is not fresh"
+          COMMITTED_AS_OF='${{ steps.ingest.outputs.committed_as_of }}'
+          echo "Deployed anchor (ingested_at): ${DEPLOYED_ANCHOR:-none}"
+          echo "Deployed packaging instant (published_at): ${PUBLISHED_AT:-none}"
+          if [ -z "$COMMITTED_AS_OF" ]; then
+            echo "No committed generation in Turso yet: nothing has advanced the committed state, so there is no lag to measure."
+            exit 0
+          fi
+          if [ -z "$DEPLOYED_ANCHOR" ]; then
+            echo "::warning::Deployed heartbeat carries no ingested_at anchor while Turso committed a generation at ${COMMITTED_AS_OF}: the live site is behind the committed state"
             exit 1
           fi
-          NOW_EPOCH=$(date +%s)
-          PUB_EPOCH=$(date -d "$PUBLISHED_AT" +%s 2>/dev/null || echo "0")
-          if [ "$PUB_EPOCH" = "0" ]; then
-            echo "::warning::Cannot parse published_at ${PUBLISHED_AT}; publication freshness unknown"
+          DEP_EPOCH=$(date -d "$DEPLOYED_ANCHOR" +%s 2>/dev/null || echo "0")
+          COM_EPOCH=$(date -d "$COMMITTED_AS_OF" +%s 2>/dev/null || echo "0")
+          if [ "$DEP_EPOCH" = "0" ] || [ "$COM_EPOCH" = "0" ]; then
+            echo "::warning::Cannot parse the data anchors (deployed ${DEPLOYED_ANCHOR}, committed ${COMMITTED_AS_OF}); publication freshness unknown"
             exit 1
           fi
-          AGE_SECONDS=$((NOW_EPOCH - PUB_EPOCH))
-          THRESHOLD_SECONDS=5400  # 90 minutes
-          if [ "$AGE_SECONDS" -gt "$THRESHOLD_SECONDS" ]; then
-            echo "::warning::Deployed heartbeat is stale (age ${AGE_SECONDS}s > threshold ${THRESHOLD_SECONDS}s)"
+          LAG_SECONDS=$((COM_EPOCH - DEP_EPOCH))
+          if [ "$LAG_SECONDS" -gt 0 ]; then
+            echo "::warning::Live site lags the committed state by ${LAG_SECONDS}s (deployed ${DEPLOYED_ANCHOR} < committed ${COMMITTED_AS_OF})"
             exit 1
           fi
-          echo "Publication is fresh (age ${AGE_SECONDS}s <= threshold ${THRESHOLD_SECONDS}s)"
+          echo "Live site reflects the committed state (anchor ${DEPLOYED_ANCHOR}, lag ${LAG_SECONDS}s)"

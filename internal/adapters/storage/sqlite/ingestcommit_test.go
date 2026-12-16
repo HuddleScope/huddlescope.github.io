@@ -343,3 +343,93 @@ func TestCommitIngestRepositoryWiring(t *testing.T) {
 		t.Fatal("nil handle")
 	}
 }
+
+// TestLatestCommittedAsOfAnchorsToTheCommittedState (issue #580 / SNAP-11):
+// the committed state's anchor is the started_at of the newest successful run
+// that CHANGED editorial content. A quiet run, a failed run and an abandoned
+// running row never move it, and it is the zero time until a content-changing
+// run is recorded — the export must never invent an anchor.
+func TestLatestCommittedAsOfAnchorsToTheCommittedState(t *testing.T) {
+	repo := commitRepo(t)
+	ctx := context.Background()
+	runs := NewIngestRunRepoFromDB(repo.db)
+
+	finish := func(id string, started time.Time, status domain.IngestRunStatus, created, updated int) {
+		t.Helper()
+		fin := started.Add(40 * time.Second)
+		run := domain.IngestRun{
+			RunID: id, Origin: "test", StartedAt: started, FinishedAt: &fin,
+			Status: status, EntriesFetched: created + updated,
+			StoriesCreated: created, StoriesUpdated: updated,
+		}
+		if err := runs.Finish(ctx, run); err != nil {
+			t.Fatalf("finish %s: %v", id, err)
+		}
+	}
+
+	var stamper domain.CommittedStateAsOf = repo
+	at, err := stamper.LatestCommittedAsOf(ctx)
+	if err != nil {
+		t.Fatalf("LatestCommittedAsOf: %v", err)
+	}
+	if !at.IsZero() {
+		t.Fatalf("anchor before any run = %s; want the zero time", at)
+	}
+
+	base := time.Date(2026, 6, 1, 9, 0, 0, 0, time.UTC)
+
+	// A quiet run (fetched, changed nothing) must not create an anchor, even
+	// though it is the most recent successful run.
+	finish("run-quiet", base.Add(60*time.Minute), domain.IngestRunOK, 0, 0)
+	if at, err = stamper.LatestCommittedAsOf(ctx); err != nil || !at.IsZero() {
+		t.Fatalf("anchor after a quiet run = %s (err %v); want the zero time", at, err)
+	}
+
+	// A failed run that would have changed content never qualifies.
+	finish("run-failed", base.Add(90*time.Minute), domain.IngestRunFailed, 3, 0)
+	if at, err = stamper.LatestCommittedAsOf(ctx); err != nil || !at.IsZero() {
+		t.Fatalf("anchor after a failed run = %s (err %v); want the zero time", at, err)
+	}
+
+	// An abandoned running row never qualifies either.
+	running := domain.IngestRun{RunID: "run-running", Origin: "test", StartedAt: base.Add(120 * time.Minute), Status: domain.IngestRunRunning}
+	if err := runs.Create(ctx, running); err != nil {
+		t.Fatalf("create running: %v", err)
+	}
+	if at, err = stamper.LatestCommittedAsOf(ctx); err != nil || !at.IsZero() {
+		t.Fatalf("anchor after an abandoned run = %s (err %v); want the zero time", at, err)
+	}
+
+	// The first content-changing run anchors the state.
+	content := base.Add(30 * time.Minute)
+	finish("run-news", content, domain.IngestRunOK, 4, 1)
+	if at, err = stamper.LatestCommittedAsOf(ctx); err != nil {
+		t.Fatalf("LatestCommittedAsOf: %v", err)
+	}
+	if !at.Equal(content) {
+		t.Fatalf("anchor = %s; want %s", at.Format(time.RFC3339), content.Format(time.RFC3339))
+	}
+
+	// A later quiet cycle leaves it untouched: this is what quiesces
+	// publication.
+	finish("run-quiet-2", base.Add(90*time.Minute), domain.IngestRunOK, 0, 0)
+	if at, err = stamper.LatestCommittedAsOf(ctx); err != nil || !at.Equal(content) {
+		t.Fatalf("anchor after a quiet cycle = %s (err %v); want it to stay at %s", at, err, content.Format(time.RFC3339))
+	}
+
+	// New news advances it.
+	newer := base.Add(120 * time.Minute)
+	finish("run-news-2", newer, domain.IngestRunPartial, 0, 2)
+	if at, err = repo.LatestCommittedAsOf(ctx); err != nil || !at.Equal(newer) {
+		t.Fatalf("anchor after new news = %s (err %v); want %s", at, err, newer.Format(time.RFC3339))
+	}
+
+	// The anchor read is independent of the generation revision contract.
+	if _, err := CommitIngestDB(ctx, repo.db,
+		commitRequest(t, "gen-1", "rev-0", content, commitStory("s1", "https://example.com/1", content.Add(-time.Hour)))); err != nil {
+		t.Fatalf("commit: %v", err)
+	}
+	if at, err = stamper.LatestCommittedAsOf(ctx); err != nil || !at.Equal(newer) {
+		t.Fatalf("anchor after a generation commit = %s (err %v); want %s", at, err, newer.Format(time.RFC3339))
+	}
+}

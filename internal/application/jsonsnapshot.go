@@ -25,6 +25,12 @@ type JSONArtifactInfo struct {
 	GeneratedAt   string
 	DataAsOf      string
 	StateRevision string
+	// DataAsOfSource names where DataAsOf came from (issue #580 /
+	// SNAP-11): "committed state" when the committed state anchored it, or an
+	// explicit reason when the export clock had to stand in. The fallback is
+	// never silent: it re-enables per-cycle identity churn, so operators must
+	// be able to see it in the export report.
+	DataAsOfSource string
 }
 
 // jsonArtifactExpiry is how long a built artifact stays publishable
@@ -256,8 +262,13 @@ func (a *Application) buildJSONState(ctx context.Context, snap domain.Snapshot, 
 		st.Media = media
 	}
 
-	// Rankings: the committed order and scores, never card layout.
-	st.Rankings.DataAsOf = now.UTC().Format(time.RFC3339)
+	// Rankings: the committed order and scores, never card layout. The as-of
+	// is the COMMITTED STATE's anchor, never the packaging clock (issue #580 /
+	// SNAP-11): rankings.json is an identity member, so stamping it with the
+	// export wall clock would hand every cycle a new generation and the
+	// publication gate could never quiesce.
+	dataAsOf, dataAsOfSource := a.committedDataAsOf(ctx, now)
+	st.Rankings.DataAsOf = dataAsOf.UTC().Format(time.RFC3339)
 	for i, card := range snap.Stories {
 		st.Rankings.Rankings = append(st.Rankings.Rankings, snapshotcontract.RankedStory{
 			StoryID: card.ID, Rank: i + 1, Score: card.Score,
@@ -291,10 +302,15 @@ func (a *Application) buildJSONState(ctx context.Context, snap domain.Snapshot, 
 
 	// Heartbeat: the volatile operational facts stay out of the semantic
 	// content identity — they change the documents, and therefore the
-	// identity, only when real freshness or health changes.
+	// identity, only when real freshness or health changes. Every stamp here
+	// is the committed anchor; the deploy instant belongs to the consumer,
+	// which renders the site's own heartbeat.json (issue #580).
 	st.Heartbeat = snapshotcontract.Heartbeat{
-		GeneratedAt: st.Rankings.DataAsOf, DataAsOf: st.Rankings.DataAsOf,
-		Stories: len(snap.Stories), Articles: len(st.Articles.Articles),
+		GeneratedAt:            st.Rankings.DataAsOf,
+		LastSuccessfulIngestAt: st.Rankings.DataAsOf,
+		DataAsOf:               st.Rankings.DataAsOf,
+		Stories:                len(snap.Stories),
+		Articles:               len(st.Articles.Articles),
 	}
 
 	// Generation metadata: the exact committed state.
@@ -305,16 +321,54 @@ func (a *Application) buildJSONState(ctx context.Context, snap domain.Snapshot, 
 		}
 	}
 	st.Generation = snapshotv1.Generation{
-		GeneratedAt:   snap.GeneratedAt,
-		DataAsOf:      st.Rankings.DataAsOf,
-		ExpiresAt:     now.Add(jsonArtifactExpiry).UTC().Format(time.RFC3339),
-		StateRevision: revision,
-		Rules:         map[string]string{"snapshot-contract": snapshotcontract.SchemaVersion},
+		GeneratedAt: snap.GeneratedAt,
+		DataAsOf:    st.Rankings.DataAsOf,
+		// The newest ingest result this state reflects (issue #580 /
+		// SNAP-11): the committed anchor, never the packaging clock.
+		LastSuccessfulIngestAt: st.Rankings.DataAsOf,
+		ExpiresAt:              now.Add(jsonArtifactExpiry).UTC().Format(time.RFC3339),
+		StateRevision:          revision,
+		Rules:                  map[string]string{"snapshot-contract": snapshotcontract.SchemaVersion},
 	}
 	if len(snap.Stories) == 0 {
 		st.Generation.EmptyReason = "no stories in lookback"
 	}
+	a.lastDataAsOfSource = dataAsOfSource
 	return st, nil
+}
+
+// committedDataAsOf resolves the anchor the artifact's content identity is
+// stamped with (issue #580 / SNAP-11).
+//
+// The anchor is the committed state: the start of the most recent successful
+// ingest run that CHANGED editorial content. A cycle that fetches the same
+// feeds and discovers no new news changes nothing, so the anchor stays put and
+// the published identity is stable. That stability is what lets the
+// publication gate quiesce instead of redeploying identical content every
+// 30 minutes.
+//
+// When the repository exposes no committed state (a fresh install, or a backend
+// with no run history such as the in-memory one), the export clock stands in —
+// the previous behaviour — and the reason is reported through
+// lastDataAsOfSource so the fallback is never silent.
+func (a *Application) committedDataAsOf(ctx context.Context, fallback time.Time) (time.Time, string) {
+	stamper, ok := a.repo.(domain.CommittedStateAsOf)
+	if !ok {
+		return fallback, "export clock: repository tracks no committed state"
+	}
+	at, err := stamper.LatestCommittedAsOf(ctx)
+	if err != nil {
+		return fallback, fmt.Sprintf("export clock: committed as-of unreadable (%v)", err)
+	}
+	if at.IsZero() {
+		return fallback, "export clock: no content-changing ingest run recorded yet"
+	}
+	if at.After(fallback) {
+		// Clock skew between hosts would make dataAsOf postdate generatedAt and
+		// the artifact invalid: degrade explicitly instead of failing the export.
+		return fallback, fmt.Sprintf("export clock: committed as-of %s postdates this export", at.UTC().Format(time.RFC3339))
+	}
+	return at.UTC(), "committed state"
 }
 
 // contractTrend maps the ranking trend vocabulary onto the contract's.
@@ -344,10 +398,11 @@ func (a *Application) buildJSONArtifact(ctx context.Context, snap domain.Snapsho
 		return nil, err
 	}
 	return &JSONArtifactInfo{
-		Path:          outPath,
-		GenerationID:  manifest.GenerationID,
-		GeneratedAt:   manifest.GeneratedAt,
-		DataAsOf:      manifest.DataAsOf,
-		StateRevision: manifest.StateRevision,
+		Path:           outPath,
+		GenerationID:   manifest.GenerationID,
+		GeneratedAt:    manifest.GeneratedAt,
+		DataAsOf:       manifest.DataAsOf,
+		StateRevision:  manifest.StateRevision,
+		DataAsOfSource: a.lastDataAsOfSource,
 	}, nil
 }

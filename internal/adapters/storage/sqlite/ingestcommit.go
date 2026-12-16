@@ -248,6 +248,15 @@ func (r *Repository) LatestCommittedRevision(ctx context.Context) (string, error
 	return LatestCommittedRevisionDB(ctx, r.db, ReadTxReadOnly)
 }
 
+// LatestCommittedAsOf implements domain.CommittedStateAsOf (issue #580 /
+// SNAP-11): the as-of of the committed editorial state — the newest successful
+// ingest run that changed content — the anchor the published snapshot's
+// content identity derives from. The zero time means no content-changing run
+// is recorded yet.
+func (r *Repository) LatestCommittedAsOf(ctx context.Context) (time.Time, error) {
+	return LatestContentChangeAtDB(ctx, r.db, ReadTxReadOnly)
+}
+
 // ListPendingSnapshots implements domain.IngestCommitter.
 func (r *Repository) ListPendingSnapshots(ctx context.Context) ([]domain.PendingSnapshot, error) {
 	return ListPendingSnapshotsDB(ctx, r.db)
@@ -301,6 +310,63 @@ func latestCommittedRevisionTx(ctx context.Context, tx *sql.Tx) (string, error) 
 		return "", fmt.Errorf("read committed revision: %w", err)
 	}
 	return rev, nil
+}
+
+// LatestContentChangeAtDB returns the as-of of the committed editorial state
+// over an arbitrary handle, in a read transaction started for mode
+// (issue #580 / SNAP-11): the started_at of the most recent successful ingest
+// run that CHANGED content (stories created or updated).
+//
+// A run that fetches the same feeds and changes nothing does not qualify, so
+// the anchor is stable across quiet cycles — the property that lets the
+// publication gate quiesce. It reads the shared run history, which is what the
+// production ingest path writes (Application.RunIngestOnly finishes an
+// ingest_runs row with its counters); the issue #453 generation commit is not
+// on that path and therefore cannot anchor publication.
+//
+// started_at (not finished_at) is the anchor: it is the instant the run's
+// content window was fixed, it is monotonic across hosts, and it can never
+// postdate a later export. The zero time means no content-changing run is
+// recorded yet.
+func LatestContentChangeAtDB(ctx context.Context, db *sql.DB, mode ReadTxMode) (time.Time, error) {
+	ctx, cancel := opCtx(ctx)
+	defer cancel()
+	tx, err := BeginReadTx(ctx, db, mode)
+	if err != nil {
+		return time.Time{}, fmt.Errorf("begin committed as-of read: %w", err)
+	}
+	defer func() { _ = tx.Rollback() }()
+	asOf, err := latestContentChangeAtTx(ctx, tx)
+	if err != nil {
+		return time.Time{}, err
+	}
+	if err := tx.Commit(); err != nil {
+		return time.Time{}, fmt.Errorf("commit committed as-of read: %w", err)
+	}
+	return asOf, nil
+}
+
+// latestContentChangeAtTx reads the anchor described by
+// LatestContentChangeAtDB. Selective runs (issue #310) qualify: they change
+// content too. Abandoned 'running' rows and failed runs never do.
+func latestContentChangeAtTx(ctx context.Context, tx *sql.Tx) (time.Time, error) {
+	var started string
+	err := tx.QueryRowContext(ctx, `
+		SELECT started_at FROM ingest_runs
+		WHERE status IN ('ok', 'partial')
+			AND (stories_created > 0 OR stories_updated > 0)
+		ORDER BY started_at DESC, run_id DESC LIMIT 1`).Scan(&started)
+	if errors.Is(err, sql.ErrNoRows) {
+		return time.Time{}, nil
+	}
+	if err != nil {
+		return time.Time{}, fmt.Errorf("read committed as-of: %w", err)
+	}
+	at, perr := parseTime(started)
+	if perr != nil {
+		return time.Time{}, fmt.Errorf("parse committed as-of %q: %w", started, perr)
+	}
+	return at.UTC(), nil
 }
 
 // ListPendingSnapshotsDB returns the outbox rows awaiting delivery over an

@@ -1572,9 +1572,16 @@ func (r *Runner) RunExportWithMedia(ctx context.Context, dryRun bool, dataDir, d
 		}
 
 		// Issue #454 / SNAP-05: report the JSON artifact built from the
-		// committed state (secret-free, one line).
+		// committed state (secret-free, one line). Issue #580 / SNAP-11: the
+		// data-as-of anchor and where it came from travel with it — an artifact
+		// that is NOT anchored to committed state re-enables per-cycle identity
+		// churn, so that fact is reported, never silent.
 		if info := snapshotResult.JSONArtifact; info != nil {
-			_, _ = fmt.Fprintf(r.out, "JSON artifact: %s (generation %s, revision %s)\n", info.Path, info.GenerationID, info.StateRevision)
+			_, _ = fmt.Fprintf(r.out, "JSON artifact: %s (generation %s, revision %s, data as of %s [%s])\n",
+				info.Path, info.GenerationID, info.StateRevision, info.DataAsOf, info.DataAsOfSource)
+			if info.DataAsOfSource != "" && info.DataAsOfSource != "committed state" {
+				_, _ = fmt.Fprintf(r.err, "Warning: snapshot identity is not anchored to the committed state: %s\n", info.DataAsOfSource)
+			}
 		}
 
 		// Issue #408 (UX-07): the source directory (sources.json) lists
