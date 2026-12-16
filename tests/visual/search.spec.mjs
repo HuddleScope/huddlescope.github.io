@@ -112,8 +112,10 @@ test.describe('the precomputed index', () => {
       'schedule-note-contenders-face-four-road-games-in-five-weeks',
     ]);
     for (const entry of doc.entries) {
-      // Title, slug and month only — never credentials or internal IDs.
-      expect(Object.keys(entry).sort()).toEqual(['m', 's', 't']);
+      // Issue #565 (HS-RD-08) adds the dialog chips at (publication
+      // time), lg (league) and src (publisher). Public fields only —
+      // never credentials, internal IDs or article bodies.
+      expect(Object.keys(entry).sort()).toEqual(['at', 'lg', 'm', 's', 'src', 't']);
       expect(entry.m).toBe('2026-11');
     }
   });
