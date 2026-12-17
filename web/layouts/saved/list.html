@@ -1,0 +1,39 @@
+{{ define "main" }}
+  {{/* Saved stories (issue #567 / HS-RD-10): the bookmarks and the
+       reading history, both stored on the device (assets/js/saved.js via
+       prefs.js) — no account, no server writes, never an article body.
+
+       Server-rendered: the shell and the empty state are the complete
+       experience for a fresh browser (and the no-JS path). With the
+       script the saved story IDs resolve against the public search index
+       (/search/index.json, the same bounded file the global search
+       uses), fetched on first use only. Saved stories that dropped out
+       of recent coverage are reported, never dropped silently. */}}
+  <section class="content-list saved-page" aria-labelledby="saved-heading" data-saved-page
+    data-saved-index="{{ "search/index.json" | relURL }}">
+    <header class="page-header">
+      <h1 class="content-title" id="saved-heading">Saved stories</h1>
+      <p class="content-intro">The stories you bookmarked, newest first.</p>
+      <p class="page-note">Saved stories live in this browser only — no account, and nothing is sent to a server. Clearing the browser data clears them.</p>
+    </header>
+
+    <div class="page-block">
+      <p class="saved-status" data-saved-status role="status"></p>
+      <p class="saved-empty" data-saved-empty>{{ partial "saved-empty.html" . }}</p>
+      <ul class="saved-list" data-saved-list></ul>
+      <p class="saved-expired" data-saved-expired hidden></p>
+      <p class="saved-session" data-saved-session hidden>This browser cannot save preferences, so your saved stories last for this session only.</p>
+      <noscript>
+        <p class="page-note">Saved stories need JavaScript to read the bookmarks stored on this device. Without it, browse the <a href="{{ "stories/" | relURL }}">story archive</a> or the <a href="{{ "following/" | relURL }}">Following feed</a>.</p>
+      </noscript>
+    </div>
+
+    <div class="page-block saved-history">
+      <h2 class="content-subtitle" id="saved-history-heading">Reading history</h2>
+      <p class="saved-history-count" data-history-count role="status">No stories read on this device yet.</p>
+      <p class="saved-history-status" data-history-status role="status"></p>
+      <button type="button" class="saved-history-clear" data-history-clear hidden>Clear reading history</button>
+      <p class="page-note">Reading history marks headlines you opened on this device. It stores story IDs and times only — never article bodies.</p>
+    </div>
+  </section>
+{{ end }}

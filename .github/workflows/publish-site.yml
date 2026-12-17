@@ -39,11 +39,11 @@
 #     serializes every publication and never cancels an active deploy;
 #   - the durable last-deployed binding (GHCR `deploy-binding` manifest) is
 #     the single source of truth for "what is live": the publish gate and the
-#     deploy re-check compare the candidate (data-as-of, generation, source
-#     commit) against it. A candidate older than the binding is denied;
+#     deploy re-check compare the candidate against it. A candidate with an
+#     older data-as-of is denied;
 #     identical data from a newer site revision publishes (frontend-only
 #     merge); an unknown or corrupt binding fails closed;
-#   - the binding put is monotonic (never lowers the committed generation);
+#   - the binding put is monotonic (never lowers data-as-of);
 #   - there is no mutable `latest` pointer and no automatic rollback: only an
 #     operator's explicit `snapshot_digest` input publishes a pinned older
 #     artifact (manual recovery, binding put with --force).

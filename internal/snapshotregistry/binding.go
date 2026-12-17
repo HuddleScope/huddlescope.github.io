@@ -24,11 +24,10 @@ import (
 //     compare point. Registries validate manifest documents, so the record
 //     lives in a blob, exactly like the snapshot artifact's archive layer
 //     (GHCR rejects a bare JSON document PUT as a manifest with 400).
-//   - Monotonic. A put refuses a candidate whose (data-as-of, generation)
-//     order key is older than the stored binding, so a delayed writer from a
-//     superseded lease can never rewrite history backwards. Same data from a
-//     newer site revision is allowed (the frontend-only merge case): the
-//     order key ties and the binding simply re-records with the newer commit.
+//   - Monotonic. A put refuses a candidate whose data-as-of is older than
+//     the stored binding. Generation IDs are content identities, not clocks,
+//     so different generations with the same data-as-of are allowed, as are
+//     frontend-only deployments of the same generation.
 //   - Fail closed. A corrupt or unreadable stored binding is an error, never
 //     an empty one: the publication path treats an unknown deployed state as
 //     "deny", never as "never deployed".
@@ -69,31 +68,10 @@ type DeployBinding struct {
 // not know. Callers fail closed on it.
 var ErrInvalidBinding = errors.New("snapshotregistry: invalid deploy binding")
 
-// OrderKey is the monotonic ordering of deployments: (data-as-of, generation).
-// Same key means the same data; the order within a tie is decided by the site
-// revision and the run identity, never by this key.
-func (b DeployBinding) OrderKey() [2]string {
-	return [2]string{b.DataAsOf.UTC().Format(time.RFC3339), b.GenerationID}
-}
-
-// Compare orders two bindings by their monotonic order key. It returns a
-// negative number when other is older, positive when other is newer and zero
-// when both carry the same data (same generation of the same as-of).
+// Compare orders bindings by data-as-of. Equal timestamps do not imply equal
+// generation identities, and generation IDs do not establish chronological order.
 func (b DeployBinding) Compare(other DeployBinding) int {
-	bo, oo := b.OrderKey(), other.OrderKey()
-	if bo[0] != oo[0] {
-		if bo[0] < oo[0] {
-			return -1
-		}
-		return 1
-	}
-	if bo[1] != oo[1] {
-		if bo[1] < oo[1] {
-			return -1
-		}
-		return 1
-	}
-	return 0
+	return b.DataAsOf.Compare(other.DataAsOf)
 }
 
 // validate rejects a record that cannot be trusted as the deployed identity.
@@ -211,8 +189,8 @@ func GetBinding(ctx context.Context, reg Registry) (*DeployBinding, error) {
 
 // PutBinding stores the deployed binding monotonically. A candidate older
 // than the stored one is refused with ErrStalePublish unless force is set
-// (the explicit operator recovery path). Equal data is re-recorded: the
-// binding then carries the newer site revision and run identity. The write
+// (the explicit operator recovery path). Equal timestamps are re-recorded:
+// the binding then carries the deployed identity and run. The write
 // is verified by reading the record back and comparing identities, so a
 // partial or corrupted store never reports success.
 func PutBinding(ctx context.Context, reg Registry, b DeployBinding, now time.Time, force bool) (*DeployBinding, error) {

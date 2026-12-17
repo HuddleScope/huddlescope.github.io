@@ -33,7 +33,7 @@
   {{ if and (not $first) (not .Date.IsZero) }}{{ $first = .Date }}{{ end }}
   {{ $last := .Params.lastPublished | default $first }}
 
-  <article class="content-single story-detail" aria-labelledby="story-heading">
+  <article class="content-single story-detail" aria-labelledby="story-heading"{{ with .Params.storyID }} data-story-page="{{ . }}"{{ end }}>
     <header class="story-detail-header">
       {{ if in (slice "archived" "closed") .Params.status }}
       <p class="story-detail-archived">This story is archived. Reporting on it is no longer being tracked.</p>
@@ -43,6 +43,14 @@
            same badge the homepage card and the listings show. */}}
       {{ partial "evidence-badge.html" (dict "state" (.Params.evidence | default "unknown") "tag" "p") }}
       <h1 class="content-title" id="story-heading">{{ .Title }}</h1>
+      {{/* Bookmark (issue #567 / HS-RD-10): the same toggle the listing
+           cards carry, synced with the device preference. Visiting this
+           page records the story as read (assets/js/saved.js). No story
+           ID (legacy single-source pages) means no stable ID to store:
+           no control, never a dead one. */}}
+      {{ with .Params.storyID }}
+      <p class="story-detail-bookmark">{{ partial "bookmark-toggle.html" (dict "id" . "title" $.Title) }}</p>
+      {{ end }}
       {{/* Issue #510: the original article link directly below the headline,
            before dates, tags, excerpts and images. A single-publisher story
            links straight to its article; a multi-publisher story links the

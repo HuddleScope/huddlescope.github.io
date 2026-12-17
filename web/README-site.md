@@ -18,6 +18,7 @@ data files it renders are described in [README-data.md](README-data.md).
   - [Team directory search with aliases (issue #564)](#team-directory-search-with-aliases-issue-564)
   - [Global search dialog (issue #565)](#global-search-dialog-issue-565)
   - [Following and My teams (issue #566)](#following-and-my-teams-issue-566)
+  - [Saved stories and reading history (issue #567)](#saved-stories-and-reading-history-issue-567)
   - [League sections (issue #313)](#league-sections-issue-313)
   - [Scoped RSS feeds (issues #441/#442/#443/#444/#445)](#scoped-rss-feeds-issues-441442443444445)
   - [People, topics and the tag cloud (issues #264/#265)](#people-topics-and-the-tag-cloud-issues-264265)
@@ -412,6 +413,54 @@ writes — and get one merged, newest-first feed across those teams:
   **GET-only** network: no account or server writes). The HS-RD-09 block
   in `scripts/site-test.sh` pins the index shape/caps, the hidden-star
   markup and the script hygiene.
+
+### Saved stories and reading history (issue #567)
+
+A reader can bookmark stories and keep a reading history **on the
+device** — no account, no server writes, never an article body:
+
+- **The toggle**: `partials/bookmark-toggle.html` renders the labeled
+  save/unsaved button inside the story card slot
+  (`partials/story-card.html`), on every rotator slide
+  (`partials/featured-rotator.html`) and on the story detail page
+  (`stories/single.html` via `partials/story-card.html`). It renders
+  hidden; `assets/js/saved.js` reveals it and keeps `aria-pressed` and
+  the "Save"/"Saved" label in sync across **every** reference to the
+  story on the page. Pages without a snapshot story ID (legacy
+  single-source projections) render no control at all, never a dead one.
+  It is a `<button>` and the handler calls `preventDefault()`: a
+  bookmark can never navigate.
+- **Stable IDs on the device**: the saved stories are the snapshot
+  **story IDs** (the `data-story` value the cards already carry),
+  stored as a bounded list (100) through `assets/js/prefs.js` under the
+  versioned key `huddlescope:saved:v1`; the reading history is a second
+  bounded list (200) under `huddlescope:history:v1`. Corrupt or hostile
+  stored data parses to an empty list (migration, not a crash); blocked
+  storage degrades to a per-page session and the Saved page says so.
+- **Read headlines**: visiting a story detail page (or clicking through
+  to the publisher directly — the click is recorded before the browser
+  leaves) marks every card and sidebar entry of that story with
+  `data-read="true"`: an underline and a screen-reader "(read)" note,
+  **never** reduced contrast.
+- **The Saved page**: `/saved/` (`layouts/saved/list.html`) lists the
+  saved stories newest first, with relative times and an inline Remove
+  button, and shows the bounded reading history with a Clear control.
+  It resolves the stored IDs against the public search index
+  (`search/index.json`, extended with the story ID field `i` for issue
+  #567), fetched on first use only. Stories that left recent coverage
+  are reported as a count, never silently dropped.
+- Masthead: **Saved** joins the server-rendered navigation (`hugo.toml`
+  menu weight 27, the Explore disclosure is its narrow-screen home) plus
+  a direct masthead action with the reserved count badge
+  (`data-saved-count`, hidden at zero).
+- Tests: `tests/js/saved.test.mjs` (pure helpers: parsing and corrupt-
+  data migration, toggle, history bounds, expiry reporting, labels) and
+  `tests/visual/saved.spec.mjs` (toggles across layouts, sync across
+  repeated references, keyboard, reload persistence, read marks
+  without contrast loss, external click-through, expiry, corrupt data,
+  failed fetch, blocked storage, Clear, and **GET-only** network). The
+  HS-RD-10 block in `scripts/site-test.sh` pins the markup contract, the
+  story ID field in the search index and the script hygiene.
 
 ### League sections (issue #313)
 

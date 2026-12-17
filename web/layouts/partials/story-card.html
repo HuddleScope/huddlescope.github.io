@@ -104,9 +104,11 @@
     <div class="story-meta">{{ . | safeHTML }}</div>
     {{- end }}
     {{- /* Bookmark slot (issue #560 / HS-RD-03): the hook the Saved
-           stories work (#567) fills with its control. Hidden and empty
-           until then, so no card reserves dead space. */}}
-    <div class="story-bookmark" data-story-bookmark hidden></div>
+           stories work (#567 / HS-RD-10) fills with its control. Hidden
+           until assets/js/saved.js reveals it, so no card reserves dead
+           space; without a story ID there is no stable ID to store and
+           the slot stays empty. */}}
+    <div class="story-bookmark" data-story-bookmark hidden>{{ with .storyID }}{{ partial "bookmark-toggle.html" (dict "id" . "title" $title) }}{{ end }}</div>
     {{- with .disclaimer }}
     <p class="story-disclaimer">{{ . }}</p>
     {{- end }}

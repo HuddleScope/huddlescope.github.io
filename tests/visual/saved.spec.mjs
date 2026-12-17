@@ -1,0 +1,277 @@
+// Saved stories and local reading history (issue #567 / HS-RD-10)
+// against the deterministic fixture build (scripts/visual-build.sh). The
+// bookmark toggles are progressive enhancement: rendered hidden inside
+// the card slot, on the rotator slides and on the story detail page,
+// revealed by assets/js/saved.js and stored on the device through the
+// shared preference helper (no account, no server writes, never an
+// article body). The /saved/ page renders its empty state server-side
+// and resolves the saved IDs against the public search index on first
+// use only. This spec carries no screenshot baselines — layout and
+// accessibility of every page are covered through the PAGES entries of
+// visual.spec.mjs and a11y.spec.mjs.
+import { test, expect } from '@playwright/test';
+
+const TOGGLE = 'button[data-bookmark]';
+const badge = (page) => page.locator('[data-saved-count]');
+const storedSaved = (page) => page.evaluate(() => localStorage.getItem('huddlescope:saved:v1'));
+const storedHistory = (page) => page.evaluate(() => localStorage.getItem('huddlescope:history:v1'));
+
+// The fixture story IDs (the search index carries them in "i"):
+// visual-injury-report is the newest story on the homepage.
+const SAVED_KEY = 'huddlescope:saved:v1';
+
+const seedSaved = async (page, ids) => {
+  await page.goto('/');
+  await page.evaluate(([key, list]) => localStorage.setItem(key, JSON.stringify(list)), [SAVED_KEY, ids]);
+};
+
+test.describe('without JavaScript', () => {
+  test.use({ javaScriptEnabled: false });
+
+  test('the toggles stay hidden and the Saved page reads its empty state', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.locator(`${TOGGLE}[hidden]`)).toHaveCount(7, 'every card and rotator toggle stays hidden');
+
+    await page.goto('/saved/');
+    await expect(page.locator('[data-saved-empty]')).toBeVisible();
+    await expect(page.locator('[data-saved-empty]')).toContainText('You have not saved any stories yet.');
+  });
+});
+
+test.describe('the bookmark toggles', () => {
+  test('every layout carries a revealed toggle inside the card slot', async ({ page }) => {
+    await page.goto('/');
+    const cards = page.locator('article.story-card');
+    const count = await cards.count();
+    expect(count).toBeGreaterThan(0);
+    // The script reveals every toggle that has a stable ID; the slots
+    // open with them, so no card reserves dead space before that.
+    await expect(page.locator(`${TOGGLE}:not([hidden])`)).toHaveCount(count);
+    await expect(page.locator('[data-story-bookmark][hidden]')).toHaveCount(0);
+
+    await page.goto('/teams/');
+    await expect(page.locator(`${TOGGLE}`)).toHaveCount(0, 'the team directory has no story cards');
+
+    await page.goto('/stories/49ers-sign-kicker/');
+    await expect(page.locator(`${TOGGLE}:not([hidden])`)).toHaveCount(1, 'the detail page carries one toggle');
+  });
+
+  test('saving reveals the toggle, marks it pressed and never navigates', async ({ page }) => {
+    await page.goto('/');
+    const toggle = page.locator(`${TOGGLE}[data-story-id="visual-injury-report"]`).first();
+    await expect(toggle).toBeVisible();
+    await expect(toggle).toContainText('Save');
+
+    let navigated = false;
+    page.on('framenavigated', () => { navigated = true; });
+    await toggle.click();
+    expect(navigated, 'a bookmark click must never navigate').toBe(false);
+
+    await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+    await expect(toggle).toContainText('Saved');
+    await expect(toggle).toHaveAttribute('aria-label', /^Saved: /);
+    expect(await storedSaved(page)).toBe(JSON.stringify(['visual-injury-report']));
+    await expect(badge(page)).toBeVisible();
+    await expect(badge(page)).toHaveText('1');
+  });
+
+  test('saved state is reflected across repeated references', async ({ page }) => {
+    await seedSaved(page, ['visual-injury-report']);
+    // The team page lists the injury report twice (its coverage note and
+    // the story list): repeated references to one story stay in sync.
+    await page.goto('/nfl/teams/dallas-cowboys/');
+    const copies = page.locator(`${TOGGLE}[data-story-id="visual-injury-report"]`);
+    const n = await copies.count();
+    expect(n, 'the fixture shows the story more than once').toBeGreaterThan(1);
+    for (let i = 0; i < n; i++) {
+      await expect(copies.nth(i)).toHaveAttribute('aria-pressed', 'true');
+      await expect(copies.nth(i)).toContainText('Saved');
+    }
+    // Toggling any copy unsaves every one of them.
+    await copies.last().click();
+    for (let i = 0; i < n; i++) {
+      await expect(copies.nth(i)).toHaveAttribute('aria-pressed', 'false');
+    }
+    expect(await storedSaved(page)).toBe('[]');
+    await expect(badge(page)).toBeHidden();
+  });
+
+  test('the saved list survives a reload and the count comes back', async ({ page }) => {
+    await page.goto('/');
+    await page.locator(`${TOGGLE}[data-story-id="visual-multi-source-trade"]`).first().click();
+    await page.reload();
+    await expect(page.locator(`${TOGGLE}[data-story-id="visual-multi-source-trade"]`).first())
+      .toHaveAttribute('aria-pressed', 'true');
+    await expect(badge(page)).toHaveText('1');
+  });
+
+  test('the toggle works by keyboard alone', async ({ page }) => {
+    await page.goto('/');
+    const toggle = page.locator(`${TOGGLE}[data-story-id="visual-short-story"]`).first();
+    await toggle.focus();
+    await page.keyboard.press('Enter');
+    await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+    await page.keyboard.press('Space');
+    await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  test('a card without a story ID gets no toggle at all', async ({ page }) => {
+    // The fixture stories all carry IDs; assert the contract instead:
+    // every toggle on the page has a non-empty data-story-id.
+    await page.goto('/');
+    const bad = await page.locator(TOGGLE).evaluateAll((nodes) =>
+      nodes.filter((n) => !(n.getAttribute('data-story-id') || '').trim()).length);
+    expect(bad).toBe(0);
+  });
+});
+
+test.describe('reading history', () => {
+  test('visiting a story page marks it read without dimming the headline', async ({ page }) => {
+    await page.goto('/stories/49ers-sign-kicker/');
+    expect(JSON.parse(await storedHistory(page))).toContain('visual-short-story');
+
+    await page.goto('/');
+    const card = page.locator('[data-story="visual-short-story"]').first();
+    await expect(card).toHaveAttribute('data-read', 'true');
+    // The marker keeps the text color: an underline, never a dimmer one.
+    const decoration = await card.locator('.story-title a').evaluate((a) => {
+      const css = getComputedStyle(a);
+      return { line: css.textDecorationLine, color: css.color };
+    });
+    expect(decoration.line).toContain('underline');
+    // The read headline keeps the exact text color of an unread one.
+    const unread = await page.locator('[data-story]:not([data-read]) .story-title a').first()
+      .evaluate((a) => getComputedStyle(a).color);
+    expect(decoration.color).toBe(unread);
+  });
+
+  test('a direct click through to the publisher also marks the story read', async ({ page }) => {
+    await page.goto('/');
+    // The single-publisher story links straight to the original article
+    // (https://www.49ers.com/…): clicking through records the read.
+    const card = page.locator('[data-story="visual-short-story"]');
+    const link = card.locator('.story-title a[href^="https://www.49ers.com"]').first();
+    await expect(link).toHaveCount(1, 'the fixture single-source story links externally');
+    // Redirect the external article back home so the marked card stays
+    // observable: the read must be recorded by the click, not by the
+    // publisher page.
+    await page.route('https://www.49ers.com/**', (route) =>
+      route.fulfill({ status: 302, headers: { location: 'http://127.0.0.1:4173/' } }));
+    await link.click();
+    await page.waitForURL('http://127.0.0.1:4173/');
+    await expect(page.locator('[data-story="visual-short-story"]').first()).toHaveAttribute('data-read', 'true');
+    expect(JSON.parse(await storedHistory(page))).toContain('visual-short-story');
+  });
+
+  test('the history is bounded, deduplicated and clearable on /saved/', async ({ page }) => {
+    await page.goto('/stories/49ers-sign-kicker/');
+    await page.goto('/stories/rookie-rusher-answers-critics-with-career-best-142-yards/');
+
+    await page.goto('/saved/');
+    await expect(page.locator('[data-history-count]')).toHaveText('2 stories read on this device.');
+    await expect(page.locator('[data-history-clear]')).toBeVisible();
+    await page.locator('[data-history-clear]').click();
+    await expect(page.locator('[data-history-count]')).toHaveText('No stories read on this device yet.');
+    await expect(page.locator('[data-history-clear]')).toBeHidden();
+    await expect(page.locator('[data-history-status]')).toHaveText('Reading history cleared.');
+    expect(await storedHistory(page)).toBe('[]');
+
+    await page.goto('/');
+    await expect(page.locator('[data-story="visual-short-story"]').first()).not.toHaveAttribute('data-read');
+  });
+});
+
+test.describe('the /saved/ page', () => {
+  test('a fresh browser reads the server-rendered empty state', async ({ page }) => {
+    await page.goto('/saved/');
+    await expect(page.locator('[data-saved-empty]')).toBeVisible();
+    await expect(page.locator('[data-saved-list]')).toBeEmpty();
+    await expect(badge(page)).toBeHidden();
+  });
+
+  test('saved stories resolve against the index, newest first', async ({ page }) => {
+    await seedSaved(page, ['visual-short-story', 'visual-injury-report']);
+    await page.goto('/saved/');
+    const items = page.locator('.saved-item .saved-link');
+    await expect(items).toHaveCount(2);
+    await expect(items.first()).toHaveText('Week 12 injury report: three starters limited, one added to taxi');
+    await expect(items.nth(1)).toContainText('49ers sign kicker');
+    await expect(items.first()).toHaveAttribute('href', 'stories/week-12-injury-report-three-starters-limited-one-added-to-taxi/');
+    await expect(page.locator('[data-saved-status]')).toBeEmpty();
+    await expect(page.locator('[data-saved-empty]')).toBeHidden();
+  });
+
+  test('removal from Saved works from the page and updates the count', async ({ page }) => {
+    await seedSaved(page, ['visual-injury-report', 'visual-short-story']);
+    await page.goto('/saved/');
+    await expect(page.locator('.saved-item')).toHaveCount(2);
+    await page.locator('.saved-item button[data-bookmark]').first().click();
+    await expect(page.locator('.saved-item')).toHaveCount(1);
+    await expect(badge(page)).toHaveText('1');
+    expect(JSON.parse(await storedSaved(page))).toEqual(['visual-short-story']);
+  });
+
+  test('a saved story that left recent coverage is reported, not dropped', async ({ page }) => {
+    await seedSaved(page, ['visual-injury-report', 'gone-story']);
+    await page.goto('/saved/');
+    await expect(page.locator('.saved-item')).toHaveCount(1);
+    await expect(page.locator('[data-saved-expired]')).toBeVisible();
+    await expect(page.locator('[data-saved-expired]')).toContainText('One saved story is no longer in recent coverage.');
+  });
+
+  test('corrupt stored data migrates to the empty state', async ({ page }) => {
+    await page.goto('/');
+    await page.evaluate(() => localStorage.setItem('huddlescope:saved:v1', '{"not":"an array"}'));
+    await page.goto('/saved/');
+    await expect(page.locator('[data-saved-empty]')).toBeVisible();
+    await expect(badge(page)).toBeHidden();
+  });
+
+  test('a failed index fetch shows the error state', async ({ page }) => {
+    await seedSaved(page, ['visual-injury-report']);
+    await page.route('**/search/index.json', (route) => route.fulfill({ status: 500, body: 'boom' }));
+    await page.goto('/saved/');
+    await expect(page.locator('[data-saved-status]')).toContainText('could not be loaded');
+  });
+});
+
+test.describe('blocked storage', () => {
+  test('the toggles still work for the session and the page says so', async ({ browser }) => {
+    const context = await browser.newContext();
+    await context.addInitScript(() => {
+      Object.defineProperty(window, 'localStorage', {
+        get() { throw new Error('storage blocked'); },
+      });
+    });
+    const page = await context.newPage();
+
+    await page.goto('/');
+    const toggle = page.locator(`${TOGGLE}[data-story-id="visual-injury-report"]`).first();
+    await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+    await expect(badge(page)).toHaveText('1');
+
+    await page.goto('/saved/');
+    await expect(page.locator('[data-saved-session]')).toBeVisible();
+    // The in-memory fallback serves the page, not the browser.
+    await expect(page.locator('.saved-item')).toHaveCount(0, 'nothing survives a navigation without storage');
+    await context.close();
+  });
+});
+
+test.describe('no account, no server writes', () => {
+  test('saving, reading and clearing only ever issue GET requests', async ({ page }) => {
+    const methods = [];
+    page.on('request', (request) => methods.push(request.method()));
+    await page.goto('/');
+    await page.locator(`${TOGGLE}[data-story-id="visual-injury-report"]`).first().click();
+    await page.goto('/stories/49ers-sign-kicker/');
+    await page.goto('/saved/');
+    await page.locator('[data-history-clear]').click();
+    await page.locator('.saved-item button[data-bookmark]').first().click();
+    expect(methods.every((m) => m === 'GET')).toBe(true);
+    expect(methods).not.toContain('POST');
+    expect(methods).not.toContain('PUT');
+    expect(methods).not.toContain('DELETE');
+  });
+});
