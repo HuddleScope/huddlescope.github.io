@@ -25,6 +25,20 @@
 <link rel="alternate" type="application/rss+xml" title="{{ $title }}" href="{{ .Permalink }}">
 {{- end }}
 <meta name="theme-color" content="#08284d">
+{{- /* Issue #570 (HS-RD-13): apply the persisted theme before first paint.
+   The stored value ("huddlescope:theme:v1", assets/js/prefs.js) is
+   "light", "dark" or absent/"auto"; with no explicit choice the system
+   preference decides. Blocked storage falls through to the system
+   preference. The attribute drives the html[data-theme="dark"] token
+   redefinition; theme.js keeps it in sync afterwards. Inline and
+   synchronous so the page never paints the wrong theme. */}}
+<script>(function () {
+  var stored = null;
+  try { stored = localStorage.getItem("huddlescope:theme:v1"); } catch (err) { }
+  if (stored === "dark" || (stored !== "light" && window.matchMedia("(prefers-color-scheme: dark)").matches)) {
+    document.documentElement.setAttribute("data-theme", "dark");
+  }
+})();</script>
 {{- /* Build marker (BRAND-00): the production build sets HUGO_PARAMS_BUILD
    to the deployed commit, so the live HTML shows which revision it is. */}}
 {{- with site.Params.build }}
@@ -76,6 +90,15 @@
 {{- with resources.Get "js/prefs.js" }}
   {{- $prefs := . | resources.Minify | resources.Fingerprint }}
 <script src="{{ $prefs.RelPermalink }}" integrity="{{ $prefs.Data.Integrity }}" defer></script>
+{{- end }}
+{{- /* Issue #570 (HS-RD-13): the theme switch. Loaded after prefs.js (it
+   persists through HSPrefs); the pre-paint bootstrap above already put
+   the resolved theme on <html>, so this only reveals and drives the
+   masthead control. Progressive enhancement: without it the theme stays
+   whatever the bootstrap resolved and the switch stays hidden. */}}
+{{- with resources.Get "js/theme.js" }}
+  {{- $theme := . | resources.Minify | resources.Fingerprint }}
+<script src="{{ $theme.RelPermalink }}" integrity="{{ $theme.Data.Integrity }}" defer></script>
 {{- end }}
 {{- /* Issue #566 (HS-RD-09): the follow stars and the My teams feed.
    Loaded everywhere because the stars live on team pages, the team

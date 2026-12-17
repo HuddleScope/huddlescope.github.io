@@ -3174,6 +3174,63 @@ check_internal_links "$RD10_OUT"
 log "PASS: HS-RD-11 mobile bottom bar and Load more"
 
 # =============================================================================
+# Issue #570 / HS-RD-13: light and dark themes with persistent preferences
+# =============================================================================
+# The dark theme redefines every colour token under html[data-theme="dark"]
+# (web/assets/css/main.css); the persisted preference is applied before
+# first paint by the inline bootstrap in partials/head.html and driven
+# afterwards by assets/js/theme.js (light -> dark -> system, persisted
+# through HSPrefs, system reset removes the preference). The masthead
+# switch renders hidden on every page. Browsers test the behaviour
+# (switching, persistence, system changes, blocked storage, no-JS, both
+# themes under axe) in tests/visual/theme.spec.mjs; here the rendered
+# markup contract and the token redefinition.
+rd13_fail() { log "FAIL: HS-RD-13: $*"; exit 1; }
+log "TEST: HS-RD-13 light and dark themes"
+# Alias pages are minimal redirect stubs without the site chrome, so the
+# first full story page is the one to check.
+RD13_STORY="$(grep -rl 'class="site-header"' "$WEB_DIR/public/stories" | grep -v '/stories/index\.html$' | head -1)"
+[[ -n "$RD13_STORY" ]] || rd13_fail "no story page to check"
+for page in "$WEB_DIR/public/index.html" "$WEB_DIR/public/stories/index.html" "$WEB_DIR/public/sources/index.html" "$RD10_OUT/index.html" "$RD13_STORY"; do
+  grep -q 'huddlescope:theme:v1' "$page" \
+    || rd13_fail "$page must carry the pre-paint theme bootstrap"
+  # The bootstrap must run before the stylesheet so the first paint is
+  # already the persisted theme.
+  boot_line="$(grep -n 'huddlescope:theme:v1' "$page" | head -1 | cut -d: -f1)"
+  css_line="$(grep -n 'rel="stylesheet"' "$page" | head -1 | cut -d: -f1)"
+  [[ "$boot_line" -lt "$css_line" ]] \
+    || rd13_fail "$page must apply the theme before the stylesheet (bootstrap at $boot_line, CSS at $css_line)"
+  grep -qE '<script src="/js/theme\.min\.[0-9a-f]+\.js" integrity="sha256-[^"]+" defer></script>' "$page" \
+    || rd13_fail "$page must load the fingerprinted theme script"
+  grep -q '<button class="nav-theme-toggle" type="button" data-theme-toggle hidden data-theme-mode="auto"' "$page" \
+    || rd13_fail "$page must render the theme switch hidden (no dead control without JavaScript)"
+  grep -q 'role="status" data-theme-status' "$page" \
+    || rd13_fail "$page must announce theme changes through a status region"
+  for icon in theme-icon-light theme-icon-dark theme-icon-auto; do
+    grep -q "$icon" "$page" || rd13_fail "$page must carry the $icon glyph"
+  done
+done
+# The dark theme redefines the palette tokens (not component patches) and
+# opts the whole document into the dark color scheme.
+CSS13="$SRC_WEB_DIR/assets/css/main.css"
+grep -q 'html\[data-theme="dark"\]' "$CSS13" \
+  || rd13_fail "main.css must redefine the tokens under html[data-theme=dark]"
+for token in '--hs-canvas: #081421' '--hs-surface: #102235' '--hs-text: #eef5ff' '--hs-teal-ink: #60e1cd' '--hs-border: #263c52' 'color-scheme: dark'; do
+  sed -n '/html\[data-theme="dark"\]/,/^}/p' "$CSS13" | grep -q -- "$token" \
+    || rd13_fail "the dark token block must redefine $token"
+done
+# The theme script stays injection-free and persists only through HSPrefs
+# (the bootstrap in head.html is the one place that reads the raw key).
+if grep -nE 'innerHTML|insertAdjacentHTML|document\.write|localStorage|sessionStorage|document\.cookie|https?://' "$SRC_WEB_DIR/assets/js/theme.js"; then
+  rd13_fail "theme.js must not use HTML injection, direct storage or absolute URLs"
+fi
+grep -q 'HSPrefs' "$SRC_WEB_DIR/assets/js/theme.js" \
+  || rd13_fail "the theme choice must persist through the shared preference helper"
+bash "$REPO_ROOT/scripts/css-check.sh" > /dev/null \
+  || rd13_fail "css-check must pass with the dark token block"
+log "PASS: HS-RD-13 light and dark themes"
+
+# =============================================================================
 # Issue #409 / UX-08: publisher directory
 # =============================================================================
 # /sources/ is built from data/sources.json (issue #408): one card per

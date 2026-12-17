@@ -5,8 +5,9 @@
 # Fails when the stylesheet drifts back towards competing overrides:
 #   1. a selector is defined twice in the same context (top level or the
 #      same @media query): one definition per component;
-#   2. a hex colour appears outside the :root token block: components use
-#      tokens (var(--hs-*));
+#   2. a hex colour appears outside the token blocks (:root and the
+#      html[data-theme="dark"] redefinition): components use tokens
+#      (var(--hs-*));
 #   3. !important appears outside the prefers-reduced-motion block;
 #   4. a prefers-color-scheme block exists: the site ships one complete light
 #      theme, never a partial dark patch;
@@ -67,8 +68,9 @@ if [[ -n "$dups" ]]; then
   while IFS= read -r d; do fail "selector defined more than once: $d"; done <<< "$dups"
 fi
 
-# 2. Hex colours outside :root.
-hex="$(printf '%s\n' "$rules" | awk -F'\t' '$2 != ":root" && $3 ~ /#[0-9a-fA-F]{3,8}([^0-9a-zA-Z]|$)/ { print $2 }')"
+# 2. Hex colours outside the token blocks (:root, and the issue #570 dark
+# theme redefinition).
+hex="$(printf '%s\n' "$rules" | awk -F'\t' '$2 != ":root" && $2 !~ /data-theme/ && $3 ~ /#[0-9a-fA-F]{3,8}([^0-9a-zA-Z]|$)/ { print $2 }')"
 if [[ -n "$hex" ]]; then
   while IFS= read -r s; do fail "hard-coded hex colour outside :root tokens in: $s"; done <<< "$hex"
 fi
