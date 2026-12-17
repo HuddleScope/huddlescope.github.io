@@ -3204,7 +3204,7 @@ for page in "$WEB_DIR/public/index.html" "$WEB_DIR/public/stories/index.html" "$
     || rd13_fail "$page must load the fingerprinted theme script"
   grep -q '<button class="nav-theme-toggle" type="button" data-theme-toggle hidden data-theme-mode="auto"' "$page" \
     || rd13_fail "$page must render the theme switch hidden (no dead control without JavaScript)"
-  grep -q 'role="status" data-theme-status' "$page" \
+  grep -q 'aria-live="polite" data-theme-status' "$page" \
     || rd13_fail "$page must announce theme changes through a status region"
   for icon in theme-icon-light theme-icon-dark theme-icon-auto; do
     grep -q "$icon" "$page" || rd13_fail "$page must carry the $icon glyph"
