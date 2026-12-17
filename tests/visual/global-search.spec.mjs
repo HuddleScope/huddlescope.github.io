@@ -26,9 +26,14 @@ test.describe('without JavaScript', () => {
     await page.goto('/');
     await expect(dialog(page)).toBeAttached();
     await expect(dialog(page)).toBeHidden();
-    const action = page.locator('a[data-search-open]');
-    await expect(action).toHaveAttribute('href', '/stories/');
-    await expect(action).toHaveText('Search');
+    // Issue #568: the masthead action and the mobile bottom bar tab are
+    // both search entry points; each is a plain archive link without JS.
+    const actions = page.locator('a[data-search-open]');
+    await expect(actions).toHaveCount(2);
+    for (let i = 0; i < 2; i++) {
+      await expect(actions.nth(i)).toHaveAttribute('href', '/stories/');
+    }
+    await expect(page.locator('.nav-action[data-search-open]')).toHaveText('Search');
   });
 });
 
@@ -45,7 +50,9 @@ test.describe('opening and closing', () => {
 
   test('the masthead Search control opens the dialog; Escape returns focus', async ({ page }) => {
     await page.goto('/');
-    const action = page.locator('a[data-search-open]');
+    // Issue #568: scoped to the masthead action — the bottom bar tab is
+    // covered by tests/visual/bottom-bar.spec.mjs.
+    const action = page.locator('.nav-action[data-search-open]');
     await action.click();
     await expect(dialog(page)).toBeVisible();
     await expect(input(page)).toBeFocused();

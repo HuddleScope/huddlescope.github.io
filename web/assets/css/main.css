@@ -806,10 +806,14 @@ main > .breadcrumbs + * {
   color: var(--hs-teal-light);
 }
 
-@media (max-width: 40rem) {
+@media (max-width: 43.75rem) {
   .header-inner {
     padding-block: var(--hs-space-3) var(--hs-space-2);
   }
+
+  /* Issue #568 (HS-RD-11): the compact two-row masthead now covers the
+     bottom bar's 700px breakpoint: the logo stays on the first row and
+     the navigation becomes its own wrapped row below it. */
 
   /* Full-width row under the logo; links wrap onto a second line rather
      than scrolling, so every destination stays visible. */
@@ -4068,4 +4072,151 @@ html.search-dialog-open {
 
 .saved-history-count {
   color: var(--hs-muted);
+}
+
+/* =============================================================================
+   17. Mobile bottom bar and Load more (issue #568 / HS-RD-11)
+
+   At 700px and below a fixed bottom bar carries Home, Search,
+   Following, Teams and More, with safe-area padding for gesture bars.
+   The bar sits below the search dialog (z-index 60) so an open dialog
+   always covers it, and body padding keeps the last story, the pager
+   and the footer clear of the fixed bar. The More sheet is revealed by
+   assets/js/bottom-bar.js; without the script it stays hidden and the
+   masthead keeps every destination reachable. */
+
+.bottom-bar {
+  display: none;
+}
+
+.pager-more {
+  padding: var(--hs-space-2) var(--hs-space-4);
+  border: 1px solid var(--hs-border);
+  border-radius: var(--hs-radius-sm);
+  background: var(--hs-surface);
+  color: var(--hs-text);
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.pager-more:hover:not(:disabled) {
+  border-color: var(--hs-teal-ink);
+  text-decoration: underline;
+}
+
+.pager-more:disabled {
+  color: var(--hs-muted);
+  cursor: default;
+}
+
+@media (max-width: 43.75rem) {
+  .bottom-bar {
+    display: block;
+    position: fixed;
+    inset-inline: 0;
+    bottom: 0;
+    z-index: 45;
+    background: var(--hs-surface);
+    border-top: 1px solid var(--hs-border);
+    box-shadow: var(--hs-shadow);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  /* The fixed bar never covers the end of the document. */
+  body {
+    padding-bottom: calc(4.75rem + env(safe-area-inset-bottom));
+  }
+
+  .bottom-bar-list {
+    display: flex;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .bottom-bar-item {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .bottom-bar-item a,
+  .bottom-bar-more {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    width: 100%;
+    padding: var(--hs-space-2) var(--hs-space-1);
+    border: 0;
+    background: none;
+    color: var(--hs-muted);
+    font: inherit;
+    font-size: 0.7rem;
+    text-decoration: none;
+    cursor: pointer;
+  }
+
+  .bottom-bar-item a[aria-current] {
+    color: var(--hs-teal-ink);
+    font-weight: 650;
+  }
+
+  .bottom-bar-more[aria-expanded="true"] {
+    color: var(--hs-teal-ink);
+  }
+
+  .bottom-bar-icon {
+    display: block;
+    flex: none;
+  }
+
+  .bottom-bar-label {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .bottom-bar-sheet {
+    position: absolute;
+    bottom: 100%;
+    inset-inline: 0;
+    background: var(--hs-surface);
+    border-top: 1px solid var(--hs-border);
+    border-bottom: 1px solid var(--hs-border);
+    box-shadow: var(--hs-shadow-hover);
+    padding: var(--hs-space-3) var(--hs-space-4) var(--hs-space-4);
+  }
+
+  .bottom-bar-sheet[hidden] {
+    display: none;
+  }
+
+  .bottom-bar-sheet-heading {
+    margin: 0 0 var(--hs-space-2);
+    color: var(--hs-muted);
+    font-size: var(--hs-text-sm);
+    font-weight: 650;
+  }
+
+  .bottom-bar-sheet-list {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--hs-space-2) var(--hs-space-4);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .bottom-bar-sheet-list a {
+    display: inline-block;
+    padding-block: var(--hs-space-1);
+    font-weight: 650;
+    text-decoration: none;
+  }
+
+  .bottom-bar-sheet-list a[aria-current] {
+    color: var(--hs-teal-ink);
+  }
 }
