@@ -413,11 +413,27 @@ runbook: [Publication architecture at a glance](docs/ops-runbook.md#publication-
 
 ### Release binaries
 
-`build-and-release.yaml` builds and uploads release assets on a `v*` tag (or
-manual dispatch). Releases are Linux-only (amd64, arm64, armv7l); a
-`darwin/arm64` artifact is built but never attached. Binaries are static
-(checked with `readelf` in CI) and embed only non-secret build metadata.
-Verify a download:
+`build-and-release.yaml` builds and uploads release assets on a `v*` tag. A
+release is Linux-only (amd64, arm64, armv7l); a `darwin/arm64` artifact is
+built but never attached. Binaries are static (checked with `readelf` in CI)
+and each one is confirmed to target its own architecture by
+`scripts/verify-elf-arch.sh`, which reads the ELF `e_machine` field. They embed
+only non-secret build metadata. The tag must be a strict `X.Y.Z`
+(`v1.2.3`): anything else fails the release, because
+`scripts/deploy.sh` only installs a plain semver.
+
+```sh
+git tag -a v1.2.3 -m "huddlescope 1.2.3" && git push origin v1.2.3
+```
+
+Install that version on any Linux machine — the script picks the right asset
+for the host and verifies it against `SHA256SUMS`:
+
+```sh
+sudo bash scripts/deploy.sh --version 1.2.3
+```
+
+Verify a download by hand:
 
 ```sh
 sha256sum -c SHA256SUMS
@@ -430,8 +446,18 @@ The multi-stage `Dockerfile` produces a distroless image (static binary at
 or credential is baked in: configuration comes from environment variables
 with the same precedence as the native binary.
 
-`docker-build.yaml` publishes it on every merge to `main` as `latest`,
-`v{semver}` (same version as the release binary) and `sha-{short}`:
+Both published images are **multi-arch** (linux/amd64 + linux/arm64), so a
+Raspberry Pi pulls a working image with a plain `docker pull` — no
+`--platform` flag. The arm64 variant is cross-compiled by Go on the amd64
+runner (the build stage is pinned to `--platform=$BUILDPLATFORM`), so no QEMU
+emulation is involved, and each variant is verified to contain a matching-arch
+binary by reading its ELF header.
+
+| Tag | Published by | Meaning |
+| --- | --- | --- |
+| `latest` | every merge to `main` | tracks `main` |
+| `sha-{short}` | every merge to `main` | immutable, one per commit |
+| `v{semver}` | a `v*` tag push only | immutable; matches the release binaries |
 
 ```sh
 docker pull ghcr.io/huddlescope/huddlescope.github.io:latest
@@ -441,6 +467,13 @@ docker run --rm \
   -e TURSO_DATABASE_URL=... \
   -e TURSO_AUTH_TOKEN=... \
   ghcr.io/huddlescope/huddlescope.github.io:latest version
+```
+
+Pin a release exactly — the digest is recorded in that release's notes:
+
+```sh
+docker pull ghcr.io/huddlescope/huddlescope.github.io:v1.2.3
+docker run --rm ghcr.io/huddlescope/huddlescope.github.io@sha256:... version
 ```
 
 Oneshot usage and scheduling (cron, systemd timer):

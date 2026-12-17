@@ -1,15 +1,25 @@
-# Docker deployment (issue #204)
+# Docker deployment (issues #204, #590)
 
-huddlescope publishes a minimal runtime image to GitHub Container Registry on
-every merge to `main` via `.github/workflows/docker-build.yaml`. The image is
-built from the repo-root `Dockerfile` (multi-stage: static `CGO_ENABLED=0`
-binary on a `gcr.io/distroless/static` base) and is tagged:
+huddlescope publishes a minimal runtime image to GitHub Container Registry.
+`.github/workflows/docker-build.yaml` builds it on every merge to `main`, and
+`.github/workflows/build-and-release.yaml` builds it again on a `v*` tag so the
+release carries a matching multi-arch image. The image is built from the
+repo-root `Dockerfile` (multi-stage: static `CGO_ENABLED=0` binary on a
+`gcr.io/distroless/static` base).
 
-| Tag | Meaning |
-|-----|---------|
-| `ghcr.io/huddlescope/huddlescope.github.io:latest` | Always points to newest `main` |
-| `ghcr.io/huddlescope/huddlescope.github.io:v{semver}` | Pinned to a semver (matches the release binary version from #203) |
-| `ghcr.io/huddlescope/huddlescope.github.io:sha-{short}` | Exact commit |
+| Tag | Published by | Meaning |
+|-----|-------------|---------|
+| `ghcr.io/huddlescope/huddlescope.github.io:latest` | every merge to `main` | Always points to newest `main` |
+| `ghcr.io/huddlescope/huddlescope.github.io:sha-{short}` | every merge to `main` | Exact commit |
+| `ghcr.io/huddlescope/huddlescope.github.io:v{semver}` | a `v*` tag push only | Pinned to a release (matches the release binary version from #203) |
+
+The immutable `v{semver}` tag is owned by the release workflow, so merging to
+`main` can never overwrite the image a release shipped. Its digest is recorded
+in that release's notes; pull by digest to pin exactly:
+
+```sh
+docker run --rm ghcr.io/huddlescope/huddlescope.github.io@sha256:... version
+```
 
 ## Image properties
 
@@ -22,9 +32,16 @@ binary on a `gcr.io/distroless/static` base) and is tagged:
   layer; runtime config is supplied as environment variables at `docker run`
   time (or via `--env-file`), identical to the native binary's precedence
   chain (flags > env > file > defaults).
-- **amd64 only.** The build stage hardcodes `GOARCH=amd64` (issue #161);
-  arm64 hosts require binfmt/qemu emulation. Prefer the native systemd
-  deployment (`deploy/systemd/`) on a Raspberry Pi.
+- **Multi-arch: linux/amd64 and linux/arm64** (issue #590). Every tag is a
+  manifest list, so `docker pull` on a Raspberry Pi selects arm64 with no
+  `--platform` flag. The Dockerfile pins its build stage to
+  `--platform=$BUILDPLATFORM` and cross-compiles with `GOARCH=$TARGETARCH`, so
+  the arm64 binary is produced by the Go toolchain on an amd64 runner — **no
+  binfmt/qemu emulation**. CI extracts each variant and reads its ELF header,
+  so a manifest list can never hide an amd64-only arm64 tag.
+
+  A pre-issue #590 image was amd64-only (issue #161) and arm64 hosts needed
+  binfmt/qemu; that is no longer true.
 
 ## One-shot run
 
@@ -98,11 +115,22 @@ sudo systemctl enable --now huddlescope-ingest.timer
 ### Alternative: committed compose file
 
 The repo ships `compose.yaml` (one-shot, non-root, `env_file:
-./huddlescope.env`). For an amd64 host you can also build locally with
-`make docker-build` and run `docker compose run --rm ingest`; this is
-equivalent to pulling the published image above.
+./huddlescope.env`). You can also build locally with `make docker-build` and
+run `docker compose run --rm ingest`; this is equivalent to pulling the
+published image above. A local build produces the image for *your* machine's
+architecture, so on a Raspberry Pi it is the fastest route; the published
+multi-arch image is the one to use when you do not want a toolchain on the host.
 
 ## Native alternative
 
 For a fully static binary on the host (no container runtime at all), see
-`deploy/systemd/` and `docs/systemd-deployment.md`.
+`deploy/systemd/` and `docs/systemd-deployment.md`. `scripts/deploy.sh`
+installs the release asset matching the host (`x86_64`, `aarch64` or `armv7l`)
+and verifies it against `SHA256SUMS`:
+
+```bash
+sudo bash scripts/deploy.sh --version 1.2.3
+```
+
+Neither path needs a GitHub token, a Cloudflare token, or a write access to
+the repository: the host only downloads.

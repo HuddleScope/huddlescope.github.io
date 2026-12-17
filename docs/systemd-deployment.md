@@ -261,10 +261,11 @@ Schedule it externally, e.g. a host cron entry:
 */30 * * * * cd /path/to/repo && docker compose run --rm ingest
 ```
 
-> **Note on arm64:** the `Dockerfile` build stage hardcodes `GOARCH=amd64`
-> (issue #161), so on an arm64 Raspberry Pi Docker requires binfmt/qemu.
-> Prefer **native systemd** on the RPi; use Docker as the amd64-VPS
-> convenience.
+> **Note on arm64:** since issue #590 the published image is a multi-arch
+> manifest list (linux/amd64 + linux/arm64) built without emulation, so a plain
+> `docker pull` on an arm64 Raspberry Pi gets a working arm64 image. Native
+> **systemd** is still the lighter option on a Pi — no container runtime — and
+> remains the deployment documented above.
 
 ## 11. Maintenance and network posture
 

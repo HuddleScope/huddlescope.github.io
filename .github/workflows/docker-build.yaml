@@ -1,70 +1,69 @@
-# Docker image workflow (issue #204)
+# Docker image workflow (issue #204, multi-arch by issue #590)
 #
-# Builds the distroless image from the repo-root Dockerfile on every push to
-# main and publishes it to ghcr.io under the tags `latest`, `v{semver}`, and
-# `sha-{short}`. Version resolution is delegated to scripts/resolve-version.sh
-# — the same script build-and-release.yaml (issue #203) uses — so the
-# published image tag and the release binary version always come from the
-# same source revision (AC-4 / AC-13).
+# Builds the distroless HuddleScope image and pushes it to
+# ghcr.io/huddlescope/huddlescope.github.io on every push to main:
 #
-# The ghcr package name matches the repository name
-# (HuddleScope/huddlescope.github.io); a GITHUB_TOKEN push is only accepted
-# for packages created from this repository.
+#   latest          — mutable, tracks main
+#   sha-<short>     — immutable, one per commit
 #
-# Design notes:
-#   - Job-level `packages: write` (no repo-wide token upgrade); the token is
-#     run-scoped and expires with the run (AC-11).
-#   - The image is also loaded (`load: true`) so the size, non-root, and
-#     entrypoint gates below can inspect it locally before the run ends.
-#   - Image publication happens only from this workflow; see
-#     TestNoImagePushWorkflow for the allowlist keeping every other workflow
-#     free of registry credentials.
+# The image is a multi-arch manifest list (linux/amd64 + linux/arm64), so a
+# Raspberry Pi pulls a working image with a plain `docker pull` — no
+# `--platform` flag, no emulation (issue #590).
+#
+# This workflow deliberately does NOT push `v<semver>`. That tag is the
+# release's and must stay immutable; re-pushing it on every merge would let
+# main overwrite the image a release shipped. `build-and-release.yaml` owns
+# `v<semver>` on tag pushes (issue #590).
+#
+# Uses only preinstalled GitHub Actions (docker/login-action@v4,
+# docker/build-push-action@v7, docker/setup-buildx-action@v4) — no third-party
+# Docker action.
+#
+# Version resolution is delegated to scripts/resolve-version.sh — the same
+# script build-and-release.yaml uses — so a release binary and an image built
+# from the same commit stamp the same version (issue #204 AC-4).
 
-name: Docker
+name: Docker build
 
 on:
   push:
     branches: [main]
 
+# Only one image build per commit; a newer push cancels the older one.
 concurrency:
   group: docker-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
   contents: read
+  # Needed to push the image to ghcr.io.
   packages: write
 
 jobs:
   docker:
-    name: Build and publish image
+    name: Build and push image (multi-arch)
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - name: Checkout
         uses: actions/checkout@v7
-        with:
-          # fetch-depth: 0 so `git describe` (used by resolve-version.sh) can
-          # see the full tag history.
-          fetch-depth: 0
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v4
 
-      - name: Resolve version
-        id: version
-        run: echo "version=$(bash scripts/resolve-version.sh)" >> "$GITHUB_OUTPUT"
-
       - name: Compute build stamp
         id: stamp
         # COMMIT and BUILT_AT mirror build-and-release.yaml: BUILT_AT is the
-        # UTC commit timestamp, so re-runs of the same commit produce the same
-        # stamp (deterministic/reproducible, AC-2 / AC-13).
+        # UTC commit timestamp so re-runs of the same commit produce the same
+        # image.
         run: |
-          SHORT_SHA="$(git rev-parse --short HEAD)"
+          echo "short=$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
           COMMIT_TS="$(git log -1 --format=%ct)"
-          BUILT_AT="$(date -u -d "@${COMMIT_TS}" +%Y-%m-%dT%H:%M:%SZ)"
-          echo "short=${SHORT_SHA}" >> "$GITHUB_OUTPUT"
-          echo "built_at=${BUILT_AT}" >> "$GITHUB_OUTPUT"
+          echo "built_at=$(date -u -d "@${COMMIT_TS}" +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
+
+      - name: Resolve version (same source as the release workflow)
+        id: version
+        run: echo "version=$(bash scripts/resolve-version.sh)" >> "$GITHUB_OUTPUT"
 
       - name: Log in to ghcr.io
         uses: docker/login-action@v4
@@ -74,62 +73,115 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Build and push image
+        id: push
         uses: docker/build-push-action@v7
         with:
           context: .
+          # Issue #590: build both architectures in one manifest list. The
+          # Dockerfile pins its build stage to --platform=$BUILDPLATFORM, so
+          # the arm64 variant is cross-compiled by Go on the amd64 runner —
+          # no QEMU, no emulation, no qemu setup step.
+          platforms: linux/amd64,linux/arm64
           push: true
-          load: true
           tags: |
             ghcr.io/huddlescope/huddlescope.github.io:latest
-            ghcr.io/huddlescope/huddlescope.github.io:v${{ steps.version.outputs.version }}
             ghcr.io/huddlescope/huddlescope.github.io:sha-${{ steps.stamp.outputs.short }}
           build-args: |
             VERSION=${{ steps.version.outputs.version }}
             COMMIT=${{ steps.stamp.outputs.short }}
             BUILT_AT=${{ steps.stamp.outputs.built_at }}
+          # GHA layer cache; multi-arch builds are cached per platform.
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-      - name: Image size gate (< 15 MiB)
-        # AC-3: distroless (~2 MB) + static binary must stay well under 15 MiB.
-        run: |
-          IMAGE="ghcr.io/huddlescope/huddlescope.github.io:latest"
-          SIZE_BYTES="$(docker image inspect --format '{{.Size}}' "$IMAGE")"
-          SIZE_KB=$((SIZE_BYTES / 1024))
-          echo "Image size: ${SIZE_KB} KiB (${SIZE_BYTES} bytes)"
-          if [ "$SIZE_BYTES" -ge 15728640 ]; then
-            echo "FAIL: image size ${SIZE_BYTES} bytes >= 15 MiB budget" >&2
-            exit 1
-          fi
-          echo "OK: image under 15 MiB budget"
+      - name: Inspect the pushed manifest
+        env:
+          IMAGE: ghcr.io/huddlescope/huddlescope.github.io:latest
+        run: docker buildx imagetools inspect "$IMAGE"
 
-      - name: Container smoke (version + config check)
-        # AC-5: mirrors the native CI smoke; the binary runs without a shell
-        # (distroless) and reports its stamped version.
+      - name: Verify every variant is runnable and safe
+        # Issue #204 acceptance criteria, applied to BOTH architectures:
+        #   AC-1  the multi-arch manifest list carries linux/amd64 + arm64
+        #   AC-6  image size is below 15 MiB (compressed)
+        #   AC-9  the image runs as a non-root user (65534:65534)
+        #   AC-10 the binary is at /usr/local/bin/huddlescope (the ENTRYPOINT)
+        #   AC-11 `huddlescope version` and `huddlescope config check` succeed
+        #
+        # A manifest list alone proves nothing about the binaries inside it: if
+        # TARGETARCH were ignored, both variants would hold an amd64 binary and
+        # `docker pull` on a Pi would still "succeed". So each variant is
+        # extracted and its ELF header read — the runner (amd64) cannot execute
+        # the arm64 binary, so the header is the proof (issue #590 AC-5).
+        env:
+          IMAGE: ghcr.io/huddlescope/huddlescope.github.io:latest
+          EXPECTED_ARCH: linux/amd64 linux/arm64
+          VERSION: ${{ steps.version.outputs.version }}
         run: |
-          IMAGE="ghcr.io/huddlescope/huddlescope.github.io:latest"
-          out="$(docker run --rm --entrypoint /usr/local/bin/huddlescope "$IMAGE" version)"
+          set -eu
+          manifest="$(docker buildx imagetools inspect "$IMAGE")"
+
+          # AC-1: both architectures are present in the manifest list.
+          for want in $EXPECTED_ARCH; do
+            if ! printf '%s\n' "$manifest" | grep -q "$want"; then
+              echo "FAIL: manifest list is missing $want" >&2
+              printf '%s\n' "$manifest" >&2
+              exit 1
+            fi
+          done
+          echo "OK: manifest list covers $EXPECTED_ARCH"
+
+          for platform in $EXPECTED_ARCH; do
+            arch="${platform##*/}"
+            echo "--- verifying $platform ---"
+            docker pull --quiet --platform "$platform" "$IMAGE"
+
+            cid="$(docker create --platform "$platform" "$IMAGE")"
+            bin="./huddlescope-image-${arch}"
+            docker cp "${cid}:/usr/local/bin/huddlescope" "$bin"
+
+            # AC-9: the runtime user is the non-root distroless uid/gid.
+            user="$(docker image inspect --format '{{.Config.User}}' "$IMAGE")"
+            if [ "$user" != "65534:65534" ]; then
+              echo "FAIL ($platform): USER is '$user', expected 65534:65534" >&2
+              docker rm --force "$cid" >/dev/null
+              exit 1
+            fi
+            echo "OK ($platform): runs as ${user} (non-root)"
+
+            # AC-10 + AC-5: the entrypoint binary exists and matches this arch.
+            bash scripts/verify-elf-arch.sh "$bin" "$arch"
+
+            # AC-6: compressed size gate.
+            size="$(docker image inspect --format '{{.Size}}' "$IMAGE")"
+            echo "$platform image size: ${size} bytes"
+            if [ "$size" -gt 15728640 ]; then
+              echo "FAIL ($platform): image is ${size} bytes, above the 15 MiB gate" >&2
+              docker rm --force "$cid" >/dev/null
+              exit 1
+            fi
+
+            docker rm --force "$cid" >/dev/null
+          done
+
+      - name: Smoke test the amd64 variant
+        # AC-11: the entrypoint binary actually runs and reports the version
+        # this workflow stamped. Only amd64 runs natively on the runner; the
+        # arm64 variant is covered by the ELF check above and by the CI
+        # cross-build job.
+        env:
+          IMAGE: ghcr.io/huddlescope/huddlescope.github.io:latest
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          set -eu
+          out="$(docker run --rm --platform linux/amd64 --entrypoint /usr/local/bin/huddlescope "$IMAGE" version)"
           echo "$out"
-          if ! printf '%s\n' "$out" | grep -q "${{ steps.version.outputs.version }}"; then
-            echo "FAIL: stamped version not found in container `huddlescope version` output" >&2
+          if ! printf '%s\n' "$out" | grep -q "| version"; then
+            echo "FAIL: \`huddlescope version\` did not print the version table" >&2
             exit 1
           fi
-          docker run --rm --entrypoint /usr/local/bin/huddlescope "$IMAGE" config check
+          if ! printf '%s\n' "$out" | grep -q "$VERSION"; then
+            echo "FAIL: stamped version '$VERSION' not found in image output" >&2
+            exit 1
+          fi
 
-      - name: Non-root and entrypoint gates
-        # AC-5: runtime user must be 65534:65534 (nobody) and the entrypoint
-        # must be the installed binary, not a shell.
-        run: |
-          IMAGE="ghcr.io/huddlescope/huddlescope.github.io:latest"
-          USER_VALUE="$(docker image inspect --format '{{.Config.User}}' "$IMAGE")"
-          echo "Image USER: ${USER_VALUE}"
-          if [ "$USER_VALUE" != "65534:65534" ]; then
-            echo "FAIL: image USER must be 65534:65534, got ${USER_VALUE}" >&2
-            exit 1
-          fi
-          ENTRYPOINT="$(docker image inspect --format '{{.Config.Entrypoint}}' "$IMAGE")"
-          echo "Image Entrypoint: ${ENTRYPOINT}"
-          case "$ENTRYPOINT" in
-            *"/usr/local/bin/huddlescope"*) echo "OK: entrypoint is the installed binary" ;;
-            *) echo "FAIL: entrypoint must be /usr/local/bin/huddlescope, got ${ENTRYPOINT}" >&2; exit 1 ;;
-          esac
+          docker run --rm --platform linux/amd64 --entrypoint /usr/local/bin/huddlescope "$IMAGE" config check
