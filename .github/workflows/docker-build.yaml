@@ -175,13 +175,23 @@ jobs:
           set -eu
           out="$(docker run --rm --platform linux/amd64 --entrypoint /usr/local/bin/huddlescope "$IMAGE" version)"
           echo "$out"
-          if ! printf '%s\n' "$out" | grep -q "| version"; then
-            echo "FAIL: \`huddlescope version\` did not print the version table" >&2
+          # The output shape is the contract pinned by internal/cli/version.go:
+          #
+          #   huddlescope version <v>
+          #   revision <commit>
+          #   built <timestamp>
+          #   <goos/goarch>
+          #
+          # Assert the first line exactly rather than loosely, so a stamp that
+          # silently stopped reaching ldflags fails here.
+          first="$(printf '%s\n' "$out" | head -n1)"
+          if [ "$first" != "huddlescope version ${VERSION}" ]; then
+            echo "FAIL: expected first line 'huddlescope version ${VERSION}', got '${first}'" >&2
             exit 1
           fi
-          if ! printf '%s\n' "$out" | grep -q "$VERSION"; then
-            echo "FAIL: stamped version '$VERSION' not found in image output" >&2
-            exit 1
-          fi
+          printf '%s\n' "$out" | grep -q '^revision ' || {
+            echo "FAIL: missing 'revision' line" >&2; exit 1; }
+          printf '%s\n' "$out" | grep -q '^built ' || {
+            echo "FAIL: missing 'built' line" >&2; exit 1; }
 
           docker run --rm --platform linux/amd64 --entrypoint /usr/local/bin/huddlescope "$IMAGE" config check

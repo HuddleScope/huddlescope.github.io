@@ -218,6 +218,14 @@ func TestDockerBuildWorkflow(t *testing.T) {
 	// AC-3: image size gate (< 15 MiB).
 	assert.Contains(t, stripped, "15728640", "must enforce the 15 MiB size gate (15728640 bytes)")
 
+	// AC-11: the smoke test must assert the output shape internal/cli/version.go
+	// actually produces. It once grepped for a "| version" table that this CLI
+	// has never printed, which failed every run that reached it.
+	assert.Contains(t, stripped, "huddlescope version ${VERSION}",
+		"the smoke test must compare line 1 against the stamped version")
+	assert.NotContains(t, stripped, "| version",
+		"`huddlescope version` prints key/value lines, not a table (issue #595)")
+
 	// AC-5: non-root + entrypoint gates.
 	assert.Contains(t, stripped, "65534:65534", "must gate on the non-root user 65534:65534")
 	assert.Contains(t, stripped, "/usr/local/bin/huddlescope", "must gate on the installed-binary entrypoint")
