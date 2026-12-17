@@ -115,6 +115,17 @@ MD_BEFORE=$(cd "$WS" && find content -name '*.md' -type f 2>/dev/null | sort)
 "$HUDDLESCOPE" snapshot project "$SNAPSHOT" --data-dir "$WS/data" --media-dir "$WS/static/media"
 [[ -f "$WS/data/homepage.json" ]] || die "projected snapshot has no data/homepage.json"
 
+# Issue #163 / HS-PORT-07 (AC-9): the Heartbeat health workflow HTTP-fetches
+# the deployed site's data/heartbeat.json to measure publication freshness.
+# Hugo's dataDir feeds templates only and never reaches the Pages artifact,
+# so the operational data contract files are also placed under static/ to be
+# published as data/*.json.
+mkdir -p "$WS/static/data"
+for site_data in heartbeat.json feeds.json sources.json; do
+  [[ -f "$WS/data/$site_data" ]] || die "projected snapshot has no data/$site_data"
+  cp "$WS/data/$site_data" "$WS/static/data/$site_data"
+done
+
 MD_AFTER=$(cd "$WS" && find content -name '*.md' -type f 2>/dev/null | sort)
 if [[ "$MD_BEFORE" != "$MD_AFTER" ]]; then
   die "the snapshot projection changed the Markdown content set (the pipeline must generate no Markdown, issue #458)"
@@ -127,6 +138,9 @@ echo "Hugo version: $("$HUGO" version | head -1)"
 
 # 4. Rendered-site checks.
 [[ -f "$OUT_ABS/index.html" ]] || die "Hugo produced no index.html"
+# The publication-freshness check depends on the deployed heartbeat: fail the
+# build rather than ship a site the Heartbeat health workflow cannot probe.
+[[ -f "$OUT_ABS/data/heartbeat.json" ]] || die "rendered site has no data/heartbeat.json"
 
 "$HUDDLESCOPE" publish verify-html --public "$OUT_ABS" --candidate "$WS/data/homepage.json" ||
   die "rendered site does not match the snapshot (publish verify-html)"
