@@ -103,11 +103,22 @@ test.describe('Load more', () => {
   test('Forward re-appends the pages without losing order', async ({ page }) => {
     await setup(page);
     const button = page.locator('button[data-load-more]');
+    // Each press appends asynchronously and pushes a history entry only
+    // once the fetch resolves: wait for the resulting URL before the next
+    // press, and for the truncation before the next goBack. Back-to-back
+    // presses or goBacks race the pending fetch/pushState and can reload
+    // the document (dropping the injected script), which is not what this
+    // test exercises.
     await press(page);
+    await expect(page).toHaveURL(/fixture-page-2/);
     await press(page);
+    await expect(page).toHaveURL(/fixture-page-3/);
     await page.goBack();
+    await expect.poll(async () => (await titles(page)).length).toBe(7);
     await page.goBack();
     await expect(button).toBeEnabled();
+    // Both appended blocks are gone: the feed is back to the server page.
+    expect(await titles(page)).toEqual(['one', 'two', 'three', 'four']);
     await page.goForward();
     await expect(button).toBeEnabled();
     await expect.poll(async () => (await titles(page)).length).toBe(7);
