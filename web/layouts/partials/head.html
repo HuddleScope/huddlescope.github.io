@@ -94,6 +94,17 @@
   {{- $saved := . | resources.Minify | resources.Fingerprint }}
 <script src="{{ $saved.RelPermalink }}" integrity="{{ $saved.Data.Integrity }}" defer></script>
 {{- end }}
+{{- /* Issue #568 (HS-RD-11): the mobile bottom bar enhancement (the
+   More sheet) and Load more on paginated HTML. Both are progressive:
+   every page and pager works without them. */}}
+{{- with resources.Get "js/bottom-bar.js" }}
+  {{- $bottom := . | resources.Minify | resources.Fingerprint }}
+<script src="{{ $bottom.RelPermalink }}" integrity="{{ $bottom.Data.Integrity }}" defer></script>
+{{- end }}
+{{- with resources.Get "js/load-more.js" }}
+  {{- $loadMore := . | resources.Minify | resources.Fingerprint }}
+<script src="{{ $loadMore.RelPermalink }}" integrity="{{ $loadMore.Data.Integrity }}" defer></script>
+{{- end }}
 {{- with resources.Get "js/views.js" }}
   {{- $views := . | resources.Minify | resources.Fingerprint }}
 <script src="{{ $views.RelPermalink }}" integrity="{{ $views.Data.Integrity }}" defer></script>

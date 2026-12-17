@@ -19,6 +19,7 @@ data files it renders are described in [README-data.md](README-data.md).
   - [Global search dialog (issue #565)](#global-search-dialog-issue-565)
   - [Following and My teams (issue #566)](#following-and-my-teams-issue-566)
   - [Saved stories and reading history (issue #567)](#saved-stories-and-reading-history-issue-567)
+  - [Mobile bottom bar and Load more (issue #568)](#mobile-bottom-bar-and-load-more-issue-568)
   - [League sections (issue #313)](#league-sections-issue-313)
   - [Scoped RSS feeds (issues #441/#442/#443/#444/#445)](#scoped-rss-feeds-issues-441442443444445)
   - [People, topics and the tag cloud (issues #264/#265)](#people-topics-and-the-tag-cloud-issues-264265)
@@ -461,6 +462,49 @@ device** — no account, no server writes, never an article body:
   failed fetch, blocked storage, Clear, and **GET-only** network). The
   HS-RD-10 block in `scripts/site-test.sh` pins the markup contract, the
   story ID field in the search index and the script hygiene.
+
+### Mobile bottom bar and Load more (issue #568)
+
+At **700px and below** a fixed bottom bar carries the five thumb
+reach destinations, and paginated listings grow a Load more button —
+both progressive on top of the server-rendered site:
+
+- **The bar**: `partials/bottom-bar.html` renders Home, Search,
+  Following and Teams as plain links with inline SVG icons and
+  server-computed `aria-current`, so it works **without JavaScript**;
+  CSS (section 17 of `main.css`) shows it only at `max-width:
+  43.75rem` with `env(safe-area-inset-bottom)` padding and reserves
+  matching body padding so the bar never covers the end of the page,
+  the pager or the footer. The Search tab is the archive link that
+  `global-search.js` upgrades in place — a usable fallback destination
+  on every browser. The **More** item renders hidden and
+  `assets/js/bottom-bar.js` reveals it to open a sheet with the
+  remaining Explore destinations (minus Following, which has its own
+  tab); Escape, an outside click or a link press closes it, and a
+  rotation past the breakpoint closes it too.
+- **The compact masthead**: at the same breakpoint the masthead keeps
+  its two-row shape (logo row, wrapped navigation row) so the league
+  links stay reachable next to the bar.
+- **Load more**: `assets/js/load-more.js` upgrades every server-
+  rendered `nav.pager` that has a `rel="next"` link (story archive,
+  archive months, league story pages, team pages). The button fetches
+  the next page's HTML from the same origin (`credentials:
+  same-origin`), appends its `.list-grid` entries and updates the
+  status to "Showing X of Y". Each page pushes a history state, so
+  **Back truncates** the appended pages and restores the reading
+  position, **Forward** re-appends cached pages or fetches the missing
+  ones, and a failed fetch replaces the button with the plain page
+  link. The pages themselves are untouched — issue #506's build-time
+  ordering stays authoritative. Scope, sidebar tab
+  (`sidebar-tabs.js` now persists through `HSPrefs`) and layout
+  (`views.js`) persist on their own.
+- Tests: `tests/visual/bottom-bar.spec.mjs` (breakpoint, labels,
+  active states, the sheet and its closing rules, 320–430px widths,
+  rotation, disabled JavaScript, reserved space, dialog stacking) and
+  `tests/visual/load-more.spec.mjs` (appended pages, history states,
+  reading position, exhaustion, failed fetch, no-JS pager). The
+  HS-RD-11 block in `scripts/site-test.sh` pins the markup contract
+  and the script hygiene.
 
 ### League sections (issue #313)
 
