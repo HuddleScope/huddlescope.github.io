@@ -200,9 +200,15 @@ func TestDockerBuildWorkflow(t *testing.T) {
 	assert.NotRegexp(t, regexp.MustCompile(`(?m)^\s*ghcr\.io/\S+:v\$\{\{`), stripped,
 		"must not push the v{semver} release tag (issue #590 assigns it to build-and-release.yaml)")
 
-	// Issue #590 AC-5: each variant's binary is verified by ELF header, because
-	// a manifest list does not prove the arm64 variant holds an arm64 binary.
-	assert.Contains(t, stripped, "readelf -h", "must verify each variant's binary by ELF header (issue #590)")
+	// Issue #590 AC-5: each variant's binary is verified by its ELF e_machine
+	// field, because a manifest list does not prove the arm64 variant holds an
+	// arm64 binary. Match the shared script, not `readelf -h` prose: binutils
+	// renames its machine descriptions between releases, which is what broke
+	// this gate on the runner.
+	assert.Contains(t, stripped, "scripts/verify-elf-arch.sh",
+		"must verify each variant's binary by ELF header (issue #590)")
+	assert.NotContains(t, stripped, "readelf -h",
+		"must not match binutils' human-readable Machine string (it was renamed between releases)")
 	assert.Contains(t, stripped, "docker create --platform", "must extract each variant per platform (issue #590)")
 
 	// AC-6: GHA build cache.
@@ -245,7 +251,10 @@ func TestReleaseWorkflowCarriesMultiArchImage(t *testing.T) {
 		"the release must require a strict semver version (issue #590 AC-4)")
 
 	// Each variant is checked, not assumed.
-	assert.Contains(t, stripped, "readelf -h", "each image variant must be verified by ELF header")
+	assert.Contains(t, stripped, "scripts/verify-elf-arch.sh",
+		"each image variant must be verified by its ELF e_machine field")
+	assert.NotContains(t, stripped, "readelf -h",
+		"must not match binutils' human-readable Machine string (it was renamed between releases)")
 	assert.Contains(t, stripped, "docker create --platform", "each image variant must be extracted per platform")
 
 	// The digest is recorded so an operator can pin exactly what shipped.
