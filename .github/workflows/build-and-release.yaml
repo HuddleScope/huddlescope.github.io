@@ -248,8 +248,12 @@ jobs:
           # the ELF check above (and by the CI cross-build job).
           out="$(docker run --rm --platform linux/amd64 --entrypoint /usr/local/bin/huddlescope "$IMAGE" version)"
           echo "$out"
-          if ! printf '%s\n' "$out" | grep -q "$VERSION"; then
-            echo "FAIL: stamped version not found in image \`huddlescope version\` output" >&2
+          # Same contract as internal/cli/version.go pins: line 1 is
+          # `huddlescope version <v>`. Comparing it exactly means a stamp that
+          # stopped reaching ldflags fails the release instead of shipping.
+          first="$(printf '%s\n' "$out" | head -n1)"
+          if [ "$first" != "huddlescope version ${VERSION}" ]; then
+            echo "FAIL: expected first line 'huddlescope version ${VERSION}', got '${first}'" >&2
             exit 1
           fi
 
