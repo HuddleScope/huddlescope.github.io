@@ -109,6 +109,13 @@
   {{- $views := . | resources.Minify | resources.Fingerprint }}
 <script src="{{ $views.RelPermalink }}" integrity="{{ $views.Data.Integrity }}" defer></script>
 {{- end }}
+{{- /* Issue #569 (HS-RD-12): story detail dialog. Listing headlines open
+   their canonical story page content in an accessible modal; the story
+   pages themselves and no-JS readers keep the plain link flow. */}}
+{{- with resources.Get "js/story-dialog.js" }}
+  {{- $storyDialog := . | resources.Minify | resources.Fingerprint }}
+<script src="{{ $storyDialog.RelPermalink }}" integrity="{{ $storyDialog.Data.Integrity }}" defer></script>
+{{- end }}
 {{- /* Issue #562 (HS-RD-05): manual navigation for the top-story rotator.
    The rotator only exists on the homepage, so the script loads there
    alone. Manual only, never autoplay; without it every slide stays visible. */}}

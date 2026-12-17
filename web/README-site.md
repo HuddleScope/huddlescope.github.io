@@ -20,6 +20,7 @@ data files it renders are described in [README-data.md](README-data.md).
   - [Following and My teams (issue #566)](#following-and-my-teams-issue-566)
   - [Saved stories and reading history (issue #567)](#saved-stories-and-reading-history-issue-567)
   - [Mobile bottom bar and Load more (issue #568)](#mobile-bottom-bar-and-load-more-issue-568)
+  - [Story detail dialog (issue #569)](#story-detail-dialog-issue-569)
   - [League sections (issue #313)](#league-sections-issue-313)
   - [Scoped RSS feeds (issues #441/#442/#443/#444/#445)](#scoped-rss-feeds-issues-441442443444445)
   - [People, topics and the tag cloud (issues #264/#265)](#people-topics-and-the-tag-cloud-issues-264265)
@@ -505,6 +506,43 @@ both progressive on top of the server-rendered site:
   reading position, exhaustion, failed fetch, no-JS pager). The
   HS-RD-11 block in `scripts/site-test.sh` pins the markup contract
   and the script hygiene.
+
+### Story detail dialog (issue #569)
+
+The prototype's story and coverage flow lives on the canonical pages and
+is upgraded, never replaced:
+
+- **Coverage grouped by publisher**: the story page's Coverage section
+  (`layouts/stories/single.html`) lists every publisher once, with their
+  articles inside it in chronological order. A publisher with a single
+  article keeps the flat one-link markup from #510/#512, so existing
+  pages are unchanged; every link is a real article URL from the snapshot
+  — never simulated coverage, never a publisher directory. The pinned
+  regression is the HS-RD-12 block in `scripts/site-test.sh` (grouped,
+  flat, order, real destinations).
+- **The detail dialog**: `assets/js/story-dialog.js` is pure progressive
+  enhancement. On a listing, a plain click on a multi-publisher story
+  headline fetches the canonical story page from the same origin, parses
+  it and moves its `article.story-detail` subtree — league and team
+  labels, date, headline, prominent source link, permitted photograph,
+  attributed excerpt and the coverage list with its distinct-publisher
+  count — into a `role="dialog"` modal (CSS section 18 of `main.css`,
+  above the mobile bottom bar). **Without JavaScript** every headline is
+  a plain link and the story page is the whole experience; a story URL
+  opened directly is the canonical detail view and the script does
+  nothing on it; modified clicks (Cmd/Ctrl/Shift/Alt, middle button)
+  keep the browser's own behaviour. Opening pushes a history state, so
+  **Back closes the dialog**; the close button, an outside click and
+  Escape route through the same path. Closing removes the dialog,
+  restores the reading position and returns focus to the headline that
+  opened it, and Tab stays inside the dialog while it is open. Any fetch
+  failure falls back to a plain navigation, and links inside other
+  dialogs (the global search results) are never intercepted.
+- Tests: `tests/visual/story-dialog.spec.mjs` (opening, content, the
+  close/Escape/Back/outside-click rules, focus and scroll restoration,
+  modified clicks, direct entry, single-source and no-image stories,
+  disabled JavaScript, axe with the dialog open) and
+  `tests/js/story-dialog.test.mjs` (the URL and click predicates).
 
 ### League sections (issue #313)
 
