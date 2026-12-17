@@ -2215,7 +2215,7 @@ grep -qE 'src="/js/prefs\.min\.[a-f0-9]+\.js" integrity=' "$RD04_HOME" || rd04_f
 grep -qE 'src="/js/views\.min\.[a-f0-9]+\.js" integrity=' "$RD04_HOME" || rd04_fail "the view-mode script must load fingerprinted with integrity"
 RD04_CSS=$(grep -oE 'href="/css/[^"]+\.css"' "$RD04_HOME" | head -1 | sed 's/^href="//; s/"$//')
 [[ -n "$RD04_CSS" && -f "$WEB_DIR/public/$RD04_CSS" ]] || rd04_fail "the stylesheet must be linked"
-for rule in '46\.25rem' '72\.5rem' 'data-view-mode="compact"' 'data-view-mode="grid"'; do
+for rule in '46\.25rem' '67\.5rem' 'max-width: 17rem' 'data-view-mode="compact"' 'data-view-mode="grid"'; do
   grep -q "$rule" "$WEB_DIR/public/$RD04_CSS" || rd04_fail "the stylesheet must carry the view-mode rules ($rule)"
 done
 if grep -q 'data-view-selector' "$RD04_LEAGUE"; then

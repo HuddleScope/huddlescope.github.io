@@ -11,6 +11,24 @@ export const DIRECTORY_PORT = 4174;
 export default defineConfig({
   testDir: '.',
   testMatch: '*.spec.mjs',
+  // Issue #571 (HS-RD-14): Chromium runs the whole suite; Firefox runs the
+  // release-readiness sweep (layout matrix + journeys) and WebKit only its
+  // @release-smoke subset. Pixel baselines stay Chromium-only: the engines
+  // rasterise text differently, so cross-engine comparison would be noise.
+  projects: [
+    { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
+    {
+      name: 'firefox',
+      use: { ...devices['Desktop Firefox'] },
+      testMatch: 'release-readiness.spec.mjs',
+    },
+    {
+      name: 'webkit-smoke',
+      use: { ...devices['Desktop Safari'] },
+      testMatch: 'release-readiness.spec.mjs',
+      grep: /@release-smoke/,
+    },
+  ],
   outputDir: 'test-results',
   snapshotPathTemplate: '{testDir}/__screenshots__/{testFilePath}/{arg}{ext}',
   fullyParallel: true,
@@ -29,7 +47,6 @@ export default defineConfig({
   },
   use: {
     baseURL: `http://127.0.0.1:${PORT}`,
-    ...devices['Desktop Chrome'],
     colorScheme: 'light',
     locale: 'en-US',
     timezoneId: 'UTC',
