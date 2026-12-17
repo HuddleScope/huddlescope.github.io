@@ -12,7 +12,7 @@
 import { test, expect } from '@playwright/test';
 
 const TOGGLE = 'button[data-bookmark]';
-const badge = (page) => page.locator('[data-saved-count]');
+const badge = (page) => page.locator('.nav-action-saved [data-saved-count]');
 const storedSaved = (page) => page.evaluate(() => localStorage.getItem('huddlescope:saved:v1'));
 const storedHistory = (page) => page.evaluate(() => localStorage.getItem('huddlescope:history:v1'));
 

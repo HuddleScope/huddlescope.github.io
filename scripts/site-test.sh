@@ -3077,6 +3077,65 @@ check_internal_links "$RD10_OUT"
 log "PASS: HS-RD-10 saved bookmarks and reading history"
 
 # =============================================================================
+# Issue #568 / HS-RD-11: mobile bottom bar and Load more
+# =============================================================================
+# The bottom bar (web/layouts/partials/bottom-bar.html) is server-rendered
+# on every page: Home, Search, Following, Teams with SVG icons and
+# server-computed aria-current, plus a More item that renders hidden until
+# assets/js/bottom-bar.js reveals it. The bar is shown by CSS at 700px and
+# below with safe-area padding; the masthead keeps every destination
+# reachable without JavaScript. assets/js/load-more.js upgrades paginated
+# HTML with a Load more button and history-backed restoration. Browsers
+# test the behaviour (widths, rotation, no-JS, the sheet, dialog stacking,
+# appended pages, Back/Forward) in tests/visual/bottom-bar.spec.mjs and
+# tests/visual/load-more.spec.mjs; here the rendered markup contract.
+rd11_fail() { log "FAIL: HS-RD-11: $*"; exit 1; }
+log "TEST: HS-RD-11 mobile bottom bar and Load more"
+for page in "$RD10_OUT/index.html" "$RD10_OUT/saved/index.html" "$RD10_STORY" "$RD10_OUT/stories/index.html" "$RD10_OUT/following/index.html"; do
+  grep -q '<nav class="bottom-bar" aria-label="Quick navigation" data-bottom-bar>' "$page" \
+    || rd11_fail "$page must render the bottom bar server-side"
+  [[ "$(grep -c 'data-bottom-bar-link' "$page")" == "4" ]] \
+    || rd11_fail "$page must carry the four bottom bar links"
+  grep -q 'data-bottom-bar-link data-search-open' "$page" \
+    || rd11_fail "$page bottom bar Search must link the archive and upgrade to the dialog"
+  grep -q '<li class="bottom-bar-item bottom-bar-item-more" data-bottom-bar-more-item hidden>' "$page" \
+    || rd11_fail "$page More item must render hidden (no dead control without JavaScript)"
+  grep -q 'id="bottom-bar-sheet" data-bottom-bar-sheet hidden' "$page" \
+    || rd11_fail "$page must reserve the More sheet"
+  grep -qE '<script src="/js/bottom-bar\.min\.[0-9a-f]+\.js" integrity="sha256-[^"]+" defer></script>' "$page" \
+    || rd11_fail "$page must load the fingerprinted bottom bar script"
+  grep -qE '<script src="/js/load-more\.min\.[0-9a-f]+\.js" integrity="sha256-[^"]+" defer></script>' "$page" \
+    || rd11_fail "$page must load the fingerprinted load more script"
+done
+# The sheet lists the remaining destinations but not Following (its own
+# tab already sits in the bar).
+RD11_SHEET="$(sed -n '/bottom-bar-sheet-list/,/<\/ul>/p' "$RD10_OUT/index.html")"
+for href in '/stories/' '/archive/' '/saved/' '/sources/' '/rss/'; do
+  grep -q "href=\"$href\"" <<< "$RD11_SHEET" \
+    || rd11_fail "the More sheet must keep $href reachable"
+done
+[[ "$(grep -c 'href="/following/"' <<< "$RD11_SHEET")" == "0" ]] \
+  || rd11_fail "the More sheet must not repeat Following"
+# The bar is a fixed bar with safe-area padding, scoped to the phone
+# breakpoint; the body reserves room for it there.
+for pattern in 'max-width: 43.75rem' 'env(safe-area-inset-bottom)' '.pager-more'; do
+  grep -q "$pattern" "$SRC_WEB_DIR/assets/css/main.css" \
+    || rd11_fail "main.css must carry $pattern for the bottom bar"
+done
+# Both scripts stay injection-free and origin-local.
+for script in bottom-bar.js load-more.js; do
+  if grep -nE 'innerHTML|insertAdjacentHTML|document\.write|localStorage|sessionStorage|document\.cookie|https?://' "$SRC_WEB_DIR/assets/js/$script"; then
+    rd11_fail "$script must not use HTML injection, direct storage or absolute URLs"
+  fi
+done
+grep -q 'credentials: "same-origin"' "$SRC_WEB_DIR/assets/js/load-more.js" \
+  || rd11_fail "load-more must fetch same-origin pages only"
+grep -q 'HSPrefs' "$SRC_WEB_DIR/assets/js/sidebar-tabs.js" \
+  || rd11_fail "the sidebar tab choice must persist through the shared preference helper"
+check_internal_links "$RD10_OUT"
+log "PASS: HS-RD-11 mobile bottom bar and Load more"
+
+# =============================================================================
 # Issue #409 / UX-08: publisher directory
 # =============================================================================
 # /sources/ is built from data/sources.json (issue #408): one card per

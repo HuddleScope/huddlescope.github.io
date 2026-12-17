@@ -5,9 +5,17 @@
  *
  * Pressed state lives in aria-pressed on each button, so screen readers
  * announce the active section; switching hides one panel and shows the
- * other with no re-render, focus loss or network activity. */
+ * other with no re-render, focus loss or network activity.
+ *
+ * Issue #568 (HS-RD-11): the chosen section persists through HSPrefs
+ * (key "huddlescope:sidebar-tab:v1"), so Back navigation and reloads
+ * restore the tab the reader left on. Without the script or with
+ * blocked storage the Trending list simply shows first. */
 (function () {
   "use strict";
+
+  var NAMES = ["trending", "latest"];
+  var SCOPE = "sidebar-tab";
 
   var tabs = document.querySelector("[data-sidebar-tabs]");
   if (!tabs) return; /* not the homepage */
@@ -27,10 +35,13 @@
 
   buttons.forEach(function (button) {
     button.addEventListener("click", function () {
-      activate(button.getAttribute("data-sidebar-tab"));
+      var name = button.getAttribute("data-sidebar-tab");
+      activate(name);
+      if (window.HSPrefs) window.HSPrefs.set(SCOPE, name);
     });
   });
 
   tabs.hidden = false;
-  activate("trending");
+  var saved = window.HSPrefs ? window.HSPrefs.get(SCOPE) : null;
+  activate(NAMES.indexOf(saved) >= 0 ? saved : "trending");
 })();

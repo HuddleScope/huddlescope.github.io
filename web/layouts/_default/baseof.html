@@ -11,6 +11,10 @@
     {{ block "main" . }}{{ end }}
   </main>
   {{ partial "footer.html" . }}
+  {{- /* Issue #568 (HS-RD-11): the mobile bottom bar. Shown by CSS at
+     700px and below; server-rendered links keep it usable without
+     JavaScript and the masthead keeps every destination reachable. */}}
+  {{ partial "bottom-bar.html" . }}
   {{- /* Issue #565 (HS-RD-08): the global search dialog. Hidden on every
      page; the masthead's Search control and Cmd/Ctrl+K open it, and it
      reads the public search index on first use. */}}
