@@ -56,9 +56,13 @@ func commitFile(t *testing.T, dir, name, body string) {
 		"-c", "commit.gpgsign=false", "commit", "-m", "commit "+name)
 }
 
+// tagAt creates an annotated tag. An annotated tag is its own object and so
+// needs a committer identity, which the neutralised environment does not
+// supply — pass it explicitly, as commitFile does.
 func tagAt(t *testing.T, dir, tag string) {
 	t.Helper()
-	gitIn(t, dir, "tag", "-a", tag, "-m", tag, "HEAD")
+	gitIn(t, dir, "-c", "user.name=fixture", "-c", "user.email=fixture@example.invalid",
+		"tag", "-a", tag, "-m", tag, "HEAD")
 }
 
 // resolveVersionFixture builds a repository with a single commit carrying the
