@@ -416,7 +416,9 @@ runbook: [Publication architecture at a glance](docs/ops-runbook.md#publication-
 `build-and-release.yaml` builds and uploads release assets on a `v*` tag. A
 release is Linux-only (amd64, arm64, armv7l); a `darwin/arm64` artifact is
 built but never attached. Binaries are static (checked with `readelf` in CI)
-and embed only non-secret build metadata. The tag must be a strict `X.Y.Z`
+and each one is confirmed to target its own architecture by
+`scripts/verify-elf-arch.sh`, which reads the ELF `e_machine` field. They embed
+only non-secret build metadata. The tag must be a strict `X.Y.Z`
 (`v1.2.3`): anything else fails the release, because
 `scripts/deploy.sh` only installs a plain semver.
 

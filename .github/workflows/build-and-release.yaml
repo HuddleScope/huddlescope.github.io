@@ -139,9 +139,7 @@ jobs:
           # armv7l (linux/arm) cannot be executed natively on the runner; verify
           # its ELF arch field instead (AC-4: each artifact reports its own arch).
           if [ "${GOOS}" = "linux" ] && [ "${GOARCH}" = "arm" ]; then
-            machine="$(readelf -h "$BIN" 2>/dev/null | awk -F: '/Machine/ {print $2}' | tr -d ' ')"
-            echo "ELF Machine: $machine"
-            case "$machine" in *ARM*) echo "OK: arm target" ;; *) echo "FAIL: unexpected ELF machine $machine" >&2; exit 1 ;; esac
+            bash scripts/verify-elf-arch.sh "$BIN" arm
           fi
 
       - name: Upload artifact
@@ -238,12 +236,7 @@ jobs:
             cid="$(docker create --platform "$platform" "$IMAGE")"
             docker cp "${cid}:/usr/local/bin/huddlescope" "./huddlescope-image-${arch}"
             docker rm --force "$cid" >/dev/null
-            machine="$(readelf -h "./huddlescope-image-${arch}" | awk -F: '/Machine/ {print $2}' | tr -d ' ')"
-            echo "${platform} -> ELF Machine: ${machine}"
-            case "${arch}:${machine}" in
-              amd64:x86-64|arm64:ARM\ aarch64) echo "OK: ${platform} binary matches" ;;
-              *) echo "FAIL: ${platform} produced a '${machine}' binary" >&2; exit 1 ;;
-            esac
+            bash scripts/verify-elf-arch.sh "./huddlescope-image-${arch}" "$arch"
           done
 
       - name: Smoke test the amd64 variant
@@ -305,11 +298,12 @@ jobs:
         env:
           VERSION: ${{ needs.version.outputs.version }}
         run: |
+          # The amd64 artifact was already executed in the previous step. These
+          # two cannot run on the runner, so read their ELF header instead.
           for arch in arm64 arm; do
             BIN="huddlescope_${VERSION}_linux_${arch}"
             if [ -f "$BIN" ]; then
-              machine="$(readelf -h "$BIN" 2>/dev/null | awk -F: '/Machine/ {print $2}' | tr -d ' ')"
-              echo "$BIN -> ELF Machine: $machine"
+              bash scripts/verify-elf-arch.sh "$BIN" "$arch"
             fi
           done
 

@@ -149,16 +149,7 @@ jobs:
             echo "OK ($platform): runs as ${user} (non-root)"
 
             # AC-10 + AC-5: the entrypoint binary exists and matches this arch.
-            machine="$(readelf -h "$bin" | awk -F: '/Machine/ {print $2}' | tr -d ' ')"
-            echo "$platform -> ELF Machine: $machine"
-            case "${arch}:${machine}" in
-              amd64:x86-64|arm64:ARM\ aarch64) echo "OK ($platform): binary matches" ;;
-              *)
-                echo "FAIL ($platform): expected a ${arch} binary, got '${machine}'" >&2
-                docker rm --force "$cid" >/dev/null
-                exit 1
-                ;;
-            esac
+            bash scripts/verify-elf-arch.sh "$bin" "$arch"
 
             # AC-6: compressed size gate.
             size="$(docker image inspect --format '{{.Size}}' "$IMAGE")"
