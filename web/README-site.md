@@ -129,9 +129,10 @@ the loaded items and the scroll position; nothing is re-rendered.
   itself lives in CSS (the `body:not([data-view-mode])` selectors), so it
   applies without JavaScript.
 - **Grid** follows the feed's real width via the `home-feed` container
-  query: one column below 740 px, two from 740 px, three at most from
-  1160 px. With the sidebar, 1440 px and 1512 px viewports keep two cards
-  per row at most.
+  query: one column below 740 px, two from 740 px, three from 1080 px
+  (issue #571: the capped shell hands the feed at most 1083.6 px, so
+  1920 px viewports get three columns). With the sidebar, 1440 px and
+  1512 px viewports keep two cards per row.
 - **List** puts the card thumbnail on the left with the text on the right.
 - **Compact** hides photos, excerpts and secondary metadata while keeping
   the headline, league badges, team links, the time, the publisher links

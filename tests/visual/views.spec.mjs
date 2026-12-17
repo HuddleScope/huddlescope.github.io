@@ -3,7 +3,8 @@
 // pressed states; the automatic default is List below 1600px and Grid at
 // or above it, re-evaluated on resize only in automatic mode. Grid
 // columns follow the feed's real width: one below 740px, two from 740px,
-// three at most from 1160px. Explicit choices persist under the
+// three at most from 1080px (issue #571 lowered it from 1160px so the
+// three-column state is reachable inside the capped shell). Explicit choices persist under the
 // versioned key huddlescope:view-mode:v1 and survive blocked storage as
 // session-only preferences; "Use automatic layout" in Explore clears
 // them. One DOM list is reused across modes, so sort, focus, loaded
@@ -56,7 +57,7 @@ test('resize re-evaluates the automatic mode only while it is active', async ({ 
   expect(await columnCount(page)).toBe(1);
 });
 
-test('Grid columns follow the feed width at the 740px and 1160px boundaries', async ({ page }) => {
+test('Grid columns follow the feed width at the 740px and 1080px boundaries', async ({ page }) => {
   await page.setViewportSize({ width: 850, height: 900 });
   await page.goto('/');
   await setMode(page, 'grid');

@@ -4,7 +4,9 @@
 // and drops below the feed under it; the feed is an inline-size container
 // whose ranked grid follows the view modes of issue #561: List (one
 // column) while the automatic default is below 1600px, automatic Grid from
-// 1600px up with the sidebar keeping two cards per row at most. Geometry
+// 1600px up with the sidebar beside the feed: two cards per row, three
+// once the feed itself reaches 1080px (issue #571 — the capped shell
+// hands the feed at most 1083.6px, so 1920px viewports show three). Geometry
 // is asserted at the design-review widths (390, 1024,
 // 1440, 1512, 1600, 1920 px) on the visual fixture build; screenshots and
 // pixel baselines live in visual.spec.mjs.
@@ -74,9 +76,11 @@ for (const width of WIDTHS) {
         // The automatic default is List below 1600px: one column.
         expect(geo.gridColumns, 'ranked grid columns (automatic List)').toBe(1);
       } else {
-        // Automatic Grid with the sidebar: two cards per row, three
-        // columns never (issue #561).
-        expect(geo.gridColumns, 'ranked grid columns (automatic Grid)').toBe(2);
+        // Automatic Grid with the sidebar: two cards per row, three once
+        // the feed itself reaches 1080px (issue #571): 1600px viewports
+        // hand the feed ~1042px (two columns), 1920px viewports ~1083.6px
+        // (three).
+        expect(geo.gridColumns, 'ranked grid columns (automatic Grid)').toBe(geo.feed.width >= 1080 ? 3 : 2);
       }
     } else {
       // Below 1200px the sidebar drops below the feed.
