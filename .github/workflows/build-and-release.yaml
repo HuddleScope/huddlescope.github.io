@@ -1,22 +1,35 @@
-# Build & Release workflow (issue #203)
+# Build & Release workflow (issue #203, multi-arch image by issue #590)
 #
-# Builds static Linux binaries (amd64, arm64, armv7l) from the tagged commit
-# or from main (on manual dispatch) and uploads them as assets of a GitHub
-# Release named v${VERSION}.
+# On a `v*` tag this produces ONE release carrying everything needed to install
+# that version on any machine:
 #
-# Version resolution is delegated to scripts/resolve-version.sh so that this
-# workflow and the later Docker image workflow (issue #204) resolve the exact
-# same version string for a given run (acceptance criteria AC-2 / AC-10 of
-# the issue: the binary's stamped version must match the Docker image tag).
+#   - static Linux binaries (amd64, arm64, armv7l) + SHA256SUMS, attached to a
+#     GitHub Release named v${VERSION};
+#   - a multi-arch OCI image (linux/amd64 + linux/arm64) pushed to GHCR under
+#     the immutable tag v${VERSION}, with its digest recorded in the notes.
+#
+# A `workflow_dispatch` run still builds the binaries as workflow artifacts,
+# but never creates a release and never publishes an image: without a tag there
+# is no version an operator can install (scripts/deploy.sh validates X.Y.Z), so
+# publishing would create a release nobody can use.
+#
+# Version resolution is delegated to scripts/resolve-version.sh, run once by the
+# `version` job and shared by every other job, so the binary stamp, the asset
+# names and the image tag can never disagree (AC-2 / AC-10 of #203). On a tag
+# push it runs with HSC_REQUIRE_SEMVER=1, so a malformed tag fails loudly
+# instead of shipping a version the deploy script would reject (issue #590).
 #
 # Design notes (see plan.md §3):
 #   - workflow_dispatch builds `main` (not the dispatching branch) so we never
-#     publish unmerged branch code under a computed version.
+#     build unmerged branch code.
 #   - The release is created via the preinstalled `gh` CLI (no third-party
 #     release action); the create-or-upload-`--clobber` branch makes re-runs
 #     idempotent after a partial asset upload.
-#   - `contents: write` is scoped to the `release` job only; the `build` job
-#     runs with the workflow-level `contents: read` default (token minimization).
+#   - The image is built with BuildKit while the Dockerfile pins its build
+#     stage to `--platform=$BUILDPLATFORM`, so linux/arm64 is cross-compiled on
+#     the amd64 runner with no QEMU emulation (issue #590 AC-1).
+#   - Write permissions are per job: `contents: write` on `release` only,
+#     `packages: write` on `image` only. `build` and `version` stay read-only.
 
 name: Build and Release
 
@@ -32,9 +45,41 @@ concurrency:
 permissions:
   contents: read
 
+env:
+  # Defined once so the image job and the release notes cannot drift.
+  IMAGE_REF: ghcr.io/huddlescope/huddlescope.github.io
+
 jobs:
+  version:
+    name: Resolve release version
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.resolve.outputs.version }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          # fetch-depth: 0 so `git describe` can see the full tag history.
+          fetch-depth: 0
+          # Dispatch builds main, not the dispatching branch.
+          ref: ${{ github.event_name == 'workflow_dispatch' && 'main' || github.ref }}
+
+      - name: Resolve version
+        id: resolve
+        env:
+          # A tag push must resolve to a strict X.Y.Z. A dispatch has no tag,
+          # so the `sha-` fallback is allowed here and simply produces build
+          # artifacts (the release and image jobs below do not run).
+          HSC_REQUIRE_SEMVER: ${{ github.event_name == 'push' && '1' || '0' }}
+        run: |
+          version="$(bash scripts/resolve-version.sh)"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "Resolved version: $version"
+
   build:
     name: Build ${{ matrix.goos }}/${{ matrix.goarch }}
+    needs: version
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
@@ -52,10 +97,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
         with:
-          # fetch-depth: 0 so `git describe` (used by resolve-version.sh on the
-          # dispatch/describe path) can see the full tag history.
           fetch-depth: 0
-          # Dispatch builds main, not the dispatching branch.
           ref: ${{ github.event_name == 'workflow_dispatch' && 'main' || github.ref }}
 
       - name: Set up Go
@@ -63,12 +105,9 @@ jobs:
         with:
           go-version-file: go.mod
 
-      - name: Resolve version
-        id: version
-        run: echo "version=$(bash scripts/resolve-version.sh)" >> "$GITHUB_OUTPUT"
-
       - name: Build static binary
         env:
+          VERSION: ${{ needs.version.outputs.version }}
           CGO_ENABLED: '0'
           GOOS: ${{ matrix.goos }}
           GOARCH: ${{ matrix.goarch }}
@@ -77,18 +116,21 @@ jobs:
           # BUILT_AT is deterministic (commit timestamp) so re-runs of the same
           # commit+version produce byte-identical artifacts (issue #161 AC-3).
           COMMIT="$(git rev-parse --short HEAD)"
-          BUILT_AT="$(git log -1 --format=%ct | { read -r ts; date -u -d "@$$ts" +%Y-%m-%dT%H:%M:%SZ; })"
+          COMMIT_TS="$(git log -1 --format=%ct)"
+          BUILT_AT="$(date -u -d "@${COMMIT_TS}" +%Y-%m-%dT%H:%M:%SZ)"
           go build -trimpath \
             -ldflags="-s -w \
-              -X github.com/HuddleScope/huddlescope.github.io/internal/cli.cliVersion=${{ steps.version.outputs.version }} \
+              -X github.com/HuddleScope/huddlescope.github.io/internal/cli.cliVersion=${VERSION} \
               -X github.com/HuddleScope/huddlescope.github.io/internal/cli.cliCommit=${COMMIT} \
               -X github.com/HuddleScope/huddlescope.github.io/internal/cli.cliBuiltAt=${BUILT_AT}" \
-            -o "huddlescope_${{ steps.version.outputs.version }}_${{ matrix.goos }}_${{ matrix.goarch }}" \
+            -o "huddlescope_${VERSION}_${GOOS}_${GOARCH}" \
             ./cmd/huddlescope
 
       - name: Verify static linking
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
         run: |
-          BIN="huddlescope_${{ steps.version.outputs.version }}_${{ matrix.goos }}_${{ matrix.goarch }}"
+          BIN="huddlescope_${VERSION}_${GOOS}_${GOARCH}"
           if readelf -d "$BIN" 2>/dev/null | grep -q NEEDED; then
             echo "FAIL: $BIN has a dynamic (NEEDED) section" >&2
             exit 1
@@ -96,36 +138,151 @@ jobs:
           echo "OK: $BIN is statically linked"
           # armv7l (linux/arm) cannot be executed natively on the runner; verify
           # its ELF arch field instead (AC-4: each artifact reports its own arch).
-          if [ "${{ matrix.goos }}" = "linux" ] && [ "${{ matrix.goarch }}" = "arm" ]; then
-            arch="$(readelf -h "$BIN" 2>/dev/null | awk -F: '/Machine/ {print $2}' | tr -d ' ')"
-            echo "ELF Machine: $arch"
-            case "$arch" in *ARM*) echo "OK: arm target" ;; *) echo "FAIL: unexpected ELF machine $arch" >&2; exit 1 ;; esac
+          if [ "${GOOS}" = "linux" ] && [ "${GOARCH}" = "arm" ]; then
+            machine="$(readelf -h "$BIN" 2>/dev/null | awk -F: '/Machine/ {print $2}' | tr -d ' ')"
+            echo "ELF Machine: $machine"
+            case "$machine" in *ARM*) echo "OK: arm target" ;; *) echo "FAIL: unexpected ELF machine $machine" >&2; exit 1 ;; esac
           fi
 
       - name: Upload artifact
         uses: actions/upload-artifact@v7
         with:
-          name: huddlescope-${{ steps.version.outputs.version }}-${{ matrix.goos }}-${{ matrix.goarch }}
+          name: huddlescope-${{ needs.version.outputs.version }}-${{ matrix.goos }}-${{ matrix.goarch }}
           path: huddlescope_*
           retention-days: 1
 
+  image:
+    name: Publish multi-arch image
+    if: github.event_name == 'push'
+    needs: version
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      digest: ${{ steps.digest.outputs.digest }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          ref: ${{ github.ref }}
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Compute build stamp
+        id: stamp
+        # Mirrors build-and-release.yaml's binary stamp and docker-build.yaml:
+        # BUILT_AT is the UTC commit timestamp, so re-runs of the same commit
+        # produce the same image.
+        run: |
+          echo "short=$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
+          COMMIT_TS="$(git log -1 --format=%ct)"
+          echo "built_at=$(date -u -d "@${COMMIT_TS}" +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
+
+      - name: Log in to ghcr.io
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push image (linux/amd64 + linux/arm64)
+        id: push
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          # Issue #590: one manifest list covering both architectures, so
+          # `docker pull` on a Raspberry Pi selects arm64 with no --platform.
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ env.IMAGE_REF }}:v${{ needs.version.outputs.version }}
+          build-args: |
+            VERSION=${{ needs.version.outputs.version }}
+            COMMIT=${{ steps.stamp.outputs.short }}
+            BUILT_AT=${{ steps.stamp.outputs.built_at }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Record the digest
+        id: digest
+        env:
+          IMAGE: ${{ env.IMAGE_REF }}:v${{ needs.version.outputs.version }}
+        run: |
+          # The digest is the immutable handle for this release's image; the
+          # release notes carry it so an operator can pin exactly what shipped.
+          digest="$(docker buildx imagetools inspect "$IMAGE" | awk '/^Digest:/ {print $2}' | head -n1)"
+          if [ -z "$digest" ]; then
+            echo "FAIL: could not read the pushed manifest digest" >&2
+            exit 1
+          fi
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+          echo "pushed $IMAGE@$digest"
+
+      - name: Verify each variant carries a matching-arch binary
+        # A manifest list alone does not prove the arm64 variant contains an
+        # arm64 binary: if TARGETARCH were ignored, both variants would hold
+        # an amd64 binary and `docker pull` on a Pi would still "succeed".
+        # Extract each variant and read its ELF header — the runner (amd64)
+        # cannot execute the arm64 binary, so the header is the proof (AC-5).
+        env:
+          IMAGE: ${{ env.IMAGE_REF }}:v${{ needs.version.outputs.version }}
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          set -eu
+          for platform in linux/amd64 linux/arm64; do
+            arch="${platform##*/}"
+            docker pull --quiet --platform "$platform" "$IMAGE"
+            cid="$(docker create --platform "$platform" "$IMAGE")"
+            docker cp "${cid}:/usr/local/bin/huddlescope" "./huddlescope-image-${arch}"
+            docker rm --force "$cid" >/dev/null
+            machine="$(readelf -h "./huddlescope-image-${arch}" | awk -F: '/Machine/ {print $2}' | tr -d ' ')"
+            echo "${platform} -> ELF Machine: ${machine}"
+            case "${arch}:${machine}" in
+              amd64:x86-64|arm64:ARM\ aarch64) echo "OK: ${platform} binary matches" ;;
+              *) echo "FAIL: ${platform} produced a '${machine}' binary" >&2; exit 1 ;;
+            esac
+          done
+
+      - name: Smoke test the amd64 variant
+        env:
+          IMAGE: ${{ env.IMAGE_REF }}:v${{ needs.version.outputs.version }}
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          # The amd64 variant runs natively on the runner; arm64 is covered by
+          # the ELF check above (and by the CI cross-build job).
+          out="$(docker run --rm --platform linux/amd64 --entrypoint /usr/local/bin/huddlescope "$IMAGE" version)"
+          echo "$out"
+          if ! printf '%s\n' "$out" | grep -q "$VERSION"; then
+            echo "FAIL: stamped version not found in image \`huddlescope version\` output" >&2
+            exit 1
+          fi
+
+      - name: Print the delivery receipt
+        env:
+          IMAGE: ${{ env.IMAGE_REF }}:v${{ needs.version.outputs.version }}
+        run: |
+          echo "image:  ${IMAGE}"
+          echo "digest: ${{ steps.digest.outputs.digest }}"
+          docker buildx imagetools inspect "$IMAGE" | sed -n '1,14p'
+
   release:
     name: Create GitHub release
-    needs: build
+    if: github.event_name == 'push'
+    needs: [version, build, image]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
       contents: write
     steps:
       - name: Checkout
+        # `gh release` infers owner/repo from the checkout's git remote, so the
+        # job needs one even though it only publishes downloaded artifacts.
         uses: actions/checkout@v7
         with:
-          fetch-depth: 0
-          ref: ${{ github.event_name == 'workflow_dispatch' && 'main' || github.ref }}
-
-      - name: Resolve version
-        id: version
-        run: echo "version=$(bash scripts/resolve-version.sh)" >> "$GITHUB_OUTPUT"
+          ref: ${{ github.ref }}
 
       - name: Download artifacts
         uses: actions/download-artifact@v8
@@ -134,20 +291,22 @@ jobs:
           merge-multiple: true
 
       - name: Verify stamp (amd64 runs natively on the runner)
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
         run: |
-          out="$(./huddlescope_${{ steps.version.outputs.version }}_linux_amd64 version)"
+          out="$(./huddlescope_${VERSION}_linux_amd64 version)"
           echo "$out"
-          if ! printf '%s\n' "$out" | grep -q "${{ steps.version.outputs.version }}"; then
-            echo "FAIL: stamped version not found in `huddlescope version` output" >&2
+          if ! printf '%s\n' "$out" | grep -q "$VERSION"; then
+            echo "FAIL: stamped version not found in \`huddlescope version\` output" >&2
             exit 1
           fi
 
-      - name: Verify stamp + arch (arm64/armv7l cannot run natively — check ELF)
+      - name: Verify arch (arm64/armv7l cannot run natively — check ELF)
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
         run: |
-          # The runner (linux/amd64) cannot execute the arm64/armv7l binaries,
-          # so verify their architecture via the ELF header instead (AC-4).
           for arch in arm64 arm; do
-            BIN="huddlescope_${{ steps.version.outputs.version }}_linux_${arch}"
+            BIN="huddlescope_${VERSION}_linux_${arch}"
             if [ -f "$BIN" ]; then
               machine="$(readelf -h "$BIN" 2>/dev/null | awk -F: '/Machine/ {print $2}' | tr -d ' ')"
               echo "$BIN -> ELF Machine: $machine"
@@ -157,21 +316,54 @@ jobs:
       - name: Generate checksums
         # SHA256SUMS is the canonical checksum manifest name (issue #161 AC-4);
         # operators verify with `sha256sum -c SHA256SUMS`.
-        run: sha256sum huddlescope_* > SHA256SUMS
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          sha256sum huddlescope_*_linux_* > SHA256SUMS
+          cat SHA256SUMS
 
       - name: Create or update release
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+          IMAGE: ${{ env.IMAGE_REF }}
+          DIGEST: ${{ needs.image.outputs.digest }}
+          GH_TOKEN: ${{ github.token }}
         run: |
-          TAG="v${{ steps.version.outputs.version }}"
+          TAG="v${VERSION}"
           # Release assets are Linux-only (issue #161 AC-4); the darwin/arm64
-          # dev artifact is excluded from the release and stays a GitHub
-          # artifact only.
-          LINUX_ASSETS=$(ls huddlescope_*_linux_* 2>/dev/null || true)
+          # dev artifact is excluded and stays a GitHub artifact only.
+          ASSETS="$(ls huddlescope_*_linux_* SHA256SUMS)"
+          # Written to a file rather than a shell string: the notes contain
+          # markdown fences, and an unquoted heredoc would treat those backticks
+          # as command substitution.
+          {
+            echo "huddlescope ${VERSION} (commit ${GITHUB_SHA})"
+            echo
+            echo '## Install on any Linux machine'
+            echo
+            echo 'Download the asset for your architecture and verify it:'
+            echo
+            echo '```sh'
+            echo "sudo bash scripts/deploy.sh --version ${VERSION}"
+            echo 'sha256sum -c SHA256SUMS'
+            echo '```'
+            echo
+            echo '## Container image (multi-arch: linux/amd64, linux/arm64)'
+            echo
+            echo '```sh'
+            echo "docker pull ${IMAGE}:v${VERSION}"
+            echo '```'
+            echo
+            echo "Digest: \`${DIGEST}\`"
+          } > RELEASE_NOTES.md
+          cat RELEASE_NOTES.md
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" --clobber $LINUX_ASSETS SHA256SUMS
+            gh release edit "$TAG" --notes-file RELEASE_NOTES.md
+            gh release upload "$TAG" --clobber $ASSETS
           else
             gh release create "$TAG" \
               --title "$TAG" \
               --target main \
-              --notes "huddlescope ${{ steps.version.outputs.version }} (commit ${{ github.sha }})" \
-              $LINUX_ASSETS SHA256SUMS
+              --notes-file RELEASE_NOTES.md \
+              $ASSETS
           fi

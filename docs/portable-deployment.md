@@ -210,6 +210,16 @@ One-line warnings (non-fatal) are emitted for:
 
 ## Cross-compile reference
 
+Prefer a release asset over a local toolchain: `scripts/deploy.sh` picks the
+right one for the host and verifies it against `SHA256SUMS`.
+
+```bash
+# Either host, once a release exists:
+sudo bash scripts/deploy.sh --version 1.2.3
+```
+
+To build from source instead:
+
 ```bash
 # Raspberry Pi (arm64 Linux)
 GOARCH=arm64 GOOS=linux go build -o dist/huddlescope-rpi ./cmd/huddlescope
@@ -228,6 +238,17 @@ native (VPS/RPi) deployment — the container and native binary share the same
 precedence chain (flags > env > `--config` file > defaults) and execution model.
 No repo, web-data, or `.env` is baked into the image; config is supplied as
 environment variables at `docker run` time.
+
+The published image is multi-arch (linux/amd64 + linux/arm64, issue #590), so
+both a VPS and a Raspberry Pi pull the same tag with no `--platform` flag:
+
+```bash
+docker pull ghcr.io/huddlescope/huddlescope.github.io:latest   # tracks main
+docker pull ghcr.io/huddlescope/huddlescope.github.io:v1.2.3   # a release
+```
+
+See [deploy/docker/README.md](../deploy/docker/README.md) for the tag table,
+image properties and scheduling.
 
 Build the image locally, or pull the published image (issue #204 publishes
 `ghcr.io/huddlescope/huddlescope.github.io` on every merge to `main`):
