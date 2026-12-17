@@ -4,10 +4,16 @@
  * shadow and spacing step comes from the tokens in section 1; components
  * never hard-code palette values. To change the look, change a token.
  *
- * Theme decision: HuddleScope ships a single light theme on every system
- * (color-scheme: light). There is no partial dark mode. A dark theme, if it
- * is ever added, must redefine every token in section 1, not patch
- * individual components.
+ * Theme decision (issue #570 / HS-RD-13): HuddleScope ships a light theme
+ * and a complete dark theme. The dark theme redefines every colour token
+ * in section 1 under html[data-theme="dark"]; components never patch
+ * individual pieces, and the prefers-color-scheme media query is not used
+ * (assets/js/theme.js resolves "system" to the attribute before first
+ * paint and keeps it in sync). Palette per the ticket: canvas #081421,
+ * surfaces #102235, ink #eef5ff, accent #60e1cd, borders #263c52; the
+ * masthead keeps its navy so the reversed logo and selected controls stay
+ * legible. Contrast re-checked for AA: ink 14.7:1 on surface, muted
+ * 7.2:1, accent 10.1:1, every status ink on its tint 8.3:1 or better.
  *
  * Contrast (WCAG 2.1 AA, re-checked when the issue #558 / HS-RD-01 palette
  * landed):
@@ -147,6 +153,64 @@
 
   /* Card padding: 20-28 px */
   --hs-card-padding: clamp(1.25rem, 2vw, 1.75rem);
+}
+
+/* Dark theme (issue #570 / HS-RD-13): a complete redefinition of the
+   colour tokens above — every token a component may read, so no component
+   needs a dark-mode patch. The masthead keeps its navy; "system" is
+   resolved to this attribute before first paint (see the bootstrap in
+   partials/head.html and assets/js/theme.js). */
+
+html[data-theme="dark"] {
+  color-scheme: dark;
+
+  /* Brand: the navy masthead stays; teal becomes light-on-dark. */
+  --hs-navy: #09223e;
+  --hs-navy-dark: #061b33;
+  --hs-teal: #1e8d84;
+  --hs-teal-ink: #60e1cd;
+  --hs-teal-light: #60e1cd;
+  --hs-teal-tint: #10312e;
+  --hs-teal-line: #1f5a54;
+
+  /* Neutrals */
+  --hs-text: #eef5ff;
+  --hs-heading: #dce8f6;
+  --hs-muted: #9db0c2;
+  --hs-canvas: #081421;
+  --hs-surface: #102235;
+  --hs-surface-alt: #182b40;
+  --hs-border: #263c52;
+  --hs-border-strong: #3c5570;
+  --hs-on-navy: #ffffff;
+  --hs-on-navy-muted: #c9d6e3;
+  --hs-on-navy-hover: rgba(255, 255, 255, 0.12);
+  --hs-on-navy-current: rgba(96, 225, 205, 0.16);
+  --hs-media-scrim: rgba(2, 8, 16, 0.72);
+
+  /* Status: light ink on a deep tint, each pair >= 8:1. */
+  --hs-success-ink: #7ee2b0;
+  --hs-success-tint: #0f2c22;
+  --hs-warning-ink: #f0c368;
+  --hs-warning-tint: #33270f;
+  --hs-warning-line: #d99929;
+  --hs-danger-ink: #f2a7a7;
+  --hs-danger-tint: #3a1717;
+  --hs-neutral-ink: #b9c6d4;
+  --hs-neutral-tint: #1c2a3a;
+  --hs-info-ink: #8fd8ea;
+  --hs-info-tint: #0e2b33;
+  /* Conference card accents: decoration only, never the sole carrier. */
+  --hs-accent-red: #c8102e;
+  --hs-accent-red-ink: #f0a3ae;
+  --hs-accent-red-tint: #3a1218;
+  --hs-accent-blue: #1d4f91;
+  --hs-accent-blue-ink: #a9c9f0;
+  --hs-accent-blue-tint: #12233c;
+
+  /* Interaction and depth: focus follows --hs-teal-ink; shadows deepen. */
+  --hs-shadow: 0 5px 22px rgba(0, 0, 0, 0.35);
+  --hs-shadow-hover: 0 8px 26px rgba(0, 0, 0, 0.45);
 }
 
 /* 2. Base ================================================================== */
@@ -613,6 +677,40 @@ main [id] {
    the toggle must stay hidden without its script (issue #559). */
 .nav-explore-toggle[hidden] {
   display: none;
+}
+
+/* Theme switch (issue #570 / HS-RD-13): sun, moon and "system" glyphs on
+   the navy masthead. Rendered hidden — theme.js reveals it; without the
+   script the site keeps its default (system-resolved) theme. */
+.nav-theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  padding: var(--hs-space-2) var(--hs-space-3);
+  border: 0;
+  border-radius: var(--hs-radius-sm);
+  background: none;
+  color: var(--hs-on-navy-muted);
+  cursor: pointer;
+}
+
+.nav-theme-toggle[hidden] {
+  display: none;
+}
+
+.nav-theme-toggle:hover {
+  background: var(--hs-on-navy-hover);
+  color: var(--hs-on-navy);
+}
+
+/* Exactly one glyph is shown, chosen by the resolved mode. */
+.nav-theme-toggle svg {
+  display: none;
+}
+
+.nav-theme-toggle[data-theme-mode="light"] .theme-icon-light,
+.nav-theme-toggle[data-theme-mode="dark"] .theme-icon-dark,
+.nav-theme-toggle[data-theme-mode="auto"] .theme-icon-auto {
+  display: block;
 }
 
 .nav-explore-toggle:hover,

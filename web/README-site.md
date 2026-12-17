@@ -21,6 +21,7 @@ data files it renders are described in [README-data.md](README-data.md).
   - [Saved stories and reading history (issue #567)](#saved-stories-and-reading-history-issue-567)
   - [Mobile bottom bar and Load more (issue #568)](#mobile-bottom-bar-and-load-more-issue-568)
   - [Story detail dialog (issue #569)](#story-detail-dialog-issue-569)
+  - [Light and dark themes (issue #570)](#light-and-dark-themes-issue-570)
   - [League sections (issue #313)](#league-sections-issue-313)
   - [Scoped RSS feeds (issues #441/#442/#443/#444/#445)](#scoped-rss-feeds-issues-441442443444445)
   - [People, topics and the tag cloud (issues #264/#265)](#people-topics-and-the-tag-cloud-issues-264265)
@@ -56,15 +57,18 @@ utility states, motion preferences).
 - Every colour, radius, shadow, spacing step and title size is a `--hs-*`
   custom property in the `:root` block; components only use `var(--hs-*)`.
   The contrast ratios of the token pairs are recorded at the top of the file.
-- The site has one light theme on every system (`color-scheme: light`). A dark
-  theme must redefine every token, never patch individual components.
+- The dark theme (issue #570) is a **complete token redefinition** under one
+  `html[data-theme="dark"]` block — it never patches individual components.
+  There is no `prefers-color-scheme` in the stylesheet: the system preference
+  is resolved to the attribute before first paint (see the theme section).
 - Edit a component in its section instead of appending overrides. Links inside
   running text stay underlined (link colour alone is not enough contrast
   against body text); focus uses `:focus-visible` with a 2 px outline.
 - `make css-check` (also run by `scripts/site-test.sh` in CI) fails on
-  duplicate selectors in the same context, hex colours outside the tokens,
-  `!important` outside the reduced-motion block, `prefers-color-scheme`
-  patches, and `@import`/remote `url()`.
+  duplicate selectors in the same context, hex colours outside the token
+  blocks (the `:root` and `html[data-theme="dark"]` blocks), `!important`
+  outside the reduced-motion block, `prefers-color-scheme` patches, and
+  `@import`/remote `url()`.
 
 ### Homepage shell (issue #558 / HS-RD-01)
 
@@ -543,6 +547,43 @@ is upgraded, never replaced:
   modified clicks, direct entry, single-source and no-image stories,
   disabled JavaScript, axe with the dialog open) and
   `tests/js/story-dialog.test.mjs` (the URL and click predicates).
+
+### Light and dark themes (issue #570)
+
+One control in the masthead drives the device theme, and the persisted
+choice is applied before the first paint:
+
+- **Token redefinition**: the dark palette lives in one
+  `html[data-theme="dark"]` block in `assets/css/main.css` that redefines
+  every colour token (canvas `#081421`, surfaces `#102235`/`#182b40`, ink
+  `#eef5ff`, accent `#60e1cd`, borders `#263c52`, every status pair and
+  both shadows, plus `color-scheme: dark`). The navy masthead and its
+  text colours are unchanged, so the logo and the selected controls stay
+  legible in both themes. No component is patched and there is no
+  `prefers-color-scheme` anywhere — `css-check` enforces both rules.
+- **No flash of the wrong theme**: an inline bootstrap right after the
+  `<meta name="theme-color">` in `layouts/partials/head.html` reads the
+  stored preference synchronously and sets `data-theme="dark"` on `<html>`
+  before the stylesheet loads. It is wrapped in try/catch, so a browser
+  with blocked storage simply follows the system.
+- **The switch**: `assets/js/theme.js` (after `prefs.js`, fingerprinted and
+  `defer`) reveals the masthead button — rendered `hidden`, so no-JS users
+  never see a dead control — and drives it: a press forces the opposite
+  explicit theme (the sun/moon switch), a press on an explicit choice
+  resets to the system. The choice persists through `HSPrefs` (scope
+  `theme`, key `huddlescope:theme:v1`; values `light`/`dark`, absent for
+  system); blocked storage degrades to a session-only choice. The current
+  glyph, label and a `role="status"` announcement stay in sync, and while
+  the preference is "system" the theme follows OS changes live.
+- Tests: `tests/visual/theme.spec.mjs` (the switch incl. disabled JS and
+  blocked storage, persistence across navigation, the no-flash bootstrap,
+  system changes, explicit-over-system, the dark theme across dialogs,
+  directories, the feed status page and article pages, masthead legibility,
+  visible focus and axe WCAG 2.2 AA in both themes at 375 px and 1440 px)
+  and `tests/js/theme.test.mjs` (normalisation, the switch/reset rules,
+  dark resolution); the HS-RD-13 block in `scripts/site-test.sh` pins the
+  rendered markup contract (bootstrap before the stylesheet, hidden switch,
+  fingerprinted script, token redefinition).
 
 ### League sections (issue #313)
 
