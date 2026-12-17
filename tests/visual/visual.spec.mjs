@@ -68,14 +68,18 @@ for (const { name, path, screenshots } of PAGES) {
 
 test('home renders the expected story cards from the fixture', async ({ page }) => {
   await page.goto('/');
-  // Issue #562: the seven fixture stories split into four rotator slides
-  // and a ranked feed of three.
-  await expect(page.locator('.story-card')).toHaveCount(7);
-  // Four rotator slides in score order, the rest in the ranked feed.
-  await expect(page.locator('.story-card.featured-split')).toHaveCount(4);
+  // Issue #562/#593: the ten fixture stories split into four rotator
+  // slides (one per league) and a ranked feed of six.
+  await expect(page.locator('.story-card')).toHaveCount(10);
+  // Four rotator slides in canonical league order (issue #593): NFL,
+  // NCAA, CFL, UFL, each the league's highest-ranked story.
+  const slideLeagues = await page
+    .locator('[data-featured-slide]')
+    .evaluateAll((els) => els.map((el) => el.dataset.featuredLeague));
+  expect(slideLeagues).toEqual(['nfl', 'ncaa', 'cfl', 'ufl']);
   await expect(page.locator('.featured-split .featured-title').first()).toContainText('Cowboys acquire');
-  await expect(page.locator('.featured-split .featured-title').nth(1)).toContainText('Report: Chiefs and All-Pro quarterback');
-  await expect(page.locator('.story-card:not(.featured-split)')).toHaveCount(3);
+  await expect(page.locator('.featured-split .featured-title').nth(1)).toContainText('Semifinal matchup');
+  await expect(page.locator('.story-card:not(.featured-split)')).toHaveCount(6);
 });
 
 // Issue #323 (BRAND-11): optional article photography. The fixture mixes a
@@ -102,7 +106,7 @@ test('a photo that fails to load is removed and its card reflows as text', async
   await page.goto('/');
   await expect(page.locator('[data-story-media]')).toHaveCount(0);
   await expect(page.locator('[data-has-media]')).toHaveCount(0);
-  await expect(page.locator('.story-card')).toHaveCount(7);
+  await expect(page.locator('.story-card')).toHaveCount(10);
   await expect(page.locator('.featured-split .featured-title a').first()).toBeVisible();
 });
 

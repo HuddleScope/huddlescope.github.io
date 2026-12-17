@@ -58,10 +58,11 @@
         {{/* Section sizes come from [params.homepage] in hugo.toml (issue #267);
              the template holds no limits. */}}
         {{ $cfg := site.Params.homepage | default dict }}
-        {{ $featuredN := 1 }}{{ if isset $cfg "featured" }}{{ $featuredN = int $cfg.featured }}{{ end }}
-        {{/* Issue #562 (HS-RD-05): the top-story rotator holds at most
-             four distinct ranked stories; a larger configured featured
-             count cannot exceed the acceptance cap. */}}
+        {{/* Issue #593 (HS-RD-15): the rotator's default capacity is
+             four, one story per enabled league; a larger configured
+             featured count cannot exceed the acceptance cap, and an
+             explicit lower limit is respected. */}}
+        {{ $featuredN := 4 }}{{ if isset $cfg "featured" }}{{ $featuredN = int $cfg.featured }}{{ end }}
         {{ if gt $featuredN 4 }}{{ $featuredN = 4 }}{{ end }}
         {{ $rankedN := 20 }}{{ if isset $cfg "ranked" }}{{ $rankedN = int $cfg.ranked }}{{ end }}
         {{ $teamsN := 8 }}{{ if isset $cfg "teams" }}{{ $teamsN = int $cfg.teams }}{{ end }}
@@ -83,10 +84,121 @@
              alternative exists. The newest $latestMin unseen stories are
              reserved for latest before the by-team section picks, so latest
              shows at least $latestMin items when enough unique news exists. */}}
-        {{ $byScore := sort $stories "score" "desc" }}
+        {{ $byScore := sort (sort $stories "id") "score" "desc" }}
         {{ $byRecency := sort $stories "lastPublishedAt" "desc" }}
-        {{ $featured := first $featuredN $byScore }}
-        {{ $ranked := first $rankedN (after $featuredN $byScore) }}
+
+        {{/* Issue #593 (HS-RD-15): the rotator holds one story per
+             enabled league instead of the top of a single ranking.
+             Membership and labels come from the snapshot's competitions
+             index (issue #313): a story's league IDs map to their
+             top-level group, so NCAA FBS and FCS are one group. The
+             display order is the canonical NFL, NCAA, CFL, UFL, limited
+             to the competitions the snapshot enables (active and not
+             disabled); any other enabled group follows in registry
+             order. Per league the pick is the highest-ranked eligible
+             story with stable ties (score, then story ID); single-league
+             stories resolve first in rank order, then cross-listed
+             stories fill the still-uncovered leagues, so league
+             coverage maximizes before rank is preferred. A missing or
+             disabled league leaves its slot empty — no backfill from
+             another league. Selected IDs are excluded from the ranked
+             pool by ID, so a displaced headline keeps its rank order;
+             the latest and trending sections deduplicate against the
+             same IDs below. Snapshots whose stories carry no league
+             membership at all keep the historic top-of-ranking pick. */}}
+        {{ $memberGroup := dict }}
+        {{ range $c := $idx.top }}
+          {{ range $m := $c.leagues }}{{ $memberGroup = merge $memberGroup (dict $m $c.id) }}{{ end }}
+        {{ end }}
+        {{ $enabledGroups := slice }}
+        {{ range $c := $idx.top }}
+          {{ if and $c.active (ne $c.state "disabled") }}{{ $enabledGroups = $enabledGroups | append $c.id }}{{ end }}
+        {{ end }}
+        {{ $leagueOrder := slice }}
+        {{ range $l := slice "nfl" "ncaa" "cfl" "ufl" }}
+          {{ if in $enabledGroups $l }}{{ $leagueOrder = $leagueOrder | append $l }}{{ end }}
+        {{ end }}
+        {{ range $l := $enabledGroups }}
+          {{ if not (in $leagueOrder $l) }}{{ $leagueOrder = $leagueOrder | append $l }}{{ end }}
+        {{ end }}
+        {{ $hasMembership := false }}
+        {{ range $s := $stories }}{{ if $s.leagues }}{{ $hasMembership = true }}{{ end }}{{ end }}
+        {{/* Legacy snapshots may carry per-story leagues without a
+             competitions index: when no story maps to a registered
+             group, the historic top-of-ranking pick stands. */}}
+        {{ $hasMapped := false }}
+        {{ $candidates := slice }}
+        {{ if $hasMembership }}
+          {{ range $s := $byScore }}
+            {{ $mine := slice }}
+            {{ range $m := $s.leagues }}
+              {{ $g := "" }}{{ with index $memberGroup $m }}{{ $g = . }}{{ end }}
+              {{ if and $g (in $leagueOrder $g) (not (in $mine $g)) }}{{ $mine = $mine | append $g }}{{ end }}
+            {{ end }}
+            {{ $ordered := slice }}
+            {{ range $l := $leagueOrder }}{{ if in $mine $l }}{{ $ordered = $ordered | append $l }}{{ end }}{{ end }}
+            {{ if $ordered }}{{ $hasMapped = true }}{{ end }}
+            {{ $candidates = $candidates | append (dict "story" $s "leagues" $ordered) }}
+          {{ end }}
+        {{ end }}
+        {{ $slides := slice }}
+        {{ $covered := slice }}
+        {{ $usedIDs := slice }}
+        {{ if and $hasMembership $hasMapped }}
+          {{/* Pass 1: the single-league stories, in rank order. */}}
+          {{ range $c := $candidates }}
+            {{ if and (lt (len $slides) $featuredN) (eq (len $c.leagues) 1) }}
+              {{ $l := index $c.leagues 0 }}
+              {{ if not (in $covered $l) }}
+                {{ $slides = $slides | append (dict "story" $c.story "league" $l) }}
+                {{ $covered = $covered | append $l }}
+                {{ $usedIDs = $usedIDs | append $c.story.id }}
+              {{ end }}
+            {{ end }}
+          {{ end }}
+          {{/* Pass 2: cross-listed stories, per uncovered league in
+               canonical order, highest rank first. The covered guard
+               stops the inner pass once its league has a slide. */}}
+          {{ range $l := $leagueOrder }}
+            {{ range $c := $candidates }}
+              {{ if and (lt (len $slides) $featuredN) (not (in $covered $l)) (not (in $usedIDs $c.story.id)) (in $c.leagues $l) }}
+                {{ $slides = $slides | append (dict "story" $c.story "league" $l) }}
+                {{ $covered = $covered | append $l }}
+                {{ $usedIDs = $usedIDs | append $c.story.id }}
+              {{ end }}
+            {{ end }}
+          {{ end }}
+        {{ else }}
+          {{/* No membership data: the historic top of the ranking. */}}
+          {{ range $s := $byScore }}
+            {{ if lt (len $slides) $featuredN }}
+              {{ $slides = $slides | append (dict "story" $s "league" "") }}
+            {{ end }}
+          {{ end }}
+        {{ end }}
+        {{/* Display order: the canonical league order, so the first
+             slide is always the highest-ranked story of the leading
+             league (NFL when it is enabled). Slides without a league
+             (snapshots with no membership data) keep the historic
+             ranking order and follow the league slides. */}}
+        {{ $orderedSlides := slice }}
+        {{ range $l := $leagueOrder }}
+          {{ range $s := $slides }}{{ if eq $s.league $l }}{{ $orderedSlides = $orderedSlides | append $s }}{{ end }}{{ end }}
+        {{ end }}
+        {{ range $s := $slides }}
+          {{ if not (in $leagueOrder $s.league) }}{{ $orderedSlides = $orderedSlides | append $s }}{{ end }}
+        {{ end }}
+        {{ $slides = $orderedSlides }}
+        {{ $featured := slice }}
+        {{ $featuredIDs := slice }}
+        {{ range $s := $slides }}
+          {{ $featured = $featured | append $s.story }}
+          {{ $featuredIDs = $featuredIDs | append $s.story.id }}
+        {{ end }}
+        {{ $ranked := slice }}
+        {{ range $s := $byScore }}
+          {{ if and (lt (len $ranked) $rankedN) (not (in $featuredIDs $s.id)) }}{{ $ranked = $ranked | append $s }}{{ end }}
+        {{ end }}
         {{ $shown := slice }}
         {{ $shownURLs := slice }}
         {{ range $featured | append $ranked }}
@@ -154,8 +266,6 @@
              of the page. */}}
         {{ $latestFallback := false }}
         {{ if not $latest }}
-          {{ $featuredIDs := slice }}
-          {{ range $featured }}{{ $featuredIDs = $featuredIDs | append .id }}{{ end }}
           {{ range $byRecency }}
             {{ if ge (len $latest) $latestMin }}{{ break }}{{ end }}
             {{ if not (in $featuredIDs .id) }}
@@ -251,16 +361,15 @@
                size container (CSS: container home-feed); data-feed-container
                is the stable hook the shell regression spec asserts on. */}}
           <div class="home-primary home-feed" data-feed-container>
-            {{/* Issue #562 (HS-RD-05): one featured story with manual
-                 navigation replaces the stacked highlight cards. The
-                 rotator's stories are the top of the same by-score
-                 order, so they stay out of the ranked feed and the
-                 sidebar below; a story that loses the lead in a later
-                 snapshot returns to the feed in rank order. Zero
-                 candidates renders no section; one candidate renders a
-                 single split card without controls. */}}
-            {{ with $featured }}
-              {{ partial "featured-rotator.html" (dict "stories" .) }}
+        {{/* Issue #593 (HS-RD-15): one story per enabled league in the
+                 split rotator, NFL first. The selected stories stay out
+                 of the ranked feed and the sidebar below; a story that
+                 loses its league lead in a later snapshot returns to the
+                 feed in rank order. Zero candidates renders no section;
+                 one candidate renders a single split card without
+                 controls. */}}
+            {{ with $slides }}
+              {{ partial "featured-rotator.html" (dict "slides" .) }}
             {{ end }}
 
             {{ with $ranked }}

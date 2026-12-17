@@ -55,7 +55,9 @@ test('Trending now lists at most five numbered items with league and team contex
 
   const items = page.locator(`${TRENDING} .trending-item`);
   const count = await items.count();
-  expect(count, 'the fixture leaves three stories outside the rotator').toBe(3);
+  // Issue #593: ten fixture stories, four on the rotator, so the six
+  // remaining stories fill the capped five-item list.
+  expect(count, 'the rotator stories stay out and the list fills its cap').toBe(5);
   expect(count, 'the trending list is capped at five').toBeLessThanOrEqual(5);
 
   // Numbered via the CSS counter on the ordered list.
@@ -80,7 +82,9 @@ test('Latest updates keeps its own contract: recency order and league context', 
   await page.click('[data-sidebar-tab="latest"]');
 
   const items = page.locator(`${LATEST} .latest-item`);
-  expect(await items.count()).toBe(3);
+  // Issue #593: four rotator stories leave six candidates, so the
+  // latest list fills its five slots.
+  expect(await items.count()).toBe(5);
   await expect(items.first()).toContainText('NFL');
   await expect(items.first().locator('time')).toHaveCount(1);
 });
@@ -116,6 +120,6 @@ test.describe('no JavaScript', () => {
     expect(state.trendingShown, 'without tabs the Trending list still reads').toBe(true);
     expect(state.latestShown, 'without tabs the Latest list still reads').toBe(true);
     expect(state.myTeamsShown, 'the reserved panel must not take space').toBe(false);
-    expect(state.trendingItems, 'the server-rendered list is complete').toBe(3);
+    expect(state.trendingItems, 'the server-rendered list is complete').toBe(5);
   });
 });

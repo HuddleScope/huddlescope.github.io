@@ -212,6 +212,6 @@ test('a media-host outage leaves every story readable on every page', async ({ p
     expect(sw).toBeLessThanOrEqual(iw);
   }
   await page.goto('/');
-  await expect(page.locator('.story-card')).toHaveCount(7);
+  await expect(page.locator('.story-card')).toHaveCount(10);
   for (const title of await page.locator('.story-card .story-title a:visible, .featured-split .featured-title a:visible').all()) await expect(title).toBeVisible();
 });

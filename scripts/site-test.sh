@@ -1092,19 +1092,20 @@ log "PASS: idempotency path (outputs identical across builds)"
 
 log "TEST: HS-015 homepage assertions"
 
-# HS-015: Verify the homepage opens on the top-story rotator (issue #562):
-# one featured story with manual navigation, the TOP STORY label and the
-# position/previous/next controls.
-if ! grep -q 'data-featured-rotator' "$WEB_DIR/public/index.html" || ! grep -q '>Top story</span>' "$WEB_DIR/public/index.html" || ! grep -q 'data-featured-controls hidden' "$WEB_DIR/public/index.html"; then
+# HS-015: Verify the homepage opens on the top-story rotator (issue #562,
+# selection updated by #593): the TOP STORY label leads the page. The
+# navigation controls only render on multi-slide rotators; this single-
+# league sample has one slide, and the HS-RD-15 block asserts the controls
+# on the four-slide visual fixture.
+if ! grep -q 'data-featured-rotator' "$WEB_DIR/public/index.html" || ! grep -q '>Top story</span>' "$WEB_DIR/public/index.html"; then
   log "FAIL: top-story rotator not found in homepage"
   exit 1
 fi
 
 # HS-015: Verify homepage contains ranked/latest sections. Issue #562: the
-# top-story rotator holds the top stories, and the ranked feed only renders
-# when stories remain beyond its slots — this 3-story sample has none, so
-# the rotator satisfies the homepage-sections contract here (the featured=1
-# build in the HS-RD-05 block asserts the ranked feed explicitly).
+# top-story rotator holds the league leads, and the ranked feed renders the
+# stories beyond its slides (the HS-RD-05 and HS-RD-15 blocks assert the
+# exclusions explicitly).
 if ! grep -q 'Top ranked stories' "$WEB_DIR/public/index.html" && ! grep -q 'data-featured-rotator' "$WEB_DIR/public/index.html"; then
   log "FAIL: top ranked stories section not found in homepage"
   exit 1
@@ -1378,8 +1379,13 @@ if [[ "$(latest_items "$PARTIAL_INDEX")" != "5" ]] || ! grep -q 'data-latest-fal
   exit 1
 fi
 SMALL_INDEX="$WEB_DIR/public/index.html"
-if grep -q 'data-latest-fallback' "$SMALL_INDEX" || [[ "$(latest_items "$SMALL_INDEX")" != "0" ]] || ! grep -q 'class="latest-empty"' "$SMALL_INDEX"; then
-  log "FAIL: small snapshot: every story is a rotator slide, so latest must stay empty"
+# Issue #593: a single-league sample puts exactly one story on the
+# rotator; the rest return to the ranked feed, so Latest uses its
+# documented small-feed fallback (it may repeat the ranked feed) and
+# never repeats the lead beside the top of the page.
+SMALL_LEAD=$(jq -r '(.stories | sort_by(-.score) | .[0].title)' "$WEB_DIR/data/homepage.json")
+if [[ "$(latest_items "$SMALL_INDEX")" -gt 5 ]] || ! grep -q 'data-latest-fallback' "$SMALL_INDEX" || sed -n '/id="latest-heading"/,/class="sidebar-about"/p' "$SMALL_INDEX" | grep -q ">$SMALL_LEAD</a>"; then
+  log "FAIL: small snapshot latest must use the documented fallback and never repeat the lead"
   exit 1
 fi
 log "PASS: UI-03 latest updates deduplication (large, partial, small)"
@@ -1809,7 +1815,8 @@ IMG_HOME="$IMG_WS/public/index.html"
 img_fail() { log "FAIL: images: $*"; exit 1; }
 tr '\n' ' ' < "$IMG_HOME" | sed 's/<article /\n<article /g; s/<\/article>/<\/article>\n/g' > "$WORK_DIR/image-cards.html"
 # The lead slide (issue #562: the rotator's first slide is the featured
-# story); the image-bearing stories below sit on later slides.
+# story); since issue #593 the single-league sample keeps one slide, so
+# the image-bearing stories sit on ranked-feed cards.
 FEATURED_CARD="$(grep '^<article class="story-card featured-split' "$WORK_DIR/image-cards.html" | head -1)"
 LOCAL_CARD="$(grep '^<article ' "$WORK_DIR/image-cards.html" | grep 'NFL preseason Week 1 outlook' || true)"
 REMOTE_CARD="$(grep '^<article ' "$WORK_DIR/image-cards.html" | grep 'Pro Bowl Game 2025 format' || true)"
@@ -1817,8 +1824,8 @@ echo "$FEATURED_CARD" | grep -q 'Top free agents 2024' || img_fail "image availa
 if echo "$FEATURED_CARD" | grep -qE 'data-has-media|<figure|<img'; then img_fail "an image without delivery must never be shown"; fi
 if grep -q 'images.espn.test/photo/top-free-agents' "$IMG_HOME"; then img_fail "an undeliverable image URL leaked into the page"; fi
 echo "$LOCAL_CARD" | grep -q 'data-has-media' || img_fail "a card with a local image must be marked data-has-media"
-echo "$LOCAL_CARD" | grep -q 'src="/media/fedcba9876543210fedcba9876543210.jpg" srcset="/media/0123456789abcdef0123456789abcdef.jpg 320w, /media/fedcba9876543210fedcba9876543210.jpg 640w" sizes="' || img_fail "a local image must use its variants with srcset and sizes (the split slide defaults to the largest variant)"
-echo "$LOCAL_CARD" | grep -q 'width="640" height="360"' || img_fail "the split slide image must declare its size"
+echo "$LOCAL_CARD" | grep -q 'src="/media/0123456789abcdef0123456789abcdef.jpg" srcset="/media/0123456789abcdef0123456789abcdef.jpg 320w, /media/fedcba9876543210fedcba9876543210.jpg 640w" sizes="(min-width: 40rem) 8rem, 6rem"' || img_fail "a feed card must use its variants with the thumbnail srcset and sizes"
+echo "$LOCAL_CARD" | grep -q 'width="320" height="180"' || img_fail "the thumbnail image must declare its size"
 if echo "$LOCAL_CARD" | grep -q 'images.espn.test'; then img_fail "a local image must never show the publisher URL"; fi
 echo "$LOCAL_CARD" | grep -q 'alt="" decoding="async" loading="lazy"' || img_fail "a card thumbnail must be lazy with empty alt (no invented description)"
 echo "$LOCAL_CARD" | grep -q '<a href="https://www.espn.com/nfl/story/_/id/40000002" rel="noopener nofollow">Photo: ESPN' || img_fail "the credit must link to the image's article"
@@ -2223,31 +2230,40 @@ if grep -q 'data-view-selector' "$RD04_LEAGUE"; then
 fi
 
 # Issue #562 (HS-RD-05): the homepage opens on the split top-story rotator
-# instead of a slogan and stacked highlight cards. Up to four distinct
-# ranked stories, one at a time, with manual previous/next navigation and a
-# position readout; the rotator's stories stay out of the feed and the
-# sidebar. Zero candidates render no rotator; one candidate renders a single
-# split card without navigation controls.
+# instead of a slogan and stacked highlight cards. Since issue #593
+# (HS-RD-15) the rotator holds one story per enabled league in canonical
+# NFL, NCAA, CFL, UFL order (the selection contract lives in the HS-RD-15
+# block below); its stories stay out of the feed and the sidebar. Zero
+# candidates render no rotator; one slide renders a single split card
+# without navigation controls.
 rd05_fail() { log "FAIL: top-story rotator (#562): $*"; exit 1; }
 RD05_HOME="$WEB_DIR/public/index.html"
-RD05_STORIES=$(jq '.stories | length' "$WEB_DIR/data/homepage.json")
 if grep -q 'Around the game\|FOOTBALL NEWS · ONE DESTINATION' "$RD05_HOME"; then
   rd05_fail "the slogan and eyebrow must give way to the rotator"
 fi
 grep -q '<h1 class="home-title" id="home-heading">Top stories</h1>' "$RD05_HOME" || rd05_fail "the page must open on a visible, singular 'Top stories' H1"
 grep -q '<section class="featured-story" data-featured-rotator aria-labelledby="home-heading">' "$RD05_HOME" || rd05_fail "the rotator section is missing"
 RD05_SLIDES=$(grep -c 'data-featured-slide data-evidence' "$RD05_HOME")
-[[ "$RD05_SLIDES" == "$RD05_STORIES" && "$RD05_SLIDES" -le 4 ]] || rd05_fail "the rotator must hold every candidate story, at most four (got $RD05_SLIDES of $RD05_STORIES)"
+# The sample fixture is single-league (every story carries only "nfl"), so
+# the rotator holds exactly one slide: one story per league, and a missing
+# league is never backfilled from another (issue #593). The per-league
+# contract is exercised on the multi-league visual fixture below.
+RD05_LEAGUES=$(jq -r '[.stories[] | select((.leagues // []) | length > 0) | .leagues[]] | unique | length' "$WEB_DIR/data/homepage.json")
+[[ "$RD05_SLIDES" == "$RD05_LEAGUES" && "$RD05_SLIDES" -le 4 ]] || rd05_fail "the rotator must hold one story per league, at most four (got $RD05_SLIDES slides for $RD05_LEAGUES distinct leagues)"
 RD05_LABELS=$(grep -o '>Top story</span>' "$RD05_HOME" | wc -l | tr -d ' ')
 [[ "$RD05_LABELS" == "$RD05_SLIDES" ]] || rd05_fail "every slide must carry the TOP STORY label"
-grep -q '<div class="featured-controls" data-featured-controls hidden>' "$RD05_HOME" || rd05_fail "the navigation controls must render hidden until the script reveals them"
-grep -q "<span data-featured-position>1 / ${RD05_STORIES}</span>" "$RD05_HOME" || rd05_fail "the controls must announce the starting position"
-grep -q 'class="featured-position" role="status"' "$RD05_HOME" || rd05_fail "the position readout must be a polite status region"
-grep -q 'data-featured-prev aria-label="Previous top story"' "$RD05_HOME" || rd05_fail "the previous control needs a label"
-grep -q 'data-featured-next aria-label="Next top story"' "$RD05_HOME" || rd05_fail "the next control needs a label"
+# The navigation controls, the position readout and the Pause/Play toggle
+# belong to multi-slide rotators; their server-rendered contract is
+# asserted on the four-slide visual fixture in the HS-RD-15 block below.
+if grep -q 'data-featured-controls' "$RD05_HOME"; then
+  rd05_fail "a single-league fixture must not offer rotator navigation"
+fi
 grep -qE 'src="/js/featured\.min\.[a-f0-9]+\.js" integrity=' "$RD05_HOME" || rd05_fail "the rotator script must load fingerprinted with integrity"
 RD05_JS=$(ls "$WEB_DIR"/public/js/featured.min.*.js | head -1)
-grep -q 'setInterval\|autoplay' "$RD05_JS" && rd05_fail "the rotator must never autoplay"
+grep -Eq '5e3|5000' "$RD05_JS" || rd05_fail "the rotator script must carry the five-second interval"
+if grep -q 'setInterval\|fetch(\|XMLHttpRequest' "$RD05_JS"; then
+  rd05_fail "the rotator script must not poll or fetch"
+fi
 # The lead story stays out of everything below the rotator (feed, sidebar,
 # by-team); a story that loses the lead returns to the feed in rank order.
 RD05_LEAD=$(jq -r '(.stories | sort_by(-.score) | .[0].title)' "$WEB_DIR/data/homepage.json")
@@ -2287,7 +2303,110 @@ RD05_SECOND=$(jq -r '(.stories | sort_by(-.score) | .[1].title)' "$WEB_DIR/data/
 if ! grep -q "$RD05_SECOND" <(sed '/<section class="featured-story"/,/<\/section>/d' "$RD05_ONE_OUT/index.html"); then
   rd05_fail "the previous lead must return to the ranked feed"
 fi
-log "PASS: top-story rotator (split card, manual navigation, exclusions, zero/one candidates)"
+log "PASS: top-story rotator (split card, league selection, exclusions, zero/one candidates)"
+
+# Issue #593 (HS-RD-15): the rotator holds one story per enabled league in
+# canonical NFL, NCAA, CFL, UFL order, up to four slides, rotating every
+# five seconds. The browser behaviour (the timer, hover/offscreen/hidden-
+# tab/keyboard-focus suspension, reduced motion) is covered by
+# tests/visual/featured.spec.mjs and tests/js/featured.test.mjs; here the
+# selection contract on the multi-league visual fixture: capacity, the
+# canonical order, cross-listed stories, missing and disabled leagues,
+# stable ranking ties, and the server-rendered contract (controls hidden,
+# no live region — an automatic advance must never announce — one eager
+# image, no repeated story ID).
+rd15_fail() { log "FAIL: league rotator selection (#593): $*"; exit 1; }
+RD15_FIXTURE="$REPO_ROOT/web/fixtures/visual/data/homepage.json"
+[[ -f "$RD15_FIXTURE" ]] || { log "FAIL: missing visual fixture $RD15_FIXTURE"; exit 1; }
+
+# rd15_case NAME JQ_FILTER CAPACITY builds a fixture workspace with the
+# visual homepage.json run through the jq filter and a featured capacity,
+# then leaves the built homepage in $RD15_HOME.
+rd15_case() {
+  local name="$1" filter="$2" capacity="$3"
+  local ws="$WORK_DIR/case-rd15-$name"
+  site_workspace_prepare "$SRC_WEB_DIR" "$ws" > /dev/null
+  if ! jq "$filter" "$RD15_FIXTURE" > "$ws/data/homepage.json" 2>> "$LOG_FILE"; then
+    rd15_fail "the $name fixture mutation must be valid jq"
+  fi
+  if ! HUGO_PARAMS_HOMEPAGE_FEATURED="$capacity" hugo -s "$ws" >> "$LOG_FILE" 2>&1; then
+    rd15_fail "the $name build must succeed"
+  fi
+  RD15_HOME="$ws/public/index.html"
+}
+# The slide order and IDs, in DOM order.
+rd15_order() { grep -o 'data-featured-league="[^"]*"' "$RD15_HOME" | sed 's/.*="//; s/"$//' | paste -sd' ' -; }
+rd15_slide_ids() { grep -o '<article[^>]*data-featured-slide[^>]*>' "$RD15_HOME" | grep -o 'data-story="[^"]*"' | sed 's/data-story="//; s/"$//' | paste -sd' ' -; }
+
+# Baseline: the visual fixture carries one enabled story per league, so the
+# rotator fills all four slides in the canonical order.
+rd15_case baseline '.' 4
+RD15_SLIDES=$(grep -c 'data-featured-slide data-evidence' "$RD15_HOME")
+[[ "$RD15_SLIDES" == "4" ]] || rd15_fail "the visual fixture must fill all four league slides (got $RD15_SLIDES)"
+RD15_ORDER=$(rd15_order)
+[[ "$RD15_ORDER" == "nfl ncaa cfl ufl" ]] || rd15_fail "the slides must run in the canonical league order (got: $RD15_ORDER)"
+RD15_BASE_IDS=$(rd15_slide_ids)
+grep -q '<div class="featured-controls" data-featured-controls hidden>' "$RD15_HOME" || rd15_fail "the navigation controls must render hidden until the script reveals them"
+grep -q '<span data-featured-position>1 / 4</span>' "$RD15_HOME" || rd15_fail "the position readout must start at 1 / 4"
+if sed -n '/data-featured-controls/,/data-featured-slides/p' "$RD15_HOME" | grep -q 'role="status"\|aria-live'; then
+  rd15_fail "an automatic advance must never announce: the rotator controls carry no live region"
+fi
+grep -q 'data-featured-toggle aria-label="Pause top story rotation"' "$RD15_HOME" || rd15_fail "the rotator needs a keyboard-accessible Pause/Play control"
+grep -q 'data-featured-prev aria-label="Previous top story"' "$RD15_HOME" || rd15_fail "the previous control needs a label"
+grep -q 'data-featured-next aria-label="Next top story"' "$RD15_HOME" || rd15_fail "the next control needs a label"
+RD15_DUP=$(rd15_slide_ids | tr ' ' '\n' | sort | uniq -d | wc -l | tr -d ' ')
+[[ "$RD15_DUP" == "0" ]] || rd15_fail "a story ID must never repeat across slides"
+RD15_EAGER=$(grep -c 'loading="eager"' "$RD15_HOME" || true)
+[[ "$RD15_EAGER" -le 1 ]] || rd15_fail "only the lead image may load eagerly (got $RD15_EAGER eager images)"
+
+# Capacity: the configured featured count still drives the rotator, one
+# slide per league in canonical order; zero renders no rotator at all.
+rd15_case cap-one '.' 1
+[[ "$(grep -c 'data-featured-slide data-evidence' "$RD15_HOME")" == "1" && "$(rd15_order)" == "nfl" ]] || rd15_fail "featured=1 must hold the leading league's story alone"
+if grep -q 'data-featured-controls' "$RD15_HOME"; then
+  rd15_fail "featured=1 must not offer navigation"
+fi
+rd15_case cap-two '.' 2
+[[ "$(rd15_order)" == "nfl ncaa" ]] || rd15_fail "featured=2 must hold NFL and NCAA, in order"
+grep -q '<span data-featured-position>1 / 2</span>' "$RD15_HOME" || rd15_fail "featured=2 must show the 1 / 2 position"
+rd15_case cap-zero '.' 0
+if grep -q 'data-featured-rotator' "$RD15_HOME"; then
+  rd15_fail "featured=0 must not render a rotator"
+fi
+
+# A missing league is never backfilled: dropping the CFL story leaves three
+# slides (NFL, NCAA, UFL) and the remaining league leads unchanged.
+rd15_case no-cfl-story '.stories |= map(select(.id != "visual-cfl-travel"))' 4
+RD15_ORDER=$(rd15_order)
+[[ "$RD15_ORDER" == "nfl ncaa ufl" ]] || rd15_fail "a missing league must not be backfilled (got: $RD15_ORDER)"
+RD15_IDS=$(rd15_slide_ids)
+RD15_EXPECTED=$(echo "$RD15_BASE_IDS" | cut -d' ' -f1,2,4)
+[[ "$RD15_IDS" == "$RD15_EXPECTED" ]] || rd15_fail "the remaining league leads must not change when a league goes missing (got $RD15_IDS, expected $RD15_EXPECTED)"
+
+# A disabled league is treated like a missing one.
+rd15_case disabled-cfl '(.competitions |= map(if .id == "cfl" then .active = false else . end))' 4
+RD15_ORDER=$(rd15_order)
+[[ "$RD15_ORDER" == "nfl ncaa ufl" ]] || rd15_fail "a disabled league must not take a slide (got: $RD15_ORDER)"
+
+# Cross-listed stories fill an uncovered league: with the CFL story gone,
+# the runner-up NFL story cross-listed into CFL takes the CFL slide.
+RD15_SECOND_NFL=$(jq -r '(.stories | sort_by(-.score, .id) | map(select(.leagues == ["nfl"])) | .[1].id)' "$RD15_FIXTURE")
+rd15_case cross-listed \
+  "(.stories | sort_by(-.score, .id) | map(select(.leagues == [\"nfl\"])) | .[1].id) as \$second | (.stories |= map(if .id == \$second then .leagues = [\"nfl\", \"cfl\"] else . end)) | (.stories |= map(select(.id != \"visual-cfl-travel\")))" \
+  4
+RD15_ORDER=$(rd15_order)
+[[ "$RD15_ORDER" == "nfl ncaa cfl ufl" ]] || rd15_fail "a cross-listed story must fill the uncovered league (got: $RD15_ORDER)"
+RD15_CFL_ID=$(rd15_slide_ids | cut -d' ' -f3)
+[[ "$RD15_CFL_ID" == "$RD15_SECOND_NFL" ]] || rd15_fail "the cross-listed runner-up must take the CFL slide (got $RD15_CFL_ID, expected $RD15_SECOND_NFL)"
+
+# Stable ties: two NFL stories on the same score resolve by story ID, so
+# the lower ID holds the slide — deterministically, snapshot after snapshot.
+RD15_TIE_WIN=$(jq -r '[.stories | sort_by(-.score, .id) | map(select(.leagues == ["nfl"])) | .[0:2][].id] | min' "$RD15_FIXTURE")
+rd15_case tie-break '(.stories | sort_by(-.score, .id) | map(select(.leagues == ["nfl"]))) as $nfl | (.stories |= map(if .id == $nfl[1].id then .score = $nfl[0].score else . end))' 4
+RD15_NFL_ID=$(rd15_slide_ids | cut -d' ' -f1)
+[[ "$RD15_NFL_ID" == "$RD15_TIE_WIN" ]] || rd15_fail "a scoring tie must resolve by story ID (got $RD15_NFL_ID, expected $RD15_TIE_WIN)"
+
+log "PASS: league rotator selection (capacity, order, cross-listing, missing/disabled leagues, ties, no live region)"
 
 # Issue #563 (HS-RD-06): Trending now and Latest updates share one sidebar
 # panel behind two tabs. Trending ranks by a documented, deterministic
@@ -2308,14 +2427,14 @@ RD06_JS=$(ls "$WEB_DIR"/public/js/sidebar-tabs.min.*.js | head -1)
 if grep -q 'setInterval\|fetch(\|XMLHttpRequest' "$RD06_JS"; then
   rd06_fail "the sidebar tabs must not fetch anything"
 fi
-# The 3-story sample puts every story in the rotator: no candidates are
-# left, so Trending falls to its accessible empty state with a working
-# static link.
-if grep -q 'class="trending-list"' "$RD06_HOME"; then
-  rd06_fail "a snapshot with no non-rotator stories must not render a Trending list"
+# Issue #593: the single-league sample keeps one rotator slide; the two
+# stories beyond it are the Trending candidates, so the list renders and
+# never repeats the rotator's stories.
+RD06_LEAD=$(jq -r '(.stories | sort_by(-.score) | .[0].title)' "$WEB_DIR/data/homepage.json")
+grep -q 'class="trending-list"' "$RD06_HOME" || rd06_fail "stories beyond the rotator must fill the Trending list"
+if sed -n '/id="trending-heading"/,/id="latest-heading"/p' "$RD06_HOME" | grep -q ">$RD06_LEAD</a>"; then
+  rd06_fail "Trending now must not repeat the rotator's lead"
 fi
-grep -q 'class="trending-empty"' "$RD06_HOME" || rd06_fail "the empty state must be worded"
-sed -n '/class="trending-empty"/,/p>/p' "$RD06_HOME" | grep -q 'href="/stories/"' || rd06_fail "the empty state must offer a working static link"
 
 # Ordering: fresh stories first, then distinct-publisher coverage, then
 # recency with a stable ID tie-break; old and missing dates rank last and
