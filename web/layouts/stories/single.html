@@ -91,15 +91,36 @@
     {{ partial "story-media.html" (dict "image" .Params.image "role" "detail" "eager" true) }}
 
     {{ with $articles }}
+    {{/* Issue #569 (HS-RD-12): coverage is grouped by publisher — every
+         publisher appears once, with their articles in chronological
+         order inside it. A publisher with a single article keeps the
+         flat one-link markup unchanged. Groups appear in the order the
+         publisher first reported (the listing is chronological). */}}
+    {{ $sources := slice }}
+    {{ range $articles }}{{ $s := .source | default "Original source" }}{{ if not (in $sources $s) }}{{ $sources = $sources | append $s }}{{ end }}{{ end }}
     <section class="story-coverage-detail" aria-labelledby="coverage-heading">
       <h2 id="coverage-heading">Coverage</h2>
       <p class="coverage-note">HuddleScope links to the original reporting. Read the full articles on each publisher's site.</p>
       <ol class="coverage-list">
-        {{ range . }}
-        <li class="coverage-item">
-          <span class="coverage-publisher">{{ .source | default "Original source" }}</span>
-          <a class="coverage-headline" href="{{ .sourceURL }}" rel="noopener nofollow">{{ .title }}<span class="visually-hidden"> (opens {{ .source | default "the publisher" }})</span><span aria-hidden="true"> ↗</span></a>
-          {{ with .published }}{{ $t := (time.AsTime .).UTC }}<time class="coverage-date" datetime="{{ $t.Format "2006-01-02T15:04:05Z07:00" }}">{{ $t.Format "January 2, 2006, 15:04 UTC" }}</time>{{ end }}
+        {{ range $s := $sources }}
+        {{ $group := slice }}
+        {{ range $articles }}{{ if eq (.source | default "Original source") $s }}{{ $group = $group | append . }}{{ end }}{{ end }}
+        <li class="coverage-item{{ if gt (len $group) 1 }} coverage-item-grouped{{ end }}">
+          <span class="coverage-publisher">{{ $s }}</span>
+          {{ if eq (len $group) 1 }}
+          {{ $a := index $group 0 }}
+          <a class="coverage-headline" href="{{ $a.sourceURL }}" rel="noopener nofollow">{{ $a.title }}<span class="visually-hidden"> (opens {{ if $a.source }}{{ $a.source }}{{ else }}the publisher{{ end }})</span><span aria-hidden="true"> ↗</span></a>
+          {{ with $a.published }}{{ $t := (time.AsTime .).UTC }}<time class="coverage-date" datetime="{{ $t.Format "2006-01-02T15:04:05Z07:00" }}">{{ $t.Format "January 2, 2006, 15:04 UTC" }}</time>{{ end }}
+          {{ else }}
+          <ul class="coverage-articles">
+            {{ range $a := $group }}
+            <li class="coverage-article">
+              <a class="coverage-headline" href="{{ $a.sourceURL }}" rel="noopener nofollow">{{ $a.title }}<span class="visually-hidden"> (opens {{ if $a.source }}{{ $a.source }}{{ else }}the publisher{{ end }})</span><span aria-hidden="true"> ↗</span></a>
+              {{ with $a.published }}{{ $t := (time.AsTime .).UTC }}<time class="coverage-date" datetime="{{ $t.Format "2006-01-02T15:04:05Z07:00" }}">{{ $t.Format "January 2, 2006, 15:04 UTC" }}</time>{{ end }}
+            </li>
+            {{ end }}
+          </ul>
+          {{ end }}
         </li>
         {{ end }}
       </ol>

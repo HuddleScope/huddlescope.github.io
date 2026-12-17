@@ -2058,6 +2058,39 @@ for S510_PAGE in "$S510_SINGLE" "$S510_MULTI" "$S510_LEGACY" "$S510_FOUR"; do
   fi
 done
 
+# Issue #569 (HS-RD-12): coverage is grouped by publisher. A publisher
+# with more than one article is listed once, with its real article links
+# inside it in chronological order; every other publisher keeps the flat
+# one-link markup. Nothing here is simulated: each link is a real article
+# URL from the snapshot.
+log "TEST: issue #569 coverage grouped by publisher (grouped, flat, order)"
+s569_fail() { log "FAIL: coverage grouping (#569): $*"; exit 1; }
+S569_SINGLE="$S510_WS/public/stories/miami-dolphins-week-13/index.html"
+S569_MULTI="$S510_WS/public/stories/three-outlets-trade-window/index.html"
+[[ -f "$S569_SINGLE" && -f "$S569_MULTI" ]] || s569_fail "the source-link story pages are missing"
+# One publisher, two articles: one grouped item, one publisher label, two
+# article links in chronological order.
+grep -q '<li class="coverage-item coverage-item-grouped">' "$S569_SINGLE" || s569_fail "the two-article publisher must render one grouped coverage item"
+[[ "$(grep -c 'class="coverage-publisher"' "$S569_SINGLE")" == "1" ]] || s569_fail "the publisher must be named exactly once"
+[[ "$(grep -c 'class="coverage-article"' "$S569_SINGLE")" == "2" ]] || s569_fail "both articles must stay inside the grouped item"
+grep -q '<ul class="coverage-articles">' "$S569_SINGLE" || s569_fail "the grouped item must carry an article list"
+S569_ORDER="$(grep -o 'class="coverage-headline" href="[^"]*"' "$S569_SINGLE" | grep -o 'https://[^"]*' | tr '\n' ' ')"
+[[ "$S569_ORDER" == "https://www.phinsider.example.com/dolphins-week-13-five-things https://www.phinsider.example.com/dolphins-week-13-five-things-update " ]] || s569_fail "grouped articles must stay chronological (got: $S569_ORDER)"
+# Distinct publishers: every item stays flat and ungrouped, in reporting
+# order, with one link each.
+if grep -q 'coverage-item-grouped\|coverage-articles' "$S510_MULTI"; then
+  s569_fail "single-article publishers must keep the flat markup"
+fi
+[[ "$(grep -c '<li class="coverage-item">' "$S510_MULTI")" == "3" ]] || s569_fail "each publisher must render its own coverage item"
+S569_PUBS="$(grep -o '<span class="coverage-publisher">[^<]*</span>' "$S510_MULTI" | sed 's/<[^>]*>//g' | tr '\n' ' ')"
+[[ "$S569_PUBS" == "The Athletic ESPN NFL.com " ]] || s569_fail "publishers must appear once each, in reporting order (got: $S569_PUBS)"
+# The grouped page keeps every real destination: the article URLs, never
+# a simulated or publisher-directory link.
+for S569_URL in "https://www.phinsider.example.com/dolphins-week-13-five-things" "https://www.phinsider.example.com/dolphins-week-13-five-things-update"; do
+  grep -q "class=\"coverage-headline\" href=\"$S569_URL\"" "$S569_SINGLE" || s569_fail "the grouped coverage must link the real article ($S569_URL)"
+done
+log "PASS: issue #569 coverage grouped by publisher (grouped, flat, order)"
+
 log "PASS: issue #510 source link below the headline (single publisher with two articles, multi publisher, legacy page, article destinations)"
 
 # Issue #512 (UX): a short attributed excerpt on story pages. The excerpt
@@ -2248,7 +2281,12 @@ if grep -q 'data-featured-controls' "$RD05_ONE_OUT/index.html"; then
   rd05_fail "featured=1 must not offer navigation"
 fi
 RD05_SECOND=$(jq -r '(.stories | sort_by(-.score) | .[1].title)' "$WEB_DIR/data/homepage.json")
-sed '/<section class="featured-story"/,/<\/section>/d' "$RD05_ONE_OUT/index.html" | grep -q "$RD05_SECOND" || rd05_fail "the previous lead must return to the ranked feed"
+# Process substitution, not a pipe: grep -q exits on the first match and
+# would SIGPIPE sed, which pipefail (set -euo pipefail) would report as a
+# failure even though the check passed — a coin-flip flake on large pages.
+if ! grep -q "$RD05_SECOND" <(sed '/<section class="featured-story"/,/<\/section>/d' "$RD05_ONE_OUT/index.html"); then
+  rd05_fail "the previous lead must return to the ranked feed"
+fi
 log "PASS: top-story rotator (split card, manual navigation, exclusions, zero/one candidates)"
 
 # Issue #563 (HS-RD-06): Trending now and Latest updates share one sidebar
