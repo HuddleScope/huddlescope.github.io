@@ -30,7 +30,7 @@ test.describe('without JavaScript', () => {
 
   test('the toggles stay hidden and the Saved page reads its empty state', async ({ page }) => {
     await page.goto('/');
-    await expect(page.locator(`${TOGGLE}[hidden]`)).toHaveCount(7, 'every card and rotator toggle stays hidden');
+    await expect(page.locator(`${TOGGLE}[hidden]`)).toHaveCount(10, 'every card and rotator toggle stays hidden');
 
     await page.goto('/saved/');
     await expect(page.locator('[data-saved-empty]')).toBeVisible();

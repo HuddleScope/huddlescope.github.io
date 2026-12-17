@@ -3,6 +3,44 @@
   "generatedAt": "2026-11-20T12:00:00Z",
   "stories": [
     {
+      "id": "visual-cfl-travel",
+      "title": "CFL club confirms west coast road trip after border ruling",
+      "summary": "Travel logistics for the weekend series were resolved late Thursday.",
+      "firstPublishedAt": "2026-11-20T09:05:00Z",
+      "lastPublishedAt": "2026-11-20T09:05:00Z",
+      "score": 68.9,
+      "evidenceLevel": "confirmed",
+      "evidenceLevelCSS": "confirmed",
+      "evidenceReasons": [
+        "official_confirmation"
+      ],
+      "evidenceRuleset": "3",
+      "evidenceClaims": [
+        {
+          "claim": "event",
+          "state": "confirmed",
+          "reports": 1,
+          "origins": 1,
+          "reasons": [
+            "official_confirmation"
+          ]
+        }
+      ],
+      "evidenceReports": 1,
+      "evidenceOrigins": 1,
+      "publishers": [
+        {
+          "id": "tssn",
+          "name": "tsn.test",
+          "url": "https://tsn.test/cfl/visual-road-trip"
+        }
+      ],
+      "storyPath": "/stories/cfl-club-confirms-west-coast-road-trip-after-border-ruling/",
+      "leagues": [
+        "cfl"
+      ]
+    },
+    {
       "id": "visual-injury-report",
       "title": "Week 12 injury report: three starters limited, one added to taxi",
       "summary": "The league office posted the Wednesday report with three key starters limited and a depth lineman promoted from the taxi squad.",
@@ -229,6 +267,44 @@
       ]
     },
     {
+      "id": "visual-ncaa-title-game",
+      "title": "Semifinal matchup sets up rematch of last season's title game",
+      "summary": "The committee left the top four unchanged after week 13.",
+      "firstPublishedAt": "2026-11-20T09:05:00Z",
+      "lastPublishedAt": "2026-11-20T09:05:00Z",
+      "score": 72.5,
+      "evidenceLevel": "confirmed",
+      "evidenceLevelCSS": "confirmed",
+      "evidenceReasons": [
+        "no_evidence_signal"
+      ],
+      "evidenceRuleset": "3",
+      "evidenceClaims": [
+        {
+          "claim": "event",
+          "state": "unknown",
+          "reports": 1,
+          "origins": 0,
+          "reasons": [
+            "no_evidence_signal"
+          ]
+        }
+      ],
+      "evidenceReports": 1,
+      "evidenceOrigins": 1,
+      "publishers": [
+        {
+          "id": "yahoo-college-football",
+          "name": "Yahoo Sports",
+          "url": "https://sports.yahoo.test/ncaa/visual-title-game"
+        }
+      ],
+      "storyPath": "/stories/semifinal-matchup-sets-up-rematch-of-last-seasons-title-game/",
+      "leagues": [
+        "ncaa-fbs"
+      ]
+    },
+    {
       "id": "visual-ot-trading-window",
       "title": "Trading week: three veteran starters courted around the league",
       "summary": "Agents on three contending rosters say the market for veteran starters picks up once the trade block opens.",
@@ -419,6 +495,44 @@
       "leagues": [
         "nfl"
       ]
+    },
+    {
+      "id": "visual-ufl-expansion",
+      "title": "League confirms two additional markets for the next season",
+      "summary": "Ownership groups in two cities passed the expansion review.",
+      "firstPublishedAt": "2026-11-20T09:05:00Z",
+      "lastPublishedAt": "2026-11-20T09:05:00Z",
+      "score": 58.3,
+      "evidenceLevel": "confirmed",
+      "evidenceLevelCSS": "confirmed",
+      "evidenceReasons": [
+        "official_confirmation"
+      ],
+      "evidenceRuleset": "3",
+      "evidenceClaims": [
+        {
+          "claim": "event",
+          "state": "confirmed",
+          "reports": 1,
+          "origins": 1,
+          "reasons": [
+            "official_confirmation"
+          ]
+        }
+      ],
+      "evidenceReports": 1,
+      "evidenceOrigins": 1,
+      "publishers": [
+        {
+          "id": "ufl-com",
+          "name": "ufl.test",
+          "url": "https://www.ufl.test/news/visual-expansion"
+        }
+      ],
+      "storyPath": "/stories/league-confirms-two-additional-markets-for-the-next-season/",
+      "leagues": [
+        "ufl"
+      ]
     }
   ],
   "latest": [
@@ -435,6 +549,27 @@
       "title": "Cowboys acquire Pro Bowl edge rusher in deadline trade with Jaguars",
       "url": "https://www.espn.com/nfl/story/_/id/visual-1",
       "published_at": "2026-11-20T09:30:00Z"
+    },
+    {
+      "source_id": "yahoo-college-football",
+      "source_name": "Yahoo Sports College Football",
+      "title": "Semifinal matchup sets up rematch of last season's title game",
+      "url": "https://sports.yahoo.test/ncaa/visual-title-game",
+      "published_at": "2026-11-20T09:05:00Z"
+    },
+    {
+      "source_id": "ufl-com",
+      "source_name": "ufl.test",
+      "title": "League confirms two additional markets for the next season",
+      "url": "https://www.ufl.test/news/visual-expansion",
+      "published_at": "2026-11-20T09:05:00Z"
+    },
+    {
+      "source_id": "tssn",
+      "source_name": "tsn.test",
+      "title": "CFL club confirms west coast road trip after border ruling",
+      "url": "https://tsn.test/cfl/visual-road-trip",
+      "published_at": "2026-11-20T09:05:00Z"
     },
     {
       "source_id": "the-kansas-city-regional-football-newsletter-and-podcast-network",
@@ -4344,6 +4479,51 @@
   ],
   "leagues": [
     {
+      "id": "cfl",
+      "stories": [
+        "visual-cfl-travel"
+      ],
+      "latest": [
+        {
+          "source_id": "tssn",
+          "source_name": "tsn.test",
+          "title": "CFL club confirms west coast road trip after border ruling",
+          "url": "https://tsn.test/cfl/visual-road-trip",
+          "published_at": "2026-11-20T09:05:00Z"
+        }
+      ]
+    },
+    {
+      "id": "ncaa",
+      "stories": [
+        "visual-ncaa-title-game"
+      ],
+      "latest": [
+        {
+          "source_id": "yahoo-college-football",
+          "source_name": "Yahoo Sports",
+          "title": "Semifinal matchup sets up rematch of last season's title game",
+          "url": "https://sports.yahoo.test/ncaa/visual-title-game",
+          "published_at": "2026-11-20T09:05:00Z"
+        }
+      ]
+    },
+    {
+      "id": "ncaa-fbs",
+      "stories": [
+        "visual-ncaa-title-game"
+      ],
+      "latest": [
+        {
+          "source_id": "yahoo-college-football",
+          "source_name": "Yahoo Sports",
+          "title": "Semifinal matchup sets up rematch of last season's title game",
+          "url": "https://sports.yahoo.test/ncaa/visual-title-game",
+          "published_at": "2026-11-20T09:05:00Z"
+        }
+      ]
+    },
+    {
       "id": "nfl",
       "stories": [
         "visual-multi-source-trade",
@@ -4403,6 +4583,21 @@
           "title": "Schedule note: contenders face four road games in five weeks",
           "url": "https://news.testpublisher.test/schedule/schedule-note-contenders-road-games",
           "published_at": "2026-11-19T09:45:00Z"
+        }
+      ]
+    },
+    {
+      "id": "ufl",
+      "stories": [
+        "visual-ufl-expansion"
+      ],
+      "latest": [
+        {
+          "source_id": "ufl-com",
+          "source_name": "ufl.test",
+          "title": "League confirms two additional markets for the next season",
+          "url": "https://www.ufl.test/news/visual-expansion",
+          "published_at": "2026-11-20T09:05:00Z"
         }
       ]
     }
@@ -4501,9 +4696,10 @@
       ],
       "active": true,
       "inSeason": true,
-      "state": "quiet",
-      "stories": 0,
+      "state": "active",
+      "stories": 1,
       "teams": 9,
+      "lastPublishedAt": "2026-11-20T09:05:00Z",
       "conferences": [
         {
           "id": "east",
@@ -4528,9 +4724,10 @@
       ],
       "active": true,
       "inSeason": true,
-      "state": "quiet",
-      "stories": 0,
-      "teams": 265
+      "state": "active",
+      "stories": 1,
+      "teams": 265,
+      "lastPublishedAt": "2026-11-20T09:05:00Z"
     },
     {
       "id": "ncaa-fbs",
@@ -4545,9 +4742,10 @@
       ],
       "active": true,
       "inSeason": true,
-      "state": "quiet",
-      "stories": 0,
+      "state": "active",
+      "stories": 1,
       "teams": 138,
+      "lastPublishedAt": "2026-11-20T09:05:00Z",
       "conferences": [
         {
           "id": "acc",
@@ -4682,12 +4880,41 @@
       ],
       "active": true,
       "inSeason": false,
-      "state": "off-season",
-      "stories": 0,
-      "teams": 8
+      "state": "active",
+      "stories": 1,
+      "teams": 8,
+      "lastPublishedAt": "2026-11-20T09:05:00Z"
     }
   ],
   "storyPages": [
+    {
+      "storyId": "visual-cfl-travel",
+      "slug": "cfl-club-confirms-west-coast-road-trip-after-border-ruling",
+      "pageKey": "cfl club confirms west coast road trip after border ruling|tssn|2026-11-20T09:05:00Z",
+      "firstSeenAt": "2026-11-20T12:00:00Z",
+      "title": "CFL club confirms west coast road trip after border ruling",
+      "description": "cfl club confirms west coast road trip after border ruling",
+      "canonical": "/stories/cfl-club-confirms-west-coast-road-trip-after-border-ruling/",
+      "leagues": [
+        "cfl"
+      ],
+      "evidence": "confirmed",
+      "evidenceReasons": [
+        "official_confirmation"
+      ],
+      "firstPublishedAt": "2026-11-20T09:05:00Z",
+      "lastPublishedAt": "2026-11-20T09:05:00Z",
+      "articles": [
+        {
+          "sourceId": "tssn",
+          "sourceName": "tsn.test",
+          "url": "https://tsn.test/cfl/visual-road-trip",
+          "title": "CFL club confirms west coast road trip after border ruling",
+          "publishedAt": "2026-11-20T09:05:00Z",
+          "excerpt": "Travel logistics for the weekend series were resolved late Thursday."
+        }
+      ]
+    },
     {
       "storyId": "visual-injury-report",
       "slug": "week-12-injury-report-three-starters-limited-one-added-to-taxi",
@@ -4882,6 +5109,34 @@
       ]
     },
     {
+      "storyId": "visual-ncaa-title-game",
+      "slug": "semifinal-matchup-sets-up-rematch-of-last-seasons-title-game",
+      "pageKey": "semifinal matchup sets up rematch of last season's title game|yahoo-college-football|2026-11-20T09:05:00Z",
+      "firstSeenAt": "2026-11-20T12:00:00Z",
+      "title": "Semifinal matchup sets up rematch of last season's title game",
+      "description": "semifinal matchup sets up rematch of last season's title game",
+      "canonical": "/stories/semifinal-matchup-sets-up-rematch-of-last-seasons-title-game/",
+      "leagues": [
+        "ncaa-fbs"
+      ],
+      "evidence": "confirmed",
+      "evidenceReasons": [
+        "no_evidence_signal"
+      ],
+      "firstPublishedAt": "2026-11-20T09:05:00Z",
+      "lastPublishedAt": "2026-11-20T09:05:00Z",
+      "articles": [
+        {
+          "sourceId": "yahoo-college-football",
+          "sourceName": "Yahoo Sports",
+          "url": "https://sports.yahoo.test/ncaa/visual-title-game",
+          "title": "Semifinal matchup sets up rematch of last season's title game",
+          "publishedAt": "2026-11-20T09:05:00Z",
+          "excerpt": "The committee left the top four unchanged after week 13."
+        }
+      ]
+    },
+    {
       "storyId": "visual-ot-trading-window",
       "slug": "trading-week-three-veteran-starters-courted-around-the-league",
       "pageKey": "trading week: three veteran starters courted around the league|yahoo-nfl|2026-11-19T14:00:00Z",
@@ -5030,6 +5285,34 @@
           "title": "49ers sign kicker",
           "publishedAt": "2026-11-20T07:15:00Z",
           "excerpt": "San Francisco adds depth on special teams."
+        }
+      ]
+    },
+    {
+      "storyId": "visual-ufl-expansion",
+      "slug": "league-confirms-two-additional-markets-for-the-next-season",
+      "pageKey": "league confirms two additional markets for the next season|ufl-com|2026-11-20T09:05:00Z",
+      "firstSeenAt": "2026-11-20T12:00:00Z",
+      "title": "League confirms two additional markets for the next season",
+      "description": "league confirms two additional markets for the next season",
+      "canonical": "/stories/league-confirms-two-additional-markets-for-the-next-season/",
+      "leagues": [
+        "ufl"
+      ],
+      "evidence": "confirmed",
+      "evidenceReasons": [
+        "official_confirmation"
+      ],
+      "firstPublishedAt": "2026-11-20T09:05:00Z",
+      "lastPublishedAt": "2026-11-20T09:05:00Z",
+      "articles": [
+        {
+          "sourceId": "ufl-com",
+          "sourceName": "ufl.test",
+          "url": "https://www.ufl.test/news/visual-expansion",
+          "title": "League confirms two additional markets for the next season",
+          "publishedAt": "2026-11-20T09:05:00Z",
+          "excerpt": "Ownership groups in two cities passed the expansion review."
         }
       ]
     }

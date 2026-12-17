@@ -123,8 +123,17 @@ test('mode switches reuse one DOM list: node identity and scroll position surviv
   await page.goto('/');
   await page.evaluate(() => {
     window.__firstCard = document.querySelector('.story-grid .story-card');
-    window.scrollTo(0, 300);
   });
+  // Wait until the page is genuinely scrollable: layout settles (fonts,
+  // lazy media) after first paint, and an early scrollTo would clamp to 0.
+  await page.waitForFunction(
+    () => {
+      window.scrollTo(0, 300);
+      return window.scrollY === 300;
+    },
+    null,
+    { timeout: 5000 }
+  );
   const before = await page.evaluate(() => window.scrollY);
   await setMode(page, 'compact');
   await setMode(page, 'grid');

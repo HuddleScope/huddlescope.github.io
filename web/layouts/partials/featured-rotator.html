@@ -1,40 +1,51 @@
-{{- /* Top-story rotator (issue #562 / HS-RD-05). The homepage opens on
-       one featured story instead of a slogan and a stack of highlight
-       cards: up to four distinct ranked stories, one at a time, with a
-       52% left image, the TOP STORY label, previous/next controls and the
-       current position. The rotator replaces the old featured section;
-       its stories stay out of the ranked feed and the sidebar, and a
-       story that loses the lead in a later snapshot returns to the feed
-       in rank order (home.html ranks by score, the rotator takes the
-       top of that same order).
+{{- /* Top-story rotator (issues #562 / HS-RD-05, #593 / HS-RD-15). The
+       homepage opens on the league highlights instead of a slogan and a
+       stack of highlight cards: one story per enabled league (NFL, NCAA,
+       CFL, UFL — the selection lives in home.html), up to four slides, one
+       at a time, with a 52% left image, the TOP STORY label, the assigned
+       league label, previous/next controls, a keyboard-accessible
+       Pause/Play control and the current position. The rotator replaces
+       the old featured section; its stories stay out of the ranked feed
+       and the sidebar, and a story that loses its league lead in a later
+       snapshot returns to the feed in rank order.
 
        Input (dict):
-         stories  the featured stories, best first (one or more; the
-                  caller caps the count)
+         slides   the featured slides, display order (one story per
+                  league; each is a dict with "story" and "league")
 
        Progressive enhancement: every slide is server-rendered, so
        without JavaScript they stack and the whole top of the page stays
        readable. assets/js/featured.js hides all but the first slide and
-       reveals the controls; there is no autoplay. The lead image loads
-       eagerly, every other slide's image is lazy. A story without an
-       image it may show gets the text-only layout — story-media renders
-       nothing, so no empty frame is reserved. */ -}}
-{{- $stories := .stories }}
-{{- $n := len $stories }}
+       reveals the controls; it then advances every five seconds while the
+       visitor is reading, suspends on hover, offscreen, a hidden tab and
+       keyboard focus, and starts paused under prefers-reduced-motion.
+       The position readout is plain text — an automatic advance must never
+       make a screen reader re-announce. The lead image loads eagerly,
+       every other slide's image is lazy. A story without an image it may
+       show gets the text-only layout — story-media renders nothing, so no
+       empty frame is reserved. */ -}}
+{{- $slides := .slides }}
+{{- $n := len $slides }}
 <section class="featured-story" data-featured-rotator aria-labelledby="home-heading">
   {{- if gt $n 1 }}
   {{- /* The controls render hidden; the script reveals them once it can
-         keep the slides and the position in sync. */}}
+         keep the slides, the timer and the position in sync. The toggle
+         starts as "Pause" (the server-side default); under
+         prefers-reduced-motion the script flips it to "Play" before it
+         reveals anything. */}}
   <div class="featured-controls" data-featured-controls hidden>
-    <p class="featured-position" role="status"><span data-featured-position>1 / {{ $n }}</span><span class="visually-hidden"> top stories</span></p>
+    <p class="featured-position"><span data-featured-position>1 / {{ $n }}</span><span class="visually-hidden"> top stories</span></p>
     <div class="featured-buttons">
       <button class="featured-nav" type="button" data-featured-prev aria-label="Previous top story" aria-controls="featured-slides"><svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 16 16"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <button class="featured-nav" type="button" data-featured-toggle aria-label="Pause top story rotation" aria-controls="featured-slides"><span data-featured-icon="pause" hidden><svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 16 16"><path d="M5.5 3.5v9M10.5 3.5v9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span><span data-featured-icon="play" hidden><svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 16 16"><path d="M5.5 3.5 12 8l-6.5 4.5z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg></span></button>
       <button class="featured-nav" type="button" data-featured-next aria-label="Next top story" aria-controls="featured-slides"><svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 16 16"><path d="m6 3 5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     </div>
   </div>
   {{- end }}
   <div class="featured-slides" id="featured-slides" data-featured-slides>
-    {{- range $i, $story := $stories }}
+    {{- range $i, $slide := $slides }}
+    {{- $story := $slide.story }}
+    {{- $league := $slide.league }}
     {{- /* The link and publisher resolution follows the story cards
            (issues #345, #510-#513) through the same partials. */}}
     {{- $link := partial "story-link.html" $story }}
@@ -45,10 +56,12 @@
     {{- /* Only the lead slide's photograph loads eagerly; the rest are
            deferred until the visitor navigates to them. */}}
     {{- $media := partial "story-media.html" (dict "image" $story.image "role" "split" "eager" (eq $i 0) "href" $link.href "internal" $link.internal "title" $story.title) | strings.TrimSpace }}
-    {{- $leagues := partial "league/labels.html" (dict "leagues" $story.leagues) | strings.TrimSpace }}
+    {{- $leagueArg := $story.leagues }}
+    {{- with $league }}{{ $leagueArg = slice . }}{{ end }}
+    {{- $leagues := partial "league/labels.html" (dict "leagues" $leagueArg) | strings.TrimSpace }}
     {{- $summary := "" }}
     {{- with $story.summary }}{{ if ne (trim . " ") (trim $story.title " ") }}{{ $summary = . }}{{ end }}{{ end }}
-    <article class="story-card featured-split{{ if eq $elCSS "unverified" }} story-card-unverified{{ end }}" data-featured-slide data-evidence="{{ $elCSS }}"{{ with $story.id }} data-story="{{ . }}"{{ end }}{{ if $media }} data-has-media{{ end }}>
+    <article class="story-card featured-split{{ if eq $elCSS "unverified" }} story-card-unverified{{ end }}" data-featured-slide data-evidence="{{ $elCSS }}"{{ with $league }} data-featured-league="{{ . }}"{{ end }}{{ with $story.id }} data-story="{{ . }}"{{ end }}{{ if $media }} data-has-media{{ end }}>
       {{- $media | safeHTML }}
       <div class="featured-text">
         <div class="story-overline">

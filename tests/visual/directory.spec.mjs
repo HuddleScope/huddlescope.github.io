@@ -136,11 +136,14 @@ test.describe('FBS and FCS hierarchy', () => {
   });
 
   test('a league without stories says so instead of rendering an empty grid', async ({ page }) => {
-    // The visual fixture defines stories for the NFL only; every other
-    // directory must present its reviewed empty state.
-    for (const path of ['/ncaa/', '/ncaa/fbs/', '/ncaa/fcs/', '/ufl/']) {
+    // The visual fixture (issue #593) carries one story in most leagues;
+    // FCS stays story-less, so its directory reads its reviewed empty
+    // state while the leagues with stories render their grids.
+    await page.goto('/ncaa/fcs/');
+    await expect(page.locator('h2[id$="-empty-heading"]').first()).toBeVisible();
+    for (const path of ['/ncaa/', '/ncaa/fbs/', '/ufl/']) {
       await page.goto(path);
-      await expect(page.locator('h2[id$="-empty-heading"]').first()).toBeVisible();
+      await expect(page.locator('h2[id$="-empty-heading"]').first()).toBeHidden();
     }
   });
 });
