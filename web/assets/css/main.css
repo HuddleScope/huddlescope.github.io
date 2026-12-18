@@ -4406,6 +4406,8 @@ html.story-dialog-open {
 
 .story-dialog-panel,
 .story-dialog-close {
+  /* The close button sits inside the panel since #608; the rule keeps
+     both taking events on the otherwise click-through container. */
   pointer-events: auto;
 }
 
@@ -4429,16 +4431,17 @@ html.story-dialog-open {
   padding: var(--hs-space-5);
 }
 
+/* Issue #608 (HS-RD-19): the close control is a normal flow element at
+   the panel's top-right corner, inside the panel bounds at every
+   viewport, so it reads as the dialog's own control instead of floating
+   against the viewport corner like the old absolutely-positioned one. */
 .story-dialog-close {
-  position: absolute;
-  top: var(--hs-space-3);
-  right: var(--hs-space-3);
-  z-index: 1;
   display: flex;
   align-items: center;
   justify-content: center;
   width: 2.25rem;
   height: 2.25rem;
+  margin: 0 0 var(--hs-space-3) auto;
   padding: 0;
   border: 1px solid var(--hs-border);
   border-radius: 50%;

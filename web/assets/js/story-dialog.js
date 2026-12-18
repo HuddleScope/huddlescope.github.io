@@ -134,14 +134,20 @@
       close.className = "story-dialog-close";
       close.setAttribute("data-story-dialog-close", "");
       close.setAttribute("aria-label", "Close story details");
+      // Issue #608 (HS-RD-19): a small textual hint next to the glyph so
+      // the keyboard exit is discoverable, not just the backdrop click.
+      close.title = "Close (Esc)";
       close.textContent = "\u00d7";
       close.addEventListener("click", closeViaHistory);
 
       var panel = doc.createElement("div");
       panel.className = "story-dialog-panel";
+      // Issue #608 (HS-RD-19): the close control lives inside the panel,
+      // above the article, so it reads as the dialog's own control at
+      // every viewport instead of floating against the viewport corner.
+      panel.appendChild(close);
       panel.appendChild(article);
 
-      dialog.appendChild(close);
       dialog.appendChild(panel);
 
       doc.body.appendChild(dialog);
