@@ -152,10 +152,11 @@ for (const [label, path, width] of [
       const m = document.querySelector('.nav-explore-menu').getBoundingClientRect();
       return { t, m, innerWidth: window.innerWidth };
     });
-    // Horizontally under the toggle: the panel's right edge lines up with
-    // the toggle's right edge — no offset gap toward the header edge.
-    expect(Math.abs(geo.m.right - geo.t.right), 'the panel is not aligned with the toggle').toBeLessThanOrEqual(2);
-    expect(geo.m.left, 'the panel does not sit under the toggle').toBeGreaterThanOrEqual(geo.t.left - 2);
+    // Horizontally under the toggle: the panel's left edge lines up with
+    // the toggle's left edge — no offset gap toward the header edge — and
+    // the clamp keeps the whole panel on screen.
+    expect(Math.abs(geo.m.left - geo.t.left), 'the panel is not aligned with the toggle').toBeLessThanOrEqual(2);
+    expect(geo.m.right, 'the panel does not stay under the toggle').toBeLessThanOrEqual(Math.max(geo.t.right, geo.innerWidth) + 2);
     // Vertically it opens below the toggle and stays on screen.
     expect(geo.m.top, 'the panel does not open below the toggle').toBeGreaterThanOrEqual(geo.t.bottom - 2);
     expect(geo.m.right, 'the panel exceeds the viewport').toBeLessThanOrEqual(geo.innerWidth + 1);

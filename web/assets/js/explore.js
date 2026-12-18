@@ -10,7 +10,9 @@
 (function () {
   "use strict";
 
-  function setup(wrap) {
+  function setup(wrap, doc) {
+    var w = wrap.ownerDocument.defaultView;
+    doc = doc || wrap.ownerDocument;
     var btn = wrap.querySelector("[data-explore-toggle]");
     var menu = wrap.querySelector("[data-explore-menu]");
     if (!btn || !menu) return;
@@ -25,7 +27,25 @@
     function setOpen(open) {
       wrap.classList.toggle("explore-open", open);
       btn.setAttribute("aria-expanded", open ? "true" : "false");
+      if (open) align();
     }
+
+    /* Issue #607 (HS-RD-18): the panel anchors under the toggle (CSS),
+       and this keeps it inside the viewport when the toggle sits too
+       close to the right edge (the masthead wraps at narrow widths). */
+    function align() {
+      var wrapRect = wrap.getBoundingClientRect();
+      var w = menu.offsetWidth || 0;
+      var vw = doc.documentElement.clientWidth || w;
+      var left = 0;
+      if (wrapRect.left + w > vw - 8) left = vw - 8 - w - wrapRect.left;
+      if (left < 8 - wrapRect.left) left = 8 - wrapRect.left;
+      menu.style.left = left ? left + "px" : "";
+    }
+
+    w.addEventListener("resize", function () {
+      if (isOpen()) align();
+    });
 
     function items() {
       /* Issue #561: the menu can also hold the "Use automatic layout"
