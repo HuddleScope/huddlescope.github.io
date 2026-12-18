@@ -196,9 +196,14 @@ test.describe('the /saved/ page', () => {
     await expect(items).toHaveCount(2);
     await expect(items.first()).toHaveText('Week 12 injury report: three starters limited, one added to taxi');
     await expect(items.nth(1)).toContainText('49ers sign kicker');
-    await expect(items.first()).toHaveAttribute('href', 'stories/week-12-injury-report-three-starters-limited-one-added-to-taxi/');
+    // Issue #604: base-path-aware, site-root-relative links — the
+    // /saved/ page must not resolve them against /saved/ itself.
+    await expect(items.first()).toHaveAttribute('href', '/stories/week-12-injury-report-three-starters-limited-one-added-to-taxi/');
     await expect(page.locator('[data-saved-status]')).toBeEmpty();
     await expect(page.locator('[data-saved-empty]')).toBeHidden();
+    await items.first().click();
+    await page.waitForURL('**/stories/week-12-injury-report-three-starters-limited-one-added-to-taxi/');
+    await expect(page.locator('[data-story-page]')).toBeVisible();
   });
 
   test('removal from Saved works from the page and updates the count', async ({ page }) => {
