@@ -111,6 +111,36 @@ test.describe('opening the dialog from a listing', () => {
     await expect(page.locator(DIALOG)).toHaveCount(0, 'a modified click never opens the dialog');
     await expect(page).toHaveURL(/\/stories\/$/, 'the listing keeps its place; the browser handles the click itself');
   });
+
+  // Issue #608 (HS-RD-19): the close control must read as the dialog's
+  // own — attached to the panel's top-right corner inside the panel
+  // bounds at every viewport, never overlapping the story content.
+  test('the close control is attached to the panel at every viewport', async ({ page }) => {
+    for (const [width, height] of [[1440, 900], [375, 700]]) {
+      await page.setViewportSize({ width, height });
+      await openFromListing(page, MULTI);
+      const geo = await page.evaluate(() => {
+        const rect = (el) => {
+          const r = el.getBoundingClientRect();
+          return { left: r.left, right: r.right, top: r.top, bottom: r.bottom };
+        };
+        return {
+          close: rect(document.querySelector('[data-story-dialog-close]')),
+          panel: rect(document.querySelector('.story-dialog-panel')),
+          article: rect(document.querySelector('.story-dialog-panel .story-detail')),
+          vw: window.innerWidth,
+          label: document.querySelector('[data-story-dialog-close]').getAttribute('aria-label'),
+        };
+      });
+      expect(geo.close.left, 'the close button escapes the panel left').toBeGreaterThanOrEqual(geo.panel.left - 1);
+      expect(geo.close.right, 'the close button escapes the panel right').toBeLessThanOrEqual(geo.panel.right + 1);
+      expect(geo.close.top, 'the close button escapes the panel top').toBeGreaterThanOrEqual(geo.panel.top - 1);
+      expect(geo.close.right, 'the close button exceeds the viewport').toBeLessThanOrEqual(geo.vw + 1);
+      // It sits in its own row above the story content, never overlapping.
+      expect(geo.close.bottom, 'the close button overlaps the story content').toBeLessThanOrEqual(geo.article.top + 1);
+      expect(geo.label).toBe('Close story details');
+    }
+  });
 });
 
 test.describe('the canonical page stays authoritative', () => {
