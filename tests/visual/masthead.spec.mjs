@@ -132,6 +132,37 @@ for (const [width, visible] of [[1440, true], [1024, true], [960, false], [768, 
   });
 }
 
+// Issue #607 (HS-RD-18): the panel anchors to the toggle, not the header's
+// right edge. Geometry checked on the three representative page shapes at
+// desktop and phone widths.
+for (const [label, path, width] of [
+  ['home', '/', 1440],
+  ['league', '/nfl/', 1440],
+  ['story detail', storyPath, 1440],
+  ['home', '/', 390],
+  ['league', '/nfl/', 390],
+]) {
+  test(`the Explore panel opens aligned with its toggle (${label} @ ${width}px)`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(path);
+    await page.locator('[data-explore-toggle]').click();
+    await expect(page.locator('#explore-menu')).toBeVisible();
+    const geo = await page.evaluate(() => {
+      const t = document.querySelector('[data-explore-toggle]').getBoundingClientRect();
+      const m = document.querySelector('.nav-explore-menu').getBoundingClientRect();
+      return { t, m, innerWidth: window.innerWidth };
+    });
+    // Horizontally under the toggle: the panel's right edge lines up with
+    // the toggle's right edge — no offset gap toward the header edge.
+    expect(Math.abs(geo.m.right - geo.t.right), 'the panel is not aligned with the toggle').toBeLessThanOrEqual(2);
+    expect(geo.m.left, 'the panel does not sit under the toggle').toBeGreaterThanOrEqual(geo.t.left - 2);
+    // Vertically it opens below the toggle and stays on screen.
+    expect(geo.m.top, 'the panel does not open below the toggle').toBeGreaterThanOrEqual(geo.t.bottom - 2);
+    expect(geo.m.right, 'the panel exceeds the viewport').toBeLessThanOrEqual(geo.innerWidth + 1);
+    expect(geo.m.left, 'the panel escapes the viewport left').toBeGreaterThanOrEqual(-1);
+  });
+}
+
 test('the Explore panel never scrolls the page sideways on phones, even with a long label', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 700 });
   await page.goto('/');

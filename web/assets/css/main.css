@@ -728,12 +728,24 @@ main [id] {
   box-shadow: inset 0 -2px var(--hs-teal-light);
 }
 
-/* The menu panel opens under the masthead (the sticky header is its
-   containing block) and never wider than the viewport. */
+/* Issue #607 (HS-RD-18): the wrapper is the panel's containing block,
+   so the dropdown opens directly under its own toggle instead of the
+   sticky header's right edge (#559 regression: the panel was pinned to
+   right: var(--hs-gutter) of the header and floated far from the
+   button on wide viewports). Anchoring the panel's right edge to the
+   toggle's keeps it under the control at every breakpoint while never
+   extending past the viewport on narrow screens. */
+.nav-explore {
+  position: relative;
+}
+
+/* The menu panel opens under its toggle and never wider than the
+   viewport. */
 .explore-ready .nav-explore-menu {
   position: absolute;
   top: 100%;
-  right: var(--hs-gutter);
+  right: 0;
+  left: auto;
   z-index: 50;
   display: none;
   min-width: 12rem;
