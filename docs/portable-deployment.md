@@ -174,6 +174,11 @@ The `supervisor` job of `publish-site.yml` runs the backup ingest (issue
 - `HSC_STORAGE_BACKEND=turso`
 - `HSC_RUNNER_ORIGIN=github-backup`
 
+Reference catalogs are pulled with `huddlescope entities pull` (see
+`docs/reference-catalogs.md`): the same command runs on the Raspberry Pi and
+the GitHub backup runner, and a failed pull keeps the last known good cached
+catalog, so a runner never depends on the network for catalog data.
+
 The site data reaches Hugo through the v1 snapshot, not through workspace
 files of the ingest: the `publish` job re-projects the snapshot
 (`snapshot project`) into a clean workspace. After a successful deploy the

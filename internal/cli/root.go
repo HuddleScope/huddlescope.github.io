@@ -107,6 +107,7 @@ For more information, visit https://huddlescope.github.io/
 	rootCmd.AddCommand(NewRelevanceCommand(d))
 	rootCmd.AddCommand(NewStorageCommand(d))
 	rootCmd.AddCommand(NewCatalogCommand(d))
+	rootCmd.AddCommand(NewEntitiesCommand(d))
 	rootCmd.AddCommand(NewVersionCommand(d))
 	rootCmd.AddCommand(NewUsageCommand(d))
 
