@@ -25,7 +25,9 @@
 //                                   load
 //   [data-saved-count]              the masthead count badge (hidden at 0)
 //   [data-saved-page]               the /saved/ page;
-//                                   data-saved-index the index URL
+//                                   data-saved-index the index URL,
+//                                   data-stories-base the story pages'
+//                                   baseURL-aware base path (#604)
 //   [data-saved-status]             the status line (role="status")
 //   [data-saved-list]               the saved stories list
 //   [data-saved-expired]            the expired-stories note
@@ -154,6 +156,17 @@
       return a.at < b.at ? 1 : a.at > b.at ? -1 : (a.s || '') < (b.s || '') ? -1 : 1;
     });
     return { items: items, expired: expired };
+  }
+
+  // The canonical story URL (issue #604 / HS-RD-15): base-path aware,
+  // so a saved-story link resolves the same on /saved/ and anywhere
+  // else the script runs. The base is the layout-provided
+  // data-stories-base ("stories/" | relURL); a missing or empty base
+  // falls back to the site-root "/stories/". The slug is percent-encoded
+  // and the URL always ends in "/" (the pages are directories).
+  function storyUrl(base, slug) {
+    var prefix = base == null || base === '' ? '/stories/' : String(base);
+    return prefix + encodeURIComponent(slug || '') + '/';
   }
 
   // Relative age for the saved list's time chips ("2h ago"); blank when
@@ -331,11 +344,14 @@
     var result = buildSavedList(state.saved, state.index);
     if (status) status.textContent = '';
     list.textContent = '';
+    // The story base path comes from the /saved/ page itself, so the
+    // links stay canonical wherever the page lives (issue #604).
+    var base = doc.querySelector('[data-saved-page]').getAttribute('data-stories-base');
     for (var i = 0; i < result.items.length; i++) {
       var item = result.items[i];
       var li = el('li', 'saved-item');
       var link = el('a', 'saved-link', item.t || item.s);
-      link.href = 'stories/' + encodeURIComponent(item.s) + '/';
+      link.href = storyUrl(base, item.s);
       li.appendChild(link);
       var age = ageLabel(item.at);
       if (age) li.appendChild(el('span', 'saved-when', age));
@@ -480,6 +496,7 @@
     toggleId: toggleId,
     addToHistory: addToHistory,
     buildSavedList: buildSavedList,
+    storyUrl: storyUrl,
     ageLabel: ageLabel,
     countText: countText,
     emptyText: emptyText,

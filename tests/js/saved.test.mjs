@@ -31,7 +31,7 @@ const INDEX = {
 test('the module exposes its bounds and helpers', () => {
   assert.equal(sw.MAX_SAVED, 100);
   assert.equal(sw.MAX_HISTORY, 200);
-  for (const fn of ['parseStored', 'serialize', 'toggleId', 'addToHistory', 'buildSavedList', 'initAll']) {
+  for (const fn of ['parseStored', 'serialize', 'toggleId', 'addToHistory', 'buildSavedList', 'storyUrl', 'initAll']) {
     assert.equal(typeof sw[fn], 'function', fn);
   }
 });
@@ -115,6 +115,24 @@ test('buildSavedList survives an empty or missing index', () => {
   const missing = sw.buildSavedList(['s1'], null);
   assert.equal(missing.expired, 1);
   assert.deepEqual(sw.buildSavedList([], INDEX).items, []);
+});
+
+// Issue #604 (HS-RD-15): the saved-story links must be site-root-
+// relative, never page-relative — on /saved/ a relative "stories/<id>/"
+// resolves to /saved/stories/<id>/ and 404s.
+test('storyUrl builds base-path-aware story links', () => {
+  assert.equal(sw.storyUrl('/stories/', 'chiefs-extension'), '/stories/chiefs-extension/');
+  assert.equal(sw.storyUrl(null, 'chiefs-extension'), '/stories/chiefs-extension/');
+  assert.equal(sw.storyUrl('', 'chiefs-extension'), '/stories/chiefs-extension/');
+  assert.equal(sw.storyUrl(undefined, '49ers-sign-kicker'), '/stories/49ers-sign-kicker/');
+  // Slug encoding and the trailing slash (story pages are directories).
+  assert.equal(sw.storyUrl('/stories/', 'a b/c?'), '/stories/a%20b%2Fc%3F/');
+  // Whatever the page the script runs on, the URL never starts relative.
+  for (const base of ['/stories/', '/stories', '/deep/stories/']) {
+    const url = sw.storyUrl(base, 's1');
+    assert.equal(url, base + 's1/');
+    assert.ok(!url.startsWith('stories/'));
+  }
 });
 
 test('ageLabel renders the shared relative wording', () => {
