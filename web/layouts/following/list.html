@@ -35,11 +35,16 @@
            (assets/js/story-cards.js) inside the shared grid; the view
            selector drives List/Grid/Compact through body[data-view-mode].
            Without the scripts the server-rendered empty state remains. */}}
-      <div class="section-heading">
-        <span class="section-line" aria-hidden="true"></span>
-        {{ partial "view-selector.html" . }}
+      {{/* The feed area reuses the homepage .home-primary wrapper: it is
+           the container: home-feed element the view-mode rules in main.css
+           measure, so the selector and grid behave exactly as on /. */}}
+      <div class="home-primary">
+        <div class="section-heading">
+          <span class="section-line" aria-hidden="true"></span>
+          {{ partial "view-selector.html" . }}
+        </div>
+        <div class="following-feed story-grid" data-following-feed></div>
       </div>
-      <div class="following-feed story-grid" data-following-feed></div>
       <noscript>
         <p class="page-note">Following needs JavaScript to merge stories from the teams you follow. Without it, browse the <a href="{{ "teams/" | relURL }}">team directory</a> or the <a href="{{ "stories/" | relURL }}">story archive</a>.</p>
       </noscript>

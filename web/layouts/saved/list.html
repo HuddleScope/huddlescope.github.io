@@ -25,11 +25,16 @@
            saved IDs against the search index; the view selector drives the
            List/Grid/Compact layout through body[data-view-mode]. Without
            the scripts the server-rendered shell and empty state remain. */}}
-      <div class="section-heading">
-        <span class="section-line" aria-hidden="true"></span>
-        {{ partial "view-selector.html" . }}
+      {{/* The feed area reuses the homepage .home-primary wrapper: it is
+           the container: home-feed element the view-mode rules in main.css
+           measure, so the selector and grid behave exactly as on /. */}}
+      <div class="home-primary">
+        <div class="section-heading">
+          <span class="section-line" aria-hidden="true"></span>
+          {{ partial "view-selector.html" . }}
+        </div>
+        <div class="story-grid saved-list" data-saved-list></div>
       </div>
-      <div class="story-grid saved-list" data-saved-list></div>
       <p class="saved-expired" data-saved-expired hidden></p>
       <p class="saved-session" data-saved-session hidden>This browser cannot save preferences, so your saved stories last for this session only.</p>
       <noscript>
