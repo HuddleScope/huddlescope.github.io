@@ -31,10 +31,28 @@
         </span>
         <button type="button" class="following-clear" data-following-clear>Clear followed teams</button>
       </div>
-      <div class="following-feed" data-following-feed></div>
+      {{/* Issue #606 (HS-RD-17): the merged feed renders story cards
+           (assets/js/story-cards.js) inside the shared grid; the view
+           selector drives List/Grid/Compact through body[data-view-mode].
+           Without the scripts the server-rendered empty state remains. */}}
+      <div class="section-heading">
+        <span class="section-line" aria-hidden="true"></span>
+        {{ partial "view-selector.html" . }}
+      </div>
+      <div class="following-feed story-grid" data-following-feed></div>
       <noscript>
         <p class="page-note">Following needs JavaScript to merge stories from the teams you follow. Without it, browse the <a href="{{ "teams/" | relURL }}">team directory</a> or the <a href="{{ "stories/" | relURL }}">story archive</a>.</p>
       </noscript>
     </div>
   </section>
+{{ end }}
+
+{{- /* Issue #606 (HS-RD-17): the story-card builder serves this page only
+       (the /saved/ page carries its own copy); every other page keeps the
+       server-rendered cards. */}}
+{{ define "scripts" }}
+{{- with resources.Get "js/story-cards.js" }}
+  {{- $storyCards := . | resources.Minify | resources.Fingerprint }}
+<script src="{{ $storyCards.RelPermalink }}" integrity="{{ $storyCards.Data.Integrity }}" defer></script>
+{{- end }}
 {{ end }}

@@ -6,9 +6,11 @@
 // shared preference helper (no account, no server writes, never an
 // article body). The /saved/ page renders its empty state server-side
 // and resolves the saved IDs against the public search index on first
-// use only. This spec carries no screenshot baselines — layout and
-// accessibility of every page are covered through the PAGES entries of
-// visual.spec.mjs and a11y.spec.mjs.
+// use only; since issue #606 (HS-RD-17) it lists the saved stories as
+// story cards with the shared List/Grid/Compact selector. This spec
+// carries no screenshot baselines — layout and accessibility of every
+// page are covered through the PAGES entries of visual.spec.mjs and
+// a11y.spec.mjs.
 import { test, expect } from '@playwright/test';
 
 const TOGGLE = 'button[data-bookmark]';
@@ -189,21 +191,24 @@ test.describe('the /saved/ page', () => {
     await expect(badge(page)).toBeHidden();
   });
 
-  test('saved stories resolve against the index, newest first', async ({ page }) => {
+  test('saved stories resolve against the index as story cards, newest first', async ({ page }) => {
     await seedSaved(page, ['visual-short-story', 'visual-injury-report']);
     await page.goto('/saved/');
-    const items = page.locator('.saved-item .saved-link');
+    // Issue #606 (HS-RD-17): the listing carries the same story-card
+    // markup as the home and archive cards.
+    const items = page.locator('[data-saved-list] article.story-card');
     await expect(items).toHaveCount(2);
-    await expect(items.first()).toHaveText('Week 12 injury report: three starters limited, one added to taxi');
-    await expect(items.nth(1)).toContainText('49ers sign kicker');
+    await expect(items.first().locator('.story-title a')).toHaveText('Week 12 injury report: three starters limited, one added to taxi');
+    await expect(items.nth(1).locator('.story-title a')).toContainText('49ers sign kicker');
+    await expect(items.first()).toHaveAttribute('data-story', 'visual-injury-report');
     // Issue #604: base-path-aware, site-root-relative links — the
     // /saved/ page must not resolve them against /saved/ itself.
-    await expect(items.first()).toHaveAttribute('href', '/stories/week-12-injury-report-three-starters-limited-one-added-to-taxi/');
+    await expect(items.first().locator('.story-title a')).toHaveAttribute('href', '/stories/week-12-injury-report-three-starters-limited-one-added-to-taxi/');
     await expect(page.locator('[data-saved-status]')).toBeEmpty();
     await expect(page.locator('[data-saved-empty]')).toBeHidden();
     // The headline opens the story detail dialog (story-dialog.js),
     // which loads /stories/<slug>/ — proof the link is not a 404.
-    await items.first().click();
+    await items.first().locator('.story-title a').click();
     const dialog = page.locator('[data-story-dialog]');
     await expect(dialog).toBeVisible();
     await expect(dialog).toHaveAttribute('data-story-dialog', '/stories/week-12-injury-report-three-starters-limited-one-added-to-taxi/');
@@ -212,12 +217,30 @@ test.describe('the /saved/ page', () => {
     await expect(dialog).toBeHidden();
   });
 
+  test('the saved page offers the List/Grid/Compact selector', async ({ page }) => {
+    await seedSaved(page, ['visual-injury-report', 'visual-short-story']);
+    await page.goto('/saved/');
+    const selector = page.locator('[data-view-selector]');
+    await expect(selector).toBeVisible();
+    const grid = selector.locator('[data-view-mode-button="grid"]');
+    await grid.click();
+    await expect(page.locator('body')).toHaveAttribute('data-view-mode', 'grid');
+    await expect(grid).toHaveAttribute('aria-pressed', 'true');
+    // The cards stay one card per row in Grid only when the feed is
+    // narrow; here the point is the shared body attribute drives the
+    // layout (views.js contract, issue #606).
+    const list = selector.locator('[data-view-mode-button="list"]');
+    await list.click();
+    await expect(page.locator('body')).toHaveAttribute('data-view-mode', 'list');
+  });
+
   test('removal from Saved works from the page and updates the count', async ({ page }) => {
     await seedSaved(page, ['visual-injury-report', 'visual-short-story']);
     await page.goto('/saved/');
-    await expect(page.locator('.saved-item')).toHaveCount(2);
-    await page.locator('.saved-item button[data-bookmark]').first().click();
-    await expect(page.locator('.saved-item')).toHaveCount(1);
+    const cards = page.locator('[data-saved-list] article.story-card');
+    await expect(cards).toHaveCount(2);
+    await cards.first().locator('button[data-bookmark]').click();
+    await expect(cards).toHaveCount(1);
     await expect(badge(page)).toHaveText('1');
     expect(JSON.parse(await storedSaved(page))).toEqual(['visual-short-story']);
   });
@@ -225,7 +248,7 @@ test.describe('the /saved/ page', () => {
   test('a saved story that left recent coverage is reported, not dropped', async ({ page }) => {
     await seedSaved(page, ['visual-injury-report', 'gone-story']);
     await page.goto('/saved/');
-    await expect(page.locator('.saved-item')).toHaveCount(1);
+    await expect(page.locator('[data-saved-list] article.story-card')).toHaveCount(1);
     await expect(page.locator('[data-saved-expired]')).toBeVisible();
     await expect(page.locator('[data-saved-expired]')).toContainText('One saved story is no longer in recent coverage.');
   });
@@ -265,7 +288,7 @@ test.describe('blocked storage', () => {
     await page.goto('/saved/');
     await expect(page.locator('[data-saved-session]')).toBeVisible();
     // The in-memory fallback serves the page, not the browser.
-    await expect(page.locator('.saved-item')).toHaveCount(0, 'nothing survives a navigation without storage');
+    await expect(page.locator('[data-saved-list]')).toBeEmpty('nothing survives a navigation without storage');
     await context.close();
   });
 });
@@ -279,7 +302,7 @@ test.describe('no account, no server writes', () => {
     await page.goto('/stories/49ers-sign-kicker/');
     await page.goto('/saved/');
     await page.locator('[data-history-clear]').click();
-    await page.locator('.saved-item button[data-bookmark]').first().click();
+    await page.locator('[data-saved-list] button[data-bookmark]').first().click();
     expect(methods.every((m) => m === 'GET')).toBe(true);
     expect(methods).not.toContain('POST');
     expect(methods).not.toContain('PUT');

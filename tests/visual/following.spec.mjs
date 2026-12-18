@@ -5,12 +5,15 @@
 // device through the shared preference helper (no account, no server
 // writes). The /following/ page renders its empty state server-side; the
 // merged feed reads the bounded public index /following/index.json on
-// first use only. This spec carries no screenshot baselines — layout and
+// first use only; since issue #606 (HS-RD-17) it lists the merged
+// stories as story cards with the shared List/Grid/Compact selector.
+// This spec carries no screenshot baselines — layout and
 // accessibility of every page are covered through the PAGES entries of
 // visual.spec.mjs and a11y.spec.mjs.
 import { test, expect } from '@playwright/test';
 
 const STAR = 'button[data-follow-star]';
+const CARDS = '[data-following-feed] article.story-card';
 const panel = (page) => page.locator('[data-my-teams-panel]');
 const stored = (page) => page.evaluate(() => localStorage.getItem('huddlescope:following:v1'));
 
@@ -37,7 +40,10 @@ const MIXED_INDEX = {
     { i: 'undated', s: 'undated-lookback', t: 'A lookback', at: '', ts: ['dallas-cowboys'] },
   ],
   teams: [
-    { s: 'dallas-cowboys', n: 'Dallas Cowboys', l: 'NFL' },
+    // The fixture cards resolve chips from these records: Dallas has an
+    // abbreviation and a page URL (linked chip), KC has neither (plain
+    // full-name chip) — issue #606 pins both branches.
+    { s: 'dallas-cowboys', n: 'Dallas Cowboys', a: 'DAL', l: 'NFL', u: '/nfl/teams/dallas-cowboys/' },
     { s: 'kansas-city-chiefs', n: 'Kansas City Chiefs', l: 'NFL' },
     { s: 'miami-hurricanes', n: 'Miami Hurricanes', l: 'FBS' },
   ],
@@ -131,7 +137,7 @@ test.describe('the /following/ feed', () => {
     await page.goto('/following/');
     await expect(page.locator('[data-following-empty]')).toBeVisible();
     await expect(page.locator('[data-following-empty] a')).toHaveAttribute('href', '/teams/');
-    await expect(page.locator('.following-item')).toHaveCount(0);
+    await expect(page.locator(CARDS)).toHaveCount(0);
   });
 
   test('the index is fetched on the feed page only when teams are followed', async ({ page }) => {
@@ -146,7 +152,7 @@ test.describe('the /following/ feed', () => {
 
     await seedFollowing(page, ['dallas-cowboys']);
     await page.goto('/following/');
-    await expect(page.locator('.following-item').first()).toBeVisible();
+    await expect(page.locator(CARDS).first()).toBeVisible();
     expect(fetched, 'the feed fetches once, on first use').toBe(1);
   });
 
@@ -155,25 +161,43 @@ test.describe('the /following/ feed', () => {
     await seedFollowing(page, ['dallas-cowboys', 'kansas-city-chiefs', 'miami-hurricanes']);
     await page.goto('/following/');
 
-    const items = page.locator('.following-item .following-link');
+    const items = page.locator(`${CARDS} .story-title a`);
     await expect(items).toHaveText([
       'Cowboys and Chiefs trade picks',
       'Hurricanes hire a new coordinator',
       'Cowboys acquire edge rusher',
       'A lookback',
     ]);
-    await expect(page.locator('.following-item').first().locator('.following-meta')).toHaveText(/^NFL \u00b7 /);
+    // Issue #606 (HS-RD-17): the card carries the league label and the
+    // relative-age line; the chips come from the index teams array.
+    await expect(page.locator(CARDS).first().locator('.league-label')).toHaveText('NFL');
+    await expect(page.locator(CARDS).nth(1).locator('.league-label')).toHaveText('FBS');
+    const shared = page.locator(CARDS).first();
+    await expect(shared.locator('.team-chips a.team-chip, .team-chips span.team-chip')).toHaveText(['DAL', 'Kansas City Chiefs']);
+    await expect(shared.locator('.team-chips a.team-chip')).toHaveAttribute('href', '/nfl/teams/dallas-cowboys/');
     // Issue #605: feed links are site-root-relative — /stories/<slug>/,
-    // never /following/stories/<slug>/ (the 404 this ticket fixes).
+    // never /following/stories/<slug>/ (the 404 this ticket fixed).
     await expect(items.first()).toHaveAttribute('href', '/stories/shared-story/');
     await expect(items.nth(3)).toHaveAttribute('href', '/stories/undated-lookback/');
+  });
+
+  test('the feed page offers the List/Grid/Compact selector', async ({ page }) => {
+    await serveIndex(page, MIXED_INDEX);
+    await seedFollowing(page, ['dallas-cowboys']);
+    await page.goto('/following/');
+    const selector = page.locator('[data-view-selector]');
+    await expect(selector).toBeVisible();
+    const compact = selector.locator('[data-view-mode-button="compact"]');
+    await compact.click();
+    await expect(page.locator('body')).toHaveAttribute('data-view-mode', 'compact');
+    await expect(compact).toHaveAttribute('aria-pressed', 'true');
   });
 
   test('a story about two followed teams appears once', async ({ page }) => {
     await serveIndex(page, MIXED_INDEX);
     await seedFollowing(page, ['dallas-cowboys', 'kansas-city-chiefs']);
     await page.goto('/following/');
-    await expect(page.locator('.following-item', { hasText: 'Cowboys and Chiefs trade picks' })).toHaveCount(1);
+    await expect(page.locator(CARDS, { hasText: 'Cowboys and Chiefs trade picks' })).toHaveCount(1);
   });
 
   test('the league filter narrows the merged feed', async ({ page }) => {
@@ -184,9 +208,9 @@ test.describe('the /following/ feed', () => {
     const filter = page.locator('[data-following-league]');
     await expect(page.locator('[data-following-league-filter]')).toBeVisible();
     await filter.selectOption('FBS');
-    await expect(page.locator('.following-item .following-link')).toHaveText(['Hurricanes hire a new coordinator']);
+    await expect(page.locator(`${CARDS} .story-title a`)).toHaveText(['Hurricanes hire a new coordinator']);
     await filter.selectOption('All');
-    await expect(page.locator('.following-item')).toHaveCount(4, 'shared, FBS hire, trade and the undated lookback');
+    await expect(page.locator(CARDS)).toHaveCount(4, 'shared, FBS hire, trade and the undated lookback');
   });
 
   test('a removed team is reported, not silently dropped', async ({ page }) => {
@@ -194,7 +218,7 @@ test.describe('the /following/ feed', () => {
     await seedFollowing(page, ['dallas-cowboys', 'ghost-team']);
     await page.goto('/following/');
     await expect(page.locator('[data-following-status]')).toContainText('One followed team no longer publishes coverage here.');
-    await expect(page.locator('.following-item')).toHaveCount(3, 'the ghost team shares nothing; the other three still merge');
+    await expect(page.locator(CARDS)).toHaveCount(3, 'the ghost team shares nothing; the other three still merge');
   });
 
   test('a failed fetch shows the error state and retries', async ({ page }) => {
@@ -209,7 +233,7 @@ test.describe('the /following/ feed', () => {
 
     serve = true;
     await page.locator('[data-following-status]').click();
-    await expect(page.locator('.following-item').first()).toBeVisible();
+    await expect(page.locator(CARDS).first()).toBeVisible();
   });
 
   test('hostile index text renders as text, never as markup', async ({ page }) => {
@@ -219,9 +243,9 @@ test.describe('the /following/ feed', () => {
     });
     await seedFollowing(page, ['dallas-cowboys']);
     await page.goto('/following/');
-    await expect(page.locator('.following-link')).toHaveText('<script>window.__pwned = 1</script> Cowboys trade');
+    await expect(page.locator(`${CARDS} .story-title a`)).toHaveText('<script>window.__pwned = 1</script> Cowboys trade');
     expect(await page.evaluate(() => window.__pwned)).toBeUndefined();
-    await expect(page.locator('.following-item script, .following-item img')).toHaveCount(0);
+    await expect(page.locator(`${CARDS} script, ${CARDS} img`)).toHaveCount(0);
   });
 
   test('the feed reacts to the stored list on every load', async ({ page }) => {
@@ -233,7 +257,7 @@ test.describe('the /following/ feed', () => {
     // stored IDs, never from a stale in-memory state.
     await seedFollowing(page, ['dallas-cowboys']);
     await page.goto('/following/');
-    await expect(page.locator('.following-item')).toHaveCount(3, 'shared, trade and the undated lookback');
+    await expect(page.locator(CARDS)).toHaveCount(3, 'shared, trade and the undated lookback');
   });
 });
 
@@ -273,7 +297,7 @@ test.describe('no account, no server writes', () => {
     await page.goto('/');
     await expect(panel(page)).toBeVisible();
     await page.goto('/following/');
-    await expect(page.locator('.following-item').first()).toBeVisible();
+    await expect(page.locator(CARDS).first()).toBeVisible();
 
     expect(methods.every((m) => m === 'GET'), `unexpected methods: ${methods.filter((m) => m !== 'GET').join(',')}`).toBe(true);
   });

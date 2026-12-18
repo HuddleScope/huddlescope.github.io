@@ -1,5 +1,7 @@
 /* Story view modes (issue #561 / HS-RD-04): List, Grid and Compact for
- * the homepage's ranked story feed.
+ * the homepage's ranked story feed and, since issue #606 (HS-RD-17),
+ * the /saved/ and /following/ card listings — every page with a
+ * [data-view-selector] gets the controls.
  *
  * The mode lives in one attribute, body[data-view-mode], and CSS does
  * all the layout: the same DOM list is reused, so sort order, focus,
@@ -23,7 +25,7 @@
   var body = document.body;
   if (!body) return;
   var selector = document.querySelector("[data-view-selector]");
-  if (!selector) return; /* not the homepage */
+  if (!selector) return; /* no view selector on this page */
 
   var buttons = selector.querySelectorAll("[data-view-mode-button]");
   var autoItem = document.querySelector("[data-view-auto]");

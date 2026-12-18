@@ -20,7 +20,16 @@
     <div class="page-block">
       <p class="saved-status" data-saved-status role="status"></p>
       <p class="saved-empty" data-saved-empty>{{ partial "saved-empty.html" . }}</p>
-      <ul class="saved-list" data-saved-list></ul>
+      {{/* Issue #606 (HS-RD-17): the card listing. assets/js/saved.js fills
+           it with story cards (assets/js/story-cards.js) resolving the
+           saved IDs against the search index; the view selector drives the
+           List/Grid/Compact layout through body[data-view-mode]. Without
+           the scripts the server-rendered shell and empty state remain. */}}
+      <div class="section-heading">
+        <span class="section-line" aria-hidden="true"></span>
+        {{ partial "view-selector.html" . }}
+      </div>
+      <div class="story-grid saved-list" data-saved-list></div>
       <p class="saved-expired" data-saved-expired hidden></p>
       <p class="saved-session" data-saved-session hidden>This browser cannot save preferences, so your saved stories last for this session only.</p>
       <noscript>
@@ -36,4 +45,14 @@
       <p class="page-note">Reading history marks headlines you opened on this device. It stores story IDs and times only — never article bodies.</p>
     </div>
   </section>
+{{ end }}
+
+{{- /* Issue #606 (HS-RD-17): the story-card builder serves this page only
+       (the /following/ feed carries its own copy); every other page keeps
+       the plain-list contract and the server-rendered cards. */}}
+{{ define "scripts" }}
+{{- with resources.Get "js/story-cards.js" }}
+  {{- $storyCards := . | resources.Minify | resources.Fingerprint }}
+<script src="{{ $storyCards.RelPermalink }}" integrity="{{ $storyCards.Data.Integrity }}" defer></script>
+{{- end }}
 {{ end }}

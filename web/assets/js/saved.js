@@ -29,7 +29,9 @@
 //                                   data-stories-base the story pages'
 //                                   baseURL-aware base path (#604)
 //   [data-saved-status]             the status line (role="status")
-//   [data-saved-list]               the saved stories list
+//   [data-saved-list]               the saved stories list (the card
+//                                   grid when assets/js/story-cards.js
+//                                   loads with it, issue #606)
 //   [data-saved-expired]            the expired-stories note
 //   [data-history-count]            the reading-history count line
 //   [data-history-clear]            the clear-history button
@@ -45,10 +47,17 @@
     module.exports = api;
   }
   if (typeof document !== 'undefined') {
-    if (document.readyState === 'loading') {
-      document.addEventListener('DOMContentLoaded', function () { api.initAll(document); });
-    } else {
+    // Wait for DOMContentLoaded so the first render happens after every
+    // deferred script of the page has run: issue #606 pages load the
+    // story-card builder after this script, and the saved-page index
+    // fetch could otherwise resolve before that script executes (the
+    // render would fall back to the plain list by accident).
+    // "complete" only happens for late execution, which initializes
+    // right away.
+    if (document.readyState === 'complete') {
       api.initAll(document);
+    } else {
+      document.addEventListener('DOMContentLoaded', function () { api.initAll(document); });
     }
   }
 }(this, function () {
@@ -145,7 +154,9 @@
     for (i = 0; i < (ids || []).length; i++) {
       var hit = byId[ids[i]];
       if (hit) {
-        items.push({ i: ids[i], s: hit.s || '', t: hit.t || '', at: hit.at || '', lg: hit.lg || '' });
+        // src rides along for the card's publisher attribution
+        // (issue #606); the plain-list fallback ignores it.
+        items.push({ i: ids[i], s: hit.s || '', t: hit.t || '', at: hit.at || '', lg: hit.lg || '', src: hit.src || '' });
       } else {
         expired += 1;
       }
@@ -347,8 +358,23 @@
     // The story base path comes from the /saved/ page itself, so the
     // links stay canonical wherever the page lives (issue #604).
     var base = doc.querySelector('[data-saved-page]').getAttribute('data-stories-base');
+    // Issue #606 (HS-RD-17): story cards when the shared builder loads
+    // with this page; the plain list stays as the no-builder fallback.
+    var cards = typeof window !== 'undefined' && window.HSStoryCards ? window.HSStoryCards : null;
     for (var i = 0; i < result.items.length; i++) {
       var item = result.items[i];
+      if (cards) {
+        list.appendChild(cards.buildCard(doc, {
+          id: item.i,
+          href: storyUrl(base, item.s),
+          title: item.t || item.s,
+          league: item.lg || '',
+          chips: [],
+          when: ageLabel(item.at),
+          source: item.src || ''
+        }));
+        continue;
+      }
       var li = el('li', 'saved-item');
       var link = el('a', 'saved-link', item.t || item.s);
       link.href = storyUrl(base, item.s);

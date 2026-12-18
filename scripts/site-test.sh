@@ -3132,6 +3132,16 @@ grep -q 'You are not following any teams yet.' "$RD09_OUT/following/index.html" 
   || rd09_fail "the feed page must render the empty state server-side"
 grep -q '<div class="following-controls" data-following-controls hidden>' "$RD09_OUT/following/index.html" \
   || rd09_fail "the feed controls must render hidden until teams are followed"
+grep -q '"u"' "$RD09_INDEX" \
+  || rd09_fail "team entries must carry the team page URL for the feed's story-card chips (issue #606)"
+grep -q '<div class="section-heading">' "$RD09_OUT/following/index.html" \
+  && grep -q 'data-view-selector' "$RD09_OUT/following/index.html" \
+  || rd09_fail "the feed page must offer the List/Grid/Compact selector (issue #606)"
+grep -qE '<script src="/js/story-cards\.min\.[0-9a-f]+\.js" integrity="sha256-[^"]+" defer></script>' "$RD09_OUT/following/index.html" \
+  || rd09_fail "the feed page must load the fingerprinted story-card builder"
+if grep -q 'story-cards' "$RD09_OUT/teams/index.html"; then
+  rd09_fail "the story-card builder belongs to the client-rendered listings only (issue #606)"
+fi
 # The stars render hidden on the team page and every directory entry, and
 # the script is fingerprinted on every page that can show one.
 for page in "$RD09_OUT/index.html" "$RD09_OUT/following/index.html" "$RD09_OUT/nfl/teams/detroit-lions/index.html" "$RD09_OUT/teams/index.html"; do
@@ -3188,8 +3198,12 @@ grep -q 'data-saved-index="/search/index.json"' "$RD10_OUT/saved/index.html" \
   || rd10_fail "the saved page must point at the published search index"
 grep -q 'You have not saved any stories yet.' "$RD10_OUT/saved/index.html" \
   || rd10_fail "the saved page must render the empty state server-side"
-grep -q '<ul class="saved-list" data-saved-list' "$RD10_OUT/saved/index.html" \
-  || rd10_fail "the saved page must reserve the saved list"
+grep -q '<div class="story-grid saved-list" data-saved-list' "$RD10_OUT/saved/index.html" \
+  || rd10_fail "the saved page must reserve the saved card grid"
+grep -q 'data-view-selector' "$RD10_OUT/saved/index.html" \
+  || rd10_fail "the saved page must offer the List/Grid/Compact selector (issue #606)"
+grep -qE '<script src="/js/story-cards\.min\.[0-9a-f]+\.js" integrity="sha256-[^"]+" defer></script>' "$RD10_OUT/saved/index.html" \
+  || rd10_fail "the saved page must load the fingerprinted story-card builder"
 # Every story card with a stable ID carries a bookmark toggle inside the
 # card slot, rendered hidden; pages without story IDs carry no control.
 RD10_SLOTS=$(grep -c 'data-story-bookmark' "$RD10_OUT/index.html" | tr -d ' ')
