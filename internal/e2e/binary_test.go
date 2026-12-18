@@ -35,6 +35,7 @@ import (
 	"runtime"
 	"strings"
 	"testing"
+	"time"
 )
 
 // e2eBinaryPath is set by TestMain once the binary is resolved and verified.
@@ -459,6 +460,25 @@ func TestBinaryIngestShouldRun(t *testing.T) {
 	}
 	res = runBinary(t, env, "ingest", "should-run", "--stale-after", "75m", "--output", "json")
 	assertShouldRun(t, res, false, "fresh")
+
+	// 3) Issue #584: with the run record stamped on the injected clock, the
+	//    staleness verdict is assertable end to end under a faked clock —
+	//    the gap internal/e2e/cadence_test.go used to work around. A state
+	//    ingested 30 minutes ago is not due; one ingested 2 hours ago is.
+	//    (Before issue #584 finished_at rode the wall clock, so every
+	//    verdict under a faked clock was incoherent.)
+	base := time.Date(2024, 7, 31, 13, 30, 0, 0, time.UTC)
+	env["HSC_FAKE_NOW"] = base.Format(time.RFC3339)
+	run = runBinary(t, env, "ingest", "run", "--mode", "primary")
+	if run.exitCode != 0 {
+		t.Fatalf("ingest run at the fake clock exit = %d, want 0 (stdout=%q stderr=%q)", run.exitCode, run.stdout, run.stderr)
+	}
+	env["HSC_FAKE_NOW"] = base.Add(30 * time.Minute).Format(time.RFC3339)
+	res = runBinary(t, env, "ingest", "should-run", "--stale-after", "75m", "--output", "json")
+	assertShouldRun(t, res, false, "fresh")
+	env["HSC_FAKE_NOW"] = base.Add(2 * time.Hour).Format(time.RFC3339)
+	res = runBinary(t, env, "ingest", "should-run", "--stale-after", "75m", "--output", "json")
+	assertShouldRun(t, res, true, "stale")
 }
 
 // assertShouldRun checks a should-run JSON result has the expected decision and
