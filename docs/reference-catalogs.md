@@ -81,15 +81,39 @@ to Git and no pull request is opened.
 
 ### Pinning and offline use
 
-A tag identifies one exact catalog. To fetch and check one:
+A tag identifies one exact catalog. To fetch and check one by hand:
 
 ```bash
 gh release download catalog-nfl-2026-<digest> --repo HuddleScope/huddlescope.github.io --dir catalog/nfl
 huddlescope catalog verify catalog/nfl
 ```
 
-After that first valid download, a consumer needs no network. Automated pull, local caching with last-good fallback and
-runtime loading are covered by #377 (ML-03c), which consumes these catalogs.
+### Pulling with `huddlescope entities` (issue #377)
+
+The automated consumer path is the `entities` command group:
+
+```bash
+huddlescope entities pull                      # active leagues, newest release, into the cache
+huddlescope entities pull --league nfl --season 2026 --cache /var/lib/huddlescope/catalog-cache
+huddlescope entities validate --cache /var/lib/huddlescope/catalog-cache   # offline
+huddlescope entities status   --cache /var/lib/huddlescope/catalog-cache   # offline
+```
+
+- **Cache layout:** one verified catalog directory per league plus an `index.json` recording each league's tag, content
+  digest and pull time. The cache is runtime state on the host — it is never committed to Git and never loaded into
+  Turso. `HSC_CATALOG_CACHE` and `HSC_CATALOG_REPO` set the defaults for runners; `--repo`/`--api-base` point at a
+  mirror or enterprise instance.
+- **Pull** is the only network step: it lists the repository's releases, picks the newest `catalog-<league>-*` tag (or
+  the pinned `--season`), downloads the release assets and verifies them in a staging directory before they are
+  swapped into place. A league whose content is unchanged is reported `unchanged` and is not rewritten.
+- **Failure keeps the last known good catalog.** A download that fails checksums, schema validation or the tag check
+  never replaces the cached catalog, byte for byte. A league with no release (`missing`) or a failed pull (`failed`)
+  is reported and the other leagues are unaffected; the command exits 1 only when a league ends with no valid catalog
+  at all. Consumers of a degraded league skip it or serve the cached one — they never block on the network.
+- **Offline by design.** `validate` and `status` never touch the network, and after one successful pull the ingest
+  needs no network for catalog data: the same behavior runs on the primary and the backup runner.
+
+An optional `HSC_CATALOG_GH_TOKEN` authenticates the GitHub API calls (public pulls need no token).
 
 ## Providers and licenses
 
