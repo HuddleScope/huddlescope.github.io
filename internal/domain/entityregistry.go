@@ -22,23 +22,37 @@ const (
 // entity belonged to the team from year From to year To (both inclusive).
 // A zero From means "no lower bound"; a zero To means "to this day".
 type EntityTeamSpan struct {
-	// Team is the team slug from conf/teams.yaml. A team display name or
-	// alias is accepted at construction and resolved to its slug when a
-	// team registry is available.
+	// Team is the team slug from conf/teams.yaml. A namespaced team ID
+	// ("nfl:detroit-lions", "ncaa:alabama" — issue #308/#376), a team
+	// display name or an alias is accepted at construction and resolved to
+	// its slug when a team registry is available.
 	Team string
 	From int
 	To   int
+
+	// TeamID and League are resolved at construction from the team
+	// registry: the team's stable ID ("nfl:detroit-lions") and the
+	// competition it plays in. They let a mention resolve by the story's
+	// leagues when its teams are not attributed yet (#376). Zero without a
+	// team registry.
+	TeamID string
+	League string
 }
 
-// Covers reports whether teamSlug is the span's team at instant at.
+// Covers reports whether teamSlug (or the team's namespaced ID) is the
+// span's team at instant at.
 func (s EntityTeamSpan) Covers(teamSlug string, at time.Time) bool {
 	if s.Team == "" || teamSlug == "" {
 		return false
 	}
-	if !strings.EqualFold(s.Team, teamSlug) {
+	if !strings.EqualFold(s.Team, teamSlug) && !strings.EqualFold(s.TeamID, teamSlug) {
 		return false
 	}
-	year := at.Year()
+	return s.coversYear(at.Year())
+}
+
+// coversYear reports whether year falls inside the span's season range.
+func (s EntityTeamSpan) coversYear(year int) bool {
 	if s.From != 0 && year < s.From {
 		return false
 	}
@@ -66,10 +80,12 @@ type RegistryEntity struct {
 }
 
 // EntityRegistry is the controlled entity registry: the only names the
-// pipeline resolves with certainty. Dynamic extraction (issue #264) still
+// pipeline resolves with certainty. Registry entities are global identities
+// (issue #376): their slug never changes across competitions, and temporal
+// spans model NCAA, CFL and NFL moves. Dynamic extraction (issue #264) still
 // publishes people, but only registry matches are confidently identified;
-// a mention of a shared alias is resolved by team context and time, and an
-// unresolvable mention is never attached.
+// a mention of a shared alias is resolved by the story's teams, leagues and
+// time, and an unresolvable mention is never attached.
 type EntityRegistry struct {
 	entries []RegistryEntity
 	bySlug  map[string]*RegistryEntity
@@ -119,7 +135,8 @@ func newEntityRegistry(entries []RegistryEntity, teams *TeamRegistry) (*EntityRe
 			return nil, fmt.Errorf("entity registry: duplicate slug %q", e.Slug)
 		}
 		seenSlug[e.Slug] = true
-		for _, span := range e.Teams {
+		for i := range e.Teams {
+			span := &e.Teams[i]
 			span.Team = strings.TrimSpace(span.Team)
 			if span.Team == "" {
 				return nil, fmt.Errorf("entity registry: %q has a team span with no team", e.Name)
@@ -128,13 +145,13 @@ func newEntityRegistry(entries []RegistryEntity, teams *TeamRegistry) (*EntityRe
 				return nil, fmt.Errorf("entity registry: %q has a team span %s from %d to %d", e.Name, span.Team, span.From, span.To)
 			}
 			if teams != nil {
-				if _, known := teams.Get(span.Team); !known {
-					slug, ok := teams.Lookup(span.Team)
-					if !ok {
-						return nil, fmt.Errorf("entity registry: %q belongs to unknown team %q", e.Name, span.Team)
-					}
-					span.Team = slug
+				resolved, ok := resolveSpanTeam(teams, span.Team)
+				if !ok {
+					return nil, fmt.Errorf("entity registry: %q belongs to unknown team %q", e.Name, span.Team)
 				}
+				span.Team = resolved.Slug
+				span.TeamID = resolved.Identity()
+				span.League = resolved.League
 			}
 		}
 		for _, alias := range append([]string{e.Name}, e.Aliases...) {
@@ -142,7 +159,10 @@ func newEntityRegistry(entries []RegistryEntity, teams *TeamRegistry) (*EntityRe
 			if alias == "" {
 				return nil, fmt.Errorf("entity registry: %q has an empty alias", e.Name)
 			}
-			n := normalizeAlias(alias)
+			n := normalizePersonName(alias)
+			if n == "" {
+				return nil, fmt.Errorf("entity registry: %q has alias %q with no letters or digits", e.Name, alias)
+			}
 			var slugs []string
 			for _, s := range r.byAlias[n] {
 				if s == e.Slug {
@@ -212,36 +232,86 @@ func (r *EntityRegistry) Get(slug string) (*RegistryEntity, bool) {
 	return e, ok
 }
 
+// resolveSpanTeam resolves a span's team by slug, then namespaced team ID
+// (issue #308/#376), then display name or alias.
+func resolveSpanTeam(teams *TeamRegistry, name string) (*Team, bool) {
+	if t, ok := teams.Get(name); ok {
+		return t, true
+	}
+	if t, ok := teams.GetByID(name); ok {
+		return t, true
+	}
+	slug, ok := teams.Lookup(name)
+	if !ok {
+		return nil, false
+	}
+	return teams.Get(slug)
+}
+
 // Knows reports whether any entity uses the name or alias (including
-// ambiguous ones).
+// ambiguous ones). Spelling variants (accents, initials, suffixes,
+// punctuation) match like Resolve does (issue #376).
 func (r *EntityRegistry) Knows(name string) bool {
 	if r == nil {
 		return false
 	}
-	_, ok := r.byAlias[normalizeAlias(name)]
-	return ok
+	return len(r.lookupAlias(name)) > 0
 }
 
-// Resolve maps a mention to the one entity it identifies. A unique alias
-// match is confident. An alias shared by several entities is resolved by the
-// story context: the entity affiliated with teamSlug at instant at, when
-// exactly one is. Any other ambiguous mention resolves to nothing — a shared
-// name is never guessed, so an arbitrary name never becomes an entity.
-func (r *EntityRegistry) Resolve(name, teamSlug string, at time.Time) (*RegistryEntity, bool) {
+// lookupAlias returns the slugs that use the mention's alias, with the
+// spelling-variant matching of normalizePersonName and a suffix fallback:
+// "Patrick Mahomes Jr." matches the registry's "Patrick Mahomes" even when
+// no entry carries the suffix, while a mention that does match exactly is
+// never suffix-stripped ("John Smith Sr" must not fall back to "John
+// Smith").
+func (r *EntityRegistry) lookupAlias(mention string) []string {
+	if slugs := r.byAlias[normalizePersonName(mention)]; len(slugs) > 0 {
+		return slugs
+	}
+	if base, ok := stripPersonSuffix(mention); ok {
+		return r.byAlias[normalizePersonName(base)]
+	}
+	return nil
+}
+
+// PersonEvidence is the context of a person mention (issue #376): the teams
+// attributed to the story (by the #308 team resolver), the competitions the
+// story concerns, and the story's publication time.
+type PersonEvidence struct {
+	// Teams are team slugs or namespaced team IDs.
+	Teams []string
+	// Leagues are competition IDs (conf/leagues.yaml).
+	Leagues []string
+	// At is the instant of the mention.
+	At time.Time
+}
+
+// Resolve maps a mention to the one entity it identifies, given the mention
+// evidence. A unique alias match is confident. An alias shared by several
+// entities — two people who are homonyms — is resolved by the evidence: the
+// entity whose team span covers one of the story's teams at the story's
+// time, or whose team plays in one of the story's leagues, when exactly one
+// is. Any other ambiguous mention resolves to nothing: an unresolved mention
+// is never attached and never merges two identities.
+func (r *EntityRegistry) ResolveIn(mention string, ev PersonEvidence) (*RegistryEntity, bool) {
 	if r == nil {
 		return nil, false
 	}
-	slugs := r.byAlias[normalizeAlias(name)]
+	slugs := r.lookupAlias(mention)
 	if len(slugs) == 0 {
 		return nil, false
 	}
 	if len(slugs) == 1 {
 		return r.bySlug[slugs[0]], true
 	}
+	leagues := make(map[string]bool, len(ev.Leagues))
+	for _, l := range ev.Leagues {
+		leagues[l] = true
+	}
 	var match *RegistryEntity
 	for _, slug := range slugs {
 		e := r.bySlug[slug]
-		if !r.AffiliatedAt(e, teamSlug, at) {
+		if !e.affiliatedWithEvidence(ev.Teams, leagues, ev.At) {
 			continue
 		}
 		if match != nil {
@@ -250,6 +320,44 @@ func (r *EntityRegistry) Resolve(name, teamSlug string, at time.Time) (*Registry
 		match = e
 	}
 	return match, match != nil
+}
+
+// affiliatedWithEvidence reports whether the entity belonged to one of teams
+// at instant at, or played in one of leagues at that time (issue #376). A
+// zero instant skips the season bounds: the league evidence alone decides.
+func (e *RegistryEntity) affiliatedWithEvidence(teams []string, leagues map[string]bool, at time.Time) bool {
+	for i := range e.Teams {
+		span := &e.Teams[i]
+		if len(teams) > 0 {
+			for _, t := range teams {
+				if span.Covers(t, at) {
+					return true
+				}
+			}
+		}
+		if len(leagues) == 0 {
+			continue
+		}
+		inLeague := (span.League != "" && leagues[span.League]) || leagues[TeamIDNamespace(span.TeamID)]
+		if inLeague && (at.IsZero() || span.coversYear(at.Year())) {
+			return true
+		}
+	}
+	return false
+}
+
+// Resolve maps a mention to the one entity it identifies with a single team
+// context. Prefer ResolveIn, which resolves by the story's teams, leagues
+// and time (issue #376).
+func (r *EntityRegistry) Resolve(name, teamSlug string, at time.Time) (*RegistryEntity, bool) {
+	if r == nil {
+		return nil, false
+	}
+	ev := PersonEvidence{At: at}
+	if teamSlug != "" {
+		ev.Teams = []string{teamSlug}
+	}
+	return r.ResolveIn(name, ev)
 }
 
 // AffiliatedAt reports whether the entity belonged to teamSlug at instant at

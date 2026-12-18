@@ -6,7 +6,6 @@ import (
 	"sort"
 	"strings"
 	"unicode"
-	"unicode/utf8"
 )
 
 // PeopleConfig tunes dynamic people extraction (issue #264 / NEWS-03). It is
@@ -380,16 +379,14 @@ func (e *PersonExtractor) AssignPeople(stories []Story) (map[string][]EntityRef,
 	for _, s := range stories {
 		cands := e.Candidates(s.Display(), s.Summary)
 		if e.registry != nil {
-			// Issue #32: resolve registry names to their canonical identity
-			// (phrase matches on configured aliases, plus dynamic candidates
-			// that name a registry entity), and drop mentions of a shared
-			// alias the story context cannot disambiguate — an arbitrary
-			// name never becomes an entity.
-			var storyTeam string
-			if len(s.Teams) == 1 {
-				storyTeam = s.Teams[0]
-			}
-			cands = e.registryPass(s, storyTeam, cands)
+			// Issue #32/#376: resolve registry names to their global identity
+			// (phrase matches on configured aliases — spelling variants
+			// included — plus dynamic candidates that name a registry
+			// entity), using the story's attributed teams and competitions as
+			// evidence. A homonym mention the evidence cannot decide, and an
+			// unresolved mention, are dropped: an arbitrary name never becomes
+			// an entity and never merges two identities.
+			cands = e.registryPass(s, cands)
 		}
 		perStory[s.ID] = cands
 		seen := map[string]bool{}
@@ -448,33 +445,39 @@ func (e *PersonExtractor) AssignPeople(stories []Story) (map[string][]EntityRef,
 	return out, decisions
 }
 
-// registryPass applies the controlled entity registry (issue #32) to one
-// story: it adds exact phrase matches of configured aliases (the one-word
-// "Mahomes" never reaches the dynamic extractor, which needs multi-word
-// runs), canonicalises dynamic candidates that name a registry entity, and
-// drops ambiguous mentions the team context and time cannot resolve.
-func (e *PersonExtractor) registryPass(s Story, team string, cands []PersonCandidate) []PersonCandidate {
+// registryPass applies the controlled entity registry (issue #32/#376) to
+// one story: it adds exact phrase matches of configured aliases (the
+// one-word "Mahomes" never reaches the dynamic extractor, which needs
+// multi-word runs), canonicalises dynamic candidates that name a registry
+// entity, and drops mentions the story evidence cannot resolve. The
+// evidence is the story's attributed teams (the #308 resolver) and the
+// competitions the story concerns (#306), plus its publication time.
+func (e *PersonExtractor) registryPass(s Story, cands []PersonCandidate) []PersonCandidate {
+	ev := PersonEvidence{Teams: s.Teams, At: s.PublishedAt}
+	if s.Competitions != nil {
+		ev.Leagues = s.Competitions.Competitions()
+	}
 	var out []PersonCandidate
 	seenSlug := map[string]bool{}
 	titleCase := isTitleCased(s.Display())
 	for _, text := range []string{s.Display(), s.Summary} {
-		low := strings.ToLower(text)
-		used := make([]bool, len(low))
+		folded := foldPersonText(text)
+		used := make([]bool, len(folded.folded))
 		for _, alias := range e.registry.Aliases() {
-			a := strings.ToLower(strings.TrimSpace(alias))
-			if a == "" {
+			key := normalizePersonName(alias)
+			if key == "" {
 				continue
 			}
 			from := 0
 			for {
-				idx := strings.Index(low[from:], a)
+				idx := strings.Index(folded.folded[from:], key)
 				if idx < 0 {
 					break
 				}
-				start, end := from+idx, from+idx+len(a)
+				start, end := from+idx, from+idx+len(key)
 				from = end
-				if (start > 0 && isWordRuneAt(low, start-1)) || (end < len(low) && isWordRuneAt(low, end)) {
-					continue // not a whole-word mention
+				if !folded.matchAt(start, end) {
+					continue // mid-word: not a whole-name mention
 				}
 				covered := false
 				for i := start; i < end; i++ {
@@ -486,9 +489,9 @@ func (e *PersonExtractor) registryPass(s Story, team string, cands []PersonCandi
 				if covered {
 					continue // a longer alias already claimed this mention
 				}
-				ent, ok := e.registry.Resolve(alias, team, s.PublishedAt)
+				ent, ok := e.registry.ResolveIn(alias, ev)
 				if !ok {
-					continue // ambiguous without context: never attached
+					continue // homonym the evidence cannot decide: never attached
 				}
 				for i := start; i < end; i++ {
 					used[i] = true
@@ -501,7 +504,7 @@ func (e *PersonExtractor) registryPass(s Story, team string, cands []PersonCandi
 		}
 	}
 	for _, c := range cands {
-		if ent, ok := e.registry.Resolve(c.Ref.Name, team, s.PublishedAt); ok {
+		if ent, ok := e.registry.ResolveIn(c.Ref.Name, ev); ok {
 			if !seenSlug[ent.Slug] {
 				seenSlug[ent.Slug] = true
 				out = append(out, PersonCandidate{Ref: ent.Ref(), Strength: PersonStrong, TitleCase: c.TitleCase})
@@ -509,24 +512,11 @@ func (e *PersonExtractor) registryPass(s Story, team string, cands []PersonCandi
 			continue
 		}
 		if e.registry.Knows(c.Ref.Name) {
-			continue // ambiguous shared name: never attached
+			continue // unresolved shared name: never attached
 		}
 		out = append(out, c)
 	}
 	return out
-}
-
-// isWordRuneAt reports whether the rune starting at byte i of s is a letter
-// or digit, so an alias only matches on whole word boundaries.
-func isWordRuneAt(s string, i int) bool {
-	if i < 0 || i >= len(s) {
-		return false
-	}
-	if s[i] < utf8.RuneSelf {
-		return unicode.IsLetter(rune(s[i])) || unicode.IsDigit(rune(s[i]))
-	}
-	r, _ := utf8.DecodeRuneInString(s[i:])
-	return unicode.IsLetter(r) || unicode.IsDigit(r)
 }
 
 func mostFrequent(counts map[string]int) string {
