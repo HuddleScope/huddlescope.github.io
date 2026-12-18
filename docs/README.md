@@ -132,6 +132,7 @@ runbook: [Publication architecture at a glance](ops-runbook.md#publication-archi
 | Document | What it covers |
 |----------|----------------|
 | [ci-performance.md](ci-performance.md) | CI baseline, budgets, bottlenecks and how to re-measure |
+| [performance-budgets.md](performance-budgets.md) | Static build size, page weight, RSS and CI budgets vs the GitHub Pages free tier (issue #34) |
 | [coverage-methodology.md](coverage-methodology.md) | How coverage is measured and gated |
 | [../.local-checks.md](../.local-checks.md) | Running the CI checks locally |
 | [../web/fixtures/cases/README.md](../web/fixtures/cases/README.md) | Site fixture cases |
