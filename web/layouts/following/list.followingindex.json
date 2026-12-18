@@ -14,7 +14,10 @@
          at last publication time, RFC3339 ("" when unknown)
          lg first league short name ("" when the story has no league)
          ts the story's team slugs (omitted when it names none)
-         s/n/l team slug, name and league short name (the `teams` array)
+         s/n/l team slug, name and league short name, a the team
+            abbreviation and u the team page URL (issue #606: the feed's
+            story cards render team chips; chips without a page URL are
+            skipped server-side and the client skips them too)
 
        Bounded by [params.following] maxStories (newest stories first) and
        maxTeams. Deterministic: the projection is ordered newest first with
@@ -72,7 +75,8 @@
   {{- if ge (len $teamEntries) $maxTeams }}{{- break }}{{ end }}
   {{- $team := . }}
   {{- with site.GetPage (printf "/teams/%s" .slug) }}
-    {{- $e := dict "s" $team.slug "n" $team.name }}
+    {{- $e := dict "s" $team.slug "n" $team.name "u" .RelPermalink }}
+    {{- with $team.abbreviation }}{{ $e = merge $e (dict "a" .) }}{{ end }}
     {{- with $team.league }}{{ with index $idx.byID . }}{{ $e = merge $e (dict "l" (.shortName | default .name)) }}{{ end }}{{ end }}
     {{- $teamEntries = $teamEntries | append $e }}
   {{- end }}

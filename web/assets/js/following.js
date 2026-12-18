@@ -35,7 +35,9 @@
 //                                   and data-following-base the
 //                                   baseURL-aware section paths (#605)
 //   [data-following-status]         the status line (role="status")
-//   [data-following-feed]           the merged feed list
+//   [data-following-feed]           the merged feed list (the card grid
+//                                  when assets/js/story-cards.js loads
+//                                  with it, issue #606)
 //   [data-following-controls]       the league filter + clear row
 //   [data-following-league]         the league filter select
 //   [data-following-clear]          the clear-preferences button
@@ -50,10 +52,17 @@
     module.exports = api;
   }
   if (typeof document !== 'undefined') {
-    if (document.readyState === 'loading') {
-      document.addEventListener('DOMContentLoaded', function () { api.initAll(document); });
-    } else {
+    // Wait for DOMContentLoaded so the first render happens after every
+    // deferred script of the page has run: issue #606 pages load the
+    // story-card builder after this script, and an index fetch started
+    // mid-parse could otherwise resolve before that script executes
+    // (rendered the plain-list fallback by accident). "complete" only
+    // happens for late execution (e.g. an injected script), which
+    // initializes right away.
+    if (document.readyState === 'complete') {
       api.initAll(document);
+    } else {
+      document.addEventListener('DOMContentLoaded', function () { api.initAll(document); });
     }
   }
 }(this, function () {
@@ -170,7 +179,9 @@
       if (!hits) continue;
       if (want !== 'All' && story.lg !== want) continue;
       seenStory[story.i] = true;
-      items.push({ i: story.i, s: story.s, t: story.t, at: story.at || '', lg: story.lg || '' });
+      // ts rides along for the card's team chips (issue #606); the
+      // plain-list fallback ignores it.
+      items.push({ i: story.i, s: story.s, t: story.t, at: story.at || '', lg: story.lg || '', ts: story.ts || [] });
     }
     items.sort(function (a, b) {
       if (!a.at) return b.at ? 1 : 0;
@@ -394,11 +405,27 @@
     }
 
     var merged = mergeStories(state.index, state.ids, state.league);
-    var list = el('ul', 'following-list');
     var pageEl = doc.querySelector('[data-following-page]');
     var storiesBase = pageEl ? pageEl.getAttribute('data-stories-base') : null;
+    // Issue #606 (HS-RD-17): story cards with team chips resolved from
+    // the index's own teams array; the plain list stays as the
+    // no-builder fallback.
+    var cards = typeof window !== 'undefined' && window.HSStoryCards ? window.HSStoryCards : null;
+    var list = cards ? null : el('ul', 'following-list');
     for (var i = 0; i < merged.items.length; i++) {
       var item = merged.items[i];
+      if (cards) {
+        feed.appendChild(cards.buildCard(doc, {
+          id: item.i || '',
+          href: item.s ? storyUrl(storiesBase, item.s) : '',
+          title: item.t || '',
+          league: item.lg || '',
+          chips: cards.teamChips(item.ts, state.index.teams),
+          when: ageLabel(item.at, now),
+          source: ''
+        }));
+        continue;
+      }
       var li = el('li', 'following-item');
       var link = el('a', 'following-link', item.t);
       link.href = storyUrl(storiesBase, item.s);
@@ -410,7 +437,7 @@
       if (meta.length) li.appendChild(el('span', 'following-meta', meta.join(' \u00b7 ')));
       list.appendChild(li);
     }
-    feed.appendChild(list);
+    if (list) feed.appendChild(list);
 
     if (status) {
       var notes = [];
