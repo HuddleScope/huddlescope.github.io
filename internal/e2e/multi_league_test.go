@@ -159,6 +159,33 @@ type mlWorkspace struct {
 	work    string
 	dataDir string
 	dbPath  string
+	clock   *mlFakeClock
+}
+
+// mlFakeClock hands out a monotonically advancing fake clock shared by every
+// refresh of one simulation (issue #584). The run record — finished_at
+// included — now lives on the injected clock, and the run history is stored
+// with second precision, so two cycles inside one fake second tie on
+// finished_at and LastAttempt cannot tell them apart. Real supervisor cycles
+// are spaced apart, so the simulated one is too: each refresh advances the
+// clock by at least a second (more when the real elapsed time exceeds that).
+type mlFakeClock struct {
+	mu       sync.Mutex
+	start    time.Time
+	lastStep time.Duration
+}
+
+// step returns the next strictly-larger fake-clock offset from the simulation
+// start, in whole seconds.
+func (c *mlFakeClock) step() time.Duration {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	off := time.Since(c.start).Truncate(time.Second)
+	if off <= c.lastStep {
+		off = c.lastStep + time.Second
+	}
+	c.lastStep = off
+	return off
 }
 
 // mlSources is the sources file of the fixture feeds: one dedicated source
@@ -186,7 +213,7 @@ func mlSources(url string, extra string) string {
 func newMLWorkspace(t *testing.T, s *mlServer, confOverride map[string]string, extraSources string) mlWorkspace {
 	t.Helper()
 	work := t.TempDir()
-	ws := mlWorkspace{work: work, dataDir: filepath.Join(work, "web", "data"), dbPath: filepath.Join(work, "huddlescope.db")}
+	ws := mlWorkspace{work: work, dataDir: filepath.Join(work, "web", "data"), dbPath: filepath.Join(work, "huddlescope.db"), clock: &mlFakeClock{start: time.Now()}}
 	sourcesPath := filepath.Join(work, "sources.yaml")
 	if err := os.WriteFile(sourcesPath, []byte(mlSources(s.URL, extraSources)), 0o600); err != nil {
 		t.Fatal(err)
@@ -234,6 +261,13 @@ func (ws mlWorkspace) refresh(t *testing.T) int {
 // ingest and export processes (0 when the platform does not report it).
 func (ws mlWorkspace) measuredRefresh(t *testing.T) (int, int64) {
 	t.Helper()
+	base, err := time.Parse(time.RFC3339, multiLeagueNow)
+	if err != nil {
+		t.Fatalf("parse %q: %v", multiLeagueNow, err)
+	}
+	// One instant per refresh: ingest and export of a cycle share it, the
+	// next cycle advances the clock (see mlFakeClock).
+	ws.env["HSC_FAKE_NOW"] = base.Add(ws.clock.step()).Format(time.RFC3339)
 	var peak int64
 	run := func(args ...string) (int, string, string) {
 		cmd := exec.Command(e2eBinaryPath, args...)
@@ -583,7 +617,7 @@ func TestBinaryMultiLeague_FailureIsolation(t *testing.T) {
 			env[k] = v
 		}
 		env["HSC_LEAGUES_FILE"] = writeLeagueDisabled(t, ws.work, "ufl")
-		off := mlWorkspace{env: env, work: ws.work, dataDir: ws.dataDir, dbPath: ws.dbPath}
+		off := mlWorkspace{env: env, work: ws.work, dataDir: ws.dataDir, dbPath: ws.dbPath, clock: ws.clock}
 		if code := off.refresh(t); code != 0 {
 			t.Fatalf("refresh with the UFL disabled exit = %d", code)
 		}
@@ -628,7 +662,7 @@ func TestBinaryMultiLeague_FailureIsolation(t *testing.T) {
 			env[k] = v
 		}
 		env["HSC_COMPETITION_RULES_FILE"] = filepath.Join(ws.work, "missing-rules.yaml")
-		degraded := mlWorkspace{env: env, work: ws.work, dataDir: ws.dataDir, dbPath: ws.dbPath}
+		degraded := mlWorkspace{env: env, work: ws.work, dataDir: ws.dataDir, dbPath: ws.dbPath, clock: ws.clock}
 		degraded.refresh(t)
 		snap, _ := degraded.snapshot(t)
 		assertLeagues(t, snap.storyLeagues(), mlExpected)
@@ -647,7 +681,7 @@ func TestBinaryMultiLeague_FailureIsolation(t *testing.T) {
 			env[k] = v
 		}
 		env["HSC_LEAGUES_FILE"] = stale
-		degraded := mlWorkspace{env: env, work: ws.work, dataDir: ws.dataDir, dbPath: ws.dbPath}
+		degraded := mlWorkspace{env: env, work: ws.work, dataDir: ws.dataDir, dbPath: ws.dbPath, clock: ws.clock}
 		degraded.refresh(t)
 		snap, _ := degraded.snapshot(t)
 		got := snap.storyLeagues()
