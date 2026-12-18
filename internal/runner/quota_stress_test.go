@@ -459,6 +459,15 @@ func totalCalls(calls map[string]int) int {
 // TestQuotaStress_WindowReset_RearmsAlerts (issue #535 AC-2): a billing-
 // window reset re-arms the deduplicated alerts. The same consumption level
 // warns once per window — not once per cycle, and not once ever.
+//
+// Every cycle runs under the runner's injected clock, and since issue #584
+// the run record — finished_at included — is stamped on that clock too.
+// The cadence therefore has to be stated explicitly: cycle 3 sits 3h after
+// degradationNow, which is 100 minutes past cycle 2's completion (13:20),
+// so the backup freshness gate (75-minute threshold) legitimately lets it
+// run and the budget surfaces render. Under a coherent clock a cycle 2h
+// after degradationNow would be "skipped: fresh" — the run history used to
+// hide that behind wall-clock finished_at stamps.
 func TestQuotaStress_WindowReset_RearmsAlerts(t *testing.T) {
 	usagePath := stressUsagePath(t)
 	cfg, _ := stressConfig(t, usagePath)
@@ -487,14 +496,16 @@ func TestQuotaStress_WindowReset_RearmsAlerts(t *testing.T) {
 	assert.NotEqual(t, "skipped: budget", res.Summary)
 	assert.NotContains(t, err2.String(), "budget alert [level/warn]", "the level alert must not repeat within one window")
 
-	// Cycle 3: the billing window rolls over (new window_start). The alert
-	// state is window-scoped, so the same level warns again in the new
-	// window — the reset is visible, not silent.
+	// Cycle 3 (injected clock Dec 20 15:00 — 100 minutes past cycle 2's
+	// completion, so the freshness gate lets it run): the billing window
+	// rolls over (new window_start). The alert state is window-scoped, so
+	// the same level warns again in the new window — the reset is visible,
+	// not silent.
 	cfg.ReadBudget.WindowStart = time.Date(2026, 12, 15, 0, 0, 0, 0, time.UTC)
-	writeUsageAt(t, usagePath, degradationNow.Add(2*time.Hour), 65_000_000)
+	writeUsageAt(t, usagePath, degradationNow.Add(3*time.Hour), 65_000_000)
 	var out3, err3 bytes.Buffer
 	r = degradationRunner(cfg, repo, calls, &out3, &err3) // fresh runner, shared state file
-	r.now = func() time.Time { return degradationNow.Add(2 * time.Hour) }
+	r.now = func() time.Time { return degradationNow.Add(3 * time.Hour) }
 	res = r.RunIngestLeagues(context.Background(), "backup", 75*time.Minute, false, nil)
 	require.NoError(t, res.Error)
 	assert.Contains(t, err3.String(), "budget alert [level/warn]", "a window reset must re-arm the alerts")

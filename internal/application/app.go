@@ -980,10 +980,15 @@ func (a *Application) RunIngestOnly(ctx context.Context, now time.Time) domain.R
 	ctx, cancel := context.WithTimeout(ctx, 10*time.Minute)
 	defer cancel()
 
+	// The run record lives on the injected clock (issue #584): stamp the end
+	// instant as the injected start plus the real elapsed wall time, so a faked
+	// clock produces a coherent finished_at while the recorded duration stays
+	// honest.
+	started := time.Now()
 	result := a.ingestPhase(ctx, now)
 	result.Committed = result.Status != domain.RunStatusFailed
 
-	endedAt := time.Now().UTC()
+	endedAt := now.UTC().Add(time.Since(started))
 	result.EndedAt = &endedAt
 
 	return result
@@ -1018,6 +1023,8 @@ func (a *Application) RunPipeline(ctx context.Context, now time.Time) domain.Run
 	ctx, cancel := context.WithTimeout(ctx, 10*time.Minute)
 	defer cancel()
 
+	started := time.Now() // real elapsed wall time for the end stamp (issue #584)
+
 	// Phase 1: Ingest
 	result := a.ingestPhase(ctx, now)
 
@@ -1042,7 +1049,7 @@ func (a *Application) RunPipeline(ctx context.Context, now time.Time) domain.Run
 		}
 	}
 
-	endedAt := time.Now().UTC()
+	endedAt := now.UTC().Add(time.Since(started)) // injected clock + real elapsed (issue #584)
 	result.EndedAt = &endedAt
 
 	return result
@@ -1341,6 +1348,8 @@ func (a *Application) RebuildRanking(ctx context.Context, now time.Time) domain.
 		StartedAt: now.UTC(),
 	}
 
+	started := time.Now() // real elapsed wall time for the end stamp (issue #584)
+
 	ctx, cancel := context.WithTimeout(ctx, 10*time.Minute)
 	defer cancel()
 
@@ -1421,7 +1430,7 @@ func (a *Application) RebuildRanking(ctx context.Context, now time.Time) domain.
 		}
 	}
 
-	endedAt := time.Now().UTC()
+	endedAt := now.UTC().Add(time.Since(started)) // injected clock + real elapsed (issue #584)
 	result.EndedAt = &endedAt
 
 	return result
