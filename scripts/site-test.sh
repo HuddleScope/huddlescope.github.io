@@ -2421,7 +2421,7 @@ grep -q 'data-sidebar-tab="trending" aria-pressed="true"' "$RD06_HOME" || rd06_f
 grep -q 'data-sidebar-tab="latest" aria-pressed="false"' "$RD06_HOME" || rd06_fail "Latest updates must render as the second tab"
 grep -q 'data-sidebar-tab-panel="trending"' "$RD06_HOME" || rd06_fail "the Trending panel is missing"
 grep -q 'data-sidebar-tab-panel="latest"' "$RD06_HOME" || rd06_fail "the Latest panel is missing"
-grep -q '<div class="sidebar-panel" data-my-teams-panel hidden>' "$RD06_HOME" || rd06_fail "the My teams panel must stay reserved (hidden) below the tabs"
+grep -q '<div class="sidebar-panel" data-my-teams-panel data-teams-base="/teams/" data-following-base="/following/" hidden>' "$RD06_HOME" || rd06_fail "the My teams panel must stay reserved (hidden) below the tabs with base-path-aware section links"
 grep -qE 'src="/js/sidebar-tabs\.min\.[a-f0-9]+\.js" integrity=' "$RD06_HOME" || rd06_fail "the sidebar-tab script must load fingerprinted with integrity"
 RD06_JS=$(ls "$WEB_DIR"/public/js/sidebar-tabs.min.*.js | head -1)
 if grep -q 'setInterval\|fetch(\|XMLHttpRequest' "$RD06_JS"; then
@@ -3148,8 +3148,8 @@ RD09_STARS=$(grep -c 'class="follow-star" data-follow-star' "$RD09_OUT/teams/ind
 # is its narrow-screen home) and the sidebar keeps the reserved panel.
 grep -q '<a href="/following/">Following</a>' "$RD09_OUT/index.html" \
   || rd09_fail "the masthead must link Following server-rendered"
-grep -q '<div class="sidebar-panel" data-my-teams-panel hidden>' "$RD09_OUT/index.html" \
-  || rd09_fail "the homepage must keep the My teams panel reserved (hidden)"
+grep -q '<div class="sidebar-panel" data-my-teams-panel data-teams-base="/teams/" data-following-base="/following/" hidden>' "$RD09_OUT/index.html" \
+  || rd09_fail "the homepage must keep the My teams panel reserved (hidden) with base-path-aware section links"
 # The script stores through the shared preference helper only: no direct
 # storage APIs, no HTML injection, no cookies, no absolute URLs.
 if grep -nE 'innerHTML|insertAdjacentHTML|document\.write|localStorage|sessionStorage|document\.cookie|https?://' "$SRC_WEB_DIR/assets/js/following.js"; then

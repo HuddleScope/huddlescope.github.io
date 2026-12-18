@@ -108,6 +108,31 @@ test('leagueOptions lists the leagues the feed actually carries', () => {
   assert.deepEqual(fw.leagueOptions([]), []);
 });
 
+// Issue #605 (HS-RD-16): every URL the script builds must be
+// base-path aware — on /following/ a relative "stories/<id>/" resolves
+// to /following/stories/<id>/ and 404s, and the panel's "teams/" and
+// "following/" links break the same way from any nested page.
+test('storyUrl builds base-path-aware story links', () => {
+  assert.equal(fw.storyUrl('/stories/', 'chiefs-extension'), '/stories/chiefs-extension/');
+  assert.equal(fw.storyUrl(null, 'chiefs-extension'), '/stories/chiefs-extension/');
+  assert.equal(fw.storyUrl('', 'chiefs-extension'), '/stories/chiefs-extension/');
+  assert.equal(fw.storyUrl(undefined, 'cowboys-trade'), '/stories/cowboys-trade/');
+  assert.equal(fw.storyUrl('/stories/', 'a b/c?'), '/stories/a%20b%2Fc%3F/');
+  // Whatever the page the script runs on, the URL never starts relative.
+  for (const base of ['/stories/', '/stories', '/deep/stories/']) {
+    const url = fw.storyUrl(base, 's1');
+    assert.equal(url, base + 's1/');
+    assert.ok(!url.startsWith('stories/'));
+  }
+});
+
+test('sectionUrl keeps the layout base and falls back to the root', () => {
+  assert.equal(fw.sectionUrl('/teams/', '/teams/'), '/teams/');
+  assert.equal(fw.sectionUrl('/following/', '/following/'), '/following/');
+  assert.equal(fw.sectionUrl(null, '/teams/'), '/teams/');
+  assert.equal(fw.sectionUrl('', '/following/'), '/following/');
+});
+
 test('ageLabel formats relative ages and stays blank for skew', () => {
   const now = Date.parse('2026-12-16T12:00:00Z');
   assert.equal(fw.ageLabel('2026-12-16T11:58:00Z', now), '2m ago');

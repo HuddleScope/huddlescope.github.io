@@ -117,8 +117,9 @@ test.describe('the My teams sidebar panel', () => {
     await page.goto('/');
     await expect(panel(page)).toBeVisible();
     await expect(panel(page)).toContainText('You follow 2 teams.');
-    await expect(panel(page).locator('a', { hasText: 'Manage' })).toHaveAttribute('href', 'teams/');
-    await expect(panel(page).locator('a', { hasText: 'View my feed' })).toHaveAttribute('href', 'following/');
+    // Issue #605: base-path-aware, site-root-relative section links.
+    await expect(panel(page).locator('a', { hasText: 'Manage' })).toHaveAttribute('href', '/teams/');
+    await expect(panel(page).locator('a', { hasText: 'View my feed' })).toHaveAttribute('href', '/following/');
 
     await page.locator('[data-my-teams-panel] [data-following-clear]').click();
     await expect(panel(page)).toBeHidden();
@@ -162,6 +163,10 @@ test.describe('the /following/ feed', () => {
       'A lookback',
     ]);
     await expect(page.locator('.following-item').first().locator('.following-meta')).toHaveText(/^NFL \u00b7 /);
+    // Issue #605: feed links are site-root-relative — /stories/<slug>/,
+    // never /following/stories/<slug>/ (the 404 this ticket fixes).
+    await expect(items.first()).toHaveAttribute('href', '/stories/shared-story/');
+    await expect(items.nth(3)).toHaveAttribute('href', '/stories/undated-lookback/');
   });
 
   test('a story about two followed teams appears once', async ({ page }) => {

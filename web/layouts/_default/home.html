@@ -503,7 +503,7 @@
                  while at least one team is followed on this device and
                  fills it with the count plus Manage and View my feed.
                  It reserves no space while empty. */}}
-            <div class="sidebar-panel" data-my-teams-panel hidden>
+            <div class="sidebar-panel" data-my-teams-panel data-teams-base="{{ "teams/" | relURL }}" data-following-base="{{ "following/" | relURL }}" hidden>
               <div class="section-heading"><h2 id="my-teams-heading">My teams</h2><span class="section-line" aria-hidden="true"></span></div>
             </div>
             {{ with hugo.Data.homepage.tagCloud }}
