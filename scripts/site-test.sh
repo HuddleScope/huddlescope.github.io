@@ -3881,6 +3881,27 @@ ARCHIVE_BULK_UNIQUE=$(printf '%s\n' "${ARCHIVE_BULK_IDS[@]}" | sort -u | wc -l |
 log "PASS: HS-573 date archive (a month resolved once per build, complete across its pages)"
 
 # =============================================================================
+# Issue #34 (HS-034): static build size budget
+# =============================================================================
+
+# The static build must stay inside the budgets defined in
+# docs/performance-budgets.md, which are derived from the GitHub Pages free
+# tier limits (a published site may be no larger than 1 GB; see
+# https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits).
+# This check bounds the fixture build on every PR; the production build is
+# bounded by SITE_PUBLISH_MAX_BYTES (default 64 MiB) in
+# .github/workflows/publish-site.yml. Measured fixture baseline: ~2.5 MB
+# (Dec 2026). Raise SITE_FIXTURE_MAX_BYTES only with measured evidence.
+SITE_FIXTURE_MAX_BYTES="${SITE_FIXTURE_MAX_BYTES:-10485760}"  # 10 MiB
+FIXTURE_SITE_KB=$(du -sk "$WEB_DIR/public" | awk '{print $1}')
+FIXTURE_SITE_BYTES=$((FIXTURE_SITE_KB * 1024))
+if [[ "$FIXTURE_SITE_BYTES" -gt "$SITE_FIXTURE_MAX_BYTES" ]]; then
+  log "FAIL: HS-034: the fixture site build is ${FIXTURE_SITE_BYTES} bytes, over the ${SITE_FIXTURE_MAX_BYTES}-byte budget (SITE_FIXTURE_MAX_BYTES); see docs/performance-budgets.md"
+  exit 1
+fi
+log "PASS: HS-034 static build size budget (fixture site ${FIXTURE_SITE_BYTES} bytes ≤ ${SITE_FIXTURE_MAX_BYTES} bytes)"
+
+# =============================================================================
 # Issue #251 / PUB-05: the repository tree was not touched
 # =============================================================================
 if [[ "$(site_tree_digest "$SRC_WEB_DIR")" != "$WEB_DIGEST_BEFORE" ]]; then

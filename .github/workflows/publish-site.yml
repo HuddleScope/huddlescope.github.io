@@ -538,6 +538,24 @@ jobs:
           fi
           echo "No demo markers in web/public/"
 
+      - name: Verify static build size budget
+        if: steps.make-site.conclusion == 'success'
+        run: |
+          # Issue #34 (HS-034): the production static build must stay inside
+          # the budget defined in docs/performance-budgets.md — GitHub Pages
+          # caps a published site at 1 GB and the budget keeps a wide margin
+          # under it. Fail BEFORE any Pages upload; raise
+          # SITE_PUBLISH_MAX_BYTES only with measured evidence (issue #34).
+          set -euo pipefail
+          MAX_BYTES="${SITE_PUBLISH_MAX_BYTES:-67108864}"  # 64 MiB
+          TOTAL_KB=$(du -sk web/public | awk '{print $1}')
+          TOTAL_BYTES=$((TOTAL_KB * 1024))
+          echo "Static build size: ${TOTAL_BYTES} bytes (budget ${MAX_BYTES} bytes)"
+          if [ "$TOTAL_BYTES" -gt "$MAX_BYTES" ]; then
+            echo "::error::Production build (${TOTAL_BYTES} bytes) exceeds the static size budget (${MAX_BYTES} bytes). See docs/performance-budgets.md before raising SITE_PUBLISH_MAX_BYTES."
+            exit 1
+          fi
+
       # Issue #250 / PUB-04 (AC6): rendered-HTML verification against the
       # candidate the consumer projected (a fresh, deterministic projection of
       # the same pinned artifact), so a skeleton/zero-story render from a

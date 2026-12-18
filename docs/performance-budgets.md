@@ -1,0 +1,88 @@
+# Performance budgets (issue #34 / HS-034)
+
+The budgets that keep HuddleScope inside the GitHub Pages free tier, where
+each one is enforced, and how to re-measure them. Every budget here is a
+number with a measured baseline; raising one requires measured evidence in
+the pull request (the same rule `tests/visual/budgets.json` follows).
+
+## Contents
+
+- [GitHub Pages limits](#github-pages-limits)
+- [Static build size](#static-build-size)
+- [Page weight](#page-weight)
+- [RSS feed sizes](#rss-feed-sizes)
+- [CI performance](#ci-performance)
+
+## GitHub Pages limits
+
+The site is served by GitHub Pages on the free plan. Official limits
+(https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits,
+re-verified December 2026):
+
+| Limit | Value |
+| --- | --- |
+| Published site size | **1 GB** (hard) |
+| Source repository size | 1 GB recommended |
+| Bandwidth | 100 GB/month (soft) |
+| Pages deployments | timeout after 10 minutes |
+
+Exceeding the published-size limit means the site may stop being served.
+The budgets below keep every build far under it and catch pathological
+growth (a committed media regression, an unbounded listing, a feed that
+grew past its cap) on the machine that caused it, not after deployment.
+
+## Static build size
+
+The whole rendered site (`web/public`) is bounded at two build levels. The
+number that matters for GitHub Pages is the production build; the fixture
+budget is the per-PR guard, because CI never builds the production site
+outside the publication workflow.
+
+| Build | Budget | Env override | Enforced by | Baseline |
+| --- | --- | --- | --- | --- |
+| Fixture build (`scripts/site-test.sh`) | 10 MiB | `SITE_FIXTURE_MAX_BYTES` | `make site-test`, CI `site.yml` and the `cli` job | ~2.5 MB (88 files, Dec 2026) |
+| Production build (`publish-site.yml`) | 64 MiB | `SITE_PUBLISH_MAX_BYTES` | the "Verify static build size budget" step, before any Pages upload | <10 MB estimate (ops-runbook free-tier review); re-measure from the workflow log |
+
+The production budget is 16× under the 1 GB published-site limit: with
+~7k stories the site renders well under 10 MB, so 64 MiB is headroom for
+coverage growth, not a target to approach. Size grows with the story and
+scope count, not with time: story pages carry structured params only
+(no publisher text, no raw HTML — see `web/content/stories/_content.gotmpl`),
+and every paginated listing is bounded by the caps in `web/hugo.toml`
+(`[params.archive] pageSize`, `[params.search] maxEntries`, `[services.rss]
+limit`).
+
+Re-measure locally (fixture build, never touches `web/`):
+
+```bash
+TMP=$(mktemp -d) && cp -R web "$TMP/web" \
+  && cp web/fixtures/{homepage,feeds,sources}.json "$TMP/web/data/" \
+  && hugo -s "$TMP/web" --quiet && du -sh "$TMP/web/public" && rm -rf "$TMP"
+```
+
+The production number is in every `publish-site.yml` run log
+("Static build size: N bytes").
+
+## Page weight
+
+Per-page transfer budgets (bytes and requests on the initial mobile load,
+CLS) live in `tests/visual/budgets.json` and are enforced by
+`media.spec.mjs` on the visual fixture build in CI. Current caps: home
+300 kB, story pages 217 kB, directories and `/sources/` individually
+capped — every raise is recorded with its measured evidence in the file's
+`$comment`. Details: [visual-testing.md](visual-testing.md#story-photographs-performance-and-accessibility-budgets).
+
+## RSS feed sizes
+
+Each feed carries at most 50 items (`[services.rss] limit`), so the total
+stays linear in the scope count. CI-enforced fixture budgets: largest
+single feed 64 KiB (`RSS445_MAX_BYTES`), all feeds combined 1 MiB
+(`RSS445_TOTAL_BYTES`). Details and the `rss-validate.py report`
+re-measurement: [rss-publication.md](rss-publication.md#performance-baseline-and-budgets).
+
+## CI performance
+
+CI wall-time targets and the measured results live in
+[ci-performance.md](ci-performance.md). Like the other budgets, these are
+goals documented there, not blocking checks — hosted-runner timings are
+too noisy to gate on.
