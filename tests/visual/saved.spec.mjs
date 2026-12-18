@@ -201,9 +201,15 @@ test.describe('the /saved/ page', () => {
     await expect(items.first()).toHaveAttribute('href', '/stories/week-12-injury-report-three-starters-limited-one-added-to-taxi/');
     await expect(page.locator('[data-saved-status]')).toBeEmpty();
     await expect(page.locator('[data-saved-empty]')).toBeHidden();
+    // The headline opens the story detail dialog (story-dialog.js),
+    // which loads /stories/<slug>/ — proof the link is not a 404.
     await items.first().click();
-    await page.waitForURL('**/stories/week-12-injury-report-three-starters-limited-one-added-to-taxi/');
-    await expect(page.locator('[data-story-page]')).toBeVisible();
+    const dialog = page.locator('[data-story-dialog]');
+    await expect(dialog).toBeVisible();
+    await expect(dialog).toHaveAttribute('data-story-dialog', '/stories/week-12-injury-report-three-starters-limited-one-added-to-taxi/');
+    await expect(dialog.locator('.story-detail h1, h1').first()).toContainText('Week 12 injury report');
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
   });
 
   test('removal from Saved works from the page and updates the count', async ({ page }) => {
