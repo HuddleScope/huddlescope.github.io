@@ -36,7 +36,7 @@ const DefaultAPIBase = "https://api.github.com"
 
 // TokenEnv optionally names a GitHub token for the API calls, so a private
 // or rate-limited environment can authenticate. Public pulls need no token.
-const TokenEnv = "HSC_CATALOG_GH_TOKEN"
+const TokenEnv = "HSC_CATALOG_GH_TOKEN" // #nosec G101: the name of a token env var, not a credential
 
 // Fetch index file name inside the cache directory.
 const fetchIndexFile = "index.json"
@@ -371,7 +371,7 @@ func downloadRelease(ctx context.Context, f *Fetcher, rel ghRelease, cacheDir, l
 	if err := os.RemoveAll(dir); err != nil {
 		return err
 	}
-	if err := os.MkdirAll(dir, 0o755); err != nil {
+	if err := os.MkdirAll(dir, 0o750); err != nil {
 		return err
 	}
 	if len(rel.Assets) == 0 {
@@ -420,7 +420,7 @@ func swapCached(cacheDir, league string) error {
 	target := filepath.Join(cacheDir, league)
 	staging := filepath.Join(cacheDir, stagingPrefix+league+"-new")
 	old := filepath.Join(cacheDir, stagingPrefix+league+"-old")
-	if err := os.MkdirAll(cacheDir, 0o755); err != nil {
+	if err := os.MkdirAll(cacheDir, 0o750); err != nil {
 		return err
 	}
 	_ = os.RemoveAll(old)
@@ -463,7 +463,7 @@ func writeIndex(opts *FetchOptions, league, tag, digest string) error {
 
 // cachedDigest returns the content digest of the league's cached catalog.
 func cachedDigest(cacheDir, league string) (string, bool) {
-	b, err := os.ReadFile(filepath.Join(cacheDir, league, ManifestFile))
+	b, err := os.ReadFile(filepath.Join(cacheDir, league, ManifestFile)) // #nosec G304: cache directory chosen by the operator
 	if err != nil {
 		return "", false
 	}
@@ -503,7 +503,7 @@ type CacheStatus struct {
 // touches the network — the offline posture of the consumers is the point.
 func InspectCache(cacheDir string) ([]CacheStatus, error) {
 	index := fetchIndex{Leagues: map[string]fetchEntry{}}
-	if b, err := os.ReadFile(filepath.Join(cacheDir, fetchIndexFile)); err == nil {
+	if b, err := os.ReadFile(filepath.Join(cacheDir, fetchIndexFile)); err == nil { // #nosec G304: cache directory chosen by the operator
 		_ = json.Unmarshal(b, &index)
 	}
 	names := map[string]bool{}
