@@ -12,7 +12,7 @@
        /following/index.json, fetched on first use only. No account, no
        server writes. */}}
   <section class="content-list following-page" aria-labelledby="following-heading" data-following-page
-    data-following-index="{{ printf "%sindex.json" .RelPermalink }}">
+    data-following-index="{{ printf "%sindex.json" .RelPermalink }}" data-stories-base="{{ "stories/" | relURL }}">
     <header class="page-header">
       <h1 class="content-title" id="following-heading">Your feed</h1>
       <p class="content-intro">The recent stories from the teams you follow, newest first.</p>

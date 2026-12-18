@@ -28,7 +28,12 @@
 //                                   revealed while at least one team is
 //                                   followed
 //   [data-following-page]           the /following/ page;
-//                                   data-following-index the index URL
+//                                   data-following-index the index URL,
+//                                   data-stories-base the story pages'
+//                                   baseURL-aware base path (#605)
+//   [data-my-teams-panel]           the sidebar panel; data-teams-base
+//                                   and data-following-base the
+//                                   baseURL-aware section paths (#605)
 //   [data-following-status]         the status line (role="status")
 //   [data-following-feed]           the merged feed list
 //   [data-following-controls]       the league filter + clear row
@@ -190,6 +195,24 @@
     return leagues;
   }
 
+  // Base-path-aware URLs (issue #605 / HS-RD-16): every link the script
+  // builds resolves the same on any page it runs on, so the feed on
+  // /following/ never links to /following/stories/... (a 404) and the
+  // home sidebar never depends on where it is rendered. A missing or
+  // empty base falls back to the site-root path. The slug is
+  // percent-encoded and story URLs always end in "/" (the pages are
+  // directories).
+  function storyUrl(base, slug) {
+    var prefix = base == null || base === '' ? '/stories/' : String(base);
+    return prefix + encodeURIComponent(slug || '') + '/';
+  }
+
+  // A section index path ("/teams/", "/following/") from its layout-
+  // provided base, with the site-root fallback when absent.
+  function sectionUrl(base, fallback) {
+    return base == null || base === '' ? fallback : String(base);
+  }
+
   // Relative age for the feed's time chips ("2h ago"); blank when the
   // date is missing, invalid or from a badly skewed clock.
   function ageLabel(at, now) {
@@ -293,9 +316,11 @@
       var summary = el('p', 'my-teams-summary', 'You follow ' + ids.length + (ids.length === 1 ? ' team.' : ' teams.'));
       var links = el('p', 'my-teams-links');
       var manage = el('a', 'my-teams-link', 'Manage');
-      manage.href = 'teams/';
+      // Section bases come from the panel's own attributes, so the
+      // links stay canonical wherever the panel renders (issue #605).
+      manage.href = sectionUrl(panel.getAttribute('data-teams-base'), '/teams/');
       var feed = el('a', 'my-teams-link', 'View my feed');
-      feed.href = 'following/';
+      feed.href = sectionUrl(panel.getAttribute('data-following-base'), '/following/');
       links.appendChild(manage);
       links.appendChild(document.createTextNode(' \u00b7 '));
       links.appendChild(feed);
@@ -370,11 +395,13 @@
 
     var merged = mergeStories(state.index, state.ids, state.league);
     var list = el('ul', 'following-list');
+    var pageEl = doc.querySelector('[data-following-page]');
+    var storiesBase = pageEl ? pageEl.getAttribute('data-stories-base') : null;
     for (var i = 0; i < merged.items.length; i++) {
       var item = merged.items[i];
       var li = el('li', 'following-item');
       var link = el('a', 'following-link', item.t);
-      link.href = 'stories/' + item.s + '/';
+      link.href = storyUrl(storiesBase, item.s);
       li.appendChild(link);
       var meta = [];
       if (item.lg) meta.push(item.lg);
@@ -541,6 +568,8 @@
     toggleId: toggleId,
     mergeStories: mergeStories,
     leagueOptions: leagueOptions,
+    storyUrl: storyUrl,
+    sectionUrl: sectionUrl,
     ageLabel: ageLabel,
     loadingText: loadingText,
     emptyText: emptyText,
