@@ -3889,7 +3889,8 @@ log "PASS: HS-573 date archive (a month resolved once per build, complete across
 # tier limits (a published site may be no larger than 1 GB; see
 # https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits).
 # This check bounds the fixture build on every PR; the production build is
-# bounded by SITE_PUBLISH_MAX_BYTES (default 64 MiB) in
+# bounded by SITE_PUBLISH_MAX_BYTES (default 768 MiB, raised 2026-12-19
+# with measured evidence — issue #620) in
 # .github/workflows/publish-site.yml. Measured fixture baseline: ~2.5 MB
 # (Dec 2026). Raise SITE_FIXTURE_MAX_BYTES only with measured evidence.
 SITE_FIXTURE_MAX_BYTES="${SITE_FIXTURE_MAX_BYTES:-10485760}"  # 10 MiB

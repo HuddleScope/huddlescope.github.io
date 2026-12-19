@@ -27,9 +27,11 @@ re-verified December 2026):
 | Pages deployments | timeout after 10 minutes |
 
 Exceeding the published-size limit means the site may stop being served.
-The budgets below keep every build far under it and catch pathological
-growth (a committed media regression, an unbounded listing, a feed that
-grew past its cap) on the machine that caused it, not after deployment.
+The budgets below catch pathological growth (a committed media regression,
+an unbounded listing, a feed that grew past its cap) on the machine that
+caused it, not after deployment. Note that the production build is not far
+under the limit yet: it is measured at ~690 MB (see below) and issue #620
+tracks getting it back to real headroom.
 
 ## Static build size
 
@@ -41,16 +43,26 @@ outside the publication workflow.
 | Build | Budget | Env override | Enforced by | Baseline |
 | --- | --- | --- | --- | --- |
 | Fixture build (`scripts/site-test.sh`) | 10 MiB | `SITE_FIXTURE_MAX_BYTES` | `make site-test`, CI `site.yml` and the `cli` job | ~2.5 MB (88 files, Dec 2026) |
-| Production build (`publish-site.yml`) | 64 MiB | `SITE_PUBLISH_MAX_BYTES` | the "Verify static build size budget" step, before any Pages upload | <10 MB estimate (ops-runbook free-tier review); re-measure from the workflow log |
+| Production build (`publish-site.yml`) | 768 MiB | `SITE_PUBLISH_MAX_BYTES` | the "Verify static build size budget" step, before any Pages upload | 690,135,040 bytes measured 2026-12-19 (13,354 stories, run 50471038215); ~52 KB per story |
 
-The production budget is 16× under the 1 GB published-site limit: with
-~7k stories the site renders well under 10 MB, so 64 MiB is headroom for
-coverage growth, not a target to approach. Size grows with the story and
-scope count, not with time: story pages carry structured params only
-(no publisher text, no raw HTML — see `web/content/stories/_content.gotmpl`),
-and every paginated listing is bounded by the caps in `web/hugo.toml`
-(`[params.archive] pageSize`, `[params.search] maxEntries`, `[services.rss]
-limit`).
+The production budget started at 64 MiB based on an **unmeasured estimate**
+("~7k stories renders well under 10 MB") and blocked every publication run
+after it merged (2026-12-18, issue #34's gate). Measurement told a different
+story: the rendered site is ~52 KB per story all-in — 16,493 pages plus 2,751
+aliases and 3,273 paginator pages for 13,354 stories — so the gate was raised
+to 768 MiB with the measured number above as evidence. That is only ~75% of
+the 1 GB hard limit and it grows with every ingested story, so it is a
+stopgap, not a ceiling: **issue #620** tracks shrinking the build (paginator
+depth, site chrome, an archive rendering policy) and lowering this budget
+again once the build is measurably smaller.
+
+Size grows with the story and scope count, not with time: story pages carry
+structured params only (no publisher text, no raw HTML — see
+`web/content/stories/_content.gotmpl`), and every paginated listing is bounded
+by the caps in `web/hugo.toml` (`[params.archive] pageSize`,
+`[params.search] maxEntries`, `[services.rss] limit`). The bulk of the build
+is page **count**, not per-page weight: see the measured breakdown in
+[issue #620](https://github.com/HuddleScope/huddlescope.github.io/issues/620).
 
 Re-measure locally (fixture build, never touches `web/`):
 

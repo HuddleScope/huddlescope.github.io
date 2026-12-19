@@ -546,8 +546,13 @@ jobs:
           # caps a published site at 1 GB and the budget keeps a wide margin
           # under it. Fail BEFORE any Pages upload; raise
           # SITE_PUBLISH_MAX_BYTES only with measured evidence (issue #34).
+          # Raised 64 MiB -> 768 MiB on 2026-12-19: the measured production
+          # build is 690,135,040 bytes (13,354 stories, run 50471038215);
+          # the old budget was an unmeasured estimate. 768 MiB is a stopgap
+          # under the 1 GB Pages limit — issue #620 tracks shrinking the
+          # build and lowering this budget again.
           set -euo pipefail
-          MAX_BYTES="${SITE_PUBLISH_MAX_BYTES:-67108864}"  # 64 MiB
+          MAX_BYTES="${SITE_PUBLISH_MAX_BYTES:-805306368}"  # 768 MiB
           TOTAL_KB=$(du -sk web/public | awk '{print $1}')
           TOTAL_BYTES=$((TOTAL_KB * 1024))
           echo "Static build size: ${TOTAL_BYTES} bytes (budget ${MAX_BYTES} bytes)"
