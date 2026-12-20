@@ -31,7 +31,12 @@ The budgets below catch pathological growth (a committed media regression,
 an unbounded listing, a feed that grew past its cap) on the machine that
 caused it, not after deployment. Note that the production build is not far
 under the limit yet: it is measured at ~690 MB (see below) and issue #620
-tracks getting it back to real headroom.
+tracks getting it back to real headroom. As an emergency lever (issue #622,
+HS-038) the publication supervisor exports a **7-day** routine content window
+(`HSC_CONTENT_RETENTION_DAYS: "7"`) instead of the 14-day default, cutting
+the story count and the build size while the structural work (#623, #624)
+lands; the window goes back to 14 days with measured evidence once the build
+is structurally smaller.
 
 ## Static build size
 

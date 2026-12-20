@@ -158,6 +158,14 @@ jobs:
       HSC_STORAGE_BACKEND: turso
       HSC_RUNNER_ORIGIN: github-backup
       HSC_LOOKBACK: 24h
+      # Issue #622 (HS-038, emergency lever for #620): the export builds every
+      # projection from one read of the routine content window (issue #427).
+      # 7 days instead of the 14-day default shrinks the rendered build from
+      # ~734 MB toward ~260-300 MB, buying headroom under the 768 MiB gate and
+      # the GitHub Pages 1 GB limit while #623/#624 shrink the build
+      # structurally. Raise this back to 14 with measured evidence once those
+      # land (docs/performance-budgets.md).
+      HSC_CONTENT_RETENTION_DAYS: "7"
       SOURCE_SHA: ${{ needs.resolve.outputs.sha }}
       TURSO_DATABASE_URL: ${{ secrets.TURSO_DATABASE_URL }}
       TURSO_AUTH_TOKEN: ${{ secrets.TURSO_AUTH_TOKEN }}
