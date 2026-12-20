@@ -1203,7 +1203,11 @@ separate and much shorter: clustering, ranking, the committed homepage and the
 story pages only read stories published in the last **14 days**
 (`HSC_CONTENT_RETENTION_DAYS`, default `14`; it must not exceed
 `HSC_RETENTION_DAYS`). Older rows stay in the database for audit, import and
-reprocessing; they are not deleted by this change.
+reprocessing; they are not deleted by this change. The publication supervisor
+currently exports a **7-day** window (`HSC_CONTENT_RETENTION_DAYS: "7"` in
+`publish-site.yml`) as the emergency headroom lever of issue #622 while
+#623/#624 shrink the build structurally; raise it back to 14 with measured
+evidence in `docs/performance-budgets.md` once they land.
 
 - **One as-of per run.** `export run` resolves the effective clock once
   (`HSC_FAKE_NOW` in dev, wall clock in production) and uses it for the
