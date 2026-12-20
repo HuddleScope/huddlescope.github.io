@@ -3,14 +3,18 @@
 
        Stories: one entry per story of the `storyPages` projection, newest
        publication first, capped at [params.search] maxEntries so the
-       download stays small; older stories stay reachable through the date
-       archive, the topic pages and the paginated story archive. The index
-       is built at publication time from the same projection the pages come
-       from, so it can never name a story the site does not publish. A slug
-       the projection repeats is indexed from its owning entry — the last
-       one, exactly like the stories adapter (issue #345) — so a result
-       always matches the story page it links to. Stories whose owning
-       entry has no publication date sort last (they have no month either).
+       download stays bounded. Issue #623 (HS-039) raised the production
+       cap to 20,000 so the index covers the whole content window: every
+       story with a page stays findable in the search dialog. Older stories
+       stay reachable through the date archive (months and
+       /archive/undated/), the topic pages and the paginated story archive.
+       The index is built at publication time from the same projection the
+       pages come from, so it can never name a story the site does not
+       publish. A slug the projection repeats is indexed from its owning
+       entry — the last one, exactly like the stories adapter (issue #345)
+       — so a result always matches the story page it links to. Stories
+       whose owning entry has no publication date sort last (they have no
+       month either).
 
        Teams (issue #565): one entry per team that has a page, sorted by
        name and capped at [params.search] maxTeams. The global search

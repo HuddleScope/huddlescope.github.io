@@ -13,6 +13,7 @@ feature degrades to plain links without JavaScript.
 | Story archive (newest first) | `/stories/`, `/stories/page/N/` | `layouts/stories/list.html`, order from `partials/stories/archive-order.html` (issue #506) |
 | Date archive index | `/archive/` | `layouts/archive/taxonomy.html` |
 | One month | `/archive/<YYYY-MM>/`, `/archive/<YYYY-MM>/page/N/` | `layouts/archive/term.html` |
+| Undated stories | `/archive/undated/` (issue #623 / HS-039) | `layouts/archive/term.html` |
 | People and topics | `/people/`, `/topics/`, term pages | `layouts/partials/entity-term.html` (issues #264/#265) |
 | Headline search | form on `/stories/` | `partials/site-search.html` + `assets/js/site-search.js` over `/search/index.json` |
 
@@ -36,9 +37,10 @@ from the same `storyPages` projection the story pages are built from:
   including the title;
 - a story belongs to the month of its `lastPublishedAt`, capped at
   generation time (issue #446);
-- stories **without** a publication date get no month, no month page and no
-  term — they live only in the newest-first story archive (and, undated, in
-  the search index with an empty month);
+- stories **without** a publication date get no month, but they do get the
+  `/archive/undated/` term (issue #623 / HS-039): a server-rendered home in
+  the date archive, slug-sorted, listed under "Without a date" on the
+  `/archive/` index. They are also in the search index with an empty month;
 - ordering is deterministic everywhere (slug ascending, then date
   descending, stable sorts), so rebuilds are byte-identical.
 
@@ -53,6 +55,17 @@ slugs inline made a month quadratic in its own size, the same trap the note
 in `partials/stories/archive-order.html` records for `/stories/` in issue
 #506). Page size is `[params.archive] pageSize`, shared with every other
 paginated listing.
+
+The month pages, `/stories/` and `/archive/undated/` are **never
+depth-capped**. The per-entity listings — team pages, people/topic term
+pages and the league story archives — bound their paginator tree at
+`[params.archive] maxPages` (default 10, `0` disables) instead (issue #623 /
+HS-039): the listing truncates to the newest `maxPages × pageSize` stories
+and renders a no-JavaScript cap note linking past the cap (the league story
+archive, `/stories/` or the month archive). The paginator pages were 36 % of
+the production build (#620); the cap keeps them from growing without bound
+while the universal paths stay the complete, server-rendered route to every
+story.
 
 Neither the archive nor its month pages publish a feed: taxonomy and term
 outputs are HTML only (the same decision as the RSS scoping in issues
@@ -72,12 +85,13 @@ the dedicated `content/search/_index.md` page. It carries, per entry:
 
 Nothing else: never credentials, tokens, internal IDs or publisher
 infrastructure. The index is newest first (undated stories last, slug
-ascending) and capped by `[params.search] maxEntries` (default 2000) so the
-download stays small — production scale is ~24 stories per day, so the cap
-covers roughly three months; older stories stay reachable through the date
-archive, the topic pages and the paginated story archive. Raising the cap
-grows the JSON roughly linearly; the status line tells readers when the cap
-is in effect ("searching the N most recent stories").
+ascending) and capped by `[params.search] maxEntries` (20,000 since
+issue #623 / HS-039 — enough to cover the whole content window, ~2 MB of
+JSON at production scale) so the download stays bounded; older stories stay
+reachable through the date archive, the topic pages and the paginated story
+archive. Raising the cap grows the JSON roughly linearly; the status line
+tells readers when the cap is in effect ("searching the N most recent
+stories").
 
 The page publishes no HTML (`outputs = ["searchIndex"]`) and no feed.
 
@@ -117,6 +131,11 @@ for the unit tests in `tests/js/site-search.test.mjs`.
   pages on its own, the term layout reads the month through `partialCached`
   keyed by the month, and a 30-story month at `pageSize=7` lists all 30
   stories exactly once across its five pages, newest first.
+- `scripts/site-test.sh` (HS-039 block): a team page and a league story
+  archive built beyond `[params.archive] maxPages` stop at the cap, keep the
+  uncapped total in their headers, carry the no-JavaScript cap note, and
+  `/stories/` plus the month pages render every page uncapped; `maxPages=0`
+  disables the cap entirely.
 - `tests/js/site-search.test.mjs`: the pure helpers and the status wording.
 - `tests/visual/search.spec.mjs`: the no-JavaScript fallback, month
   grouping, search interaction, accessibility of shown results and the

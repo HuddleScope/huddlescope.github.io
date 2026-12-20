@@ -63,9 +63,14 @@ again once the build is measurably smaller.
 
 Size grows with the story and scope count, not with time: story pages carry
 structured params only (no publisher text, no raw HTML — see
-`web/content/stories/_content.gotmpl`), and every paginated listing is bounded
-by the caps in `web/hugo.toml` (`[params.archive] pageSize`,
-`[params.search] maxEntries`, `[services.rss] limit`). The bulk of the build
+`web/content/stories/_content.gotmpl`). The per-entity listings — team pages,
+people/topic pages and the league story archives — bound their paginator
+depth at `[params.archive] maxPages` (issue #623 / HS-039), and every feed
+and listing is bounded by the caps in `web/hugo.toml` (`[params.archive]
+pageSize`, `[params.search] maxEntries`, `[services.rss] limit`). The
+universal paths (`/stories/`, the month pages, `/archive/undated/`) are
+intentionally uncapped so the complete archive stays reachable without
+JavaScript — that is the remaining page-count floor. The bulk of the build
 is page **count**, not per-page weight: see the measured breakdown in
 [issue #620](https://github.com/HuddleScope/huddlescope.github.io/issues/620).
 

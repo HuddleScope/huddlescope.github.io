@@ -3639,9 +3639,11 @@ if ! HUGO_PARAMS_ARCHIVE_PAGESIZE=1 hugo -s "$ARCHIVE_WS" --destination "$ARCHIV
 fi
 
 # Index: months grouped by year, newest year and month first, with counts.
+# Issue #623 (HS-039): the undated group adds a third "Without a date"
+# heading next to the two year headings.
 ARCHIVE_INDEX="$ARCHIVE_OUT/archive/index.html"
-[[ "$(grep -o 'class="archive-year-title"' "$ARCHIVE_INDEX" | wc -l | tr -d ' ')" == "2" ]] \
-  || hs033_fail "the archive index must group the months by year (2 years)"
+[[ "$(grep -o 'class="archive-year-title"' "$ARCHIVE_INDEX" | wc -l | tr -d ' ')" == "3" ]] \
+  || hs033_fail "the archive index must group the months by year (2 years) plus the undated group"
 YEAR_POS_2024=$(grep -n '>2024<' "$ARCHIVE_INDEX" | head -1 | cut -d: -f1)
 YEAR_POS_2023=$(grep -n '>2023<' "$ARCHIVE_INDEX" | head -1 | cut -d: -f1)
 [[ -n "$YEAR_POS_2024" && "$YEAR_POS_2024" -lt "$YEAR_POS_2023" ]] \
@@ -3656,8 +3658,27 @@ grep -q 'Looking for the newest coverage? <a href="/stories/">Browse every story
   || hs033_fail "the archive index must point to the newest-first story archive"
 
 # Stories whose owning entry has no publication date get no month: no
-# /archive/2024-02/ (the flip story) and none for the undated stories.
+# /archive/2024-02/ (the flip story). Issue #623 (HS-039): instead they get
+# the undated term, /archive/undated/ — a server-rendered home in the date
+# archive for stories the month grouping cannot place.
 [[ ! -d "$ARCHIVE_OUT/archive/2024-02" ]] || hs033_fail "an undated owning entry must not create a month"
+UNDATED="$ARCHIVE_OUT/archive/undated"
+[[ -f "$UNDATED/index.html" ]] || hs033_fail "the undated term must be published at /archive/undated/"
+grep -q '<h1 class="content-title" id="archive-month-heading">Undated stories</h1>' "$UNDATED/index.html" \
+  || hs033_fail "the undated page needs its own H1"
+grep -q '<a href="/stories/archive-case-flip/">' "$UNDATED/index.html" \
+  || hs033_fail "the undated page must list the story whose owning entry is undated"
+# This case builds at pagesize 1: page/1/ is a redirect stub and the second
+# undated story renders on the following page.
+grep -q '<a href="/stories/archive-case-undated/">' "$UNDATED/page/2/index.html" \
+  || hs033_fail "the undated page must list the plain undated stories"
+grep -q 'Without a date' "$ARCHIVE_INDEX" \
+  || hs033_fail "the archive index must group the undated stories"
+grep -q '<a href="/archive/undated/">Undated stories</a><span class="archive-count">2 stories</span>' "$ARCHIVE_INDEX" \
+  || hs033_fail "the archive index must link the undated group with its story count"
+if grep -q 'Looking for another month?' "$UNDATED/index.html"; then
+  hs033_fail "the undated page must not offer month navigation as if it were a month"
+fi
 [[ "$(site_story_pages "$ARCHIVE_OUT")" == "7" ]] || hs033_fail "the archive case must render its 7 unique story pages"
 
 # Month pages: newest first, pre-rendered pagination, pager without JS.
@@ -3706,7 +3727,7 @@ FIELDS=$(jq -r '.entries[0] | keys_unsorted | join(",")' "$SEARCH_INDEX")
 [[ "$FIELDS" == "at,m,s,src,t" || "$FIELDS" == "at,lg,m,s,src,t" \
    || "$FIELDS" == "at,i,m,s,src,t" || "$FIELDS" == "at,i,lg,m,s,src,t" ]] \
   || hs033_fail "the search index may carry public fields only (got '$FIELDS')"
-[[ "$(jq -r '.maxEntries' "$SEARCH_INDEX")" == "2000" ]] || hs033_fail "the search index must declare its cap"
+[[ "$(jq -r '.maxEntries' "$SEARCH_INDEX")" == "20000" ]] || hs033_fail "the search index must declare its cap"
 
 # The cap: maxEntries=1 publishes exactly one entry (newest first).
 SEARCH_CAP_OUT="$WORK_DIR/case-archive-search-cap"
@@ -3726,7 +3747,7 @@ fi
 [[ ! -f "$ARCHIVE_OUT/search/index.html" ]] || hs033_fail "/search/ must not render an HTML page"
 
 # The sitemap lists the archive pages and the search index.
-for entry in '/archive/' '/archive/2024-03/' '/archive/2023-04/' '/search/index.json'; do
+for entry in '/archive/' '/archive/2024-03/' '/archive/2023-04/' '/archive/undated/' '/search/index.json'; do
   grep -q "<loc>https://huddlescope.github.io$entry</loc>" "$ARCHIVE_OUT/sitemap.xml" \
     || hs033_fail "the sitemap must list $entry"
 done
@@ -3879,6 +3900,100 @@ ARCHIVE_BULK_UNIQUE=$(printf '%s\n' "${ARCHIVE_BULK_IDS[@]}" | sort -u | wc -l |
   || hs573_fail "a 30-story month at pageSize 7 must stop at page 5"
 
 log "PASS: HS-573 date archive (a month resolved once per build, complete across its pages)"
+
+# =============================================================================
+# Issue #623 / HS-039: pagination depth cap on the per-entity listings
+# =============================================================================
+# The per-entity listings (team pages, league story archives) bound their
+# paginator tree at [params.archive] maxPages so a listing can never grow an
+# unbounded /page/N/ subtree (#620's 203 MB of paginator pages). The
+# universal paths are never capped and stay the no-JavaScript route to the
+# complete archive: /stories/, the month pages (guarded by HS-573 above) and
+# /archive/undated/ (guarded by HS-033 above).
+log "TEST: HS-039 pagination depth cap"
+hs039_fail() { log "FAIL: HS-039: $*"; exit 1; }
+
+# The cap case: the leagues fixture plus 14 older-dated chiefs stories, so
+# the team's recent list holds 14 stories (its one ranked story is excluded
+# from recent) and the NFL listing holds 16 story pages. Built at pageSize 5
+# with maxPages 2: every capped listing stops at 10 stories / 2 pages.
+CAP_WS="$WORK_DIR/case-cap"
+fixture_workspace "$CAP_WS" leagues
+jq '
+  ([range(0; 14)] | map(
+    . as $i | ("hs039-cap-" + ($i | tostring)) as $s
+    | { storyId: $s, slug: $s,
+        firstSeenAt: "2024-03-01T00:00:00Z",
+        title: ("HS-039 cap case " + ($i | tostring)),
+        description: ("HS-039 cap case " + ($i | tostring) + " — summary."),
+        canonical: ("/stories/" + $s + "/"),
+        teams: ["chiefs"],
+        leagues: ["nfl"],
+        articles: [{ sourceId: "espn", sourceName: "ESPN",
+                     url: ("https://espn.example.com/nfl/" + $s),
+                     title: ("ESPN coverage of " + $s),
+                     publishedAt: "2024-03-10T00:00:00Z" }],
+        source: "espn", pageKey: $s,
+        firstPublishedAt: "2024-03-01T00:00:00Z",
+        lastPublishedAt: "2024-03-10T00:00:00Z" })) as $cap
+  | .storyPages += $cap
+  | .stories += ($cap | map({
+      id: .storyId, title: .title, summary: .description,
+      firstPublishedAt: .firstPublishedAt, lastPublishedAt: .lastPublishedAt,
+      score: 40, evidenceLevel: "reported", evidenceLevelCSS: "reported",
+      publishers: [{ id: "espn-nfl", name: "ESPN", url: "https://espn.example.com/nfl/x" }],
+      teams: ["chiefs"], storyPath: .canonical }))
+' "$ML_HOME" > "$CAP_WS/data/homepage.json"
+CAP_OUT="$WORK_DIR/case-cap-out"
+if ! HUGO_PARAMS_ARCHIVE_PAGESIZE=5 HUGO_PARAMS_ARCHIVE_MAXPAGES=2 HUGO_PARAMS_TEAMPAGE_PAGESIZE=5 \
+  hugo -s "$CAP_WS" --destination "$CAP_OUT" >> "$LOG_FILE" 2>&1; then
+  hs039_fail "the cap snapshot must build"
+fi
+
+# The team page stops at maxPages: 14 recent stories at pageSize 5 capped at
+# 2 pages, the header still counts all 15 of the team's stories, and the cap
+# note is a real server-rendered link past the cap.
+TEAM_CAP="$CAP_OUT/nfl/teams/chiefs"
+grep -q 'Page 1 of 2' "$TEAM_CAP/index.html" || hs039_fail "the capped team listing must stop at maxPages"
+[[ -f "$TEAM_CAP/page/2/index.html" ]] || hs039_fail "the capped team listing must render its last page"
+[[ ! -f "$TEAM_CAP/page/3/index.html" ]] || hs039_fail "the capped team listing must not render pages past maxPages"
+grep -q '<span>15 stories</span>' "$TEAM_CAP/index.html" \
+  || hs039_fail "the team header must still count every story of the team"
+grep -q 'This listing shows the newest 10 of 14 stories. <a href="/nfl/stories/">Browse all NFL stories</a> or <a href="/archive/">browse by month</a>.' "$TEAM_CAP/index.html" \
+  || hs039_fail "the capped team listing must carry the no-JS cap note past the cap"
+
+# The league story archive is capped the same way: 16 NFL pages at pageSize 5
+# stop at 2 pages with the cap note.
+LEAGUE_CAP="$CAP_OUT/nfl/stories"
+grep -q 'Page 1 of 2' "$LEAGUE_CAP/index.html" || hs039_fail "the capped league listing must stop at maxPages"
+[[ ! -f "$LEAGUE_CAP/page/3/index.html" ]] || hs039_fail "the capped league listing must not render pages past maxPages"
+grep -q 'This listing shows the newest 10 of 16 stories.' "$LEAGUE_CAP/index.html" \
+  || hs039_fail "the capped league listing must carry the cap note"
+
+# The universal paths are never capped: 18 story pages at pageSize 5 render
+# all 4 pages of /stories/, the March 2024 month (all 18 stories) renders
+# all 4 of its pages, and neither page carries a cap note.
+[[ -f "$CAP_OUT/stories/page/4/index.html" ]] || hs039_fail "/stories/ must stay uncapped: all pages must render"
+grep -q 'Page 1 of 4' "$CAP_OUT/stories/index.html" || hs039_fail "/stories/ must list every story"
+[[ -f "$CAP_OUT/archive/2024-03/page/4/index.html" ]] || hs039_fail "a month page must stay uncapped: all pages must render"
+grep -q 'Page 1 of 4' "$CAP_OUT/archive/2024-03/index.html" || hs039_fail "the month page must list every story of the month"
+for uncapped_page in "$CAP_OUT/stories/index.html" "$CAP_OUT/archive/2024-03/index.html" "$CAP_OUT/archive/2024-03/page/4/index.html"; do
+  if grep -q 'This listing shows the newest' "$uncapped_page"; then
+    hs039_fail "an uncapped path must not carry a cap note (${uncapped_page#"$CAP_OUT"})"
+  fi
+done
+
+# maxPages=0 (or unset) disables the cap: the same snapshot with the cap off
+# renders every page of every listing.
+CAP_OFF="$WORK_DIR/case-cap-off"
+if ! HUGO_PARAMS_ARCHIVE_PAGESIZE=5 HUGO_PARAMS_ARCHIVE_MAXPAGES=0 HUGO_PARAMS_TEAMPAGE_PAGESIZE=5 \
+  hugo -s "$CAP_WS" --destination "$CAP_OFF" >> "$LOG_FILE" 2>&1; then
+  hs039_fail "the cap snapshot must build with the cap disabled"
+fi
+[[ -f "$CAP_OFF/nfl/teams/chiefs/page/3/index.html" ]] || hs039_fail "maxPages=0 must disable the team-listing cap"
+grep -q 'Page 1 of 3' "$CAP_OFF/nfl/teams/chiefs/index.html" || hs039_fail "the uncapped team listing must render every page"
+
+log "PASS: HS-039 pagination depth cap (team and league listings capped, /stories/ and months uncapped, cap note without JS)"
 
 # =============================================================================
 # Issue #34 (HS-034): static build size budget

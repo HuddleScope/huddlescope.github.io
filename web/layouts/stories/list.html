@@ -2,7 +2,13 @@
   {{/* Story archive (issue #267 / NEWS-06): /stories/ and /stories/page/N/.
        The order (newest day first, then score) is computed once per build
        in partials/stories/archive-order.html (issue #506). Page size is
-       [params.archive] pageSize in hugo.toml. */}}
+       [params.archive] pageSize in hugo.toml.
+
+       Issue #623 (HS-039): this archive is deliberately NEVER paginated-depth
+       capped ([params.archive] maxPages caps only the per-entity listings —
+       team pages, people/topic pages, league story archives). It is the
+       no-JavaScript path to the complete archive: every story with a page
+       is listed here, newest first. */}}
   {{ $ordered := partialCached "stories/archive-order.html" .Pages .Path }}
   {{ $pageSize := 24 }}{{ with site.Params.archive }}{{ if isset . "pagesize" }}{{ $pageSize = int .pagesize }}{{ end }}{{ end }}
 

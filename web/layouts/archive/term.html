@@ -9,7 +9,14 @@
 
        The resolution is cached per month (issue #573): Hugo renders this
        template once per paginator page, so resolving the slugs inline made
-       every page of a month repeat the whole month's lookups. */}}
+       every page of a month repeat the whole month's lookups.
+
+       Issue #623 (HS-039): month pages are deliberately NEVER
+       paginated-depth capped ([params.archive] maxPages caps only the
+       per-entity listings). Together with /stories/ they are the
+       no-JavaScript path to the complete archive; the undated term
+       (/archive/undated/) gives the stories without a publication date
+       their home here too. */}}
   {{ $stories := partialCached "archive/month-stories.html" . .Params.month }}
   {{ $pageSize := 24 }}{{ with site.Params.archive }}{{ if isset . "pagesize" }}{{ $pageSize = int .pagesize }}{{ end }}{{ end }}
   <section class="content-list" aria-labelledby="archive-month-heading">
@@ -31,7 +38,9 @@
         {{ with $pager.Next }}<a class="pager-link" href="{{ .URL }}" rel="next">Older stories</a>{{ end }}
       </nav>
       {{ end }}
+      {{ if ne .Params.month "undated" }}
       <p class="page-note">Looking for another month? <a href="{{ "archive/" | relURL }}">Browse the archives</a>.</p>
+      {{ end }}
     {{ else }}
     <div class="no-content">
       <p>No stories published this month.</p>

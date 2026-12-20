@@ -1,0 +1,27 @@
+{{- /*
+  Pagination depth cap (issue #623 / HS-039). The per-entity listings —
+  team pages, people/topic term pages and the league story archives —
+  bound their paginator tree at [params.archive] maxPages so a listing
+  can never grow an unbounded /page/N/ subtree as the story count grows
+  (the paginator pages were 36 % of the production build, #620). The cap
+  truncates the ordered story list before pagination; the complete
+  archive stays reachable through the paths that are never capped:
+  /stories/ (the whole newest-first archive) and /archive/<month>/ (the
+  month pages, plus /archive/undated/). 0 or unset disables the cap.
+
+  Called with dict "pages" (the ordered story pages) and "pageSize";
+  returns dict "list" (the capped list), "truncated" (bool), "shown"
+  and "total" (the uncapped counts, for the cap note).
+*/ -}}
+{{- $maxPages := 0 -}}
+{{- with site.Params.archive }}{{ if isset . "maxpages" }}{{ $maxPages = int .maxpages }}{{ end }}{{ end -}}
+{{- $pageSize := int .pageSize -}}
+{{- if lt $pageSize 1 }}{{ $pageSize = 1 }}{{ end -}}
+{{- $pages := .pages -}}
+{{- $list := $pages -}}
+{{- $truncated := false -}}
+{{- if and (gt $maxPages 0) (gt (len $pages) (mul $maxPages $pageSize)) -}}
+  {{- $list = first (mul $maxPages $pageSize) $pages -}}
+  {{- $truncated = true -}}
+{{- end -}}
+{{- return (dict "list" $list "truncated" $truncated "shown" (len $list) "total" (len $pages)) -}}
