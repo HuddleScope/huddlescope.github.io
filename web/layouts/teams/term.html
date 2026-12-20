@@ -26,7 +26,11 @@
   {{ $lists := partial "teams/term-lists.html" (dict "page" . "slug" $slug "league" $league "rankedN" $rankedN) }}
   {{ $ranked := $lists.ranked }}
   {{ $total := $lists.total }}
-  {{ $pager := .Paginate $lists.recent $pageSize }}
+  {{- /* Issue #623 (HS-039): the recent list is capped at
+         [params.archive] maxPages; /stories/ and the month archives stay
+         uncapped and keep the complete archive reachable. */}}
+  {{ $cap := partial "pagination/cap.html" (dict "pages" $lists.recent "pageSize" $pageSize) }}
+  {{ $pager := .Paginate $cap.list $pageSize }}
   {{ $name := .Params.shortName | default .Title }}
 
   {{/* Issue #410 (UX-09): the header places the team in its competition
@@ -127,6 +131,20 @@
           <span class="pager-status">Page {{ $pager.PageNumber }} of {{ $pager.TotalPages }}</span>
           {{ with $pager.Next }}<a class="pager-link" href="{{ .URL }}" rel="next">Older stories</a>{{ end }}
         </nav>
+        {{ end }}
+        {{ if $cap.truncated }}
+        {{- /* The cap note points at the league's story archive when the
+               team has a league section, else the global archive. */}}
+        {{ $noteHref := ("stories/" | relURL) }}
+        {{ $noteText := "Browse every story" }}
+        {{ with $comp }}
+          {{ $leagueLabel := .shortName | default .name }}
+          {{ with site.GetPage (printf "%s/stories" (strings.TrimSuffix "/" .path)) }}
+            {{ $noteHref = .RelPermalink }}
+            {{ $noteText = printf "Browse all %s stories" $leagueLabel }}
+          {{ end }}
+        {{ end }}
+        {{ partial "pagination/cap-note.html" (dict "total" $cap.total "shown" $cap.shown "href" $noteHref "text" $noteText) }}
         {{ end }}
       </section>
       {{ end }}

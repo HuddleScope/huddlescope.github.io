@@ -17,10 +17,12 @@
   of the same path (issue #345), the same collapse the stories adapter
   applies, so a month page can never list a story under a month its story
   page does not carry. Stories whose owning entry has no publication date
-  have no month and stay reachable only through the newest-first story
-  archive (/stories/). Within a month the stories are newest first; the
-  slug breaks ties so two builds list them in the same order (the site
-  build is idempotent).
+  get their own term, /archive/undated/ (issue #623 / HS-039), so they
+  have a server-rendered home in the date archive instead of living only
+  in the newest-first story archive (/stories/). Within a month the
+  stories are newest first; the slug breaks ties so two builds list them
+  in the same order (the site build is idempotent). The undated list is
+  slug-sorted for the same determinism.
 
   The month page carries the ordered story slugs in `params.stories`;
   layouts/archive/term.html resolves them to the story pages and paginates
@@ -33,10 +35,13 @@
 {{- $lastIdx := newScratch }}
 {{- range $i, $p := $pages }}{{ $lastIdx.Set $p.slug $i }}{{ end }}
 {{- $entries := slice }}
+{{- $undated := slice }}
 {{- range $i, $p := $pages }}
   {{- if eq ($lastIdx.Get $p.slug) $i }}
     {{- with $p.lastPublishedAt }}
       {{- $entries = $entries | append (dict "month" (slicestr . 0 7) "slug" $p.slug "at" .) }}
+    {{- else }}
+      {{- $undated = $undated | append $p.slug }}
     {{- end }}
   {{- end }}
 {{- end }}
@@ -70,6 +75,21 @@
     "title" (time.Format "January 2006" (printf "%s-01T00:00:00Z" $month))
     "description" (printf "%d %s published in %s" (len $slugs) (cond (eq (len $slugs) 1) "story" "stories") (time.Format "January 2006" (printf "%s-01T00:00:00Z" $month)))
     "params" (dict "month" $month "stories" $slugs "count" (len $slugs))
+  }}
+  {{- $.AddPage $page }}
+{{- end }}
+{{- /* Issue #623 (HS-039): the stories whose owning entry carries no
+       publication date get one undated term, /archive/undated/, so the
+       date archive has a server-rendered home for them too. Slug-sorted
+       for determinism (they have no date to order by). */}}
+{{- if gt (len $undated) 0 }}
+  {{- $undated = sort $undated }}
+  {{- $page := dict
+    "kind" "term"
+    "path" "undated"
+    "title" "Undated stories"
+    "description" (printf "%d %s without a publication date" (len $undated) (cond (eq (len $undated) 1) "story" "stories"))
+    "params" (dict "month" "undated" "undated" true "stories" $undated "count" (len $undated))
   }}
   {{- $.AddPage $page }}
 {{- end }}

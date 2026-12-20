@@ -160,21 +160,38 @@ hasCJKLanguage = false
   # first, score breaks ties within the same day. Page size applies to every
   # paginated archive listing, including the month pages of the date archive
   # (issue #33).
+  #
+  # Issue #623 (HS-039): `maxPages` caps the pagination depth of the
+  # per-entity listings — team pages, people/topic term pages and the
+  # league story archives — so a listing can never grow an unbounded
+  # /page/N/ tree as the story count grows (the paginator pages were 36 %
+  # of the production build; #620). The cap truncates the listing to the
+  # newest `maxPages × pageSize` stories and says so on the page. The
+  # universal paths are never capped and keep the complete archive
+  # reachable without JavaScript: /stories/ (the whole newest-first
+  # archive) and /archive/<month>/ (every dated story by month, plus
+  # /archive/undated/ for the stories without a publication date).
+  # 0 (or unset) disables the cap.
   [params.archive]
     pageSize = 24
+    maxPages = 10
 
   # Client-side search (issue #33 / HS-033): the precomputed index at
   # /search/index.json carries the `maxEntries` most recently published
-  # story titles (newest first). Older stories stay reachable through the
-  # date archive, topic pages and the paginated story archive. The index is
-  # public data (title, slug, month); raising the cap grows the JSON
-  # download roughly linearly (see docs/static-browsing.md).
+  # story titles (newest first). Issue #623 (HS-039) raised the cap from
+  # 2,000 to 20,000 so the index covers the whole content window: with the
+  # 14-day window at ~14k stories the JSON grows to ~2 MB — trivial next to
+  # the 203 MB of paginator pages the cap removes — and every story with a
+  # page stays findable in the search dialog. Older stories stay reachable
+  # through the date archive, topic pages and the paginated story archive.
+  # The index is public data (title, slug, month); raising the cap grows the
+  # JSON download roughly linearly (see docs/static-browsing.md).
   # Issue #565 (HS-RD-08) adds `maxTeams`: the global search dialog also
   # indexes teams (name, abbreviation, aliases, league, URL), bounded the
   # same way. Measured with the fixture catalog (314 teams + 7 stories):
   # 38 KB raw / 9.6 KB gzip; the team half is ~8 KB of that raw.
   [params.search]
-    maxEntries = 2000
+    maxEntries = 20000
     maxTeams = 500
 
   # Following (issue #566 / HS-RD-09): the feed index at

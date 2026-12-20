@@ -20,7 +20,11 @@
     {{ partial "league/subnav.html" (dict "c" $c "page" .) }}
 
     {{ if $pages }}
-      {{ $pager := .Paginate $pages $pageSize }}
+      {{- /* Issue #623 (HS-039): this per-entity listing is capped at
+             [params.archive] maxPages; /stories/ and the month archives
+             stay uncapped and keep the complete archive reachable. */}}
+      {{ $cap := partial "pagination/cap.html" (dict "pages" $pages "pageSize" $pageSize) }}
+      {{ $pager := .Paginate $cap.list $pageSize }}
       <div class="page-block list-grid">
         {{ range $pager.Pages }}
           {{ partial "story.html" . }}
@@ -32,6 +36,9 @@
         <span class="pager-status">Page {{ $pager.PageNumber }} of {{ $pager.TotalPages }}</span>
         {{ with $pager.Next }}<a class="pager-link" href="{{ .URL }}" rel="next">Older stories</a>{{ end }}
       </nav>
+      {{ end }}
+      {{ if $cap.truncated }}
+      {{ partial "pagination/cap-note.html" (dict "total" $cap.total "shown" $cap.shown "href" (("stories/" | relURL)) "text" "Browse every story") }}
       {{ end }}
     {{ else }}
     <div class="page-block no-content">
