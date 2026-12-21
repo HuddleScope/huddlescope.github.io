@@ -28,11 +28,14 @@ func (a *Application) beginIngestMemory(ctx context.Context, now func() time.Tim
 	if !ok {
 		return nil, nil
 	}
+	start := time.Now()
 	ws, err := loader.LoadWorkingSet(ctx, a.contentWindow(now()).Scope(nil), now())
 	if err != nil {
 		return nil, fmt.Errorf("load ingest working set: %w", err)
 	}
 	a.storyReads.Add(1)
+	// Parent issue #431: instrument the ingest working-set load.
+	a.recordStatement(workingSetRows(ws), 0, time.Since(start))
 	a.recordWorkingSet(ws)
 	mem, err := domain.NewIngestMemory(ws, now)
 	if err != nil {
@@ -108,7 +111,13 @@ func (a *Application) commitIngestBatch(ctx context.Context, stories []domain.St
 		Stories:      stories,
 		StoriesSkip:  result.StoriesSkipped,
 	}
+	start := time.Now()
 	res, err := committer.CommitIngest(ctx, req)
+	// Parent issue #431: instrument the generation commit (a failed commit's
+	// rows are unknown; only completed statements are recorded).
+	if err == nil {
+		a.recordStatement(0, int64(len(req.Stories)), time.Since(start))
+	}
 	if err != nil {
 		result.Errors = append(result.Errors, fmt.Errorf("commit ingest generation: %w", err))
 		return

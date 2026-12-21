@@ -87,6 +87,12 @@ type Policy struct {
 	// usage metric is unavailable. It is inert unless Enabled is set, so a
 	// policy without the block behaves exactly as before the ticket.
 	Telemetry Telemetry
+	// AppProxy is the opt-in application-proxy usage source (parent issue
+	// #431): when no operator-provided usage file is configured, the
+	// budget may be driven by the application's own consumption counters
+	// instead of staying blind. The proxy is an estimate, never a
+	// provider-billed count. It is inert unless Enabled is set.
+	AppProxy AppProxy
 }
 
 // DefaultPolicy returns the zero-configuration policy: disabled, with the
@@ -105,6 +111,7 @@ func DefaultPolicy() Policy {
 		CriticalFraction: DefaultCriticalFraction,
 		Degradation:      DefaultDegradation(),
 		Telemetry:        DefaultTelemetry(),
+		AppProxy:         DefaultAppProxy(),
 	}
 }
 

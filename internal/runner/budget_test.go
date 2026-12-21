@@ -10,10 +10,12 @@ import (
 	"testing"
 	"time"
 
+	"github.com/HuddleScope/huddlescope.github.io/internal/application"
 	"github.com/HuddleScope/huddlescope.github.io/internal/budgetalert"
 	"github.com/HuddleScope/huddlescope.github.io/internal/config"
 	"github.com/HuddleScope/huddlescope.github.io/internal/domain"
 	"github.com/HuddleScope/huddlescope.github.io/internal/readbudget"
+	"github.com/HuddleScope/huddlescope.github.io/internal/usage"
 )
 
 // budgetTestPolicy is a valid enabled policy: 100M quota, 10M reserve, the
@@ -483,6 +485,170 @@ func TestBuildJSONRunLogBudgetSection(t *testing.T) {
 	for _, secret := range []string{"token", "secret", "password", "auth", "dsn"} {
 		if strings.Contains(lower, secret) {
 			t.Errorf("run log must not carry %q: %s", secret, s)
+		}
+	}
+}
+
+// --- Parent issue #431: the opt-in application-proxy usage source ---
+
+// appProxyTestPolicy is budgetTestPolicy with the app-proxy opt-in enabled.
+func appProxyTestPolicy() readbudget.Policy {
+	p := budgetTestPolicy()
+	p.AppProxy.Enabled = true
+	return p
+}
+
+// staticCounters returns a counters function with fixed values.
+func staticCounters(reads, writes, statements int64) func() usage.Counters {
+	return func() usage.Counters {
+		return usage.Counters{StoryReads: reads, StoryWrites: writes, StatementsExecuted: statements}
+	}
+}
+
+// TestReportBudgetAppProxyDrivesStatus: with no operator file and the app
+// proxy opted in, the budget is driven by the live application counters and
+// every surface labels the metric app-proxy/estimated — never observed.
+func TestReportBudgetAppProxyDrivesStatus(t *testing.T) {
+	now := time.Date(2026, 12, 20, 12, 0, 0, 0, time.UTC)
+	cfg := config.Config{ReadBudget: appProxyTestPolicy()} // no UsageOperatorFile
+	var out, errOut bytes.Buffer
+	r := budgetTestRunner(cfg, now, &out, &errOut)
+	r.appUsageCounters = staticCounters(1_200, 40, 3)
+
+	hb := r.reportBudget(context.Background(), cfg, 1_200, now, nil)
+	if hb == nil {
+		t.Fatal("expected a heartbeat budget section from the app-proxy source")
+	}
+	if hb.Consumed != 1_200 || hb.Quota != 100_000_000 {
+		t.Errorf("consumed/quota = %d/%d, want the proxy counters", hb.Consumed, hb.Quota)
+	}
+	if hb.MetricSource != "app-proxy" || hb.MetricConfidence != "estimated" {
+		t.Errorf("metric provenance = %q/%q, want app-proxy/estimated", hb.MetricSource, hb.MetricConfidence)
+	}
+	if !strings.Contains(errOut.String(), "metric=app-proxy") || !strings.Contains(errOut.String(), "(estimated)") {
+		t.Errorf("run log must label the proxy metric, got %q", errOut.String())
+	}
+}
+
+// TestReportBudgetAppProxyNotSubstitutedSilently: without the opt-in (or
+// without live counters) a missing usage file keeps the pre-#431 behaviour:
+// no usage source, silence, nothing invented.
+func TestReportBudgetAppProxyNotSubstitutedSilently(t *testing.T) {
+	now := time.Date(2026, 12, 20, 12, 0, 0, 0, time.UTC)
+
+	// Opt-in disabled: the counters must not be used.
+	cfgOff := config.Config{ReadBudget: budgetTestPolicy()}
+	var out1, errOut1 bytes.Buffer
+	r1 := budgetTestRunner(cfgOff, now, &out1, &errOut1)
+	r1.appUsageCounters = staticCounters(1_200, 40, 3)
+	if hb := r1.reportBudget(context.Background(), cfgOff, 1_200, now, nil); hb != nil {
+		t.Errorf("disabled app proxy must not produce a heartbeat section, got %+v", hb)
+	}
+	if errOut1.Len() != 0 {
+		t.Errorf("disabled app proxy must be silent, got %q", errOut1.String())
+	}
+
+	// Opt-in enabled but no live counters (Step 0 pre-check, CLI, re-projection).
+	cfgOn := config.Config{ReadBudget: appProxyTestPolicy()}
+	var out2, errOut2 bytes.Buffer
+	r2 := budgetTestRunner(cfgOn, now, &out2, &errOut2)
+	if hb := r2.reportBudget(context.Background(), cfgOn, 0, now, nil); hb != nil {
+		t.Errorf("app proxy without counters must not produce a heartbeat section, got %+v", hb)
+	}
+	if errOut2.Len() != 0 {
+		t.Errorf("app proxy without counters must be silent, got %q", errOut2.String())
+	}
+}
+
+// TestReportBudgetAppProxyZeroActivityIsUnavailable: a process that has not
+// instrumented any statement yet reports Unavailable, never an estimated
+// zero. With the default "warn" fallback the budget section is omitted and
+// a visible warning is printed — unknown usage is not zero.
+func TestReportBudgetAppProxyZeroActivityIsUnavailable(t *testing.T) {
+	now := time.Date(2026, 12, 20, 12, 0, 0, 0, time.UTC)
+	cfg := config.Config{
+		ReadBudget: func() readbudget.Policy {
+			p := appProxyTestPolicy()
+			// Zero retries so the deterministic unavailable reading fails fast.
+			p.Telemetry = readbudget.Telemetry{Retries: 0, OnUnavailable: readbudget.TelemetryFallbackWarn}
+			return p
+		}(),
+		BudgetAlertFile: filepath.Join(t.TempDir(), "budget-alerts.json"),
+	}
+	var out, errOut bytes.Buffer
+	r := budgetTestRunner(cfg, now, &out, &errOut)
+	r.appUsageCounters = staticCounters(0, 0, 0)
+
+	if hb := r.reportBudget(context.Background(), cfg, 0, now, nil); hb != nil {
+		t.Errorf("zero-activity proxy must not produce a heartbeat section, got %+v", hb)
+	}
+	if !strings.Contains(errOut.String(), "Warning") {
+		t.Errorf("zero-activity proxy must warn, got %q", errOut.String())
+	}
+	if strings.Contains(errOut.String(), "consumed=0") {
+		t.Errorf("unknown usage must never be reported as zero: %q", errOut.String())
+	}
+}
+
+// TestReportBudgetOperatorFilePreferredOverAppProxy: the operator-provided
+// usage file stays the preferred source even when the app proxy is opted in.
+func TestReportBudgetOperatorFilePreferredOverAppProxy(t *testing.T) {
+	now := time.Date(2026, 12, 20, 12, 0, 0, 0, time.UTC)
+	usagePath := writeUsageFile(t, "2026-12-20T06:00:00Z", 62_000_000)
+	cfg := config.Config{
+		ReadBudget:        appProxyTestPolicy(),
+		UsageOperatorFile: usagePath,
+		BudgetAlertFile:   filepath.Join(t.TempDir(), "budget-alerts.json"),
+	}
+	var out, errOut bytes.Buffer
+	r := budgetTestRunner(cfg, now, &out, &errOut)
+	r.appUsageCounters = staticCounters(1_200, 40, 3)
+
+	hb := r.reportBudget(context.Background(), cfg, 1_000, now, nil)
+	if hb == nil {
+		t.Fatal("expected a heartbeat budget section")
+	}
+	if hb.MetricSource != "operator" || hb.Consumed != 62_000_000 {
+		t.Errorf("operator file must win: source=%q consumed=%d", hb.MetricSource, hb.Consumed)
+	}
+}
+
+// TestNewAppTelemetryOutAndRunLog (parent issue #431): the JSON run log
+// carries the aggregate statement instrumentation with explicit
+// application-side labels, and omits it when no statement ran.
+func TestNewAppTelemetryOutAndRunLog(t *testing.T) {
+	if got := newAppTelemetryOut(application.StatementStats{}); got != nil {
+		t.Errorf("zero stats must project to nil, got %+v", got)
+	}
+	stats := application.StatementStats{
+		Statements: 3, RowsRead: 1_500, RowsWritten: 40,
+		LatencyTotal: 42 * time.Millisecond, LatencyMax: 30 * time.Millisecond,
+	}
+	out := newAppTelemetryOut(stats)
+	if out == nil || out.Statements != 3 || out.RowsRead != 1_500 || out.RowsWritten != 40 ||
+		out.LatencyTotalNs != int64(42*time.Millisecond) || out.LatencyMaxNs != int64(30*time.Millisecond) {
+		t.Fatalf("unexpected projection: %+v", out)
+	}
+
+	rec := &domain.RunRecord{RunID: domain.NewRunID(), Status: domain.RunStatusOK, StartedAt: time.Now().UTC()}
+	b, err := buildJSONRunLog(rec, "vps", 0, runLogExtras{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(b), `"app_telemetry"`) {
+		t.Errorf("run log must omit app_telemetry when unset: %s", b)
+	}
+	b, err = buildJSONRunLog(rec, "vps", 0, runLogExtras{AppTelemetry: out})
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := string(b)
+	for _, want := range []string{
+		`"app_telemetry":`, `"statements":3`, `"rows_read":1500`,
+		`"rows_written":40`, `"latency_total_ns":42000000`, `"latency_max_ns":30000000`,
+	} {
+		if !strings.Contains(s, want) {
+			t.Errorf("run log missing %s: %s", want, s)
 		}
 	}
 }

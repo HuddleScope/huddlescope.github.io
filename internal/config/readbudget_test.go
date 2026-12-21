@@ -636,3 +636,60 @@ func TestExampleReadBudgetTelemetry(t *testing.T) {
 		t.Errorf("example on_unavailable = %q, want warn", tel.OnUnavailable)
 	}
 }
+
+// TestParseReadBudgetAppProxy (parent issue #431): the opt-in
+// application-proxy usage source block. Absent block or keys keep the
+// default (disabled); the explicit opt-in is parsed; the block stays inert
+// without the rest of the policy.
+func TestParseReadBudgetAppProxy(t *testing.T) {
+	// Absent block: disabled.
+	c := Config{ReadBudgetFile: writeReadBudget(t, `
+version: 1
+enabled: true
+quota: 100000000
+window_start: "2026-12-01T00:00:00Z"
+window_end: "2027-01-01T00:00:00Z"
+`)}
+	if err := c.parseReadBudget(); err != nil {
+		t.Fatal(err)
+	}
+	if c.ReadBudget.AppProxy.Enabled {
+		t.Error("absent usage block must leave the app proxy disabled")
+	}
+
+	// Explicit opt-in.
+	c = Config{ReadBudgetFile: writeReadBudget(t, `
+version: 1
+enabled: true
+quota: 100000000
+window_start: "2026-12-01T00:00:00Z"
+window_end: "2027-01-01T00:00:00Z"
+usage:
+  app_proxy:
+    enabled: true
+`)}
+	if err := c.parseReadBudget(); err != nil {
+		t.Fatal(err)
+	}
+	if !c.ReadBudget.AppProxy.Enabled {
+		t.Error("usage.app_proxy.enabled: true must opt in to the app proxy")
+	}
+
+	// Explicit opt-out inside the block.
+	c = Config{ReadBudgetFile: writeReadBudget(t, `
+version: 1
+enabled: true
+quota: 100000000
+window_start: "2026-12-01T00:00:00Z"
+window_end: "2027-01-01T00:00:00Z"
+usage:
+  app_proxy:
+    enabled: false
+`)}
+	if err := c.parseReadBudget(); err != nil {
+		t.Fatal(err)
+	}
+	if c.ReadBudget.AppProxy.Enabled {
+		t.Error("usage.app_proxy.enabled: false must keep the app proxy disabled")
+	}
+}

@@ -36,6 +36,13 @@ func (s *ProxySource) Name() string { return "app-proxy" }
 // Fetch returns the current counters as Estimated metrics. Counters that are
 // zero are still reported (the application genuinely observed zero of its own
 // activity), but they remain Estimated because they are not provider-billed.
+//
+// Zero observed activity across the board is the exception (parent issue
+// #431): a process that has instrumented no statement yet knows nothing about
+// consumption, and an estimated zero is indistinguishable from unknown usage.
+// In that case the metrics are reported Unavailable — never an estimated zero
+// — so budget logic applies the operator-defined telemetry fallback instead of
+// treating the missing data as zero.
 func (s *ProxySource) Fetch(_ context.Context) (Snapshot, error) {
 	if s.Counters == nil {
 		return Snapshot{}, fmt.Errorf("usage: proxy source requires a counters function")
@@ -45,6 +52,16 @@ func (s *ProxySource) Fetch(_ context.Context) (Snapshot, error) {
 		now = s.Now().UTC()
 	}
 	c := s.Counters()
+	if c.StoryReads == 0 && c.StoryWrites == 0 && c.StatementsExecuted == 0 {
+		return Snapshot{
+			Source:     s.Name(),
+			ObservedAt: now,
+			Metrics: []Metric{
+				{Kind: MetricRowsRead, Confidence: ConfidenceUnavailable, Source: s.Name()},
+				{Kind: MetricRowsWritten, Confidence: ConfidenceUnavailable, Source: s.Name()},
+			},
+		}, nil
+	}
 	return Snapshot{
 		Source:     s.Name(),
 		ObservedAt: now,

@@ -45,6 +45,11 @@ type exportSummary struct {
 	// StoryReads is the number of content-window story loads of the export
 	// (issue #428): one for a normal export.
 	StoryReads int `json:"story_reads"`
+	// AppTelemetry is the aggregate application-side statement
+	// instrumentation of the export (parent issue #431): statements,
+	// returned/written rows and wall-clock latency. Application-side
+	// estimates, never provider-billed counts.
+	AppTelemetry application.StatementStats `json:"app_telemetry"`
 	// BudgetDegraded is the reason non-essential work was deferred by the
 	// opt-in budget degradation (issue #534 / DB-PERF-07d): "exhausted"
 	// or "tight_budget". Omitted when the export ran at normal cadence.
@@ -66,6 +71,7 @@ func buildExportSummary(res *runner.RunExportResult) exportSummary {
 		Media:                      mediaSummary(res.Media),
 		ImageCoverage:              res.SnapshotResult.Images,
 		StoryReads:                 res.StoryReads,
+		AppTelemetry:               res.Consumption,
 		BudgetDegraded:             res.BudgetDegraded,
 	}
 }

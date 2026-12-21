@@ -67,6 +67,16 @@ func (c *Config) parseReadBudget() error {
 			StaleAfter    *string `yaml:"stale_after"`
 			OnUnavailable string  `yaml:"on_unavailable"`
 		} `yaml:"telemetry"`
+		// Usage is the opt-in usage-source block (parent issue #431):
+		// the application-proxy source that drives the budget from the
+		// application's own counters when no operator-provided usage file
+		// is configured. The pointer keeps "block absent" (proxy disabled)
+		// distinguishable from "block present".
+		Usage *struct {
+			AppProxy *struct {
+				Enabled *bool `yaml:"enabled"`
+			} `yaml:"app_proxy"`
+		} `yaml:"usage"`
 	}
 	dec := yaml.NewDecoder(bytes.NewReader(data))
 	dec.KnownFields(true)
@@ -180,6 +190,14 @@ func (c *Config) parseReadBudget() error {
 	}
 	if staleAfterUnset {
 		policy.Telemetry.StaleAfter = policy.RollingWindow
+	}
+
+	// Parent issue #431: the opt-in application-proxy usage source. Absent
+	// block keeps the default (disabled): a missing usage file means "no
+	// usage source" and the budget stays blind rather than silently
+	// budgeting against an undercounting estimate.
+	if raw.Usage != nil && raw.Usage.AppProxy != nil && raw.Usage.AppProxy.Enabled != nil {
+		policy.AppProxy.Enabled = *raw.Usage.AppProxy.Enabled
 	}
 
 	if err := policy.Validate(); err != nil {
