@@ -74,6 +74,18 @@ JavaScript — that is the remaining page-count floor. The bulk of the build
 is page **count**, not per-page weight: see the measured breakdown in
 [issue #620](https://github.com/HuddleScope/huddlescope.github.io/issues/620).
 
+The site-chrome lever is measured (issue #625 / HS-041): the shared
+partials render without indentation and the repeated inline SVG glyphs
+(masthead theme switch, bottom bar) become mask rules in the cached
+stylesheet, cutting **2,826 B per page** on the pinned fixture build
+(story page 17,973 → 15,147 B; `/nfl/` listing 23,804 → 20,983 B) for a
+one-time +3,064 B in `main.css` (105,312 → 108,376). Across the ~26k
+chrome-bearing production pages (stories, league/team sections, people,
+archive and tag pages) that is **~70 MB** of raw build bytes; the alias
+stubs carry no chrome and are unaffected. Issue #620 collects the final
+production measurement and lowers `SITE_PUBLISH_MAX_BYTES` with that
+evidence.
+
 Re-measure locally (fixture build, never touches `web/`):
 
 ```bash
@@ -90,7 +102,7 @@ The production number is in every `publish-site.yml` run log
 Per-page transfer budgets (bytes and requests on the initial mobile load,
 CLS) live in `tests/visual/budgets.json` and are enforced by
 `media.spec.mjs` on the visual fixture build in CI. Current caps: home
-300 kB, story pages 217 kB, directories and `/sources/` individually
+299 kB, story pages 217 kB, directories and `/sources/` individually
 capped — every raise is recorded with its measured evidence in the file's
 `$comment`. Details: [visual-testing.md](visual-testing.md#story-photographs-performance-and-accessibility-budgets).
 

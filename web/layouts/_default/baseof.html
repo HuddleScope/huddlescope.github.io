@@ -1,26 +1,28 @@
+{{- /* Issue #625 (HS-041): the chrome renders without indentation —
+   every byte of it is repeated on all ~26k production pages. */ -}}
 <!DOCTYPE html>
 <html lang="{{ .Lang }}">
 <head>
-  {{- partial "head.html" . }}
+{{- partial "head.html" . }}
 </head>
 <body>
-  {{ partial "skip-link.html" . }}
-  {{ partial "header.html" . }}
-  <main id="main-content" class="container" tabindex="-1">
-    {{ partial "breadcrumbs.html" . }}
-    {{ block "main" . }}{{ end }}
-  </main>
-  {{ partial "footer.html" . }}
-  {{- /* Issue #568 (HS-RD-11): the mobile bottom bar. Shown by CSS at
+{{- partial "skip-link.html" . }}
+{{ partial "header.html" . }}
+<main id="main-content" class="container" tabindex="-1">
+{{ partial "breadcrumbs.html" . }}
+{{ block "main" . }}{{ end }}
+</main>
+{{ partial "footer.html" . }}
+{{- /* Issue #568 (HS-RD-11): the mobile bottom bar. Shown by CSS at
      700px and below; server-rendered links keep it usable without
      JavaScript and the masthead keeps every destination reachable. */}}
-  {{ partial "bottom-bar.html" . }}
-  {{- /* Issue #565 (HS-RD-08): the global search dialog. Hidden on every
+{{ partial "bottom-bar.html" . }}
+{{- /* Issue #565 (HS-RD-08): the global search dialog. Hidden on every
      page; the masthead's Search control and Cmd/Ctrl+K open it, and it
      reads the public search index on first use. */}}
-  {{ partial "search-dialog.html" . }}
-  {{- /* Page-specific progressive enhancement (the feed status filters).
+{{ partial "search-dialog.html" . }}
+{{- /* Page-specific progressive enhancement (the feed status filters).
      Pages work without it; no framework, no external script. */}}
-  {{ block "scripts" . }}{{ end }}
+{{ block "scripts" . }}{{ end }}
 </body>
 </html>

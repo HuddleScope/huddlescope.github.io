@@ -32,19 +32,12 @@
    preference. The attribute drives the html[data-theme="dark"] token
    redefinition; theme.js keeps it in sync afterwards. Inline and
    synchronous so the page never paints the wrong theme. */}}
-<script>(function () {
-  var stored = null;
-  try { stored = localStorage.getItem("huddlescope:theme:v1"); } catch (err) { }
-  if (stored === "dark" || (stored !== "light" && window.matchMedia("(prefers-color-scheme: dark)").matches)) {
-    document.documentElement.setAttribute("data-theme", "dark");
-  }
-})();</script>
+<script>(function(){var s=null;try{s=localStorage.getItem("huddlescope:theme:v1")}catch(e){}if(s==="dark"||(s!=="light"&&window.matchMedia("(prefers-color-scheme: dark)").matches))document.documentElement.setAttribute("data-theme","dark")})();</script>
 {{- /* Build marker (BRAND-00): the production build sets HUGO_PARAMS_BUILD
    to the deployed commit, so the live HTML shows which revision it is. */}}
 {{- with site.Params.build }}
 <meta name="huddlescope-build" content="{{ . }}">
 {{- end }}
-
 <meta property="og:site_name" content="{{ $siteTitle }}">
 <meta property="og:title" content="{{ $title }}">
 <meta property="og:description" content="{{ $desc }}">
@@ -56,11 +49,9 @@
 <meta name="twitter:title" content="{{ $title }}">
 <meta name="twitter:description" content="{{ $desc }}">
 <meta name="twitter:image" content="{{ $ogImage }}">
-
 <link rel="icon" href="{{ "favicon.svg" | relURL }}" type="image/svg+xml">
 <link rel="icon" href="{{ "favicon-32.png" | relURL }}" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="{{ "apple-touch-icon.png" | relURL }}" sizes="180x180">
-
 {{- with resources.Get "css/main.css" }}
   {{- $styles := . | resources.Fingerprint }}
 <link rel="stylesheet" href="{{ $styles.RelPermalink }}" integrity="{{ $styles.Data.Integrity }}">

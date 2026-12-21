@@ -36,8 +36,8 @@ test.describe('the bottom bar', () => {
     expect(await labelOf(page, '/teams/')).toBe('Teams');
     await expect(bar.locator('[data-bottom-bar-more]')).toBeVisible();
     await expect(bar.locator('[data-bottom-bar-more] .bottom-bar-label')).toHaveText('More');
-    // Every item carries an SVG icon.
-    await expect(bar.locator('.bottom-bar-item svg.bottom-bar-icon')).toHaveCount(5);
+    // Every item carries an icon glyph (a mask-driven span, issue #625).
+    await expect(bar.locator('.bottom-bar-item .bottom-bar-icon[data-icon]')).toHaveCount(5);
   });
 
   test('the Search tab links to the archive and upgrades to the dialog', async ({ page }) => {

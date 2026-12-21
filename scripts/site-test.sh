@@ -3267,7 +3267,7 @@ log "TEST: HS-RD-11 mobile bottom bar and Load more"
 for page in "$RD10_OUT/index.html" "$RD10_OUT/saved/index.html" "$RD10_STORY" "$RD10_OUT/stories/index.html" "$RD10_OUT/following/index.html"; do
   grep -q '<nav class="bottom-bar" aria-label="Quick navigation" data-bottom-bar>' "$page" \
     || rd11_fail "$page must render the bottom bar server-side"
-  [[ "$(grep -c 'data-bottom-bar-link' "$page")" == "4" ]] \
+  [[ "$(grep -o 'data-bottom-bar-link' "$page" | wc -l | tr -d ' ')" == "4" ]] \
     || rd11_fail "$page must carry the four bottom bar links"
   grep -q 'data-bottom-bar-link data-search-open' "$page" \
     || rd11_fail "$page bottom bar Search must link the archive and upgrade to the dialog"
@@ -3281,8 +3281,9 @@ for page in "$RD10_OUT/index.html" "$RD10_OUT/saved/index.html" "$RD10_STORY" "$
     || rd11_fail "$page must load the fingerprinted load more script"
 done
 # The sheet lists the remaining destinations but not Following (its own
-# tab already sits in the bar).
-RD11_SHEET="$(sed -n '/bottom-bar-sheet-list/,/<\/ul>/p' "$RD10_OUT/index.html")"
+# tab already sits in the bar). Issue #625: the bar renders as one line,
+# so the sheet slice starts at the sheet list and runs to the end.
+RD11_SHEET="$(grep -o 'bottom-bar-sheet-list.*' "$RD10_OUT/index.html")"
 for href in '/stories/' '/archive/' '/saved/' '/sources/' '/rss/'; do
   grep -q "href=\"$href\"" <<< "$RD11_SHEET" \
     || rd11_fail "the More sheet must keep $href reachable"
@@ -3341,13 +3342,19 @@ for page in "$WEB_DIR/public/index.html" "$WEB_DIR/public/stories/index.html" "$
     || rd13_fail "$page must render the theme switch hidden (no dead control without JavaScript)"
   grep -q 'aria-live="polite" data-theme-status' "$page" \
     || rd13_fail "$page must announce theme changes through a status region"
-  for icon in theme-icon-light theme-icon-dark theme-icon-auto; do
-    grep -q "$icon" "$page" || rd13_fail "$page must carry the $icon glyph"
-  done
+  # Issue #625 (HS-041): the glyphs live in the cached stylesheet as
+  # mode-driven mask rules instead of inline SVGs on every page.
+  if grep -q 'theme-icon-' "$page"; then
+    rd13_fail "$page must not carry inline theme glyph SVGs (the glyphs are mask rules in main.css)"
+  fi
 done
 # The dark theme redefines the palette tokens (not component patches) and
 # opts the whole document into the dark color scheme.
 CSS13="$SRC_WEB_DIR/assets/css/main.css"
+for mode in light dark auto; do
+  grep -q "nav-theme-toggle\[data-theme-mode=\"$mode\"\]::before" "$CSS13" \
+    || rd13_fail "main.css must draw the $mode theme glyph as a mask rule"
+done
 grep -q 'html\[data-theme="dark"\]' "$CSS13" \
   || rd13_fail "main.css must redefine the tokens under html[data-theme=dark]"
 for token in '--hs-canvas: #081421' '--hs-surface: #102235' '--hs-text: #eef5ff' '--hs-teal-ink: #60e1cd' '--hs-border: #263c52' 'color-scheme: dark'; do

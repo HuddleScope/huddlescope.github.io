@@ -1,32 +1,9 @@
 {{- /* Issue #146 (BRAND-03): independence and original-source linking are
    stated on every page. Issue #559 (HS-RD-02): About and Feed status are
    footer-only destinations; the footer marks the current page like the
-   masthead does. */ -}}
+   masthead does.
+
+   Issue #625 (HS-041): compact single-line markup — the indentation is
+   repeated on all ~26k production pages. */ -}}
 {{- $here := .RelPermalink }}
-<footer class="site-footer">
-  <div class="container footer-inner">
-    <a class="footer-brand" href="{{ site.Home.RelPermalink }}">
-      <img src="{{ "branding/huddlescope-mark-reversed.svg" | relURL }}" alt="" width="32" height="32">
-      <span>{{ site.Title }}</span>
-    </a>
-    <div class="footer-text">
-      <p class="footer-attribution">
-        HuddleScope is an independent football news site. It is
-        not affiliated with, endorsed by or sponsored by any league, conference,
-        association or team it covers. League and team names are used only to
-        describe the news.
-      </p>
-      <p class="footer-sources">
-        Every story links to its original sources. Headlines and short excerpts
-        belong to their publishers; read the full article on their site.
-        <a href="{{ "sources/" | relURL }}">See our sources</a>.
-      </p>
-      <p class="footer-legal">
-        No tracking scripts or ads. <a href="{{ "about/" | relURL }}"{{ if eq $here "/about/" }} aria-current="page"{{ end }}>About HuddleScope</a>
-        · <a href="{{ "rss/" | relURL }}"{{ if eq $here "/rss/" }} aria-current="page"{{ end }}>Subscribe via RSS</a>
-        · <a href="{{ "status/feeds/" | relURL }}"{{ if eq $here "/status/feeds/" }} aria-current="page"{{ end }}>Feed status</a>
-      </p>
-      <p class="footer-copyright">&copy; {{ now.Format "2006" }} HuddleScope</p>
-    </div>
-  </div>
-</footer>
+<footer class="site-footer"><div class="container footer-inner"><a class="footer-brand" href="{{ site.Home.RelPermalink }}"><img src="{{ "branding/huddlescope-mark-reversed.svg" | relURL }}" alt="" width="32" height="32"><span>{{ site.Title }}</span></a><div class="footer-text"><p class="footer-attribution">HuddleScope is an independent football news site. It is not affiliated with, endorsed by or sponsored by any league, conference, association or team it covers. League and team names are used only to describe the news.</p><p class="footer-sources">Every story links to its original sources. Headlines and short excerpts belong to their publishers; read the full article on their site. <a href="{{ "sources/" | relURL }}">See our sources</a>.</p><p class="footer-legal">No tracking scripts or ads. <a href="{{ "about/" | relURL }}"{{ if eq $here "/about/" }} aria-current="page"{{ end }}>About HuddleScope</a> · <a href="{{ "rss/" | relURL }}"{{ if eq $here "/rss/" }} aria-current="page"{{ end }}>Subscribe via RSS</a> · <a href="{{ "status/feeds/" | relURL }}"{{ if eq $here "/status/feeds/" }} aria-current="page"{{ end }}>Feed status</a></p><p class="footer-copyright">&copy; {{ now.Format "2006" }} HuddleScope</p></div></div></footer>
