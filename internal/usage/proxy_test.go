@@ -60,3 +60,48 @@ func TestProxySourceEstimatedNeverObserved(t *testing.T) {
 		}
 	}
 }
+
+// TestProxySourceZeroActivityIsUnavailable (parent issue #431): a process
+// that has instrumented no statement yet knows nothing about consumption.
+// The estimate would be zero, which is indistinguishable from unknown
+// usage, so the metrics must be Unavailable — never an estimated zero.
+func TestProxySourceZeroActivityIsUnavailable(t *testing.T) {
+	now := time.Date(2026, 12, 15, 12, 0, 0, 0, time.UTC)
+	src := &ProxySource{
+		Counters: func() Counters { return Counters{} },
+		Now:      func() time.Time { return now },
+	}
+	snap, err := src.Fetch(context.Background())
+	if err != nil {
+		t.Fatalf("Fetch error: %v", err)
+	}
+	rowsRead, ok := snap.Metric(MetricRowsRead)
+	if !ok {
+		t.Fatal("snapshot must still carry the rows_read metric slot")
+	}
+	if rowsRead.Confidence != ConfidenceUnavailable {
+		t.Errorf("rows_read confidence = %v, want unavailable (never an estimated zero)", rowsRead.Confidence)
+	}
+	if rowsRead.Value != 0 || !rowsRead.ObservedAt.IsZero() {
+		t.Errorf("unavailable metric must carry no value or timestamp: %+v", rowsRead)
+	}
+	rowsWritten, ok := snap.Metric(MetricRowsWritten)
+	if !ok || rowsWritten.Confidence != ConfidenceUnavailable {
+		t.Errorf("rows_written = %+v (ok=%v), want unavailable", rowsWritten, ok)
+	}
+}
+
+// TestProxySourcePartialActivityIsEstimated: any observed activity makes
+// the snapshot estimable again; the counters remain Estimated because they
+// are not provider-billed.
+func TestProxySourcePartialActivityIsEstimated(t *testing.T) {
+	src := &ProxySource{Counters: func() Counters { return Counters{StatementsExecuted: 1} }}
+	snap, err := src.Fetch(context.Background())
+	if err != nil {
+		t.Fatalf("Fetch error: %v", err)
+	}
+	rowsRead, _ := snap.Metric(MetricRowsRead)
+	if rowsRead.Confidence != ConfidenceEstimated {
+		t.Errorf("rows_read confidence = %v, want estimated once any statement ran", rowsRead.Confidence)
+	}
+}

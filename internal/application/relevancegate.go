@@ -167,10 +167,14 @@ func (a *Application) publishableStories(ctx context.Context, asOf time.Time) ([
 	// cannot provide one falls back to the scoped lister.
 	if loader, ok := a.repo.(domain.WorkingSetLoader); ok {
 		a.storyReads.Add(1)
+		start := time.Now()
 		ws, err := loader.LoadWorkingSet(ctx, a.contentWindow(asOf).Scope(nil), asOf)
 		if err != nil {
 			return nil, domain.EligibilityReport{}, fmt.Errorf("load working set: %w", err)
 		}
+		// Parent issue #431: instrument the statement (rows returned,
+		// wall time) for the application-side consumption telemetry.
+		a.recordStatement(workingSetRows(ws), 0, time.Since(start))
 		a.recordWorkingSet(ws)
 		eligible, rep := a.eligibilityGate().Filter(ws.Stories)
 		return a.withLegacyLeague(eligible), rep, nil
@@ -181,10 +185,13 @@ func (a *Application) publishableStories(ctx context.Context, asOf time.Time) ([
 			"repository %T cannot list stories by scope; routine publication requires a time-bounded read (issue #427)", a.repo)
 	}
 	a.storyReads.Add(1)
+	start := time.Now()
 	stories, err := lister.ListScoped(ctx, a.contentWindow(asOf).Scope(nil))
 	if err != nil {
 		return nil, domain.EligibilityReport{}, err
 	}
+	// Parent issue #431: instrument the scoped list read.
+	a.recordStatement(int64(len(stories)), 0, time.Since(start))
 	eligible, rep := a.eligibilityGate().Filter(stories)
 	return a.withLegacyLeague(eligible), rep, nil
 }

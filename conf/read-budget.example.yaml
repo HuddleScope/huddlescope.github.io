@@ -107,3 +107,20 @@ telemetry:
   # skip and defer act independently of the degradation block above; each
   # mechanism is an explicit opt-in.
   on_unavailable: warn
+
+# Usage-source selection (parent issue #431). The operator-provided usage
+# file (HSC_USAGE_OPERATOR_FILE / --usage-file) is always the preferred
+# source: it reflects the provider's billed window total across ALL
+# consumers. The application proxy is an opt-in fallback for when no usage
+# file is configured: the budget is then driven by the pipeline's own
+# statement counters, clearly labelled Estimated on every surface. It
+# undercounts billed reads (it cannot see other processes, exports or the
+# provider's overhead), so it is never substituted silently, and zero
+# observed activity is reported as unavailable — never as an estimated zero.
+# Enabling it never changes billing, never enables overages and never
+# upgrades a plan.
+usage:
+  app_proxy:
+    # Default false: without an explicit opt-in, a missing usage file means
+    # "no usage source" and the budget stays blind.
+    enabled: false

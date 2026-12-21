@@ -28,6 +28,7 @@ import (
 	"github.com/HuddleScope/huddlescope.github.io/internal/domain"
 	"github.com/HuddleScope/huddlescope.github.io/internal/readbudget"
 	"github.com/HuddleScope/huddlescope.github.io/internal/types"
+	"github.com/HuddleScope/huddlescope.github.io/internal/usage"
 )
 
 // Runner orchestrates the execution of commands.
@@ -44,6 +45,13 @@ type Runner struct {
 	newFetcher    types.NewFetcherFunc
 	now           types.NowFunc
 	loadHeartbeat types.LoadHeartbeatFunc
+	// appUsageCounters provides the live application-side consumption
+	// counters for the opt-in application-proxy usage source (parent issue
+	// #431). Set by the run paths once the application is built; nil when
+	// no application exists in this process (Step 0 pre-check, the usage
+	// CLI, site-data re-projection), which keeps the proxy out of those
+	// evaluations — an estimate is never substituted silently.
+	appUsageCounters func() usage.Counters
 }
 
 // RunResult represents the result of running a command.
@@ -645,6 +653,10 @@ func (r *Runner) RunIngestLeagues(ctx context.Context, mode string, staleAfter t
 	}
 
 	app := application.New(appOpts...)
+	// Parent issue #431: the application-proxy usage source (opt-in via
+	// usage.app_proxy.enabled) reads the live statement instrumentation of
+	// this application when no operator-provided usage file is configured.
+	r.appUsageCounters = appCountersFrom(app)
 
 	// Build timestamp for pipeline
 	now := nowFn()
@@ -739,6 +751,17 @@ func (r *Runner) RunIngestLeagues(ctx context.Context, mode string, staleAfter t
 	// evaluation is reused here (the alert state machine and the burn
 	// observation ran exactly once); the reporting phase only adds this run's
 	// pipeline attribution and renders the surfaces.
+	//
+	// Parent issue #431: expose the run's aggregate application-side
+	// statement instrumentation (statements, returned/written rows,
+	// wall-clock latency). These are application-side estimates, never
+	// provider-billed counts; the line is skipped when no instrumented
+	// statement ran rather than reporting a meaningless zero.
+	appTele := app.Consumption()
+	if appTele.Statements > 0 {
+		_, _ = fmt.Fprintf(r.err, "app telemetry (estimated): statements=%d rows_read=%d rows_written=%d latency_total=%s latency_max=%s\n",
+			appTele.Statements, appTele.RowsRead, appTele.RowsWritten, appTele.LatencyTotal, appTele.LatencyMax)
+	}
 	budgetSection := r.reportBudget(context.Background(), cfg, int64(result.StoryReads), *result.Result.EndedAt, step0Eval)
 
 	// Issue #158 / AC-3, AC-5: gate the site-data writes (heartbeat.json +
@@ -770,7 +793,7 @@ func (r *Runner) RunIngestLeagues(ctx context.Context, mode string, staleAfter t
 	if cfg.ShouldJSONLog() {
 		if line, jerr := buildJSONRunLog(result.Result, cfg.RunnerOrigin, result.ExitCode, runLogExtras{
 			Leagues: runLeagueOutcomes(cfg, *result.Result), Ruleset: catalogRuleset, Catalog: catalogDigest,
-			StoryReads: app.StoryReads(), Budget: budgetSection,
+			StoryReads: app.StoryReads(), Budget: budgetSection, AppTelemetry: newAppTelemetryOut(appTele),
 		}); jerr == nil {
 			_, _ = fmt.Fprintln(r.err, string(line))
 		}
@@ -1056,6 +1079,38 @@ type runLogExtras struct {
 	// #533); nil when the budget is disabled or no usage source is
 	// configured. Numbers and provenance only — never credentials.
 	Budget *domain.HeartbeatBudget
+	// AppTelemetry is the aggregate application-side statement
+	// instrumentation of the run (parent issue #431): statements,
+	// returned/written rows and wall-clock latency. Estimates, never
+	// provider-billed counts; nil when no instrumented statement ran.
+	AppTelemetry *appTelemetryOut
+}
+
+// appTelemetryOut is the JSON-run-log projection of one run's application-
+// side statement instrumentation (parent issue #431). Latency is reported
+// in nanoseconds to avoid truncating sub-millisecond statements.
+type appTelemetryOut struct {
+	Statements     int64 `json:"statements"`
+	RowsRead       int64 `json:"rows_read"`
+	RowsWritten    int64 `json:"rows_written"`
+	LatencyTotalNs int64 `json:"latency_total_ns"`
+	LatencyMaxNs   int64 `json:"latency_max_ns"`
+}
+
+// newAppTelemetryOut projects the application's StatementStats into the
+// JSON-run-log shape, or nil when no instrumented statement ran (the field
+// is then omitted rather than reporting a meaningless zero).
+func newAppTelemetryOut(stats application.StatementStats) *appTelemetryOut {
+	if stats.Statements == 0 {
+		return nil
+	}
+	return &appTelemetryOut{
+		Statements:     stats.Statements,
+		RowsRead:       stats.RowsRead,
+		RowsWritten:    stats.RowsWritten,
+		LatencyTotalNs: int64(stats.LatencyTotal),
+		LatencyMaxNs:   int64(stats.LatencyMax),
+	}
 }
 
 func buildJSONRunLog(rec *domain.RunRecord, origin string, exitCode int, extras runLogExtras) ([]byte, error) {
@@ -1084,24 +1139,28 @@ func buildJSONRunLog(rec *domain.RunRecord, origin string, exitCode int, extras 
 		Ruleset string                    `json:"competition_ruleset,omitempty"`
 		Catalog string                    `json:"catalog_digest,omitempty"`
 		Leagues []domain.LeagueRunOutcome `json:"leagues,omitempty"`
+		// Parent issue #431: aggregate application-side statement
+		// instrumentation; omitted when no instrumented statement ran.
+		AppTelemetry *appTelemetryOut `json:"app_telemetry,omitempty"`
 	}{
-		Time:       rec.StartedAt.UTC().Format(time.RFC3339),
-		RunID:      rec.RunID.String(),
-		Origin:     origin,
-		Command:    "ingest run",
-		Status:     rec.Status.String(),
-		ExitCode:   exitCode,
-		Committed:  rec.Committed,
-		Fetched:    rec.EntriesFetched,
-		Created:    rec.StoriesCreated,
-		Updated:    rec.StoriesUpdated,
-		Skipped:    rec.StoriesSkipped,
-		Errors:     len(rec.Errors),
-		StoryReads: extras.StoryReads,
-		Budget:     extras.Budget,
-		Ruleset:    extras.Ruleset,
-		Catalog:    extras.Catalog,
-		Leagues:    extras.Leagues,
+		Time:         rec.StartedAt.UTC().Format(time.RFC3339),
+		RunID:        rec.RunID.String(),
+		Origin:       origin,
+		Command:      "ingest run",
+		Status:       rec.Status.String(),
+		ExitCode:     exitCode,
+		Committed:    rec.Committed,
+		Fetched:      rec.EntriesFetched,
+		Created:      rec.StoriesCreated,
+		Updated:      rec.StoriesUpdated,
+		Skipped:      rec.StoriesSkipped,
+		Errors:       len(rec.Errors),
+		StoryReads:   extras.StoryReads,
+		Budget:       extras.Budget,
+		Ruleset:      extras.Ruleset,
+		Catalog:      extras.Catalog,
+		Leagues:      extras.Leagues,
+		AppTelemetry: extras.AppTelemetry,
 	}
 	return json.Marshal(payload)
 }
@@ -1262,6 +1321,11 @@ type RunExportResult struct {
 	// (issue #428): one for a normal export. The zero-over-N diagnostic
 	// (StoryWindowReport) is a separate cold-path count query.
 	StoryReads int
+	// Consumption is the aggregate application-side statement
+	// instrumentation of the export (parent issue #431): statements,
+	// returned/written rows and wall-clock latency. Estimates, never
+	// provider-billed counts.
+	Consumption application.StatementStats
 	// Media reports the image preparation of this export (issue #322);
 	// Enabled is false when no media directory was given.
 	Media domain.MediaReport
@@ -1483,6 +1547,10 @@ func (r *Runner) RunExportWithMedia(ctx context.Context, dryRun bool, dataDir, d
 	appOpts = append(appOpts, exportHealthOpts...)
 
 	app := application.New(appOpts...)
+	// Parent issue #431: expose the application's statement instrumentation
+	// to the opt-in application-proxy usage source for the site-data
+	// re-projection's budget reporting below.
+	r.appUsageCounters = appCountersFrom(app)
 
 	if preparer != nil {
 		defer func() {
@@ -1511,7 +1579,7 @@ func (r *Runner) RunExportWithMedia(ctx context.Context, dryRun bool, dataDir, d
 	// Issue #428: the export reads the content window once. A dry run
 	// builds the preview; a live run builds and publishes in one pass (a
 	// preview before it would read and cluster the same working set again).
-	defer func() { result.StoryReads = app.StoryReads() }()
+	defer func() { result.StoryReads = app.StoryReads(); result.Consumption = app.Consumption() }()
 	if dryRun {
 		snapshotResult := app.RunSnapshotPreview(context.Background(), asOf)
 		result.SnapshotResult = snapshotResult

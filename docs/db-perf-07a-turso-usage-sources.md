@@ -198,6 +198,85 @@ go test ./internal/usage/
 - **07d (#534):** opt-in budget degradation and schedule coordination.
 - **07e (#535):** stale/failed-telemetry handling and quota-stress simulation
   tests; post-hotfix reporting that does not claim the 2M/day target was met.
-- Wire `ProxySource` to the live `internal/application` counters and add
-  application-side per-statement latency instrumentation (the CLI cannot supply
-  latency).
+- ~~Wire `ProxySource` to the live `internal/application` counters and add
+  application-side per-statement latency instrumentation~~ — **done** in the
+  parent-ticket follow-up below.
+
+## Application-proxy wiring and statement latency (parent #431 follow-up)
+
+The last follow-up above is now implemented. It closes the remaining scope
+item of [#431](https://github.com/HuddleScope/huddlescope.github.io/issues/431)
+("expose aggregate per-command/run statements, latency, returned rows … and
+support … clearly labeled application proxies").
+
+### Application-side statement instrumentation
+
+`internal/application` now aggregates the statements it explicitly
+instruments — the bounded working-set loads
+(`publishableStories`, `beginIngestMemory`), the scoped list fallback and the
+generation commit (`commitIngestBatch`) — into a `StatementStats` record:
+statement count, rows returned, rows written, summed wall time and slowest
+statement (`Application.Consumption()`).
+
+The honesty rules apply verbatim:
+
+- These are application-side counters and wall-clock latencies, **never
+  provider-billed counts**: they cannot see other processes, exports, the
+  provider's overhead, so they undercount billed reads.
+- Only **successful** statements are recorded; a failed statement's rows are
+  unknown and are never invented — the failure surfaces through the run's
+  error path.
+- Latency is wall time measured around the repository call in this process;
+  it says nothing about the provider's internal latency.
+
+The aggregates are exposed per run: an `app telemetry (estimated)` line in
+the ingest run log, an `app_telemetry` object in the JSON run log
+(`statements`, `rows_read`, `rows_written`, `latency_total_ns`,
+`latency_max_ns`; omitted when no statement ran) and the same object in the
+export summary.
+
+### ProxySource wired to the live counters
+
+The budget pipeline (`internal/runner`) now wires `ProxySource` to the live
+`Application.Consumption()` counters — but only as an **explicit opt-in**
+and only when no operator-provided usage file is configured:
+
+```yaml
+# conf/read-budget.yaml
+usage:
+  app_proxy:
+    enabled: true
+```
+
+- **The operator file stays the preferred source** even when the proxy is
+  opted in: it reflects the provider's billed window total across all
+  consumers. The proxy is a fallback for deployments that have no usage
+  file, not a replacement.
+- Without the opt-in (or without live counters — the Step 0 pre-check, the
+  `usage` CLI and the site-data re-projection run without an application),
+  a missing usage file still means "no usage source": an undercounting
+  estimate is **never substituted silently**.
+- Every surface carries the provenance: the run-log line and the heartbeat
+  budget section report `metric=app-proxy@…(estimated)`; the metric can
+  never be confused with an observed reading.
+- **Zero observed activity is Unavailable, never an estimated zero**:
+  a process that has not instrumented a statement yet knows nothing about
+  consumption, so `ProxySource.Fetch` reports `unavailable` metrics and the
+  budget applies the operator-defined telemetry fallback (#535) instead of
+  treating the missing data as zero.
+
+Enabling the proxy never changes billing, never enables paid overages and
+never upgrades a plan; it only changes where the budget numbers come from.
+
+### Verification
+
+- `internal/application/consumption_test.go`: aggregation, copy semantics
+  and the working-set row sum.
+- `internal/usage/proxy_test.go`: zero-activity Unavailable, partial
+  activity Estimated.
+- `internal/config/readbudget_test.go`: the `usage.app_proxy` block
+  (absent / opt-in / opt-out).
+- `internal/runner/budget_test.go`: the proxy drives the status with
+  `app-proxy`/`estimated` provenance; the operator file wins when both are
+  configured; no silent substitution; zero activity warns instead of
+  reporting zero; the JSON run log carries `app_telemetry`.

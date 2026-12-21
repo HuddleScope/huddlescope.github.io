@@ -6,6 +6,7 @@ import (
 	"io"
 	"time"
 
+	"github.com/HuddleScope/huddlescope.github.io/internal/application"
 	"github.com/HuddleScope/huddlescope.github.io/internal/budgetalert"
 	"github.com/HuddleScope/huddlescope.github.io/internal/config"
 	"github.com/HuddleScope/huddlescope.github.io/internal/domain"
@@ -49,6 +50,22 @@ type budgetEvaluation struct {
 	Alerts []budgetalert.Alert
 	// Metric is the telemetry provenance of the consumption number.
 	Metric budgetalert.MetricInfo
+}
+
+// appCountersFrom maps the application's aggregate statement
+// instrumentation (parent issue #431) onto the usage ProxySource counters.
+// The counters are application-side estimates: they only track the
+// statements the application instruments, so they undercount provider-billed
+// reads and every metric derived from them stays labelled Estimated.
+func appCountersFrom(app *application.Application) func() usage.Counters {
+	return func() usage.Counters {
+		s := app.Consumption()
+		return usage.Counters{
+			StoryReads:         s.RowsRead,
+			StoryWrites:        s.RowsWritten,
+			StatementsExecuted: s.Statements,
+		}
+	}
 }
 
 // evaluateBudget computes the read-consumption budget status for a run,
@@ -97,11 +114,24 @@ func (r *Runner) computeBudget(ctx context.Context, cfg config.Config, pipelineR
 	if !cfg.ReadBudget.Enabled {
 		return eval, nil
 	}
-	if cfg.UsageOperatorFile == "" {
+	// Usage-source selection (parent issue #431): the operator-provided
+	// usage file remains the preferred source because it reflects the
+	// provider's billed window total across all consumers. Only when it is
+	// not configured AND the operator explicitly opted in to the
+	// application proxy (usage.app_proxy.enabled) does the budget fall
+	// back to the live application counters — clearly labelled Estimated
+	// on every surface. Without either, there is no usage source and the
+	// budget stays blind: an undercounting estimate is never substituted
+	// silently.
+	var source usage.UsageSource
+	switch {
+	case cfg.UsageOperatorFile != "":
+		source = &usage.OperatorSource{Path: cfg.UsageOperatorFile, Now: r.now}
+	case cfg.ReadBudget.AppProxy.Enabled && r.appUsageCounters != nil:
+		source = &usage.ProxySource{Counters: r.appUsageCounters, Now: r.now}
+	default:
 		return eval, nil
 	}
-
-	source := &usage.OperatorSource{Path: cfg.UsageOperatorFile, Now: r.now}
 	tel := cfg.ReadBudget.Telemetry
 	snapshot, stale, err := fetchUsageWithRetries(ctx, source, tel, now)
 	if err != nil {
@@ -109,13 +139,17 @@ func (r *Runner) computeBudget(ctx context.Context, cfg config.Config, pipelineR
 		// operator-defined fallback (issue #535). Unknown usage is never
 		// treated as zero — "warn" omits the budget entirely, while
 		// "defer"/"skip" act conservatively on the missing data.
-		return r.budgetUnavailable(cfg, fmt.Errorf("read usage source %q: %w", cfg.UsageOperatorFile, err))
+		sourceLabel := source.Name()
+		if cfg.UsageOperatorFile != "" {
+			sourceLabel = cfg.UsageOperatorFile
+		}
+		return r.budgetUnavailable(cfg, fmt.Errorf("read usage source %q: %w", sourceLabel, err))
 	}
 	rowsRead, ok := snapshot.Metric(usage.MetricRowsRead)
 	if !ok || rowsRead.Confidence == usage.ConfidenceUnavailable {
 		// Defensive: fetchUsageWithRetries already rejects snapshots
 		// without a usable rows_read metric.
-		return r.budgetUnavailable(cfg, fmt.Errorf("usage source %q reports no rows_read metric", cfg.UsageOperatorFile))
+		return r.budgetUnavailable(cfg, fmt.Errorf("usage source %q reports no rows_read metric", source.Name()))
 	}
 	// Staleness (issue #535): a metric older than the operator's
 	// stale_after horizon (or natively reported stale) keeps a visible
@@ -474,6 +508,9 @@ func (r *Runner) showUsage(ctx context.Context, cfg config.Config, usageFile str
 	}
 	_, _ = fmt.Fprintf(w, "  telemetry: retries=%d retry_delay=%s stale_after=%s on_unavailable=%s\n",
 		p.Telemetry.Retries, p.Telemetry.RetryDelay, staleAfter, p.Telemetry.OnUnavailable)
+	// Parent issue #431: the opt-in application-proxy usage source.
+	_, _ = fmt.Fprintf(w, "  app proxy usage source: enabled=%v (estimated; only available inside pipeline runs)\n",
+		p.AppProxy.Enabled)
 	window, ok := p.Window()
 	if !ok {
 		_, _ = fmt.Fprintln(w, "  window: not configured")
@@ -483,6 +520,13 @@ func (r *Runner) showUsage(ctx context.Context, cfg config.Config, usageFile str
 	}
 
 	if usageFile == "" && cfg.UsageOperatorFile == "" {
+		if cfg.ReadBudget.AppProxy.Enabled {
+			// The app proxy reads the live counters of a pipeline run; the
+			// CLI process has no application, so there is nothing to
+			// evaluate statelessly here.
+			_, _ = fmt.Fprintln(w, "usage source: app-proxy (opt-in) — estimated counters exist only inside a pipeline run; use --usage-file or HSC_USAGE_OPERATOR_FILE to verify statelessly")
+			return nil
+		}
 		_, _ = fmt.Fprintln(w, "usage source: none configured (set HSC_USAGE_OPERATOR_FILE or --usage-file to evaluate the budget)")
 		return nil
 	}

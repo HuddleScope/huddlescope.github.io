@@ -152,6 +152,12 @@ type Application struct {
 	// application performed (issue #428). It is the instrumentation behind
 	// the "zero loads per ingest, one per export" contract.
 	storyReads atomic.Int64
+	// consumptionMu guards consumption: the aggregate application-side
+	// statement instrumentation (parent issue #431) that backs the usage
+	// ProxySource and the per-run latency exposure. Contention is
+	// negligible: a handful of statements per run.
+	consumptionMu sync.Mutex
+	consumption   StatementStats
 	// lastWorkingSet holds the stats of the last bounded working-set load
 	// (issue #451): rows, queries, estimated bytes and wall time. These are
 	// engine-side counters, never Turso billed reads.
