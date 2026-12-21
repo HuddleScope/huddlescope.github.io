@@ -2,11 +2,16 @@
    below (CSS media query in section 17 of main.css). Server-rendered so
    it works without JavaScript: Home, Search (the archive, which the
    search dialog enhancement upgrades in place), Following, Teams are
-   plain links with SVG icons and server-computed aria-current states.
+   plain links with icons and server-computed aria-current states.
    The More button needs the sheet script, so it renders hidden and
    assets/js/bottom-bar.js reveals it; without the script the masthead
    keeps every destination reachable. The sheet lists the remaining
-   Explore destinations (minus Following, which has its own tab). */ -}}
+   Explore destinations (minus Following, which has its own tab).
+
+   Issue #625 (HS-041): the icons are mask-image glyphs in the cached
+   stylesheet (selected by data-icon) instead of inline SVGs repeated on
+   every page, and the bar renders as compact single-line markup — the
+   indentation is repeated on all ~26k production pages. */ -}}
 {{- $here := .RelPermalink }}
 {{- $items := slice }}
 {{- range site.Menus.main }}
@@ -36,39 +41,4 @@
     {{- $sheet = $sheet | append (dict "url" $url "name" $name "current" $current) }}
   {{- end }}
 {{- end }}
-<nav class="bottom-bar" aria-label="Quick navigation" data-bottom-bar>
-  <ul class="bottom-bar-list">
-    {{- range $items }}
-    {{- $current := "" }}
-    {{- if eq .url $here }}{{ $current = "page" }}
-    {{- else if and (ne .url site.Home.RelPermalink) (hasPrefix $here .url) }}{{ $current = "true" }}
-    {{- end }}
-    <li class="bottom-bar-item">
-      <a href="{{ .url }}"{{ with $current }} aria-current="{{ . }}"{{ end }} data-bottom-bar-link{{ if eq .icon "search" }} data-search-open{{ end }}>
-        {{- if eq .icon "home" }}<svg class="bottom-bar-icon" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h5v-6h4v6h5V9.5"/></svg>
-        {{- else if eq .icon "search" }}<svg class="bottom-bar-icon" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg>
-        {{- else if eq .icon "star" }}<svg class="bottom-bar-icon" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 2.7 5.8 6.3.8-4.6 4.3 1.2 6.1L12 17l-5.6 3 1.2-6.1L3 9.6l6.3-.8Z"/></svg>
-        {{- else if eq .icon "teams" }}<svg class="bottom-bar-icon" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6Z"/></svg>
-        {{- end }}
-        <span class="bottom-bar-label">{{ .name }}</span>
-      </a>
-    </li>
-    {{- end }}
-    <li class="bottom-bar-item bottom-bar-item-more" data-bottom-bar-more-item hidden>
-      <button class="bottom-bar-more" type="button" data-bottom-bar-more aria-expanded="false" aria-controls="bottom-bar-sheet">
-        <svg class="bottom-bar-icon" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>
-        <span class="bottom-bar-label">More</span>
-      </button>
-    </li>
-  </ul>
-  <div class="bottom-bar-sheet" id="bottom-bar-sheet" data-bottom-bar-sheet hidden>
-    <p class="bottom-bar-sheet-heading" id="bottom-bar-sheet-heading">More destinations</p>
-    <ul class="bottom-bar-sheet-list" aria-labelledby="bottom-bar-sheet-heading">
-      {{- range $sheet }}
-      <li>
-        <a href="{{ .url }}"{{ with .current }} aria-current="{{ . }}"{{ end }}>{{ .name }}{{ if eq .name "Saved" }}<span class="nav-saved-count" data-saved-count hidden></span>{{ end }}</a>
-      </li>
-      {{- end }}
-    </ul>
-  </div>
-</nav>
+<nav class="bottom-bar" aria-label="Quick navigation" data-bottom-bar><ul class="bottom-bar-list">{{- range $items }}{{- $current := "" }}{{- if eq .url $here }}{{ $current = "page" }}{{- else if and (ne .url site.Home.RelPermalink) (hasPrefix $here .url) }}{{ $current = "true" }}{{- end }}<li class="bottom-bar-item"><a href="{{ .url }}"{{ with $current }} aria-current="{{ . }}"{{ end }} data-bottom-bar-link{{ if eq .icon "search" }} data-search-open{{ end }}><span class="bottom-bar-icon" data-icon="{{ .icon }}" aria-hidden="true"></span><span class="bottom-bar-label">{{ .name }}</span></a></li>{{- end }}<li class="bottom-bar-item bottom-bar-item-more" data-bottom-bar-more-item hidden><button class="bottom-bar-more" type="button" data-bottom-bar-more aria-expanded="false" aria-controls="bottom-bar-sheet"><span class="bottom-bar-icon" data-icon="more" aria-hidden="true"></span><span class="bottom-bar-label">More</span></button></li></ul><div class="bottom-bar-sheet" id="bottom-bar-sheet" data-bottom-bar-sheet hidden><p class="bottom-bar-sheet-heading" id="bottom-bar-sheet-heading">More destinations</p><ul class="bottom-bar-sheet-list" aria-labelledby="bottom-bar-sheet-heading">{{- range $sheet }}<li><a href="{{ .url }}"{{ with .current }} aria-current="{{ . }}"{{ end }}>{{ .name }}{{ if eq .name "Saved" }}<span class="nav-saved-count" data-saved-count hidden></span>{{ end }}</a></li>{{- end }}</ul></div></nav>

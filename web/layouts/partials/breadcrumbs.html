@@ -21,16 +21,10 @@
 {{- else }}
   {{- $trail = .Ancestors.Reverse }}
 {{- end }}
-<nav class="breadcrumbs" aria-label="Breadcrumb">
-  <ol>
-    {{- range $trail }}
-      {{- if .RelPermalink }}
-    <li><a href="{{ .RelPermalink }}">{{ if eq .RelPermalink $home }}Home{{ else }}{{ .LinkTitle }}{{ end }}</a></li>
-      {{- end }}
-    {{- end }}
-    {{- /* Issue #410: the name of a league section page or a team (never
-       a story headline) wraps instead of being truncated. */}}
-    <li{{ if or (eq .Type "league") (and (eq .Kind "term") (eq .Section "teams")) }} class="breadcrumbs-name"{{ end }} aria-current="page">{{ .LinkTitle }}</li>
-  </ol>
-</nav>
+{{- /* Issue #410: the name of a league section page or a team (never
+       a story headline) wraps instead of being truncated.
+
+   Issue #625 (HS-041): compact single-line markup — the indentation is
+   repeated on all ~26k production pages. */ -}}
+<nav class="breadcrumbs" aria-label="Breadcrumb"><ol>{{- range $trail }}{{- if .RelPermalink }}<li><a href="{{ .RelPermalink }}">{{ if eq .RelPermalink $home }}Home{{ else }}{{ .LinkTitle }}{{ end }}</a></li>{{- end }}{{- end }}<li{{ if or (eq .Type "league") (and (eq .Kind "term") (eq .Section "teams")) }} class="breadcrumbs-name"{{ end }} aria-current="page">{{ .LinkTitle }}</li></ol></nav>
 {{- end }}
