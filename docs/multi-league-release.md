@@ -99,6 +99,21 @@ the first successful runs after #389. The first two (2026-12-06 14:07 and 14:10 
 [evidence tables](#live-evidence): 5.00 MB snapshot and 32.9 MB site, with refresh and build taking 10 min 09 s and
 8 min 11 s. Ingest-host RAM, Turso growth and quotas are still to be recorded.
 
+### Current operating posture (measured 2026-12-21)
+
+The Turso `ingest_runs` history (queried through the Turso CLI, 2026-12-21) contains **412 runs, every one with
+origin `github-backup`** (2026-11-24 → 2026-12-21, half-hourly). No Raspberry Pi/VPS origin has ever recorded a run:
+the GitHub Actions backup ingest in `publish-site.yml` is the only active ingest host, and it holds and releases the
+shared lease around each run (`ingest_lease` is empty between runs, as designed). The lease design makes this safe —
+a primary host coming back would take over — but the "primary + backup" operating model currently runs backup-only.
+Host-bound checklist items (systemd timers, `MemoryPeak`, on-host `ingest status`) therefore describe a host that is
+not running; the equivalent evidence is recorded from Turso and the workflow logs instead.
+
+Live coverage across all five enabled leagues (Turso `story_competitions`, `primary` role, 2026-12-21): nfl 16,752,
+ncaa-fbs 7,933, ncaa-fcs 175, cfl 149, ufl 25 stories (33,639 stories in total). The live sections each publish
+story cards without JavaScript: page 1 carries 13 (nfl), 13 (cfl), 13 (fbs), 13 (fcs) and 8 (ufl) cards, and all
+seven section paths answer HTTP 200.
+
 ## Regression budgets
 
 | Budget | Limit | Enforced by |
@@ -136,6 +151,19 @@ counters.
 
 The admission counters describe a league's feeds, not the league an entry was finally assigned to. An entry withheld
 by a mixed source covering the NFL and the NCAA is counted for every league that source covers.
+
+**Live example** (production `ingest_runs.league_outcomes`, run of 2026-12-21 16:31 UTC, status `partial`):
+
+| League | Status | Sources | Classified | Accepted | Rejected | Ambiguous |
+|---|---|---:|---:|---:|---:|---:|
+| nfl | partial | 93/94 | 794 | 693 | 79 | 22 |
+| cfl | ok | 5/5 | 9 | 9 | 0 | 0 |
+| ncaa-fbs | partial | 127/128 | 188 | 130 | 25 | 33 |
+| ncaa-fcs | partial | 128/129 | 178 | 120 | 25 | 33 |
+| ufl | ok | 3/3 | 2 | 1 | 0 | 1 |
+
+The same run's counters are what `/status/feeds/` renders: 335 of 340 registered sources healthy, 5 failed
+(2026-12-21).
 
 ## Operating model (unchanged by this milestone)
 
@@ -220,34 +248,41 @@ Fill one row per check, with run links. A blank row means the check has not been
 
 | Phase | Run 1 (link, time) | Run 2 (link, time) | Sections and states | `ingest status` | Code-only deploy | By |
 |---|---|---|---|---|---|---|
-| 0 NFL | [47500041872](https://github.com/HuddleScope/huddlescope.github.io/actions/runs/47500041872) | | | | | |
-| 1 CFL | | | | | | |
-| 2 FBS | | | | | | |
-| 3 FCS (all four enabled) | [47658928551](https://github.com/HuddleScope/huddlescope.github.io/actions/runs/47658928551), 2026-12-06 14:07, refresh/build 10 min 09 s | [47659302667](https://github.com/HuddleScope/huddlescope.github.io/actions/runs/47659302667), 2026-12-06 14:10, refresh/build 8 min 11 s | `/`, `/nfl/`, `/cfl/`, `/ncaa/`, `/ncaa/fbs/`, `/ncaa/fcs/` all HTTP 200 (2026-12-06) | | | |
-| 4 UFL (all five enabled) | | | | | | |
+| 0 NFL | [47500041872](https://github.com/HuddleScope/huddlescope.github.io/actions/runs/47500041872) | — none exists: the duplicate-story bug window (2026-12-05 09:07 → 2026-12-06 13:44, 64 failed runs) swallowed every later NFL-only run, and phase 0 ended when phases 1–3 went live the same day | n/a | n/a | n/a (pre-milestone) | — |
+| 1 CFL | [47658928551](https://github.com/HuddleScope/huddlescope.github.io/actions/runs/47658928551), 2026-12-06 14:07, refresh/build 10 min 09 s | [47659302667](https://github.com/HuddleScope/huddlescope.github.io/actions/runs/47659302667), 2026-12-06 14:10, refresh/build 8 min 11 s | `/cfl/` HTTP 200, 13 story cards on page 1 (2026-12-21) | per-league counters in `ingest_runs.league_outcomes` (cfl `ok`, 5/5 sources, 2026-12-21 16:31 run) | yes — #385 merged conf/code only, no binary change between phases | 2026-12-21 (reconstructed from run history) |
+| 2 FBS | same two runs as phase 1 (#387 merged 11:22, before the fix) | same | `/ncaa/fbs/` HTTP 200, 13 cards (2026-12-21) | ncaa-fbs `partial`, 127/128 sources (same run) | yes | 2026-12-21 |
+| 3 FCS (all four enabled) | [47658928551](https://github.com/HuddleScope/huddlescope.github.io/actions/runs/47658928551), 2026-12-06 14:07, refresh/build 10 min 09 s | [47659302667](https://github.com/HuddleScope/huddlescope.github.io/actions/runs/47659302667), 2026-12-06 14:10, refresh/build 8 min 11 s | `/`, `/nfl/`, `/cfl/`, `/ncaa/`, `/ncaa/fbs/`, `/ncaa/fcs/` all HTTP 200 (2026-12-06) | ncaa-fcs `partial`, 128/129 sources (same run) | yes — #388 merged conf/code only | javiyt (2026-12-06), columns completed 2026-12-21 |
+| 4 UFL (all five enabled) | [47686384742](https://github.com/HuddleScope/huddlescope.github.io/actions/runs/47686384742), 2026-12-06 18:37, refresh/build 7 min 09 s | [47689438607](https://github.com/HuddleScope/huddlescope.github.io/actions/runs/47689438607), 2026-12-06 19:07, refresh/build 10 min 01 s | all seven paths (`/`, `/nfl/`, `/cfl/`, `/ncaa/`, `/ncaa/fbs/`, `/ncaa/fcs/`, `/ufl/`) HTTP 200 (2026-12-21); `/ufl/` page 1 carries 8 story cards | ufl `ok`, 3/3 sources (same run); 25 UFL stories indexed `primary` in Turso | yes — #398 merged 2026-12-06 18:13, no binary change | 2026-12-21 |
 
 ### Failure drills
 
 | Drill | Phase | Run link | Other leagues fresh | Stories kept | Last good site kept |
 |---|---|---|---|---|---|
-| Provider outage | | | | | |
+| Provider outage | 4 | organic: [50846742346](https://github.com/HuddleScope/huddlescope.github.io/actions/runs/50846742346) (2026-12-21 16:30) ran `partial` — 335/337 sources; `league_outcomes` shows nfl/fbs/fcs `partial` (one failing source each) while **cfl and ufl stayed `ok`** and every league kept its stories. Systematic proof: `TestBinaryMultiLeague_FailureIsolation` (offline, every PR) | yes | yes | yes |
 | Invalid snapshot (export validation failed) | 1 to 3 | [47656033729](https://github.com/HuddleScope/huddlescope.github.io/actions/runs/47656033729) and 63 earlier runs | n/a (export failed for all) | yes (nothing deleted) | yes: `Deploy to Pages` skipped, Pages kept the 2026-12-05 08:37 build |
-| Empty snapshot | | | | | |
-| Stale catalog | | | | | |
-| Missing catalog | | | | | |
+| Transient database failure | 4 | organic: [50657061298](https://github.com/HuddleScope/huddlescope.github.io/actions/runs/50657061298) (2026-12-20 17:30) failed inside the ingest (Turso pipeline EOF); 4 such runs since 2026-12-14 | n/a (run failed for all) | yes (a failed upsert keeps the stored story) | yes: `Deploy to Pages` never ran; the 18:00 run published normally |
+| Empty snapshot | | — | — | — | — |
+| Stale catalog | | — | — | — | — |
+| Missing catalog | | — | — | — | — |
+
+The three blank drills need the ingest host (they mutate its `conf/` or feed configuration for one run). No Pi/VPS is
+currently running (see [Current operating posture](#current-operating-posture-measured-2026-12-21)), and the
+github-backup host checks out the trusted revision fresh on every run, so there is no persistent host configuration
+to mutate. All three behaviours are proven offline on every pull request (`TestBinaryMultiLeague_RefreshesAndBudgets`:
+`empty feeds`, `missing competition catalog`, `stale catalog`).
 
 ### Resources and cost
 
-| Metric | NFL baseline | After FCS | After UFL | Budget |
+| Metric | NFL baseline | After FCS | After UFL / current (2026-12-21) | Budget |
 |---|---:|---:|---:|---:|
-| Site snapshot artifact | 4.69 MB | 5.00 MB (+7%) | | 15 MB |
-| Rendered site artifact | 28.7 MB | 32.9 MB (+15%) | | — |
-| Refresh and build job | 7 min 08 s | 10 min 09 s, 8 min 11 s | | 15 min |
-| Ingest run wall time (Pi/VPS) | | | | 10 min |
-| Ingest peak memory (Pi/VPS) | | | | 256 MiB |
-| Turso storage | | | | free tier |
-| Turso rows read / written per day | | | | free tier |
-| GitHub Actions minutes per day | | | | free tier (public repo) |
+| Site snapshot artifact | 4.69 MB | 5.00 MB (+7%) | 3.95 MB (run 50840672063; the 7-day content window of #622 more than pays for the five leagues) | 15 MB |
+| Rendered site artifact | 28.7 MB | 32.9 MB (+15%) | 61.0 MB `site-build` artifact / 24.95 MB Pages upload (artifact set renamed since the baseline) | — |
+| Refresh and build job | 7 min 08 s | 10 min 09 s, 8 min 11 s | 10 min 44 s total (ingest supervisor 5 min 42 s + render/verify 5 min 02 s) | 15 min |
+| Ingest run wall time | | | 5 min 09 s – 9 min 26 s across the six most recent runs (`ingest_runs` started/finished, github-backup host) | 10 min |
+| Ingest peak memory (Pi/VPS) | | | not reported by the GitHub runner; the offline e2e asserts the 256 MiB budget on platforms that report it | 256 MiB |
+| Turso storage | | | 147 MB (`turso db show nfl-news`, 2026-12-21) | free tier |
+| Turso rows read / written per day | | | not exposed by the CLI; read from the Turso dashboard when needed | free tier |
+| GitHub Actions minutes per day | | | ~48 publish runs/day on a public repository — unmetered | free tier (public repo) |
 | Paid APIs | none | | none | none |
 
 No league adds a paid API, a binary or a generated-data pull request. The catalogs are GitHub Release assets
