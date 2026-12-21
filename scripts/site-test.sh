@@ -56,9 +56,11 @@ log() {
 
 # Hugo: the version pinned in tools/hugo/go.mod via scripts/hugo.sh (issue
 # #289), so this script tests with the same Hugo locally and in CI. Set
-# HUGO=hugo to use a system install instead.
+# HUGO=hugo to use a system install instead. Issue #616: `command` skips
+# shell-function lookup, so a bare command name (HUGO=hugo) resolves through
+# PATH instead of recursing into this wrapper function (segfault).
 HUGO="${HUGO:-scripts/hugo.sh}"
-hugo() { "$HUGO" "$@"; }
+hugo() { command "$HUGO" "$@"; }
 if ! hugo version &> /dev/null; then
   echo "ERROR: cannot run Hugo ($HUGO)"
   exit 1

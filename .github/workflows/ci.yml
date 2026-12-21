@@ -332,6 +332,13 @@ jobs:
       - name: Site verification (fixtures, Hugo)
         run: bash scripts/site-test.sh
 
+      # Issue #616: the site scripts document HUGO=hugo (bare command name) to
+      # use a system install, but their hugo() wrappers shadowed the PATH
+      # lookup and segfaulted on recursion. Fast regression check (no site
+      # build): the wrappers must resolve a bare HUGO through PATH.
+      - name: Hugo override regression (issue #616)
+        run: bash scripts/hugo-override-test.sh
+
       # Issue #251 / PUB-05: test the production build entry point
       # (scripts/site-build.sh, used by publish-site.yml) with synthetic
       # snapshots: it fails without a valid snapshot and leaves no output,

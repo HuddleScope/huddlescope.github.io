@@ -44,8 +44,10 @@ done
 FIXTURE="$REPO_ROOT/web/fixtures/cases/$CASE/homepage.json"
 [[ -f "$FIXTURE" ]] || { echo "ERROR: no fixture at $FIXTURE" >&2; exit 1; }
 
+# Issue #616: `command` skips shell-function lookup, so a bare command name
+# (HUGO=hugo) resolves through PATH instead of recursing into this wrapper.
 HUGO="${HUGO:-scripts/hugo.sh}"
-hugo() { "$HUGO" "$@"; }
+hugo() { command "$HUGO" "$@"; }
 hugo version &> /dev/null || { echo "ERROR: cannot run Hugo ($HUGO)" >&2; exit 1; }
 
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/huddlescope-homepage-baseline.XXXXXX")"
