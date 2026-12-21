@@ -1,5 +1,12 @@
 {{- /* Issue #625 (HS-041): the chrome renders without indentation —
    every byte of it is repeated on all ~26k production pages. */ -}}
+{{- /* Issue #624 (HS-040): stories outside the newest tier render a
+   canonical light stub instead of the full chrome — a standalone document
+   with the same URL, no site chrome and no JavaScript. Every other page
+   type keeps the standard document. */}}
+{{- if eq (.Params.tier | default "") "stub" }}
+{{- partial "story-stub.html" . }}
+{{- else -}}
 <!DOCTYPE html>
 <html lang="{{ .Lang }}">
 <head>
@@ -26,3 +33,4 @@
 {{ block "scripts" . }}{{ end }}
 </body>
 </html>
+{{- end }}

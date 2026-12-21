@@ -61,6 +61,18 @@ stopgap, not a ceiling: **issue #620** tracks shrinking the build (paginator
 depth, site chrome, an archive rendering policy) and lowering this budget
 again once the build is measurably smaller.
 
+The shrink levers landed one by one: #623 (PR #627) capped the paginator
+tree (557 MB → 492 MB measured), #625 (PR #630) slimmed the repeated chrome
+(≈70 MB across ~26k pages), and **#624** (HS-040) renders stories outside
+the newest `[params] storiesFullTierDays` as canonical ~2 KB stubs. Measured
+on the pinned fixture (2026-12-21, same snapshot built twice, full layout
+vs stub tier): the four story pages went 54,107 B → 7,790 B (−85.6 %), stub
+average 1,948 B; at the current production counts that is ≈18 MB of stubs
+plus ≈85 MB of full pages for the newest tier, against the 293 MB the
+`/stories/` tree measured in #620's breakdown. The gate stays at 768 MiB
+until **#620** closes with one final production measurement and a single
+evidence-backed reduction.
+
 Size grows with the story and scope count, not with time: story pages carry
 structured params only (no publisher text, no raw HTML — see
 `web/content/stories/_content.gotmpl`). The per-entity listings — team pages,

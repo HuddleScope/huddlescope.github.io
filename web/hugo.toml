@@ -112,6 +112,17 @@ hasCJKLanguage = false
   assetsCache = true
   fingerprint = true
 
+  # Issue #624 (HS-040): two-tier story rendering. A story page whose last
+  # publication (or first, when the story has no last) falls outside the
+  # newest `storiesFullTierDays` of the snapshot's generatedAt renders as a
+  # canonical light stub (layouts/stories/story-stub.html): the same URL,
+  # no site chrome, title, dates, league/team chips and the link to the
+  # original article. Undated stories are stubs (they cannot claim the
+  # newest tier) and link to /archive/undated/. Set storiesTwoTier = false
+  # to render every story page with the full layout (rollback switch).
+  storiesTwoTier = true
+  storiesFullTierDays = 5
+
   # Homepage layout (issue #267 / NEWS-06): how many stories each section
   # shows. Change these numbers to change the homepage; the templates hold no
   # limits. A story appears in at most one section (featured, then ranked,

@@ -71,6 +71,21 @@ Neither the archive nor its month pages publish a feed: taxonomy and term
 outputs are HTML only (the same decision as the RSS scoping in issues
 #441–#445).
 
+## Story pages have two tiers
+
+Issue #624 / HS-040: a story whose last publication falls outside the
+newest `[params] storiesFullTierDays` (default 5, measured against the
+snapshot's `generatedAt`) renders a **canonical light stub** at the same
+`/stories/<slug>/` URL — ~2 KB, no site chrome, no JavaScript — carrying the
+headline, publication dates, league/team chips, the link to the publisher's
+original article and server-rendered navigation back into `/stories/`, the
+month archive (or `/archive/undated/` for undated stories) and the team
+pages. Undated stories are always stubs. Every browsing surface above still
+lists stub stories: the archives, the search index and the alias redirects
+are built from the same projection, so nothing links to a missing page. The
+threshold and the rollback switch (`storiesTwoTier = false`) live in
+`web/hugo.toml`; the full design is in [story-detail.md](story-detail.md).
+
 ## The search index is public data, precomputed
 
 `/search/index.json` is a custom Hugo output format (`searchIndex`,

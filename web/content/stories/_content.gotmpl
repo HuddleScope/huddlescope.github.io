@@ -21,9 +21,28 @@
   hugo.toml pins [permalinks] stories = "/stories/:slug/", so the page keeps
   its stable /stories/<slug>/ URL exactly like the Markdown pages it
   replaces.
+
+  Two-tier rendering (issue #624 / HS-040): a story whose last publication
+  (or first, when the story has no last) falls inside the newest
+  [params] storiesFullTierDays of the snapshot's generatedAt keeps the full
+  layout (layouts/stories/single.html). Every other story, undated stories
+  included, renders the canonical light stub (layouts/partials/story-stub.html,
+  which baseof.html renders instead of the standard chrome when
+  params.tier = "stub"): same URL, ~2 KB, no chrome. storiesTwoTier = false
+  restores the full layout for every story (rollback switch).
 */}}
 {{ with hugo.Data.homepage }}
   {{ $pages := .storyPages }}
+  {{- /* Issue #624: the tier cutoff is the snapshot's own generatedAt minus
+         the configured days — deterministic across rebuilds and pinned to
+         the same freshness the freshness labels show (never the wall
+         clock, which would move tiers on every build). */ -}}
+  {{- $cutoff := "" }}
+  {{- if site.Params.storiesTwoTier | default true }}
+    {{- with .generatedAt }}
+      {{- $cutoff = ((time.AsTime .).AddDate 0 0 (mul -1 (int (site.Params.storiesFullTierDays | default 5)))).UTC }}
+    {{- end }}
+  {{- end }}
   {{ $lastIdx := newScratch }}
   {{ range $i, $p := $pages }}
     {{ $lastIdx.Set $p.slug $i }}
@@ -69,6 +88,17 @@
     {{- with $p.source }}{{ $params = merge $params (dict "source" .) }}{{ end }}
     {{- with $p.sourceURL }}{{ $params = merge $params (dict "sourceURL" .) }}{{ end }}
     {{- with $p.publication }}{{ $params = merge $params (dict "publication" .) }}{{ end }}
+    {{- /* Issue #624: pick the tier. Dated stories inside the cutoff keep
+           the full layout; everything else (older stories and undated
+           stories) renders the stub layout. A published date that fails to
+           parse counts as undated, so the story never loses its page. */ -}}
+    {{- $stub := false }}
+    {{- if $cutoff }}
+      {{- $last := $p.lastPublishedAt | default $p.firstPublishedAt }}
+      {{- $stub = true }}
+      {{- if $last }}{{ with (time.AsTime $last) }}{{ if and (not .IsZero) (ge (.UTC.Unix) ($cutoff.Unix)) }}{{ $stub = false }}{{ end }}{{ end }}{{ end }}
+    {{- end }}
+    {{- if $stub }}{{ $params = merge $params (dict "tier" "stub") }}{{ end }}
     {{ $page := dict
       "kind" "page"
       "path" $p.slug

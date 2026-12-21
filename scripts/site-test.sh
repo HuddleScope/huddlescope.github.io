@@ -66,6 +66,13 @@ if ! hugo version &> /dev/null; then
   exit 1
 fi
 
+# Issue #624 (HS-040): the fixture stories are pinned to 2023/24, so the
+# production two-tier defaults would render all of them as light stubs and
+# the story-detail contracts below require the full layout. The whole suite
+# runs with the rollback switch off; the HS-040 section re-enables the
+# production defaults in its own builds.
+export HUGO_PARAMS_STORIESTWOTIER="${HUGO_PARAMS_STORIESTWOTIER:-false}"
+
 log "=== Site build verification started ==="
 log "Hugo version: $(hugo version)"
 
@@ -4003,6 +4010,133 @@ fi
 grep -q 'Page 1 of 3' "$CAP_OFF/nfl/teams/chiefs/index.html" || hs039_fail "the uncapped team listing must render every page"
 
 log "PASS: HS-039 pagination depth cap (team and league listings capped, /stories/ and months uncapped, cap note without JS)"
+
+# =============================================================================
+# Issue #624 (HS-040): two-tier story rendering
+# =============================================================================
+log "TEST: HS-040 two-tier story rendering"
+hs040_fail() { log "FAIL: HS-040: $*"; exit 1; }
+
+# The production defaults ship in web/hugo.toml (documented next to the keys).
+grep -q '^  storiesTwoTier = true$' "$SRC_WEB_DIR/hugo.toml" \
+  || hs040_fail "hugo.toml must default storiesTwoTier to true"
+grep -q '^  storiesFullTierDays = 5$' "$SRC_WEB_DIR/hugo.toml" \
+  || hs040_fail "hugo.toml must default storiesFullTierDays to 5"
+
+# The base fixture under the production defaults: its stories are pinned to
+# 2023/24 (generatedAt 2026-11-13), so every story renders its stub. The
+# canonical URLs never change: the stub pages live at the same paths.
+STUB_WS="$WORK_DIR/case-hs040"
+fixture_workspace "$STUB_WS"
+STUB_OUT="$WORK_DIR/case-hs040-out"
+if ! HUGO_PARAMS_STORIESTWOTIER=true hugo -s "$STUB_WS" --destination "$STUB_OUT" >> "$LOG_FILE" 2>&1; then
+  hs040_fail "the snapshot must build with the two-tier rendering enabled"
+fi
+
+STUB_MAX_BYTES="${STUB_MAX_BYTES:-4096}"
+for story in top-free-agents-2024 2023-draft-mock pro-bowl-2025-format preseason-week-1-overview; do
+  PAGE="$STUB_OUT/stories/$story/index.html"
+  [[ -f "$PAGE" ]] || hs040_fail "the canonical story URL must stay published: /stories/$story/"
+  BYTES=$(wc -c < "$PAGE" | tr -d ' ')
+  [[ "$BYTES" -le "$STUB_MAX_BYTES" ]] || hs040_fail "the $story stub is ${BYTES} bytes, over the ${STUB_MAX_BYTES}-byte budget (STUB_MAX_BYTES)"
+  grep -q '<h1>' "$PAGE" || hs040_fail "the $story stub must carry the headline"
+  grep -q 'rel="canonical"' "$PAGE" || hs040_fail "the $story stub must carry its canonical link"
+  grep -q 'href="/stories/"' "$PAGE" || hs040_fail "the $story stub must link back into /stories/ without JS"
+  if grep -q '<script' "$PAGE"; then
+    hs040_fail "the $story stub must not carry JavaScript"
+  fi
+  if grep -q 'site-header' "$PAGE"; then
+    hs040_fail "the $story stub must not carry the site chrome"
+  fi
+done
+
+# The dated stub: publication dates, the month archive link, the league chip
+# and the link to the publisher's original article.
+DRAFT="$STUB_OUT/stories/2023-draft-mock/index.html"
+grep -q 'datetime="2023-04-20T10:00:00Z"' "$DRAFT" \
+  || hs040_fail "the dated stub must show its first publication date"
+grep -q 'href="/archive/2023-04/"' "$DRAFT" \
+  || hs040_fail "the dated stub must link its month archive"
+grep -q 'href="/nfl/"' "$DRAFT" \
+  || hs040_fail "the dated stub must carry its league chip"
+grep -q 'href="https://www.espn.com/nfl/draft-mock-2023"' "$DRAFT" \
+  || hs040_fail "the dated stub must link the original article"
+
+# The team-page navigation: a stub for a story with teams links its team
+# page without JS.
+grep -q 'href="/nfl/teams/chiefs/"' "$STUB_OUT/stories/top-free-agents-2024/index.html" \
+  || hs040_fail "the stub must link its team page without JS"
+
+# The undated stub: the undated archive path (#623) and its source link.
+UND="$STUB_OUT/stories/preseason-week-1-overview/index.html"
+grep -q 'href="/archive/undated/"' "$UND" \
+  || hs040_fail "the undated stub must link the undated archive"
+grep -q 'href="https://www.espn.com/nfl/story/_/id/40000002"' "$UND" \
+  || hs040_fail "the undated stub must link its original article"
+
+# Merged-identity alias redirects survive the stub tier.
+grep -q 'http-equiv="refresh"' "$STUB_OUT/stories/2023-draft-mock-original/index.html" \
+  || hs040_fail "the alias redirects must survive the stub tier"
+
+# No-JS reachability: server-rendered links open the stub pages from the
+# month archive, the story archive and the undated archive; the search index
+# (same projection) still names the stubs.
+grep -q 'href="/stories/2023-draft-mock/"' "$STUB_OUT/archive/2023-04/index.html" \
+  || hs040_fail "the month archive must link stub stories without JS"
+grep -q 'href="/stories/2023-draft-mock/"' "$STUB_OUT/stories/index.html" \
+  || hs040_fail "the story archive must list stub stories without JS"
+# The undated stories are single-source legacy cards: they link their
+# publisher directly (RSS-441), so the archive carries the stub's story card
+# rather than a story-page link.
+grep -q 'data-story="preseason-week-1-overview"' "$STUB_OUT/archive/undated/index.html" \
+  || hs040_fail "the undated archive must carry undated stub stories"
+grep -q '"s":"2023-draft-mock"' "$STUB_OUT/search/index.json" \
+  || hs040_fail "the search index must keep stub stories findable"
+
+# Tier boundary: a story published inside the newest storiesFullTierDays of
+# the snapshot's generatedAt keeps the full layout; the older stories of the
+# same snapshot stay stubs.
+FRESH_WS="$WORK_DIR/case-hs040-fresh"
+fixture_workspace "$FRESH_WS"
+jq '.storyPages[0].lastPublishedAt = "2026-11-13T09:00:00Z"' "$STUB_WS/data/homepage.json" > "$FRESH_WS/data/homepage.json"
+FRESH_OUT="$WORK_DIR/case-hs040-fresh-out"
+if ! HUGO_PARAMS_STORIESTWOTIER=true hugo -s "$FRESH_WS" --destination "$FRESH_OUT" >> "$LOG_FILE" 2>&1; then
+  hs040_fail "the tier-boundary snapshot must build"
+fi
+FRESH="$FRESH_OUT/stories/top-free-agents-2024/index.html"
+grep -q 'class="site-header"' "$FRESH" \
+  || hs040_fail "a story inside the newest tier must keep the full layout"
+grep -q 'story-detail' "$FRESH" \
+  || hs040_fail "a story inside the newest tier must render the detail layout"
+grep -q 'team-chip' "$FRESH" \
+  || hs040_fail "the full layout must keep the team chips"
+[[ -f "$FRESH_OUT/stories/2023-draft-mock/index.html" ]] || hs040_fail "the older story must stay published beside the fresh one"
+
+# The threshold is configurable: widening storiesFullTierDays back over the
+# 2023 stories moves them into the full tier; undated stories stay stubs.
+DAYS_OUT="$WORK_DIR/case-hs040-days-out"
+if ! HUGO_PARAMS_STORIESTWOTIER=true HUGO_PARAMS_STORIESFULLTIERDAYS=1350 \
+  hugo -s "$STUB_WS" --destination "$DAYS_OUT" >> "$LOG_FILE" 2>&1; then
+  hs040_fail "the widened-tier snapshot must build"
+fi
+grep -q 'class="site-header"' "$DAYS_OUT/stories/2023-draft-mock/index.html" \
+  || hs040_fail "storiesFullTierDays must widen the full tier"
+grep -q 'No publication date' "$DAYS_OUT/stories/preseason-week-1-overview/index.html" \
+  || hs040_fail "undated stories must stay stubs at any threshold"
+
+# The rollback switch: storiesTwoTier = false renders every story page with
+# the full layout again (same snapshot, same URLs).
+SWITCH_OUT="$WORK_DIR/case-hs040-switch-out"
+if ! HUGO_PARAMS_STORIESTWOTIER=false \
+  hugo -s "$STUB_WS" --destination "$SWITCH_OUT" >> "$LOG_FILE" 2>&1; then
+  hs040_fail "the rollback snapshot must build"
+fi
+grep -q 'class="site-header"' "$SWITCH_OUT/stories/2023-draft-mock/index.html" \
+  || hs040_fail "storiesTwoTier = false must restore the full layout"
+grep -q 'class="site-header"' "$SWITCH_OUT/stories/preseason-week-1-overview/index.html" \
+  || hs040_fail "storiesTwoTier = false must restore undated story pages too"
+
+log "PASS: HS-040 two-tier story rendering (stubs under the defaults, full pages inside the tier, configurable threshold, rollback switch, no-JS reachability)"
 
 # =============================================================================
 # Issue #34 (HS-034): static build size budget
