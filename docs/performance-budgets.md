@@ -48,30 +48,33 @@ outside the publication workflow.
 | Build | Budget | Env override | Enforced by | Baseline |
 | --- | --- | --- | --- | --- |
 | Fixture build (`scripts/site-test.sh`) | 10 MiB | `SITE_FIXTURE_MAX_BYTES` | `make site-test`, CI `site.yml` and the `cli` job | ~2.5 MB (88 files, Dec 2026) |
-| Production build (`publish-site.yml`) | 768 MiB | `SITE_PUBLISH_MAX_BYTES` | the "Verify static build size budget" step, before any Pages upload | 690,135,040 bytes measured 2026-12-19 (13,354 stories, run 50471038215); ~52 KB per story |
+| Production build (`publish-site.yml`) | 400 MiB | `SITE_PUBLISH_MAX_BYTES` | the "Verify static build size budget" step, before any Pages upload | 331,276,288 bytes measured 2026-12-21 (8,069 stories in the 7-day window, run 50840672063) |
 
 The production budget started at 64 MiB based on an **unmeasured estimate**
 ("~7k stories renders well under 10 MB") and blocked every publication run
 after it merged (2026-12-18, issue #34's gate). Measurement told a different
-story: the rendered site is ~52 KB per story all-in — 16,493 pages plus 2,751
-aliases and 3,273 paginator pages for 13,354 stories — so the gate was raised
-to 768 MiB with the measured number above as evidence. That is only ~75% of
-the 1 GB hard limit and it grows with every ingested story, so it is a
-stopgap, not a ceiling: **issue #620** tracks shrinking the build (paginator
-depth, site chrome, an archive rendering policy) and lowering this budget
-again once the build is measurably smaller.
+story: the rendered site was ~52 KB per story all-in — 16,493 pages plus
+2,751 aliases and 3,273 paginator pages for 13,354 stories — so the gate was
+raised to 768 MiB as a measured **stopgap**, and **issue #620** tracked
+shrinking the build and lowering the gate again. That is now done.
 
-The shrink levers landed one by one: #623 (PR #627) capped the paginator
-tree (557 MB → 492 MB measured), #625 (PR #630) slimmed the repeated chrome
-(≈70 MB across ~26k pages), and **#624** (HS-040) renders stories outside
-the newest `[params] storiesFullTierDays` as canonical ~2 KB stubs. Measured
-on the pinned fixture (2026-12-21, same snapshot built twice, full layout
-vs stub tier): the four story pages went 54,107 B → 7,790 B (−85.6 %), stub
-average 1,948 B; at the current production counts that is ≈18 MB of stubs
-plus ≈85 MB of full pages for the newest tier, against the 293 MB the
-`/stories/` tree measured in #620's breakdown. The gate stays at 768 MiB
-until **#620** closes with one final production measurement and a single
-evidence-backed reduction.
+The shrink levers landed one by one, each measured on the production build:
+
+| Lever | Measured effect |
+| --- | --- |
+| #622 / HS-038 — routine content window 14 → 7 days | 734 MB → ~402 MB (halves the story count; run 50801070012) |
+| #623 / HS-039 — paginator depth cap + undated archive path | 557 MB → 492 MB on the same pinned snapshot (−11.8 %) |
+| #625 / HS-041 — slimmer shared chrome | −2,826 B per chrome-bearing page (~70 MB across ~26k pages) |
+| #624 / HS-040 — two-tier story rendering (≈2 KB stubs outside the newest 5 days) | −85.6 % of story-page bytes on the pinned fixture (stub average 1,948 B) |
+
+Final production measurement (2026-12-21, run [50840672063](https://github.com/HuddleScope/huddlescope.github.io/actions/runs/50840672063),
+8,069 stories in the 7-day window, all levers merged): **331,276,288 bytes**
+(≈316 MiB) against the 768 MiB stopgap — and 690,135,040 bytes on 2026-12-19
+before the levers. `SITE_PUBLISH_MAX_BYTES` is lowered to **400 MiB
+(419,430,400 bytes)**: ~27 % headroom over the measured build, ~61 % under
+the 1 GB Pages hard limit, and the story count is now bounded by the routine
+content window, so the build no longer grows without bound with every
+ingested story.
 
 Size grows with the story and scope count, not with time: story pages carry
 structured params only (no publisher text, no raw HTML — see
@@ -94,9 +97,7 @@ stylesheet, cutting **2,826 B per page** on the pinned fixture build
 one-time +3,064 B in `main.css` (105,312 → 108,376). Across the ~26k
 chrome-bearing production pages (stories, league/team sections, people,
 archive and tag pages) that is **~70 MB** of raw build bytes; the alias
-stubs carry no chrome and are unaffected. Issue #620 collects the final
-production measurement and lowers `SITE_PUBLISH_MAX_BYTES` with that
-evidence.
+stubs carry no chrome and are unaffected.
 
 Re-measure locally (fixture build, never touches `web/`):
 
