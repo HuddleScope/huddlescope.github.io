@@ -1,0 +1,65 @@
+<!doctype html>
+{{/*
+  Canonical light story stub (issue #624 / HS-040). Stories older than the
+  newest [params] storiesFullTierDays of the snapshot's generatedAt (and
+  undated stories) keep their canonical /stories/<slug>/ URL but render this
+  standalone ~2 KB page instead of the full detail layout: no site chrome,
+  no JavaScript, one link to the original article, and server-rendered
+  navigation back into /stories/, the month archive (or /archive/undated/)
+  and the team pages. The full layout stays one rebuild away via
+  storiesTwoTier = false. Metadata only: never publisher text or bodies.
+*/}}
+{{- $first := .Params.firstPublished }}
+{{- $last := .Params.lastPublished | default $first }}
+{{- $ref := "" }}
+{{- with $last }}{{ $ref = (time.AsTime .) }}{{ end }}
+{{- if not $ref }}{{ with $first }}{{ $ref = (time.AsTime .) }}{{ end }}{{ end }}
+{{- $articles := .Params.articles | default slice }}
+{{- $pub := .Params.publication | default .Params.source | default "Original source" }}
+{{- $rep := dict }}
+{{- range $articles }}{{ if and (not $rep) .sourceURL }}{{ $rep = . }}{{ end }}{{ end }}
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ .Title }} — HuddleScope</title>
+{{ with .Description }}<meta name="description" content="{{ . }}">{{ end }}
+<link rel="canonical" href="{{ .Permalink }}">
+<style>
+:root{color-scheme:light dark}
+body{margin:0;font:16px/1.5 system-ui,sans-serif;background:#fff;color:#111}
+@media (prefers-color-scheme:dark){body{background:#111;color:#eee}}
+main{max-width:42rem;margin:0 auto;padding:1rem}
+nav{font-size:.875rem}
+h1{font-size:1.5rem;line-height:1.25;margin:.5rem 0}
+p{margin:.5rem 0}
+ul{list-style:none;margin:.5rem 0;padding:0;display:flex;flex-wrap:wrap;gap:.375rem}
+li a,li span,a{color:#0b57d0}
+@media (prefers-color-scheme:dark){a{color:#8ab4f8}}
+.badge{border:1px solid currentColor;border-radius:.75rem;padding:0 .5rem;font-size:.75rem}
+footer{margin-top:1rem;font-size:.875rem;border-top:1px solid rgba(128,128,128,.4);padding-top:.5rem}
+</style>
+</head>
+<body>
+<main>
+<nav aria-label="Story navigation">
+<a href="{{ "/" | relURL }}">HuddleScope</a> · <a href="{{ "stories/" | relURL }}">All stories</a>{{ if $ref }} · <a href="{{ relURL (printf "archive/%s/" ($ref.UTC.Format "2006-01")) }}">{{ $ref.UTC.Format "January 2006" }}</a>{{ else }} · <a href="{{ "archive/undated/" | relURL }}">Undated stories</a>{{ end }}
+</nav>
+{{ if in (slice "archived" "closed") .Params.status }}<p class="badge">Archived — reporting on this story is no longer tracked.</p>{{ end }}
+<h1>{{ .Title }}</h1>
+{{ if $ref }}
+<p>{{ with $first }}{{ $f := (time.AsTime .).UTC }}First reported <time datetime="{{ $f.Format "2006-01-02T15:04:05Z07:00" }}">{{ $f.Format "January 2, 2006" }}</time>{{ end }}{{ with $last }}{{ $l := (time.AsTime .).UTC }}{{ with $first }}{{ $f := (time.AsTime .).UTC }}{{ if ne ($l.Format "2006-01-02") ($f.Format "2006-01-02") }} · Updated <time datetime="{{ $l.Format "2006-01-02T15:04:05Z07:00" }}">{{ $l.Format "January 2, 2006" }}</time>{{ end }}{{ end }}{{ end }}</p>
+{{ else }}
+<p>No publication date is on record for this story.</p>
+{{ end }}
+{{ with .Params.leagues }}{{ partial "league/labels.html" (dict "leagues" .) }}{{ end }}
+{{ with .Params.teams }}{{ partial "team-chips.html" . }}{{ end }}
+{{ with $rep }}
+<p><a href="{{ .sourceURL }}" rel="noopener nofollow">Original article · {{ .source | default "Original source" }}<span aria-hidden="true"> ↗</span></a></p>
+{{ else }}{{ with .Params.sourceURL }}
+<p><a href="{{ . }}" rel="noopener nofollow">{{ $pub }}<span aria-hidden="true"> ↗</span></a></p>
+{{ end }}{{ end }}
+<footer><a href="{{ "stories/" | relURL }}">All stories</a>{{ if $ref }} · <a href="{{ relURL (printf "archive/%s/" ($ref.UTC.Format "2006-01")) }}">{{ $ref.UTC.Format "January 2006" }}</a>{{ else }} · <a href="{{ "archive/undated/" | relURL }}">Undated stories</a>{{ end }} · <a href="{{ "/" | relURL }}">HuddleScope home</a></footer>
+</main>
+</body>
+</html>

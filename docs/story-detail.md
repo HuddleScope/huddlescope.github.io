@@ -11,6 +11,7 @@ issue #456 / SNAP-07 (pages generated from JSON instead of Markdown).
 ## Contents
 
 - [How a story page is built](#how-a-story-page-is-built)
+- [Two-tier rendering](#two-tier-rendering)
 - [Stable URL](#stable-url)
 - [What the page shows](#what-the-page-shows)
 - [Lifecycle: active, archived, closed](#lifecycle-active-archived-closed)
@@ -32,6 +33,44 @@ issue #456 / SNAP-07 (pages generated from JSON instead of Markdown).
 Because the homepage card and the story page come from the same projection,
 they cannot disagree. `export audit` checks this on every candidate (see
 [evidence-recompute.md](evidence-recompute.md)).
+
+## Two-tier rendering
+
+Issue #624 / HS-040 splits story pages into two tiers inside the same
+snapshot window, so the ~14k older story pages stop carrying the full
+evidence chrome while every canonical URL stays published:
+
+- **Full story pages** for stories whose last publication (or first, when
+  the story has no last) falls inside the newest
+  `[params] storiesFullTierDays` (default 5) of the snapshot's
+  `generatedAt`. The tier is anchored to the snapshot's own generation time
+  — never the build wall clock — so a rebuild of the same snapshot never
+  moves a story between tiers.
+- **Canonical light stubs** (about 2 KB) for every older story and for
+  undated stories: `web/layouts/partials/story-stub.html`, which
+  `baseof.html` renders instead of the standard chrome when the story page
+  carries `params.tier = "stub"` (set by the stories adapter). A stub keeps
+  the headline, the publication dates, the league/team chips, the link to
+  the publisher's original article and server-rendered (no-JavaScript)
+  navigation back into `/stories/`, the month archive (or
+  `/archive/undated/` for undated stories) and the team pages.
+
+The invariants that must hold (issue #620/#623 criteria):
+
+- Canonical story URLs never change; stubs keep `/stories/<slug>/` and the
+  merged-identity alias redirects.
+- Undated stories keep a reachable page (the stub plus the
+  `/archive/undated/` path).
+- The search index is built from the same `storyPages` projection and never
+  names a story the site does not publish — stubs are published pages.
+- All five RSS feed types are unchanged (they never rendered story detail
+  pages).
+
+Both knobs live in `web/hugo.toml` (`[params]`): `storiesFullTierDays`
+(configurable threshold) and `storiesTwoTier` (set it to `false` to render
+every story page with the full layout again — the rollback switch).
+Measured effect and the size-gate evidence are in
+[performance-budgets.md](performance-budgets.md).
 
 ## Stable URL
 
@@ -112,5 +151,6 @@ Alias lists are capped at 20 entries.
 | `internal/domain/corrections.go` | Lifecycle and alias rule kinds |
 | `internal/application/storypages.go` | Story page projection of a snapshot |
 | `internal/application/snapshotrestore.go` | Restore projection: the article listing carries each article's excerpt |
-| `web/content/stories/_content.gotmpl` | Content adapter: one page per projected story |
-| `web/layouts/stories/single.html` | Story page template |
+| `web/content/stories/_content.gotmpl` | Content adapter: one page per projected story, and the two-tier pick (issue #624) |
+| `web/layouts/stories/single.html` | Full story page template |
+| `web/layouts/partials/story-stub.html` | Canonical light stub for stories outside the newest tier (issue #624) |
