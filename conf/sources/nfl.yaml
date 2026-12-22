@@ -362,6 +362,13 @@ sources:
     verification: confirmed_xml
     admission: strict
     scope: mixed
+    # UFL review 2026-12-22 (issue #639): the main feed does not earn `ufl`.
+    # The shadow review of the live feed classified 50 entries (NFL 29,
+    # FBS 3) and none mentioned the UFL, and the publisher has no UFL
+    # category or tag feed to register instead (/category/ufl/ redirects to
+    # an article, /tag/ufl/ is a 404 — docs/ufl-coverage.md, "Existing
+    # generalist feeds"). PFN does publish UFL pieces around the season;
+    # re-review in season per the generalist rule.
     leagues: [nfl, ncaa]
     priority: 1
     acceptable_use: allowed

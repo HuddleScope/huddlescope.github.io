@@ -197,6 +197,17 @@ A source's leagues are hints that pick the primary league and the sources of a s
 are not admission: once the UFL is enabled, a UFL story in any feed is classified UFL on its own evidence. Add `ufl` to a
 generalist only when a shadow review in season shows it regularly carries UFL news.
 
+**PFN re-reviewed 2026-12-22 (issue #639).** The 2026-12-21 discovery pass
+listed Pro Football Network as a candidate for a `ufl` hint. The shadow
+review of its live feed (`relevance shadow --source pfn --items`) classified
+50 entries — 29 NFL, 3 FBS — and **none mentioned the UFL** (its UFL pieces
+cluster around the season: rosters in late March, ownership and stadium
+explainers). A separate category-feed endpoint does not exist to register
+instead: `/category/ufl/` redirects to an unrelated article and `/tag/ufl/`
+is a 404. So `pfn` keeps `leagues: [nfl, ncaa]` (the decision is recorded
+in its `conf/sources/nfl.yaml` comment) and the generalist rule stands:
+re-review in season.
+
 ### Shadow review and offline fixtures
 
 `testdata/ufl/` (under `internal/config`) holds the three feeds as probed: headline, link, date, categories and the
@@ -296,3 +307,27 @@ issues #393 and #317. Until they are recorded, the launch is not proven:
 - **Season dates.** Season months come from the 2027 home openers (April 2 and April 11) and the league's "next March"
   kickoff. The league has not published the regular-season end or the United Bowl date. Check them before the 2027 season starts.
 - **2028 expansion.** Register Oklahoma and Utah with a 2028 affiliation once they are named.
+
+## Discovery pass (2026-12-21/22, issue #639)
+
+A fresh discovery pass (2026-12-21, browser research) found candidates that were not in the audited list. Each was
+probed with the onboarding tools — `huddlescope ingest sources check --include-disabled`,
+`huddlescope relevance shadow --items` and browser checks for the endpoints the CLI cannot confirm — and dispositioned
+on 2026-12-22. **No candidate was accepted**: the registry keeps its three enabled sources, and none of the four
+candidates earns a change to `conf/sources/` beyond the recorded evidence (the PFN decision comment in
+`conf/sources/nfl.yaml` and the springballstories re-probe in `conf/sources/ufl.yaml`). The probe evidence is also
+recorded in [feed-access-audit.md](feed-access-audit.md#ufl-discovery-pass-2026-12-21-issue-639).
+
+| Candidate | Probe (2026-12-22) | Disposition |
+| --- | --- | --- |
+| Pro Football Newsroom (`pfnewsroom.com`) | `ingest sources check` on the standard WordPress feed URL `https://pfnewsroom.com/feed/`: **HTTP 403, `bot_challenge`** ("anti-bot challenge page"), content type `text/html`; a browser pass meets the same Cloudflare challenge on every path. The discovery pass could not confirm the feed URL either, and robots.txt/sitemap cannot be read through the challenge. | **Not registered.** A challenge is never worked around (onboarding rule 1) and an unconfirmed URL is never registered. Re-probe only from the ingest host and only if the publisher changes its protection; if the 403 lifts, confirm the feed URL by the homepage's feed `<link>` first. |
+| Pro Football Network (`pfn`, registered) | `relevance shadow --source pfn --items`: 50 live entries, 29 NFL / 3 FBS, **0 mentioning the UFL**; `/category/ufl/` redirects to an article and `/tag/ufl/` is a 404, so no category feed exists to register. | **`ufl` not added to its `leagues:`** — the generalist rule ("only when a shadow review shows it regularly carries UFL news") is not met off-season. Re-review in season; the decision is recorded in its registry comment. |
+| All Access Football (`allaccessfootball.com`, Substack) | The custom domain's `/feed` is a 404; the platform feed `https://allaccessfootball.substack.com/feed` answers HTTP 200 valid_feed, 20 items, fresh (newest 2026-12-22). `relevance shadow --source allaccessfootball --items`: 20 entries, 17 NFL (all draft content), 5 FBS-adjacent, **0 UFL**. | **Not registered.** A draft-scoped generalist whose current sample carries no UFL item earns no `ufl` hint (the same rule as any generalist). Its UFL angles (ownership, draft landscape) are seasonal; re-probe in draft season if volume demands it. |
+| Spring Ball Stories (`springballstories`, registered, disabled) | `ingest sources check --include-disabled`: HTTP 200 valid_feed but still **stale** (7 items, newest 2026-11-19, ~802 h old); the terms review (`acceptable_use: unknown`) is still open. | **Stays disabled.** Neither blocking condition resolves (stale feed, unknown permission — onboarding rules 4 and 5). |
+
+The volume goal of the issue is therefore **not met by registration**: no fourth independent publisher is reachable
+under the onboarding rules today. The levers that remain are the seasonal ones — re-review `pfn` and
+All Access Football in season, re-probe Pro Football Newsroom if its challenge lifts, and re-check
+Spring Ball Stories' freshness — and the existing sources stay the floor. Once a candidate is accepted, the
+onboarding checklist ([source-onboarding.md](source-onboarding.md)) applies unchanged, and `TestUFL_SourceRegistration`
+pins the invariants (the enabled list only grows by an operator decision with recorded evidence).

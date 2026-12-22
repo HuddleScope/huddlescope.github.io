@@ -841,6 +841,28 @@ falls under the same ESPN terms. Probed for #315 on 2026-12-06: HTTP 404, and no
 other ESPN college football feed path answered
 ([ncaa-fbs-coverage.md](ncaa-fbs-coverage.md)).
 
+## UFL discovery pass (2026-12-21, issue #639)
+
+A discovery pass on 2026-12-21 listed fresh UFL candidates that were not in
+the audited tables. Each was probed 2026-12-22 with `huddlescope ingest
+sources check --include-disabled`, `huddlescope relevance shadow --items`
+and browser checks; **none was accepted** (the dispositions, with the
+league-side record, are in
+[ufl-coverage.md](ufl-coverage.md#discovery-pass-2026-12-2122-issue-639)).
+
+| Candidate | Probe (2026-12-22) | Disposition |
+| --- | --- | --- |
+| Pro Football Newsroom `pfnewsroom.com` (WordPress + Yoast, per the pass) | `ingest sources check` on `https://pfnewsroom.com/feed/`: **HTTP 403, `bot_challenge`** (content type `text/html`), and the browser meets the same Cloudflare challenge on every path, so the feed URL and robots.txt cannot be confirmed | Not registered. **A challenge is never worked around** (onboarding rule 1) and an unconfirmed URL is never registered. Re-probe only from the ingest host and only if the publisher changes its protection |
+| Pro Football Network `pfn` (registered, `leagues: [nfl, ncaa]`) | Shadow review of the live feed: 50 entries (29 NFL, 3 FBS), **0 mentioning the UFL**; no UFL category or tag feed to register instead (`/category/ufl/` redirects to an article, `/tag/ufl/` is a 404) | `ufl` **not added**; the generalist rule needs a shadow review showing regular UFL carriage. The decision is recorded in its `conf/sources/nfl.yaml` comment; re-review in season |
+| All Access Football `allaccessfootball.substack.com/feed` (Ric Serritella) | The custom domain's `/feed` is a 404; the Substack feed is 200 valid_feed, 20 items, fresh. Shadow review: 17 NFL (all draft content), 5 FBS-adjacent, **0 UFL** | Not registered. A draft-scoped generalist with no UFL sample earns no `ufl` hint; re-probe in draft season if volume demands it |
+| Spring Ball Stories `springballstories` (registered, disabled) | `ingest sources check --include-disabled`: 200 valid_feed but still **stale** (7 items, newest 2026-11-19); the terms review is still open | Stays disabled — neither blocking condition resolves (onboarding rules 4 and 5) |
+
+**Ticket report:** new enabled IDs: none; `conf/sources/ufl.yaml` keeps the
+three enabled sources and the disabled `springballstories` candidate.
+Estimated ingestion impact: zero new requests until a seasonal re-review
+(or a lift of the Pro Football Newsroom challenge) changes one of the
+conditions above.
+
 ## Follow-ups
 
 - **RSS-ACCESS-04 (#329), done:** HTTP 402 is reported as the denial
