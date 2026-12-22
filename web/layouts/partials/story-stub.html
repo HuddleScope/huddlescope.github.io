@@ -5,8 +5,8 @@
   undated stories) keep their canonical /stories/<slug>/ URL but render this
   standalone ~2 KB page instead of the full detail layout: no site chrome,
   no JavaScript, one link to the original article, and server-rendered
-  navigation back into /stories/, the month archive (or /archive/undated/)
-  and the team pages. The full layout stays one rebuild away via
+  navigation back into /stories/ (and /stories/undated/ for the undated
+  stories, issue #637 / HS-043) and the team pages. The full layout stays one rebuild away via
   storiesTwoTier = false. Metadata only: never publisher text or bodies.
 */}}
 {{- $first := .Params.firstPublished }}
@@ -43,7 +43,7 @@ footer{margin-top:1rem;font-size:.875rem;border-top:1px solid rgba(128,128,128,.
 <body>
 <main>
 <nav aria-label="Story navigation">
-<a href="{{ "/" | relURL }}">HuddleScope</a> · <a href="{{ "stories/" | relURL }}">All stories</a>{{ if $ref }} · <a href="{{ relURL (printf "archive/%s/" ($ref.UTC.Format "2006-01")) }}">{{ $ref.UTC.Format "January 2006" }}</a>{{ else }} · <a href="{{ "archive/undated/" | relURL }}">Undated stories</a>{{ end }}
+<a href="{{ "/" | relURL }}">HuddleScope</a> · <a href="{{ "stories/" | relURL }}">All stories</a>{{ if not $ref }} · <a href="{{ "stories/undated/" | relURL }}">Undated stories</a>{{ end }}
 </nav>
 {{ if in (slice "archived" "closed") .Params.status }}<p class="badge">Archived — reporting on this story is no longer tracked.</p>{{ end }}
 <h1>{{ .Title }}</h1>
@@ -59,7 +59,7 @@ footer{margin-top:1rem;font-size:.875rem;border-top:1px solid rgba(128,128,128,.
 {{ else }}{{ with .Params.sourceURL }}
 <p><a href="{{ . }}" rel="noopener nofollow">{{ $pub }}<span aria-hidden="true"> ↗</span></a></p>
 {{ end }}{{ end }}
-<footer><a href="{{ "stories/" | relURL }}">All stories</a>{{ if $ref }} · <a href="{{ relURL (printf "archive/%s/" ($ref.UTC.Format "2006-01")) }}">{{ $ref.UTC.Format "January 2006" }}</a>{{ else }} · <a href="{{ "archive/undated/" | relURL }}">Undated stories</a>{{ end }} · <a href="{{ "/" | relURL }}">HuddleScope home</a></footer>
+<footer><a href="{{ "stories/" | relURL }}">All stories</a>{{ if not $ref }} · <a href="{{ "stories/undated/" | relURL }}">Undated stories</a>{{ end }} · <a href="{{ "/" | relURL }}">HuddleScope home</a></footer>
 </main>
 </body>
 </html>

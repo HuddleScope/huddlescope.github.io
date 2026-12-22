@@ -3711,28 +3711,11 @@ a.league-label:hover {
   text-align: center;
 }
 
-/* Date archive and story search (issue #33 / HS-033). /archive/ groups the
-   month pages by year: one heading per year, the months as the entity list
-   of section 9 with the story count on the right. The story search is a
+/* Story search (issue #33 / HS-033; the month index of the retired date
+   archive moved out with issue #637 / HS-043). The story search is a
    progressive enhancement on /stories/: the form is rendered hidden and
    only shown with JavaScript (web/assets/js/site-search.js), so without it
    the paginated archive is the complete experience. */
-
-.archive-year {
-  margin: 0 0 var(--hs-space-6);
-}
-
-.archive-year-title {
-  margin: 0 0 var(--hs-space-2);
-  color: var(--hs-heading);
-  font-size: var(--hs-title-group);
-}
-
-.archive-count {
-  color: var(--hs-muted);
-  font-size: var(--hs-text-sm);
-  white-space: nowrap;
-}
 
 .site-search {
   margin: 0 0 var(--hs-space-6);

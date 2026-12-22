@@ -6,8 +6,8 @@
   (the paginator pages were 36 % of the production build, #620). The cap
   truncates the ordered story list before pagination; the complete
   archive stays reachable through the paths that are never capped:
-  /stories/ (the whole newest-first archive) and /archive/<month>/ (the
-  month pages, plus /archive/undated/). 0 or unset disables the cap.
+  /stories/ (the whole newest-first archive) and /stories/undated/ (the
+  stories without a publication date). 0 or unset disables the cap.
 
   Called with dict "pages" (the ordered story pages) and "pageSize";
   returns dict "list" (the capped list), "truncated" (bool), "shown"

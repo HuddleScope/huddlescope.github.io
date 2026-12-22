@@ -17,6 +17,10 @@
 {{- $scores := $s.Get "scores" | default dict }}
 {{- $items := slice }}
 {{- range . }}
+  {{- /* Issue #637 (HS-043): /stories/undated/ lives in the stories section
+         but is not a story — it keeps its own listing layout, so the
+         newest-first archive skips it. */ -}}
+  {{- if .Params.undatedListing }}{{- continue }}{{ end }}
   {{- $day := "" }}
   {{- /* time.AsTime accepts the projection's RFC3339 strings and the
          time.Time Hugo parses from legacy Markdown front matter alike. */ -}}

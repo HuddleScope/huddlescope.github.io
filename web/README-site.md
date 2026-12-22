@@ -27,7 +27,7 @@ data files it renders are described in [README-data.md](README-data.md).
   - [People, topics and the tag cloud (issues #264/#265)](#people-topics-and-the-tag-cloud-issues-264265)
   - [Story photographs (issue #323)](#story-photographs-issue-323)
   - [Homepage and story archive (issue #267)](#homepage-and-story-archive-issue-267)
-  - [Date archive and search (issue #33)](#date-archive-and-search-issue-33)
+  - [Story archive, undated stories and search (issue #33)](#story-archive-undated-stories-and-search-issue-33)
 - [Commands](#commands)
 - [Brand assets (issue #144)](#brand-assets-issue-144)
   - [Origin](#origin)
@@ -671,23 +671,23 @@ troubleshooting: [docs/rss-publication.md](../docs/rss-publication.md).
   snapshot score first within a day. The homepage links to it ("More
   stories").
 
-### Date archive and search (issue #33)
+### Story archive, undated stories and search (issue #33)
 
-- `/archive/` groups the dated stories by publication month: one term page
-  per month (`/archive/<YYYY-MM>/`, paginated with `[params.archive]
-  pageSize`) under a year-grouped index. The months are a Hugo taxonomy
-  (`month = "archive"` in `hugo.toml`) whose terms `content/archive/
-  _content.gotmpl` creates from the same `storyPages` projection the story
-  pages use, so the archive can never disagree with `/stories/`; the last
-  projection entry of a slug owns it (issue #345), exactly like the story
-  pages. Stories without a publication date get no month and live only in
-  the newest-first story archive. See
-  [docs/static-browsing.md](../docs/static-browsing.md).
-- A month's story pages are resolved once per build by
-  `partials/archive/month-stories.html`, read through `partialCached` keyed
-  by the month: Hugo renders a list template once per paginator page, so
-  resolving the slugs inside `layouts/archive/term.html` would scan the whole
-  month on every page of it (issue #573, the same trap
+- The monthly date archive was retired in issue #637 / HS-043 (the 14-day
+  content window made `/archive/` a duplicate of `/stories/`): the `month`
+  taxonomy is gone, no month page, pagination or feed is generated, and
+  `/archive/` plus `/archive/undated/` are static redirect stubs
+  (`layouts/redirect.html`: canonical, noindex, meta refresh, visible link)
+  to `/stories/` and `/stories/undated/`. Stories without a publication
+  date keep their server-rendered home at `/stories/undated/`
+  (`layouts/undated.html`), published by the stories content adapter from
+  the same `storyPages` projection — always, empty included, so the redirect
+  stub resolves. See [docs/static-browsing.md](../docs/static-browsing.md).
+- The undated listing's story pages are resolved once per build by
+  `partials/stories/undated-stories.html`, read through `partialCached`:
+  Hugo renders a list template once per paginator page, so resolving the
+  slugs inside `layouts/undated.html` would scan the whole listing on every
+  page of it (issue #573, the same trap
   `partials/stories/archive-order.html` records for `/stories/` in
   issue #506). `scripts/site-test.sh` fails if that resolution moves back.
 - The search on `/stories/` (`partials/site-search.html` +
@@ -695,12 +695,13 @@ troubleshooting: [docs/rss-publication.md](../docs/rss-publication.md).
   rendered hidden and one inline script reveals it, the paginated archive is
   the complete no-JavaScript experience, and the browser matches queries
   against the precomputed public index at `/search/index.json` (titles,
-  slugs, months only — never credentials). `[params.search] maxEntries`
-  caps the index (newest first); results are built with
-  `createElement`/`textContent`, so a headline can never inject markup.
-- Neither the archive nor the search page publishes a feed (term outputs are
-  HTML only and `/search/` has no HTML output), and both are deterministic:
-  stable sorts (slug, then date) keep rebuilds byte-identical.
+  slugs, months — display data only since #637 — never credentials).
+  `[params.search] maxEntries` caps the index (newest first); results are
+  built with `createElement`/`textContent`, so a headline can never inject
+  markup.
+- Neither the listings nor the search page publish a feed (`/search/` has
+  no HTML output), and both are deterministic: stable sorts (slug, then
+  date) keep rebuilds byte-identical.
 
 ## Commands
 

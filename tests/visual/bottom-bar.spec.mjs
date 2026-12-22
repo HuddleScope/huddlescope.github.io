@@ -69,7 +69,7 @@ test.describe('the bottom bar', () => {
     await more.click();
     await expect(sheet).toBeVisible();
     await expect(more).toHaveAttribute('aria-expanded', 'true');
-    for (const href of ['/stories/', '/archive/', '/saved/', '/tags/', '/sources/', '/rss/']) {
+    for (const href of ['/stories/', '/saved/', '/tags/', '/sources/', '/rss/']) {
       await expect(sheet.locator(`a[href="${href}"]`)).toBeVisible();
     }
     // Following has its own tab, so the sheet does not repeat it.

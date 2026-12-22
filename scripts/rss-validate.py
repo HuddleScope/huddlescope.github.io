@@ -210,15 +210,16 @@ def read_page(path):
 
 
 def story_pages(site):
-    """Rendered story detail pages: slug -> html. Excludes archive pagination
-    and alias redirects (the same rules as scripts/lib/site-workspace.sh)."""
+    """Rendered story detail pages: slug -> html. Excludes archive pagination,
+    the undated listing and alias redirects (the same rules as
+    scripts/lib/site-workspace.sh)."""
     base = os.path.join(site, "stories")
     pages = {}
     if not os.path.isdir(base):
         return pages
     for entry in sorted(os.listdir(base)):
         page = os.path.join(base, entry, "index.html")
-        if not os.path.isfile(page) or entry == "page":
+        if not os.path.isfile(page) or entry in ("page", "undated"):
             continue
         html = read_page(page)
         if 'http-equiv="refresh"' in html:

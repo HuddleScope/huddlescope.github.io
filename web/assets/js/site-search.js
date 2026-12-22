@@ -1,7 +1,7 @@
 // Client-side search of the story archive (issue #33 / HS-033).
 //
-// Progressive enhancement for /stories/. The paginated archive, the date
-// archive (/archive/) and the topic pages are the complete, no-JavaScript
+// Progressive enhancement for /stories/. The paginated archive (and
+// /stories/undated/) and the topic pages are the complete, no-JavaScript
 // experience; this script only adds a headline search on top. The form
 // (form[data-site-search]) is rendered hidden and revealed by a one-line
 // inline script right after it (so the reveal never shifts the story cards,
@@ -159,6 +159,8 @@
       link.textContent = String(entry.t == null ? '' : entry.t);
       item.appendChild(link);
       // Undated stories carry no month (m ""): no month chip, just the link.
+      // The month itself is display data only since the date archive was
+      // retired (issue #637).
       var monthText = monthLabel(entry.m);
       if (monthText) {
         var month = doc.createElement('span');

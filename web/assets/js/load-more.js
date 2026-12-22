@@ -1,7 +1,7 @@
 /* Load more on paginated HTML (issue #568 / HS-RD-11).
  *
  * Every server-rendered nav.pager with a rel="next" link (the story
- * archive, archive months, league story pages, team pages) gains a
+ * archive, /stories/undated/, league story pages, team pages) gains a
  * "Load more" button: it fetches the next page's HTML from the same
  * origin, appends the page's .list-grid entries to the current list and
  * keeps the pager in sync. The pages themselves are unchanged — issue

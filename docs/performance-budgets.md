@@ -83,9 +83,11 @@ people/topic pages and the league story archives — bound their paginator
 depth at `[params.archive] maxPages` (issue #623 / HS-039), and every feed
 and listing is bounded by the caps in `web/hugo.toml` (`[params.archive]
 pageSize`, `[params.search] maxEntries`, `[services.rss] limit`). The
-universal paths (`/stories/`, the month pages, `/archive/undated/`) are
+universal paths (`/stories/`, `/stories/undated/`) are
 intentionally uncapped so the complete archive stays reachable without
-JavaScript — that is the remaining page-count floor. The bulk of the build
+JavaScript — that is the remaining page-count floor. (Issue #637 retired
+the month pages entirely; `/stories/` and `/stories/undated/` are the
+remaining universal paths.) The bulk of the build
 is page **count**, not per-page weight: see the measured breakdown in
 [issue #620](https://github.com/HuddleScope/huddlescope.github.io/issues/620).
 

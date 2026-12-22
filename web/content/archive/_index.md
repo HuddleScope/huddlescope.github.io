@@ -1,4 +1,7 @@
 +++
 title = "Archives"
-description = "Browse HuddleScope coverage by month. Each month lists the stories published in it, newest first."
+description = "The monthly date archive is retired: /stories/ carries the whole newest-first story archive."
+layout = "redirect"
+redirect = "stories/"
+redirectLabel = "the story archive"
 +++

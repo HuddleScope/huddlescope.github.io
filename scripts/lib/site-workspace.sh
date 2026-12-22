@@ -57,15 +57,16 @@ site_tree_digest() {
 }
 
 # site_story_pages OUT prints the number of rendered story detail pages under
-# OUT/stories: archive pagination (stories/page/N/) and alias redirect pages
-# (merged story slugs) are not story pages.
+# OUT/stories: archive pagination (stories/page/N/), alias redirect pages
+# (merged story slugs) and the undated stories' listing (/stories/undated/,
+# issue #637 / HS-043) are not story pages.
 site_story_pages() {
   local out="$1" page n=0
   if [[ -d "$out/stories" ]]; then
     while IFS= read -r page; do
       grep -q 'http-equiv="refresh"' "$page" && continue
       n=$((n + 1))
-    done < <(find "$out/stories" -mindepth 2 -maxdepth 2 -name index.html -not -path "$out/stories/page/*")
+    done < <(find "$out/stories" -mindepth 2 -maxdepth 2 -name index.html -not -path "$out/stories/page/*" -not -path "$out/stories/undated/*")
   fi
   echo "$n"
 }

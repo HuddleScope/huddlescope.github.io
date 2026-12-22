@@ -16,7 +16,10 @@
     <header class="page-header">
       <h1 class="content-title" id="stories-heading">{{ .Title }}</h1>
       {{ with .Description }}<p class="content-intro">{{ . }}</p>{{ end }}
-      <p class="page-note">Looking for a time period? <a href="{{ "archive/" | relURL }}">Browse the archives by month</a>.</p>
+      {{- /* Issue #637 (HS-043): the monthly date archive is retired; the
+             stories it used to sub-sort are all here, newest first, and the
+             only remaining cut is the undated stories' own page. */}}
+      <p class="page-note">Looking for a story with no publication date? <a href="{{ "stories/undated/" | relURL }}">Browse the undated stories</a>.</p>
     </header>
 
     {{- /* Issue #33 (HS-033): headline search over the precomputed index,

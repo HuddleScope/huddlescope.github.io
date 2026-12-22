@@ -52,15 +52,16 @@ evidence chrome while every canonical URL stays published:
   carries `params.tier = "stub"` (set by the stories adapter). A stub keeps
   the headline, the publication dates, the league/team chips, the link to
   the publisher's original article and server-rendered (no-JavaScript)
-  navigation back into `/stories/`, the month archive (or
-  `/archive/undated/` for undated stories) and the team pages.
+  navigation back into `/stories/` (or `/stories/undated/` for undated
+  stories — issue #637 retired the month archive the stub used to link)
+  and the team pages.
 
 The invariants that must hold (issue #620/#623 criteria):
 
 - Canonical story URLs never change; stubs keep `/stories/<slug>/` and the
   merged-identity alias redirects.
 - Undated stories keep a reachable page (the stub plus the
-  `/archive/undated/` path).
+  `/stories/undated/` path).
 - The search index is built from the same `storyPages` projection and never
   names a story the site does not publish — stubs are published pages.
 - All five RSS feed types are unchanged (they never rendered story detail

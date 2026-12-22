@@ -2,7 +2,7 @@
 // a 72px desktop bar with Home, the enabled leagues, Teams, the Explore
 // disclosure, the Search control (and, once they land, Saved and the theme
 // toggle) as secondary controls that collapse below 960px. Stories,
-// Archives, Topics, Sources and RSS live in Explore; About and Feed status
+// Topics, Sources and RSS live in Explore; About and Feed status
 // are footer-only. Checked: geometry, the active-section marker, keyboard
 // opening / Escape / focus return, the no-JavaScript fallback and the
 // sticky-header anchor offset. Screenshot baselines live in visual.spec.mjs.
@@ -13,7 +13,7 @@ test.beforeEach(async ({ page }) => { await routeLogos(page); });
 
 const storyPath = PAGES.find((p) => p.name === 'story-long-headline').path;
 
-const EXPLORE_ITEMS = ['Stories', 'Archives', 'Following', 'Saved', 'Topics', 'Sources', 'RSS'];
+const EXPLORE_ITEMS = ['Stories', 'Following', 'Saved', 'Topics', 'Sources', 'RSS'];
 
 test('desktop masthead: 72px bar, sticky, primary links and controls', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
