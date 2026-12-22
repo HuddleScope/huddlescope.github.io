@@ -90,7 +90,7 @@ func (c Config) MonthsAheadCount() int {
 // valid "no strip" configuration (the strip is an optional display section).
 func LoadGamesConfig(path string) (Config, error) {
 	var c Config
-	data, err := os.ReadFile(path)
+	data, err := os.ReadFile(path) // #nosec G304: operator-provided config path
 	if err != nil {
 		if os.IsNotExist(err) {
 			return c, nil

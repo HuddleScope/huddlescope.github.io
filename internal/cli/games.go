@@ -119,7 +119,8 @@ func runGamesFetch(cmd *cobra.Command, d *Deps) error {
 		teams = append(teams, games.TeamIdentity{Name: t.Name, Slug: t.Slug, League: t.League})
 	}
 
-	if err := os.MkdirAll(dataDir, 0o755); err != nil {
+	// 0750: the data dir holds only the public games.json projection.
+	if err := os.MkdirAll(dataDir, 0o750); err != nil {
 		return NewExitError(1, fmt.Errorf("games fetch: creating %s: %w", dataDir, err))
 	}
 	out, warns := games.Build(cmd.Context(), gamesCfg, teams, now)

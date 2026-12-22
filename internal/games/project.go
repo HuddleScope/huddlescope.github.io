@@ -36,7 +36,7 @@ type MatchdayView struct {
 // GameView is one projected game row.
 type GameView struct {
 	Date      string   `json:"date"`
-	State     string   `json:"state"` // pre, in or post
+	State     string   `json:"state"` // scheduled, in or final
 	Detail    string   `json:"detail,omitempty"`
 	Away      TeamView `json:"away"`
 	Home      TeamView `json:"home"`

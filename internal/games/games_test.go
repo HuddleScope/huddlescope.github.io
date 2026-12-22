@@ -6,6 +6,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 )
@@ -280,5 +281,177 @@ func TestWriteGamesJSONAtomic(t *testing.T) {
 	entries, _ := os.ReadDir(dir)
 	if len(entries) != 1 {
 		t.Fatalf("temp files left behind: %d entries", len(entries))
+	}
+}
+
+// scoreboardJSON is one ESPN-shaped month answer for the Build tests.
+const scoreboardJSON = `{"calendar":[{"label":"Regular Season","value":"2","entries":[
+  {"label":"Week 16","value":"16","startDate":"2026-12-17T07:00Z","endDate":"2026-12-22T06:59Z"}]}],
+"events":[{"id":"401","date":"2026-12-20T18:00Z","season":{"year":2026,"type":2},"week":{"number":16},
+  "competitions":[{"competitors":[
+      {"homeAway":"home","score":"24","winner":true,"team":{"displayName":"Kansas City Chiefs","shortDisplayName":"Chiefs","abbreviation":"KC"}},
+      {"homeAway":"away","score":"17","winner":false,"team":{"displayName":"Las Vegas Raiders","shortDisplayName":"Raiders","abbreviation":"LV"}}],
+    "status":{"type":{"state":"post","completed":true,"detail":"Final"}}}]}]}`
+
+func monthServer(t *testing.T, failMonths map[string]bool) *httptest.Server {
+	t.Helper()
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		month := r.URL.Query().Get("dates")
+		if failMonths[month] || strings.HasPrefix(r.URL.Path, "/cfl/") {
+			http.Error(w, "challenge", http.StatusForbidden)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(scoreboardJSON))
+	}))
+	t.Cleanup(srv.Close)
+	return srv
+}
+
+func TestBuildProjectsLeaguesAndDegradesPerLeague(t *testing.T) {
+	srv := monthServer(t, map[string]bool{"202611": true, "202701": true})
+
+	cfg := Config{Enabled: true, Source: struct {
+		Name           string `yaml:"name"`
+		BaseURL        string `yaml:"base_url"`
+		UserAgent      string `yaml:"user_agent"`
+		TimeoutSeconds int    `yaml:"timeout_seconds"`
+	}{Name: "Test strip", BaseURL: srv.URL}}
+	cfg.Leagues = []LeagueConfig{
+		{League: "nfl", Slug: "nfl"},
+		{League: "cfl", Slug: "cfl"},
+	}
+	teams := []TeamIdentity{{Name: "Kansas City Chiefs", Slug: "kansas-city-chiefs", League: "nfl"}}
+
+	now := pt("2026-12-20T12:00:00Z")
+	out, errs := Build(context.Background(), cfg, teams, now)
+
+	if out.FetchedAt != now.UTC().Format(time.RFC3339) || out.Source != "Test strip" {
+		t.Fatalf("projection head: %+v", out)
+	}
+	// cfl failed every month; nfl degraded to the month that answered.
+	if len(errs) != 1 {
+		t.Fatalf("want 1 league error, got %v", errs)
+	}
+	if len(out.Leagues) != 1 || out.Leagues[0].ID != "nfl" {
+		t.Fatalf("want only the nfl league, got %+v", out.Leagues)
+	}
+	m := out.Leagues[0].Matchday
+	if m.Label != "Week 16" || m.Phase != "regular" || m.SeasonType != 2 || m.Week != 16 {
+		t.Fatalf("matchday: %+v", m)
+	}
+	if len(m.Games) != 1 {
+		t.Fatalf("games: %+v", m.Games)
+	}
+	g := m.Games[0]
+	if g.State != "final" || g.Winner != "home" || g.AwayScore != "17" || g.HomeScore != "24" {
+		t.Fatalf("game: %+v", g)
+	}
+	if g.Home.Slug != "kansas-city-chiefs" || g.Away.Slug != "" {
+		t.Fatalf("team links: %+v", g)
+	}
+
+	// A league that answers with nothing renders no matchday, silently.
+	empty := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte(`{"events":[]}`))
+	}))
+	defer empty.Close()
+	cfg.Source.BaseURL = empty.URL
+	cfg.Leagues = []LeagueConfig{{League: "ufl", Slug: "ufl"}}
+	out, errs = Build(context.Background(), cfg, nil, now)
+	if len(errs) != 0 || len(out.Leagues) != 0 {
+		t.Fatalf("empty season: errs=%v leagues=%+v", errs, out.Leagues)
+	}
+}
+
+func TestBuildSplitsCollegeFootballByRegistry(t *testing.T) {
+	body := `{"events":[
+	  {"id":"501","date":"2026-12-19T18:00Z","season":{"year":2026,"type":2},"week":{"number":16},
+	    "competitions":[{"competitors":[
+	        {"homeAway":"home","score":"24","winner":true,"team":{"displayName":"Alabama Crimson Tide","abbreviation":"ALA"}},
+	        {"homeAway":"away","score":"17","winner":false,"team":{"displayName":"Georgia Bulldogs","abbreviation":"UGA"}}],
+	      "status":{"type":{"state":"post","detail":"Final"}}}]},
+	  {"id":"502","date":"2026-12-19T19:00Z","season":{"year":2026,"type":2},"week":{"number":16},
+	    "competitions":[{"competitors":[
+	        {"homeAway":"home","score":"24","winner":true,"team":{"displayName":"Montana Grizzlies","abbreviation":"MT"}},
+	        {"homeAway":"away","score":"17","winner":false,"team":{"displayName":"Chattanooga Mocs","abbreviation":"UTC"}}],
+	      "status":{"type":{"state":"post","detail":"Final"}}}]},
+	  {"id":"503","date":"2026-12-19T20:00Z","season":{"year":2026,"type":2},"week":{"number":16},
+	    "competitions":[{"competitors":[
+	        {"homeAway":"home","score":"10","team":{"displayName":"Unknown University","abbreviation":"UU"}},
+	        {"homeAway":"away","score":"7","team":{"displayName":"Also Unknown State","abbreviation":"ASU"}}],
+	      "status":{"type":{"state":"pre"}}}]}]}`
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte(body))
+	}))
+	defer srv.Close()
+
+	cfg := Config{Source: struct {
+		Name           string `yaml:"name"`
+		BaseURL        string `yaml:"base_url"`
+		UserAgent      string `yaml:"user_agent"`
+		TimeoutSeconds int    `yaml:"timeout_seconds"`
+	}{BaseURL: srv.URL}}
+	cfg.Leagues = []LeagueConfig{
+		{League: "ncaa-fbs", Slug: "college-football", Division: "fbs"},
+		{League: "ncaa-fcs", Slug: "college-football", Division: "fcs"},
+	}
+	teams := []TeamIdentity{
+		{Name: "Alabama Crimson Tide", Slug: "alabama-crimson-tide", League: "ncaa-fbs"},
+		{Name: "Georgia Bulldogs", Slug: "georgia-bulldogs", League: "ncaa-fbs"},
+		{Name: "Montana Grizzlies", Slug: "montana-grizzlies", League: "ncaa-fcs"},
+		{Name: "Chattanooga Mocs", Slug: "chattanooga-mocs", League: "ncaa-fcs"},
+	}
+
+	out, errs := Build(context.Background(), cfg, teams, pt("2026-12-19T12:00:00Z"))
+	if len(errs) != 0 || len(out.Leagues) != 2 {
+		t.Fatalf("errs=%v leagues=%d", errs, len(out.Leagues))
+	}
+	fbs, fcs := out.Leagues[0], out.Leagues[1]
+	if fbs.ID != "ncaa-fbs" || fcs.ID != "ncaa-fcs" {
+		t.Fatalf("order: %+v", out.Leagues)
+	}
+	if len(fbs.Matchday.Games) != 1 || fbs.Matchday.Games[0].Home.Slug != "alabama-crimson-tide" {
+		t.Fatalf("fbs: %+v", fbs.Matchday.Games)
+	}
+	if len(fcs.Matchday.Games) != 1 || fcs.Matchday.Games[0].Home.Slug != "montana-grizzlies" {
+		t.Fatalf("fcs: %+v", fcs.Matchday.Games)
+	}
+}
+
+func TestESPNStateAndConfigDefaults(t *testing.T) {
+	if got := espnState("in"); got != "in" {
+		t.Fatalf("in: %s", got)
+	}
+	if got := espnState("post"); got != "final" {
+		t.Fatalf("post: %s", got)
+	}
+	if got := espnState("pre"); got != "scheduled" {
+		t.Fatalf("pre: %s", got)
+	}
+	if got := espnState(""); got != "scheduled" {
+		t.Fatalf("unknown degrades to scheduled: %s", got)
+	}
+	if m := (Matchday{SeasonType: 1}); m.Phase() != "preseason" {
+		t.Fatalf("preseason: %s", m.Phase())
+	}
+	if m := (Matchday{SeasonType: 3}); m.Phase() != "playoff" {
+		t.Fatalf("playoff: %s", m.Phase())
+	}
+
+	var zero Config
+	if zero.Grace() != DefaultGrace || zero.GameWindow() != DefaultGameWindow || zero.MonthsAheadCount() != DefaultMonthsAhead {
+		t.Fatalf("defaults: %v %v %d", zero.Grace(), zero.GameWindow(), zero.MonthsAheadCount())
+	}
+	over := Config{GraceHours: 48, GameWindowHours: 3, MonthsAhead: 2}
+	if over.Grace() != 48*time.Hour || over.GameWindow() != 3*time.Hour || over.MonthsAheadCount() != 2 {
+		t.Fatalf("overrides: %v %v %d", over.Grace(), over.GameWindow(), over.MonthsAheadCount())
+	}
+}
+
+func TestWriteGamesJSONRejectsBadPath(t *testing.T) {
+	err := WriteGamesJSON(filepath.Join(t.TempDir(), "missing", "games.json"), Projection{})
+	if err == nil {
+		t.Fatal("want an error for a path whose parent does not exist")
 	}
 }
