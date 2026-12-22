@@ -55,6 +55,7 @@ export HSC_SOURCES_FILE="${HSC_SOURCES_FILE:-$PWD/$FIXTURE/sources.yaml}"
 
 HUGO_PARAMS_BUILD="$BUILD" bash scripts/site-build.sh \
   --snapshot "$SNAPSHOT" \
-  --out "$OUT"
+  --out "$OUT" \
+  --games "$PWD/web/fixtures/games.json"
 
 echo "Visual-test site built into $OUT (build marker: $BUILD)"

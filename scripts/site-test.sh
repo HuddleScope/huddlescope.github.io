@@ -43,6 +43,18 @@ fixture_workspace() {
   else
     cp "$FIXTURES_DIR/cases/$case_name/homepage.json" "$dest/data/homepage.json"
   fi
+  # Scoreboard strip fixture (issue #640 / HS-045): deterministic, offline.
+  # The full sample carries the shared fixture; a named case carries one only
+  # when it ships its own games.json, so the other cases keep rendering no
+  # strip (their expectations are about stories, not the strip).
+  if [[ -n "$case_name" ]]; then
+    if [[ -f "$FIXTURES_DIR/cases/$case_name/games.json" ]]; then
+      cp "$FIXTURES_DIR/cases/$case_name/games.json" "$dest/data/games.json"
+    fi
+  elif [[ -f "$FIXTURES_DIR/games.json" ]]; then
+    cp "$FIXTURES_DIR/games.json" "$dest/data/games.json"
+  fi
+  return 0
 }
 
 cleanup() {
@@ -4301,6 +4313,97 @@ if [[ "$(site_tree_digest "$SRC_WEB_DIR")" != "$WEB_DIGEST_BEFORE" ]]; then
   exit 1
 fi
 log "PASS: web/ unchanged (no production data, content or build output touched)"
+
+# =============================================================================
+# Issue #640 / HS-045: the league scoreboard strip
+# =============================================================================
+# The strip is display data only: web/fixtures/games.json (shaped exactly like
+# `huddlescope games fetch` output — internal/games writes the same contract)
+# lands in the fixture workspace's data/ and web/layouts/partials/league/
+# games-strip.html renders one section at the top of each league page whose
+# league has a matchday. Every failure degrades silently: no games.json, no
+# strip — never an empty titled section, and the page's own content renders
+# exactly as before. The strip never gates publication (docs/games-strip.md).
+hs045_fail() { log "FAIL: HS-045: $*"; exit 1; }
+log "TEST: HS-045 league scoreboard strip"
+
+# The leagues case builds every league section (NFL, CFL, FBS, FCS) with team
+# pages for the Chiefs, Lions, BC Lions, Alabama and Montana; the case's
+# games.json names those teams under the case's slugs (linked) plus Buffalo
+# Bills, San Francisco 49ers, Georgia Bulldogs and Chattanooga Mocs with no
+# slug (plain text: the strip links only what the projection resolved).
+HS045_WS="$WORK_DIR/case-hs045"
+fixture_workspace "$HS045_WS" leagues
+if ! hugo -s "$HS045_WS" --destination "$HS045_WS/public" >> "$LOG_FILE" 2>&1; then
+  hs045_fail "the leagues snapshot must build with games.json"
+fi
+
+HS045_NFL="$HS045_WS/public/nfl/index.html"
+HS045_FBS="$HS045_WS/public/ncaa/fbs/index.html"
+HS045_FCS="$HS045_WS/public/ncaa/fcs/index.html"
+
+[[ -f "$HS045_NFL" ]] || hs045_fail "the NFL league page was not built"
+grep -q 'class="games-strip"' "$HS045_NFL" || hs045_fail "the NFL page renders no scoreboard strip"
+grep -q 'data-league="nfl"' "$HS045_NFL" || hs045_fail "the strip is not tagged with its league"
+grep -q 'games-strip-week">Week 16' "$HS045_NFL" || hs045_fail "the strip does not show the matchday label"
+grep -q 'games-strip-note' "$HS045_NFL" || hs045_fail "the strip is missing the not-a-live-dashboard note"
+grep -q 'This is not a live or real-time dashboard' "$HS045_NFL" || hs045_fail "the not-a-live-dashboard wording is missing"
+
+# Registered teams link to their team pages; names the projection did not
+# resolve stay plain text (the strip never guesses a link).
+grep -q 'href="/nfl/teams/chiefs/"' "$HS045_NFL" || hs045_fail "a registered team lost its team link"
+grep -q 'href="/nfl/teams/detroit-lions/"' "$HS045_NFL" || hs045_fail "a registered team lost its team link"
+if grep -Eq '<a [^>]*>[^<]*(Buffalo Bills|San Francisco 49ers)' "$HS045_NFL"; then
+  hs045_fail "an unmatched team name was linked to a team page"
+fi
+
+# The NCAA subdivision pages render their own strips from the same file.
+[[ -f "$HS045_FBS" ]] || hs045_fail "the FBS league page was not built"
+grep -q 'data-league="ncaa-fbs"' "$HS045_FBS" || hs045_fail "the FBS page renders no strip"
+grep -q 'games-strip-week">Week 16' "$HS045_FBS" || hs045_fail "the FBS strip does not show the matchday label"
+grep -q 'href="/ncaa/fbs/teams/alabama/"' "$HS045_FBS" || hs045_fail "the FBS strip lost its team link"
+if grep -Eq '<a [^>]*>[^<]*Georgia Bulldogs' "$HS045_FBS"; then
+  hs045_fail "the FBS strip linked a team with no team page"
+fi
+[[ -f "$HS045_FCS" ]] || hs045_fail "the FCS league page was not built"
+grep -q 'data-league="ncaa-fcs"' "$HS045_FCS" || hs045_fail "the FCS page renders no strip"
+grep -q 'href="/ncaa/fcs/teams/montana/"' "$HS045_FCS" || hs045_fail "the FCS strip lost its team link"
+if grep -Eq '<a [^>]*>[^<]*Chattanooga Mocs' "$HS045_FCS"; then
+  hs045_fail "the FCS strip linked a team with no team page"
+fi
+
+# A league with no matchday in games.json renders no strip and no empty
+# titled section (CFL is exactly this case in production today: ESPN's CFL
+# calendar is stale at 2023).
+HS045_CFL="$HS045_WS/public/cfl/index.html"
+[[ -f "$HS045_CFL" ]] || hs045_fail "the CFL league page was not built"
+if grep -q 'games-strip' "$HS045_CFL"; then
+  hs045_fail "a league with no matchday rendered a strip: $HS045_CFL"
+fi
+if grep -qi 'scoreboard' "$HS045_CFL"; then
+  hs045_fail "an empty scoreboard heading leaked into the CFL page"
+fi
+
+# The silent-degradation path: without games.json the pages build clean and
+# lose nothing but the strip (no games.json is a valid, ordinary state).
+HS045_WS2="$WORK_DIR/case-hs045-nostrip"
+fixture_workspace "$HS045_WS2" leagues
+# fixture_workspace copies the leagues case's own games.json; this workspace
+# must model the ordinary no-games.json state instead.
+rm -f "$HS045_WS2/data/games.json"
+if ! hugo -s "$HS045_WS2" --destination "$HS045_WS2/public" >> "$LOG_FILE" 2>&1; then
+  hs045_fail "the site must build without games.json"
+fi
+for hs045_page in "$HS045_WS2/public/nfl/index.html" "$HS045_WS2/public/ncaa/fcs/index.html"; do
+  [[ -f "$hs045_page" ]] || hs045_fail "league page not built: $hs045_page"
+  if grep -q 'games-strip' "$hs045_page"; then
+    hs045_fail "a strip rendered without games.json: $hs045_page"
+  fi
+done
+# The page's own content is untouched by the strip's absence.
+grep -q 'league-header\|story-card\|<h1' "$HS045_WS2/public/nfl/index.html" || hs045_fail "the NFL page lost its own content"
+
+log "PASS: HS-045 league scoreboard strip"
 
 # SUMMARY
 # =============================================================================

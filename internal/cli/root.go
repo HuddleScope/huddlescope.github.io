@@ -58,6 +58,7 @@ Available Commands:
   publish     Publish gate and manifest operations (offline, no DB)
   config      Validate and display configuration
   relevance   Shadow-run the NFL relevance gate on mixed-sport feeds (read-only)
+  games       League scoreboard strip data (ESPN's unofficial API)
   catalog     Build and verify league reference catalogs (release assets)
   version     Show CLI version information
 
@@ -103,6 +104,7 @@ For more information, visit https://huddlescope.github.io/
 	rootCmd.AddCommand(NewPeopleCommand(d))
 	rootCmd.AddCommand(NewTagsCommand(d))
 	rootCmd.AddCommand(NewClusterCommand(d))
+	rootCmd.AddCommand(NewGamesCommand(d))
 	rootCmd.AddCommand(NewRankCommand(d))
 	rootCmd.AddCommand(NewRelevanceCommand(d))
 	rootCmd.AddCommand(NewStorageCommand(d))

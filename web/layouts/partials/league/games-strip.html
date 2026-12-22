@@ -1,0 +1,56 @@
+{{- /*
+  Scoreboard strip (issue #640 / HS-045). Context: dict "c" with the league's
+  competitions-index entry.
+
+  The data comes from web/data/games.json — the build-time projection
+  (`huddlescope games fetch`, internal/games) of ESPN's unofficial scoreboard
+  API, resolved with the 24 h week-completion grace period. When games.json
+  is absent (fixture builds without the fixture, or any silent degradation of
+  the unofficial API) or this league has no resolvable matchday, this renders
+  nothing at all: never an empty titled section. Team names link to the team
+  page only when the projection matched a conf/teams identity; unmatched
+  names are plain text. Contract and probe evidence: docs/games-strip.md.
+*/ -}}
+{{- with hugo.Data.games }}
+  {{- $doc := . }}
+  {{- range $doc.leagues }}
+    {{- if and (eq .id $.c.id) .matchday }}
+      {{- $md := .matchday }}
+      {{- with $md.games }}
+<section class="games-strip" aria-labelledby="games-strip-heading" data-league="{{ $.c.id }}" data-matchday-phase="{{ $md.phase }}">
+  <div class="section-heading">
+    <h2 id="games-strip-heading">{{ $.c.shortName | default $.c.name }} scoreboard <span class="games-strip-week">{{ $md.label }}</span></h2>
+    <span class="section-line" aria-hidden="true"></span>
+  </div>
+  <ol class="games-strip-list">
+    {{- range . }}
+    {{- $link := "" }}
+    {{- with .away.slug }}{{ with site.GetPage (printf "/teams/%s" .) }}{{ $link = .RelPermalink }}{{ end }}{{ end }}
+    {{- $homeLink := "" }}
+    {{- with .home.slug }}{{ with site.GetPage (printf "/teams/%s" .) }}{{ $homeLink = .RelPermalink }}{{ end }}{{ end }}
+    <li class="game-row game-row-{{ .state }}" data-game-state="{{ .state }}">
+      <time class="game-date" datetime="{{ .date }}">{{- if eq .state "scheduled" }} {{ time.Format "Mon · 15:04 UTC" .date }}{{ else }} {{ .detail | default (cond (eq .state "final") "Final" "In progress") }}{{ end }}</time>
+      <span class="game-side game-side-away{{ if and (eq .winner "away") (eq .state "final") }} game-side-winner{{ end }}">
+        {{- if $link }}<a href="{{ $link }}" rel="bookmark">{{ end }}{{ .away.name }}{{ if $link }}</a>{{ end }}
+      </span>
+      {{- if ne .state "scheduled" }}
+      <span class="game-score"><span class="game-score-away">{{ .awayScore }}</span>–<span class="game-score-home">{{ .homeScore }}</span></span>
+      {{- else }}
+      <span class="game-score game-score-vs" aria-label="not started yet">vs</span>
+      {{- end }}
+      <span class="game-side game-side-home{{ if and (eq .winner "home") (eq .state "final") }} game-side-winner{{ end }}">
+        {{- if $homeLink }}<a href="{{ $homeLink }}" rel="bookmark">{{ end }}{{ .home.name }}{{ if $homeLink }}</a>{{ end }}
+      </span>
+    </li>
+    {{- end }}
+  </ol>
+  <p class="games-strip-note">
+    <span>Scores from {{ $doc.source | default "ESPN (unofficial API)" }} as of <time datetime="{{ $doc.fetchedAt }}">{{ time.Format "Jan 2 · 15:04 UTC" $doc.fetchedAt }}</time>.</span>
+    <span aria-hidden="true">·</span>
+    <span>This is not a live or real-time dashboard.</span>
+  </p>
+</section>
+      {{- end }}
+    {{- end }}
+  {{- end }}
+{{- end }}

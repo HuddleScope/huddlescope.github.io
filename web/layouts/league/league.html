@@ -45,6 +45,10 @@
       <p class="rss-feed-line">{{ partial "rss-link.html" . }}</p>
     </header>
     {{ partial "league/subnav.html" (dict "c" $c "page" .) }}
+    {{/* Issue #640 (HS-045): the scoreboard strip leads the page, before the
+         news. It renders nothing when games.json or this league's matchday
+         is absent (silent degradation of the unofficial data source). */}}
+    {{ partial "league/games-strip.html" (dict "c" $c) }}
 
     {{ if $stories }}
       <div class="page-block home-news-layout" data-league-cards="{{ add $featuredN $rankedN }}">

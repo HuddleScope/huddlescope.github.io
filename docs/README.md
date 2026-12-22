@@ -91,6 +91,7 @@ runbook: [Publication architecture at a glance](ops-runbook.md#publication-archi
 | [ncaa-fbs-coverage.md](ncaa-fbs-coverage.md) | NCAA FBS onboarding |
 | [ncaa-fcs-coverage.md](ncaa-fcs-coverage.md) | NCAA FCS onboarding |
 | [ufl-coverage.md](ufl-coverage.md) | UFL onboarding |
+| [games-strip.md](games-strip.md) | The league scoreboard strip: ESPN's unofficial API at build time, the 24 h matchday grace, the FBS/FCS split (issue #640 / HS-045) |
 | [multi-league-release.md](multi-league-release.md) | Multi-league release gate: budgets, per-league rollout and rollback |
 
 ## The website
