@@ -261,6 +261,162 @@ test.describe('the /following/ feed', () => {
   });
 });
 
+// Issue #636 (HS-042): story images on the feed. One crafted index per
+// delivery case: a local image (the visual fixture's own /media/ files),
+// a remote publisher image (blocked below to pin the failed-image
+// fallback) and a text-only story. The thumbnail markup, the three view
+// modes and the media.js fallback are the contract.
+const IMAGE_INDEX = {
+  stories: [
+    {
+      i: 'img-local', s: 'local-photo', t: 'Local photo story', at: '2026-12-15T10:00:00Z', lg: 'NFL', ts: ['dallas-cowboys'],
+      im: {
+        d: 'local',
+        v: [
+          { p: '/media/67ef76a85480dcef6c3b1424a245bcaa.jpg', w: 320, h: 180 },
+          { p: '/media/76e7f931e76444c1db700377f2ab53dd.jpg', w: 640, h: 360 },
+        ],
+        a: 'Photo: ESPN', c: 'Staff photographer', sn: 'ESPN',
+        au: 'https://www.espn.com/nfl/story/visual-1', cr: true,
+      },
+    },
+    {
+      i: 'img-remote', s: 'remote-photo', t: 'Remote photo story', at: '2026-12-14T10:00:00Z', lg: 'NFL', ts: ['dallas-cowboys'],
+      im: { d: 'remote', u: 'https://photos.example.com/remote.jpg', w: 1200, h: 800, a: 'Photo: AP', sn: 'AP', au: 'https://ap.com/photo' },
+    },
+    { i: 'img-none', s: 'text-only-story', t: 'Text only story', at: '2026-12-13T10:00:00Z', lg: 'NFL', ts: ['dallas-cowboys'] },
+  ],
+  teams: [{ s: 'dallas-cowboys', n: 'Dallas Cowboys', a: 'DAL', l: 'NFL', u: '/nfl/teams/dallas-cowboys/' }],
+};
+
+const mediaOf = (page, n) => page.locator(CARDS).nth(n).locator('figure.story-media[data-story-media]');
+
+// A 1x1 stand-in for the remote publisher photograph: the remote card
+// embeds the publisher's own URL, so the spec serves the bytes instead of
+// letting the test depend on the network.
+const PIXEL = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+  'base64');
+const serveRemotePhoto = (page) =>
+  page.route('https://photos.example.com/**', (route) =>
+    route.fulfill({ contentType: 'image/png', body: PIXEL }));
+const blockRemotePhoto = (page) =>
+  page.route('https://photos.example.com/**', (route) => route.abort());
+
+test.describe('story images on the feed (issue #636)', () => {
+  test('an eligible image renders the home-listing thumbnail; a text-only story reserves no space', async ({ page }) => {
+    await serveRemotePhoto(page);
+    await serveIndex(page, IMAGE_INDEX);
+    await seedFollowing(page, ['dallas-cowboys']);
+    await page.goto('/following/');
+
+    await expect(page.locator(`${CARDS}[data-has-media]`)).toHaveCount(2, 'the local and remote stories only');
+    const figure = mediaOf(page, 0);
+    await expect(figure).toBeVisible();
+    // The thumbnail markup mirrors partials/story-media.html: the smallest
+    // variant is the src, every variant rides the srcset, the pixel sizes
+    // reserve the layout space, the alt stays empty (the photo illustrates
+    // the adjacent headline) and the image is lazy-loaded.
+    const img = figure.locator('img');
+    await expect(img).toHaveAttribute('src', '/media/67ef76a85480dcef6c3b1424a245bcaa.jpg');
+    await expect(img).toHaveAttribute('srcset', '/media/67ef76a85480dcef6c3b1424a245bcaa.jpg 320w, /media/76e7f931e76444c1db700377f2ab53dd.jpg 640w');
+    await expect(img).toHaveAttribute('sizes', '(min-width: 40rem) 8rem, 6rem');
+    await expect(img).toHaveAttribute('width', '320');
+    await expect(img).toHaveAttribute('height', '180');
+    await expect(img).toHaveAttribute('alt', '');
+    await expect(img).toHaveAttribute('loading', 'lazy');
+    // The linked photo repeats the headline link, so it stays out of the
+    // tab order and the accessibility tree.
+    const photoLink = figure.locator('a.story-media-link');
+    await expect(photoLink).toHaveAttribute('href', '/stories/local-photo/');
+    await expect(photoLink).toHaveAttribute('tabindex', '-1');
+    await expect(photoLink).toHaveAttribute('aria-hidden', 'true');
+    await expect(photoLink).toHaveAttribute('aria-label', 'Local photo story');
+    // The credit links the article the image belongs to, not the feed.
+    await expect(figure.locator('.story-media-credit')).toContainText('Photo: ESPN');
+    await expect(figure.locator('.story-media-credit')).toContainText('Staff photographer');
+    const creditLink = figure.locator('.story-media-credit a[href="https://www.espn.com/nfl/story/visual-1"]');
+    await expect(creditLink).toHaveCount(1);
+    await expect(creditLink).toHaveAttribute('rel', 'noopener nofollow');
+    // The remote card embeds the publisher's own https url.
+    await expect(mediaOf(page, 1).locator('img')).toHaveAttribute('src', 'https://photos.example.com/remote.jpg');
+    // The story without an image keeps the text-only card, no figure, no
+    // data-has-media, no reserved space — the feed order never changes.
+    const textOnly = page.locator(CARDS).nth(2);
+    await expect(textOnly).not.toHaveAttribute('data-has-media');
+    await expect(textOnly.locator('figure, img')).toHaveCount(0);
+    await expect(page.locator(`${CARDS} .story-title a`)).toHaveText([
+      'Local photo story',
+      'Remote photo story',
+      'Text only story',
+    ]);
+  });
+
+  test('List and Grid show the thumbnail beside the text, Compact hides it', async ({ page }) => {
+    await blockRemotePhoto(page);
+    await serveIndex(page, IMAGE_INDEX);
+    await seedFollowing(page, ['dallas-cowboys']);
+    await page.goto('/following/');
+    const selector = page.locator('[data-view-selector]');
+
+    await selector.locator('[data-view-mode-button="list"]').click();
+    await expect(page.locator('body')).toHaveAttribute('data-view-mode', 'list');
+    await expect(mediaOf(page, 0).locator('img')).toBeVisible();
+
+    await selector.locator('[data-view-mode-button="grid"]').click();
+    await expect(page.locator('body')).toHaveAttribute('data-view-mode', 'grid');
+    await expect(mediaOf(page, 0).locator('img')).toBeVisible();
+
+    await selector.locator('[data-view-mode-button="compact"]').click();
+    await expect(page.locator('body')).toHaveAttribute('data-view-mode', 'compact');
+    await expect(mediaOf(page, 0)).toBeHidden();
+    await expect(page.locator(`${CARDS} .story-title a`).first()).toBeVisible();
+  });
+
+  test('a photograph that fails to load is removed and the card reflows to text only', async ({ page }) => {
+    // The remote publisher image is unreachable: media.js removes the
+    // figure and drops the card's data-has-media marker, so the text-only
+    // fallback is what stays.
+    await blockRemotePhoto(page);
+    await serveIndex(page, IMAGE_INDEX);
+    await seedFollowing(page, ['dallas-cowboys']);
+    await page.goto('/following/');
+
+    const remote = page.locator(CARDS).nth(1);
+    await expect(remote.locator('.story-title a')).toBeVisible();
+    await expect(remote.locator('figure[data-story-media]')).toHaveCount(0);
+    await expect(remote).not.toHaveAttribute('data-has-media');
+    // The local photograph is untouched: the aborted remote card was the
+    // only one that lost its media marker.
+    await expect(page.locator(`${CARDS}[data-has-media]`)).toHaveCount(1);
+    await expect(mediaOf(page, 0).locator('img')).toBeVisible();
+  });
+
+  test('hostile image fields render as text, never as markup', async ({ page }) => {
+    await serveIndex(page, {
+      stories: [{
+        i: 'x', s: 'hostile-image', t: 'Hostile image', at: '2026-12-15T10:00:00Z', lg: 'NFL', ts: ['dallas-cowboys'],
+        im: {
+          d: 'local', v: [{ p: '/media/67ef76a85480dcef6c3b1424a245bcaa.jpg', w: 320, h: 180 }],
+          a: '<img src=x onerror="window.__pwned = 1"> Photo: ESPN', sn: 'ESPN',
+          au: 'javascript:window.__pwned = 1',
+        },
+      }],
+      teams: [{ s: 'dallas-cowboys', n: 'Dallas Cowboys', l: 'NFL' }],
+    });
+    await seedFollowing(page, ['dallas-cowboys']);
+    await page.goto('/following/');
+
+    const card = page.locator(CARDS).first();
+    await expect(card.locator('.story-media-credit')).toContainText('<img src=x onerror="window.__pwned = 1"> Photo: ESPN');
+    // The credit only links https articles: a javascript: articleUrl
+    // renders the source as plain text, never as a link target.
+    await expect(card.locator('.story-media-credit a')).toHaveCount(0);
+    expect(await page.evaluate(() => window.__pwned)).toBeUndefined();
+    await expect(card.locator('img')).toHaveCount(1, 'only the thumbnail itself');
+  });
+});
+
 test.describe('blocked storage', () => {
   test('the stars still work, and the page says following is session-only', async ({ browser }) => {
     const context = await browser.newContext();

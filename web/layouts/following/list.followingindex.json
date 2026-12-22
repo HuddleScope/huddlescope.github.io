@@ -18,6 +18,18 @@
             abbreviation and u the team page URL (issue #606: the feed's
             story cards render team chips; chips without a page URL are
             skipped server-side and the client skips them too)
+         im compact image projection (issue #636 / HS-042), omitted when
+            the story has no image the site may show (docs/image-policy.md
+            is honored here: delivery local emits only the variants the
+            site serves; delivery remote emits the publisher's own https
+            url; anything else emits nothing, never a placeholder):
+            d the delivery, u the remote https url, w/h the remote image's
+            pixel size, v the local variants smallest first (p the
+            site-relative path, w/h the pixel size), a the attribution,
+            c the credit, sn the image source name, au the article the
+            image belongs to and cr true when the publisher permits a
+            crop. Only the fields the card thumbnail renders — no
+            license, provenance or byte counts — keep the index bounded.
 
        Bounded by [params.following] maxStories (newest stories first) and
        maxTeams. Deterministic: the projection is ordered newest first with
@@ -52,7 +64,45 @@
     {{- with ($storyIdx.Get "stories") }}{{ with index . $p.storyId }}
       {{- with .leagues }}{{ with index $idx.byID (index . 0) }}{{ $lg = .shortName | default .name }}{{ end }}{{ end }}
     {{- end }}{{- end }}
-    {{- $all = $all | append (dict "at" $at "slug" $p.slug "storyId" $p.storyId "title" $p.title "league" $lg "teams" ($p.teams | default slice)) }}
+    {{- /* The compact image projection (issue #636): the same eligibility
+           rules partials/story-media.html applies, resolved once at build
+           time so the client only renders what the policy allows. */}}
+    {{- $im := "" }}
+    {{- with $p.image }}
+      {{- $delivery := .delivery | default "" }}
+      {{- $variants := .variants | default slice }}
+      {{- if and (eq $delivery "local") $variants }}
+        {{- $proj := slice }}
+        {{- range $variants }}
+          {{- $v := . }}
+          {{- with $v.path }}{{ $proj = $proj | append (dict "p" (. | relURL) "w" (int ($v.width | default 0)) "h" (int ($v.height | default 0))) }}{{ end }}
+        {{- end }}
+        {{- with $proj }}{{ $im = dict "d" "local" "v" . }}{{ end }}
+      {{- else if and (eq $delivery "remote") (hasPrefix (.url | default "") "https://") }}
+        {{- $im = dict "d" "remote" "u" .url }}
+        {{- with int (.width | default 0) }}{{ $im = merge $im (dict "w" .) }}{{ end }}
+        {{- with int (.height | default 0) }}{{ $im = merge $im (dict "h" .) }}{{ end }}
+      {{- end }}
+      {{- /* The credit fields the card's figcaption renders, read while
+             the dot is still the image (the projection carries none of
+             them). The stories content adapter hands these maps to
+             AddPage, which lowercases nested param keys in place, so the
+             case depends on render order — the same dual lookup
+             partials/story-media.html applies. */}}
+      {{- $a := trim (.attribution | default "") " " }}
+      {{- $c := trim (.credit | default "") " " }}
+      {{- $sn := trim (.sourceName | default .sourcename | default .source | default "") " " }}
+      {{- $au := trim (.articleUrl | default .articleURL | default .articleurl | default "") " " }}
+      {{- $crop := in (.transformations | default slice) "crop" }}
+      {{- with $im }}
+        {{- with $a }}{{ $im = merge $im (dict "a" .) }}{{ end }}
+        {{- with $c }}{{ $im = merge $im (dict "c" .) }}{{ end }}
+        {{- with $sn }}{{ $im = merge $im (dict "sn" .) }}{{ end }}
+        {{- with $au }}{{ $im = merge $im (dict "au" .) }}{{ end }}
+        {{- if $crop }}{{ $im = merge $im (dict "cr" true) }}{{ end }}
+      {{- end }}
+    {{- end }}
+    {{- $all = $all | append (dict "at" $at "slug" $p.slug "storyId" $p.storyId "title" $p.title "league" $lg "teams" ($p.teams | default slice) "img" $im) }}
   {{- end }}
 {{- end }}
 {{- /* Newest first; undated stories (at "") sort last; the slug breaks ties
@@ -65,6 +115,7 @@
   {{- with .at }}{{ $e = merge $e (dict "at" .) }}{{ end }}
   {{- with .league }}{{ $e = merge $e (dict "lg" .) }}{{ end }}
   {{- with .teams }}{{ $e = merge $e (dict "ts" .) }}{{ end }}
+  {{- with .img }}{{ $e = merge $e (dict "im" .) }}{{ end }}
   {{- $entries = $entries | append $e }}
 {{- end }}
 {{- /* One entry per team that has a page (a league without a section has
