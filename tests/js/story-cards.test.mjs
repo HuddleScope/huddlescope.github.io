@@ -1,6 +1,7 @@
 // Unit tests of the shared story-card builder (issue #606 / HS-RD-17):
-// the pure team-chip resolution of web/assets/js/story-cards.js used by
-// the /saved/ and /following/ card listings. Run with
+// the pure team-chip resolution and the image-projection resolver
+// (issue #636 / HS-042) of web/assets/js/story-cards.js used by the
+// /saved/ and /following/ card listings. Run with
 // `node --test tests/js/*.test.mjs` (scripts/site-test.sh does). The
 // card markup and the page integration are covered by
 // tests/visual/saved.spec.mjs and tests/visual/following.spec.mjs.
@@ -21,7 +22,7 @@ const TEAMS = [
 ];
 
 test('the module exposes its helpers', () => {
-  for (const fn of ['teamChips', 'buildCard']) {
+  for (const fn of ['teamChips', 'storyMedia', 'buildCard']) {
     assert.equal(typeof sc[fn], 'function', fn);
   }
 });
@@ -63,4 +64,78 @@ test('teamChips survives missing or malformed input', () => {
   assert.deepEqual(sc.teamChips(null, null), []);
   assert.deepEqual(sc.teamChips(['chiefs']), []);
   assert.deepEqual(sc.teamChips([null, '', 42], TEAMS), []);
+});
+
+// Issue #636 (HS-042): the compact image projection ("im") of the feed
+// index resolves to the same thumbnail choice partials/story-media.html
+// makes for the thumb role; nothing the image policy forbids may render.
+const LOCAL_IMAGE = {
+  d: 'local',
+  v: [
+    { p: '/media/smallest.jpg', w: 320, h: 180 },
+    { p: '/media/large.jpg', w: 960, h: 540 },
+  ],
+  a: 'Photo: ESPN',
+  c: 'Staff photographer',
+  sn: 'ESPN',
+  au: 'https://www.espn.com/nfl/story/x',
+  cr: true,
+};
+
+const REMOTE_IMAGE = {
+  d: 'remote',
+  u: 'https://cdn.ap.com/photo/x.jpg',
+  w: 1200,
+  h: 800,
+  a: 'Photo: AP',
+  sn: 'AP',
+  au: 'https://ap.com/x',
+};
+
+test('storyMedia projects local variants smallest first with a srcset', () => {
+  const media = sc.storyMedia(LOCAL_IMAGE);
+  assert.equal(media.src, '/media/smallest.jpg');
+  assert.equal(media.srcset, '/media/smallest.jpg 320w, /media/large.jpg 960w');
+  assert.equal(media.sizes, '(min-width: 40rem) 8rem, 6rem');
+  assert.equal(media.width, 320);
+  assert.equal(media.height, 180);
+  assert.equal(media.crop, true);
+  assert.equal(media.attribution, 'Photo: ESPN');
+  assert.equal(media.credit, 'Staff photographer');
+  assert.equal(media.source, 'ESPN');
+  assert.equal(media.articleUrl, 'https://www.espn.com/nfl/story/x');
+});
+
+test('storyMedia uses the publisher url for remote delivery', () => {
+  const media = sc.storyMedia(REMOTE_IMAGE);
+  assert.equal(media.src, 'https://cdn.ap.com/photo/x.jpg');
+  assert.equal(media.srcset, '');
+  assert.equal(media.width, 1200);
+  assert.equal(media.height, 800);
+  assert.equal(media.crop, false);
+});
+
+test('storyMedia never shows an image the policy forbids', () => {
+  // Absent or unknown delivery: no image, never a placeholder.
+  assert.equal(sc.storyMedia({ u: 'https://x.com/a.jpg' }), null);
+  assert.equal(sc.storyMedia({ d: 'other', u: 'https://x.com/a.jpg' }), null);
+  // Local without usable variants.
+  assert.equal(sc.storyMedia({ d: 'local' }), null);
+  assert.equal(sc.storyMedia({ d: 'local', v: [] }), null);
+  assert.equal(sc.storyMedia({ d: 'local', v: [null, { p: '', w: 0 }] }), null);
+  // A remote url that is not https.
+  assert.equal(sc.storyMedia({ d: 'remote', u: 'http://cdn.ap.com/x.jpg' }), null);
+  assert.equal(sc.storyMedia({ d: 'remote', u: '' }), null);
+  // Malformed input reads as no image.
+  assert.equal(sc.storyMedia(null), null);
+  assert.equal(sc.storyMedia('local'), null);
+  assert.equal(sc.storyMedia(42), null);
+});
+
+test('storyMedia trims the credit fields and skips missing ones', () => {
+  const media = sc.storyMedia({ d: 'remote', u: 'https://x.com/a.jpg', a: '  Photo: AP  ', sn: ' AP ' });
+  assert.equal(media.attribution, 'Photo: AP');
+  assert.equal(media.source, 'AP');
+  assert.equal(media.credit, '');
+  assert.equal(media.articleUrl, '');
 });

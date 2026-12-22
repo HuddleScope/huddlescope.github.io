@@ -180,8 +180,12 @@
       if (want !== 'All' && story.lg !== want) continue;
       seenStory[story.i] = true;
       // ts rides along for the card's team chips (issue #606); the
-      // plain-list fallback ignores it.
-      items.push({ i: story.i, s: story.s, t: story.t, at: story.at || '', lg: story.lg || '', ts: story.ts || [] });
+      // plain-list fallback ignores it. The compact image projection
+      // (issue #636) rides along only when the story carries one, so the
+      // text-only entries stay as small as they were.
+      var item = { i: story.i, s: story.s, t: story.t, at: story.at || '', lg: story.lg || '', ts: story.ts || [] };
+      if (story.im) item.im = story.im;
+      items.push(item);
     }
     items.sort(function (a, b) {
       if (!a.at) return b.at ? 1 : 0;
@@ -422,7 +426,11 @@
           league: item.lg || '',
           chips: cards.teamChips(item.ts, state.index.teams),
           when: ageLabel(item.at, now),
-          source: ''
+          source: '',
+          // Issue #636 (HS-042): the compact image projection; the card
+          // renders the home-listing thumbnail only when storyMedia()
+          // finds an image the policy allows, text only otherwise.
+          image: item.im || null
         }));
         continue;
       }

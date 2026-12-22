@@ -3115,9 +3115,11 @@ jq -e '(.count == (.stories | length)) and (.teamCount == (.teams | length))
        and (.count <= .maxStories) and (.teamCount <= .maxTeams)' "$RD09_INDEX" > /dev/null \
   || rd09_fail "the index counts must match its arrays and respect the caps"
 # Story entries carry the merge contract only: story ID (the dedup key),
-# slug, title, time, league and team slugs — never an article body.
-jq -e '(([.stories[] | keys] | add | unique) - ["i","s","t","at","lg","ts"] | length) == 0' "$RD09_INDEX" > /dev/null \
-  || rd09_fail "story entries must carry only the public fields i, s, t, at, lg, ts"
+# slug, title, time, league, team slugs and the compact image projection
+# (issue #636, "im" — the HS-042 block below pins its shape) — never an
+# article body.
+jq -e '(([.stories[] | keys] | add | unique) - ["i","s","t","at","lg","ts","im"] | length) == 0' "$RD09_INDEX" > /dev/null \
+  || rd09_fail "story entries must carry only the public fields i, s, t, at, lg, ts, im"
 jq -e '[.stories[].i] | length == (unique | length)' "$RD09_INDEX" > /dev/null \
   || rd09_fail "story IDs must be unique (the client deduplicates by them)"
 # Team entries: slug and name required, league label optional.
@@ -3125,8 +3127,10 @@ jq -e 'all(.teams[]; (.s | type == "string") and (.n | type == "string") and ((.
   || rd09_fail "team entries must carry a slug, a name and an optional league label"
 jq -e '[.teams[].s] | length == (unique | length)' "$RD09_INDEX" > /dev/null \
   || rd09_fail "two teams must not share one slug (the stored preference keys on it)"
-# Public data only: no demo markers, no absolute URLs, no secrets.
-if grep -qE 'example\.com|seed-run-|summary|token|password|https?://' "$RD09_INDEX"; then
+# Public data only: no demo markers, no absolute URLs, no secrets. The one
+# sanctioned absolute URL is a remote story image (issue #636): the
+# projection's own "u" field, validated in the HS-042 block.
+if jq 'del(.stories[].im?)' "$RD09_INDEX" | grep -qE 'example\.com|seed-run-|summary|token|password|https?://'; then
   rd09_fail "the index must carry public fields only (no bodies, URLs or markers)"
 fi
 RD09_SIZE=$(wc -c < "$RD09_INDEX" | tr -d ' ')
@@ -3178,6 +3182,60 @@ grep -q 'HSPrefs' "$SRC_WEB_DIR/assets/js/following.js" \
   || rd09_fail "the following script must store through the shared preference helper"
 check_internal_links "$RD09_OUT"
 log "PASS: HS-RD-09 following feed index and markup"
+
+# =============================================================================
+# Issue #636 / HS-042: story images on the /following/ feed
+# =============================================================================
+# The feed index carries a compact image projection ("im") per story so the
+# client-rendered cards (web/assets/js/story-cards.js) show the same
+# photographs as the home listing, under the rules of docs/image-policy.md:
+# delivery local emits only the site-served variants (path and pixel sizes),
+# delivery remote the publisher's own https url, and an absent or unusable
+# delivery emits nothing — never a placeholder. Browsers test the rendering
+# (thumbnail markup, the three view modes, the failed-image fallback) in
+# tests/visual/following.spec.mjs; here the projection contract on the
+# following-images fixture, which carries one story per delivery case.
+hs042_fail() { log "FAIL: HS-042: $*"; exit 1; }
+log "TEST: HS-042 following feed image projection"
+HS042_WS="$WORK_DIR/case-hs042"
+fixture_workspace "$HS042_WS" following-images
+HS042_OUT="$WORK_DIR/case-hs042-out"
+if ! hugo -s "$HS042_WS" --destination "$HS042_OUT" >> "$LOG_FILE" 2>&1; then
+  hs042_fail "the following-images snapshot must build"
+fi
+HS042_INDEX="$HS042_OUT/following/index.json"
+[[ -f "$HS042_INDEX" ]] || hs042_fail "the site must publish /following/index.json"
+# The eligible stories carry the projection ... local first: every variant
+# as the site-relative path and pixel sizes, and only the fields the card
+# thumbnail renders (no license, provenance or byte counts).
+jq -e '(.stories[] | select(.s == "top-free-agents-2024") | .im) as $im
+       | ($im.d == "local") and ($im.v | length == 3)
+         and all($im.v[]; (.p | startswith("/media/")) and (.w > 0) and (.h > 0))
+         and ($im | keys | sort == ["a","au","c","cr","d","sn","v"])' "$HS042_INDEX" > /dev/null \
+  || hs042_fail "the local-delivery story must project d=local with the site-served variants and the thumb credit fields only"
+jq -e '(.stories[] | select(.s == "top-free-agents-2024") | .im.v | .[0]) | (.w == 320 and .h == 180)' "$HS042_INDEX" > /dev/null \
+  || hs042_fail "the local variants must stay smallest first (the thumb starts from the smallest)"
+# ... and remote: the publisher's own https url with its pixel size.
+jq -e '(.stories[] | select(.s == "pro-bowl-2025-format") | .im) as $im
+       | ($im.d == "remote") and ($im.u | startswith("https://"))
+         and ($im.w == 1200) and ($im.h == 800)
+         and ($im | keys | sort == ["a","au","d","h","sn","u","w"])' "$HS042_INDEX" > /dev/null \
+  || hs042_fail "the remote-delivery story must project d=remote with the publisher's https url"
+# The ineligible stories carry no im at all: no declared delivery (older
+# than #322) and local without variants must never render an image.
+jq -e '[.stories[] | select(.s == "preseason-week-1-overview" or .s == "2023-draft-mock") | has("im")] | all(not)' "$HS042_INDEX" > /dev/null \
+  || hs042_fail "stories without a displayable image must carry no im (never a placeholder)"
+# Every projection obeys the delivery contract.
+jq -e 'all(.stories[] | .im? // empty;
+       (.d == "local" and (.v | length > 0) and (has("u") | not))
+       or (.d == "remote" and (.u | startswith("https://")) and (has("v") | not)))' "$HS042_INDEX" > /dev/null \
+  || hs042_fail "every im must obey the delivery contract (local variants only / remote https url only)"
+# The failed-image fallback needs assets/js/media.js on the page: it removes
+# a photograph that cannot load and drops the card's data-has-media marker.
+grep -qE '<script src="/js/media\.min\.[0-9a-f]+\.js" integrity="sha256-[^"]+" defer></script>' "$HS042_OUT/following/index.html" \
+  || hs042_fail "the feed page must load the fingerprinted media script (issue #636)"
+check_internal_links "$HS042_OUT"
+log "PASS: HS-042 following feed image projection"
 
 # =============================================================================
 # Issue #567 / HS-RD-10: Saved stories and local reading history
