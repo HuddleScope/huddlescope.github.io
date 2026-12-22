@@ -3,7 +3,7 @@
 # (issue #251 / PUB-05).
 #
 # Usage:
-#   scripts/site-build.sh --snapshot <snapshot.tar.gz> [--out <dir>] [--web-dir <dir>]
+#   scripts/site-build.sh --snapshot <snapshot.tar.gz> [--out <dir>] [--web-dir <dir>] [--games none|live|<path>]
 #
 # The only input data is one v1 JSON-only snapshot artifact (schema/snapshot/
 # v1, issue #457 / SNAP-08) produced by `huddlescope export run
@@ -31,6 +31,16 @@
 #   HUGO         Hugo command (default: scripts/hugo.sh, the pinned version)
 #   HUDDLESCOPE  huddlescope CLI (default: dist/huddlescope; `make build`)
 #   SITE_BASE_URL  expected canonical base URL (default: https://huddlescope.github.io/)
+#
+# The scoreboard strip (issue #640 / HS-045) is opt-in display data:
+#   --games none      (default) no games.json: league pages render no strip
+#   --games live      fetch ESPN's unofficial API via `huddlescope games fetch`
+#                     after the projection; any failure is a warning, the
+#                     build proceeds without the strip (silent degradation)
+#   --games <path>    copy a games.json fixture instead (fixture and visual
+#                     builds: deterministic, offline)
+# The strip never gates publication: production renders the snapshot only,
+# and the strip is an addition to, not an input of, that contract.
 
 set -euo pipefail
 
@@ -41,12 +51,13 @@ source scripts/lib/site-workspace.sh
 SNAPSHOT=""
 OUT="web/public"
 WEB_DIR="web"
+GAMES_MODE="none"
 HUGO="${HUGO:-scripts/hugo.sh}"
 HUDDLESCOPE="${HUDDLESCOPE:-dist/huddlescope}"
 SITE_BASE_URL="${SITE_BASE_URL:-https://huddlescope.github.io/}"
 
 usage() {
-  echo "Usage: $0 --snapshot <site-snapshot.tar.gz> [--out <dir>] [--web-dir <dir>]" >&2
+  echo "Usage: $0 --snapshot <site-snapshot.tar.gz> [--out <dir>] [--web-dir <dir>] [--games none|live|<path>]" >&2
 }
 
 die() {
@@ -59,6 +70,7 @@ while [[ $# -gt 0 ]]; do
     --snapshot) SNAPSHOT="${2:-}"; shift 2 ;;
     --out) OUT="${2:-}"; shift 2 ;;
     --web-dir) WEB_DIR="${2:-}"; shift 2 ;;
+  --games) GAMES_MODE="${2:-}"; shift 2 ;;
     -h|--help) usage; exit 0 ;;
     *) usage; die "unknown argument: $1" ;;
   esac
@@ -114,6 +126,24 @@ MD_BEFORE=$(cd "$WS" && find content -name '*.md' -type f 2>/dev/null | sort)
 # state into the site data files and place the content-addressed media.
 "$HUDDLESCOPE" snapshot project "$SNAPSHOT" --data-dir "$WS/data" --media-dir "$WS/static/media"
 [[ -f "$WS/data/homepage.json" ]] || die "projected snapshot has no data/homepage.json"
+
+# Scoreboard strip (issue #640 / HS-045): optional display data placed
+# AFTER the projection, never part of it. "live" fetches ESPN's unofficial
+# API and degrades silently (warning only); a fixture path is copied as-is
+# so fixture and visual builds stay deterministic and offline.
+case "$GAMES_MODE" in
+  none)
+    ;;
+  live)
+    if ! "$HUDDLESCOPE" games fetch --data-dir "$WS/data"; then
+      echo "WARN: games fetch failed; league pages render without the scoreboard strip" >&2
+    fi
+    ;;
+  *)
+    [[ -f "$GAMES_MODE" ]] || die "--games path not found: $GAMES_MODE"
+    cp "$GAMES_MODE" "$WS/data/games.json"
+    ;;
+esac
 
 # Issue #163 / HS-PORT-07 (AC-9): the Heartbeat health workflow HTTP-fetches
 # the deployed site's data/heartbeat.json to measure publication freshness.

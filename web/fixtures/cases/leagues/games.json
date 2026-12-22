@@ -1,0 +1,101 @@
+{
+  "fetchedAt": "2026-12-20T09:00:00Z",
+  "source": "ESPN (unofficial API)",
+  "leagues": [
+    {
+      "id": "nfl",
+      "matchday": {
+        "label": "Week 16",
+        "phase": "regular",
+        "seasonType": 2,
+        "week": 16,
+        "games": [
+          {
+            "date": "2026-12-20T18:00:00Z",
+            "state": "scheduled",
+            "away": {
+              "name": "Detroit Lions",
+              "slug": "detroit-lions"
+            },
+            "home": {
+              "name": "Kansas City Chiefs",
+              "slug": "chiefs"
+            },
+            "awayScore": "",
+            "homeScore": ""
+          },
+          {
+            "date": "2026-12-20T21:05:00Z",
+            "state": "final",
+            "detail": "Final",
+            "away": {
+              "name": "San Francisco 49ers",
+              "slug": ""
+            },
+            "home": {
+              "name": "Buffalo Bills",
+              "slug": ""
+            },
+            "awayScore": "24",
+            "homeScore": "17",
+            "winner": "away"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ncaa-fbs",
+      "matchday": {
+        "label": "Week 16",
+        "phase": "regular",
+        "seasonType": 2,
+        "week": 16,
+        "games": [
+          {
+            "date": "2026-12-19T17:00:00Z",
+            "state": "final",
+            "detail": "Final",
+            "away": {
+              "name": "Georgia Bulldogs",
+              "slug": ""
+            },
+            "home": {
+              "name": "Alabama Crimson Tide",
+              "slug": "alabama"
+            },
+            "awayScore": "24",
+            "homeScore": "17",
+            "winner": "away"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ncaa-fcs",
+      "matchday": {
+        "label": "Week 16",
+        "phase": "regular",
+        "seasonType": 2,
+        "week": 16,
+        "games": [
+          {
+            "date": "2026-12-19T19:00:00Z",
+            "state": "final",
+            "detail": "Final",
+            "away": {
+              "name": "Chattanooga Mocs",
+              "slug": ""
+            },
+            "home": {
+              "name": "Montana Grizzlies",
+              "slug": "montana"
+            },
+            "awayScore": "34",
+            "homeScore": "10",
+            "winner": "away"
+          }
+        ]
+      }
+    }
+  ]
+}

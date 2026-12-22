@@ -175,8 +175,10 @@ site: ## Local development build of web/ in place (not for publication; see site
 # never falls back to web/fixtures or to data already in web/.
 SNAPSHOT ?=
 SITE_OUT ?= web/public
-site-build: ## Production Hugo build from a validated snapshot (SNAPSHOT=dist/site-snapshot.tar.gz [SITE_OUT=web/public])
-	@HUGO="$(HUGO)" HUDDLESCOPE="$(PREFIX)/huddlescope" bash scripts/site-build.sh --snapshot "$(SNAPSHOT)" --out "$(SITE_OUT)"
+site-build: ## Production Hugo build from a validated snapshot (SNAPSHOT=dist/site-snapshot.tar.gz [SITE_OUT=web/public] [GAMES=none|live|<path>])
+	@HUGO="$(HUGO)" HUDDLESCOPE="$(PREFIX)/huddlescope" bash scripts/site-build.sh --snapshot "$(SNAPSHOT)" --out "$(SITE_OUT)" --games "$(GAMES)"
+
+GAMES ?= none
 
 site-build-test: ## Test the production build entry point with synthetic snapshots (offline)
 	@HUGO="$(HUGO)" HUDDLESCOPE="$(PREFIX)/huddlescope" bash scripts/site-build-test.sh

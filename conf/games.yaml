@@ -1,0 +1,84 @@
+# HuddleScope scoreboard strip configuration (issue #640 / HS-045).
+#
+# Every enabled league page starts with a scoreboard strip showing the
+# current or upcoming matchday, resolved from ESPN's unofficial site API
+# (https://site.api.espn.com, community reference:
+# https://gist.github.com/akeaswaran/b48b02f1c94f873c6655e7129910fc3b).
+# The API is unofficial: it can change without notice, so every failure
+# degrades silently — a league with no resolvable matchday gets no entry in
+# games.json and its page renders no strip. The strip is display data only;
+# it never gates publication and the pages keep saying the site is not a
+# live dashboard. Architecture, probe evidence and the rejected
+# client-side-fetch design: docs/games-strip.md.
+#
+# Field reference:
+#   enabled           global kill switch: false -> no strip anywhere
+#   source.name       the source label the strip prints
+#   source.base_url   ESPN site API football base (keep the default)
+#   source.user_agent User-Agent for every request (the repository default
+#                     feed UA; descriptive, never masked)
+#   source.timeout_seconds  per-request timeout (single attempt, no retry)
+#   grace_hours       the GLOBAL week-completion grace period: a matchday
+#                     stays on screen until this long after its last
+#                     scheduled game ended. The ticket fixes 24 h; lowering
+#                     it below 24 is allowed (it only makes the strip roll
+#                     sooner), removing it is not.
+#   game_window_hours assumed game duration, used to estimate when a
+#                     scheduled game ends (4 h covers every registered
+#                     league's broadcast window with margin)
+#   months_ahead      fetch window half-width around the current month, so
+#                     the strip can roll to a next matchday starting in the
+#                     following month (and a matchday still inside its grace
+#                     period is visible from the previous month)
+#   leagues[]         the league -> ESPN slug map:
+#     league          league ID of conf/leagues.yaml
+#     espn_slug       ESPN sport slug
+#     division        NCAA subdivisions only: the college-football scoreboard
+#                     is shared, so an event belongs to a subdivision when at
+#                     least one of its teams matches a conf/teams identity
+#                     whose current league is that subdivision (fbs/fcs).
+#                     Cross-division games then appear on both pages, which
+#                     is correct. Unknown teams match nothing and the event
+#                     is left off both strips: the strip never guesses.
+#
+# Week windows: ESPN's calendar reports each matchday's window (NFL "Week
+# 16": Thu..Mon, NCAA weeks tile Sat..Fri, etc.) and the resolver uses it;
+# the game_window_hours above is the league-aware fallback for the game-END
+# estimate (and for leagues whose calendar is empty). A postponed game keeps
+# its scheduled slot, so it holds its matchday in place like any other game.
+#
+# Per-league notes (probed 2026-12-22, docs/games-strip.md):
+#   nfl            site API healthy (league 28, full calendar)
+#   ncaa-fbs/fcs   site API healthy (league 23, NCAAF, postseason via
+#                  seasontype 3); the two subdivisions share one scoreboard
+#                  and are split by team identity as described above
+#   cfl            league 33 exists but its calendar is stale at the 2023
+#                  season: the fetched window reports no events, so the CFL
+#                  page renders no strip until ESPN refreshes it
+#   ufl            league 37, 2026 season, but the calendar and events are
+#                  empty off-season: no strip until games are scheduled
+enabled: true
+
+source:
+  name: ESPN (unofficial API)
+  base_url: https://site.api.espn.com/apis/site/v2/sports/football
+  user_agent: HuddleScope/0.1 (+https://huddlescope.github.io)
+  timeout_seconds: 15
+
+grace_hours: 24
+game_window_hours: 4
+months_ahead: 1
+
+leagues:
+  - league: nfl
+    espn_slug: nfl
+  - league: cfl
+    espn_slug: cfl
+  - league: ncaa-fbs
+    espn_slug: college-football
+    division: fbs
+  - league: ncaa-fcs
+    espn_slug: college-football
+    division: fcs
+  - league: ufl
+    espn_slug: ufl

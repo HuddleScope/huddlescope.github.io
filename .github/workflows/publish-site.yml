@@ -513,6 +513,9 @@ jobs:
       # re-projects the committed state into a fresh copy of the Hugo source
       # (`snapshot project`, no storage, no credentials), places the
       # content-addressed media, renders and runs the rendered-site checks.
+      # GAMES=live adds the scoreboard strip (issue #640 / HS-045): an
+      # optional build-time fetch of ESPN's unofficial API placed AFTER the
+      # projection — any failure warns and the build proceeds with no strip.
       - name: Set up Hugo (pinned in tools/hugo/go.mod)
         if: steps.gate.outputs.deploy == 'true'
         run: |
@@ -531,7 +534,7 @@ jobs:
         run: |
           set -euo pipefail
           ./dist/huddlescope snapshot validate dist/snapshot.tar.gz
-          make site-build SNAPSHOT=dist/snapshot.tar.gz SITE_OUT=web/public
+          make site-build SNAPSHOT=dist/snapshot.tar.gz SITE_OUT=web/public GAMES=live
 
       - name: Verify no demo markers
         if: steps.make-site.conclusion == 'success'
