@@ -1528,7 +1528,7 @@ fi
 log "PASS: BRAND-03 site shell (single head, logo home link, nav aria-current, footer, favicon, titles, build marker) on $shell_pages pages"
 
 # Issue #559 (HS-RD-02): the masthead keeps Home, the enabled leagues and
-# Teams; Stories, Archives, Topics, Sources and RSS live in the Explore
+# Teams; Stories, Topics, Sources and RSS live in the Explore
 # disclosure (hidden button and plain inline list without JavaScript);
 # Search is a real link to the archive that carries the search form; About
 # and Feed status are footer-only. All server-rendered.
@@ -1538,9 +1538,12 @@ HOME_HTML="$WEB_DIR/public/index.html"
 grep -q '<ul class="nav-list nav-primary">' "$HOME_HTML" || rd02_fail "the primary links must be their own list"
 grep -q '<a href="/teams/">Teams</a>' "$HOME_HTML" || rd02_fail "Teams must be a primary link"
 grep -q '<button class="nav-explore-toggle" type="button" data-explore-toggle hidden aria-haspopup="true" aria-expanded="false" aria-controls="explore-menu">Explore</button>' "$HOME_HTML" || rd02_fail "the Explore toggle must render hidden until its script runs"
-for entry in '<a href="/stories/">Stories</a>' '<a href="/archive/">Archives</a>' '<a href="/tags/">Topics</a>' '<a href="/sources/">Sources</a>' '<a href="/rss/">RSS</a>'; do
+for entry in '<a href="/stories/">Stories</a>' '<a href="/tags/">Topics</a>' '<a href="/sources/">Sources</a>' '<a href="/rss/">RSS</a>'; do
   grep -q "$entry" "$HOME_HTML" || rd02_fail "the Explore menu must offer $entry"
 done
+if grep -q '<a href="/archive/">' "$HOME_HTML"; then
+  rd02_fail "the navigation must not link the retired monthly date archive (issue #637)"
+fi
 grep -q '<a class="nav-action" href="/stories/" data-search-open aria-label="Search teams and stories">Search</a>' "$HOME_HTML" || rd02_fail "the masthead must carry the Search control"
 if tr -d '\n' < "$HOME_HTML" | grep -o '<nav class="site-nav".*</nav>' | sed 's#</nav>.*##' | grep -q '/about/\|/status/feeds/'; then
   rd02_fail "About and Feed status must not be masthead links (the footer carries them)"
@@ -3349,7 +3352,7 @@ done
 # tab already sits in the bar). Issue #625: the bar renders as one line,
 # so the sheet slice starts at the sheet list and runs to the end.
 RD11_SHEET="$(grep -o 'bottom-bar-sheet-list.*' "$RD10_OUT/index.html")"
-for href in '/stories/' '/archive/' '/saved/' '/sources/' '/rss/'; do
+for href in '/stories/' '/saved/' '/sources/' '/rss/'; do
   grep -q "href=\"$href\"" <<< "$RD11_SHEET" \
     || rd11_fail "the More sheet must keep $href reachable"
 done
@@ -3695,104 +3698,107 @@ sed -n '/^\.team-hero-text {/,/^}/p' "$CSS" | grep -q 'min-width: 0' || ux09_fai
 log "PASS: UX-09 page headers and breadcrumbs"
 
 # =============================================================================
-# Issue #33 / HS-033: date archive and lightweight static search
+# Issue #637 / HS-043: the monthly date archive is retired
 # =============================================================================
-log "TEST: HS-033 date archive and lightweight search"
-hs033_fail() { log "FAIL: HS-033: $*"; exit 1; }
+# The 14-day content window made /archive/ show only the current month — a
+# duplicate of /stories/. The `month` taxonomy is gone: /archive/ and
+# /archive/undated/ are static redirect stubs to /stories/ and
+# /stories/undated/, the stories without a publication date have their own
+# listing at /stories/undated/ (the /archive/undated/ term of issue #623 /
+# HS-039 moved there), and no month page, month pagination or month feed is
+# generated. The search index keeps its month field as display data.
+log "TEST: HS-043 monthly date archive retired (redirects, /stories/undated/, search intact)"
+hs043_fail() { log "FAIL: HS-043: $*"; exit 1; }
 
 # The archive case (web/fixtures/cases/archive): months across two years,
 # a repeated slug whose later, older-dated entry owns the story page
-# (issue #345 — the month follows the owning entry), a slug whose owning
-# entry is undated and plain undated stories. pagesize=1 forces the month
-# pagination.
+# (issue #345 — the ownership follows the later entry), a slug whose owning
+# entry is undated and plain undated stories. pagesize=1 forces the
+# pagination of the undated listing.
 ARCHIVE_WS="$WORK_DIR/case-archive"
 fixture_workspace "$ARCHIVE_WS" archive
 ARCHIVE_OUT="$WORK_DIR/case-archive-out"
 if ! HUGO_PARAMS_ARCHIVE_PAGESIZE=1 hugo -s "$ARCHIVE_WS" --destination "$ARCHIVE_OUT" >> "$LOG_FILE" 2>&1; then
-  hs033_fail "the archive snapshot must build"
+  hs043_fail "the archive snapshot must build"
 fi
 
-# Index: months grouped by year, newest year and month first, with counts.
-# Issue #623 (HS-039): the undated group adds a third "Without a date"
-# heading next to the two year headings.
+# /archive/ is a static redirect stub to the story archive: canonical,
+# noindex, meta refresh and a visible link — no site chrome, no JavaScript.
 ARCHIVE_INDEX="$ARCHIVE_OUT/archive/index.html"
-[[ "$(grep -o 'class="archive-year-title"' "$ARCHIVE_INDEX" | wc -l | tr -d ' ')" == "3" ]] \
-  || hs033_fail "the archive index must group the months by year (2 years) plus the undated group"
-YEAR_POS_2024=$(grep -n '>2024<' "$ARCHIVE_INDEX" | head -1 | cut -d: -f1)
-YEAR_POS_2023=$(grep -n '>2023<' "$ARCHIVE_INDEX" | head -1 | cut -d: -f1)
-[[ -n "$YEAR_POS_2024" && "$YEAR_POS_2024" -lt "$YEAR_POS_2023" ]] \
-  || hs033_fail "the archive index must list the newest year first"
-grep -q '<a href="/archive/2024-03/">March 2024</a><span class="archive-count">2 stories</span>' "$ARCHIVE_INDEX" \
-  || hs033_fail "March 2024 must link its month page with its story count"
-grep -q '<a href="/archive/2024-01/">January 2024</a><span class="archive-count">1 story</span>' "$ARCHIVE_INDEX" \
-  || hs033_fail "January 2024 must use the singular count"
-grep -q '<a href="/archive/2023-04/">April 2023</a><span class="archive-count">2 stories</span>' "$ARCHIVE_INDEX" \
-  || hs033_fail "April 2023 must count the story the later projection entry owns"
-grep -q 'Looking for the newest coverage? <a href="/stories/">Browse every story, newest first</a>' "$ARCHIVE_INDEX" \
-  || hs033_fail "the archive index must point to the newest-first story archive"
+[[ -f "$ARCHIVE_INDEX" ]] || hs043_fail "/archive/ must stay published as a redirect stub"
+grep -q '<link rel="canonical" href="https://huddlescope.github.io/stories/">' "$ARCHIVE_INDEX" \
+  || hs043_fail "/archive/ must canonically point at the story archive"
+grep -q '<meta name="robots" content="noindex">' "$ARCHIVE_INDEX" \
+  || hs043_fail "/archive/ must not ask search engines to index the retired page"
+grep -q '<meta http-equiv="refresh" content="0; url=/stories/">' "$ARCHIVE_INDEX" \
+  || hs043_fail "/archive/ must redirect to the story archive without JavaScript"
+grep -q '<a href="/stories/">Continue to the story archive' "$ARCHIVE_INDEX" \
+  || hs043_fail "/archive/ must offer a visible link past the redirect"
+if grep -q '<script' "$ARCHIVE_INDEX"; then
+  hs043_fail "the /archive/ redirect must not carry JavaScript"
+fi
 
-# Stories whose owning entry has no publication date get no month: no
-# /archive/2024-02/ (the flip story). Issue #623 (HS-039): instead they get
-# the undated term, /archive/undated/ — a server-rendered home in the date
-# archive for stories the month grouping cannot place.
-[[ ! -d "$ARCHIVE_OUT/archive/2024-02" ]] || hs033_fail "an undated owning entry must not create a month"
-UNDATED="$ARCHIVE_OUT/archive/undated"
-[[ -f "$UNDATED/index.html" ]] || hs033_fail "the undated term must be published at /archive/undated/"
-grep -q '<h1 class="content-title" id="archive-month-heading">Undated stories</h1>' "$UNDATED/index.html" \
-  || hs033_fail "the undated page needs its own H1"
+# No month pages are generated: none of the snapshot's months, no month
+# pagination, no month feeds.
+for month in 2024-03 2024-01 2023-04; do
+  [[ ! -d "$ARCHIVE_OUT/archive/$month" ]] \
+    || hs043_fail "the retired date archive must not generate /archive/$month/"
+done
+[[ ! -f "$ARCHIVE_OUT/archive/index.xml" ]] || hs043_fail "the retired archive must not publish a feed"
+
+# /archive/undated/ redirects to the undated stories' new home.
+UNDATED_REDIRECT="$ARCHIVE_OUT/archive/undated/index.html"
+[[ -f "$UNDATED_REDIRECT" ]] || hs043_fail "/archive/undated/ must stay published as a redirect stub"
+grep -q '<link rel="canonical" href="https://huddlescope.github.io/stories/undated/">' "$UNDATED_REDIRECT" \
+  || hs043_fail "/archive/undated/ must redirect to /stories/undated/"
+grep -q '<meta http-equiv="refresh" content="0; url=/stories/undated/">' "$UNDATED_REDIRECT" \
+  || hs043_fail "/archive/undated/ must redirect without JavaScript"
+
+# The undated stories keep a server-rendered home at /stories/undated/
+# (issue #623 / HS-039's term, moved here): H1, ordered slugs from the
+# projection and pre-rendered pagination. This case builds at pagesize 1:
+# page/1/ is a redirect stub and the second undated story renders on the
+# following page.
+UNDATED="$ARCHIVE_OUT/stories/undated"
+[[ -f "$UNDATED/index.html" ]] || hs043_fail "the undated listing must be published at /stories/undated/"
+grep -q '<h1 class="content-title" id="undated-heading">Undated stories</h1>' "$UNDATED/index.html" \
+  || hs043_fail "the undated page needs its own H1"
 grep -q '<a href="/stories/archive-case-flip/">' "$UNDATED/index.html" \
-  || hs033_fail "the undated page must list the story whose owning entry is undated"
-# This case builds at pagesize 1: page/1/ is a redirect stub and the second
-# undated story renders on the following page.
+  || hs043_fail "the undated page must list the story whose owning entry is undated"
+grep -q 'Page 1 of 2' "$UNDATED/index.html" || hs043_fail "the undated page must count its pages"
+grep -q '<a class="pager-link" href="/stories/undated/page/2/" rel="next">Older stories</a>' "$UNDATED/index.html" \
+  || hs043_fail "the pager must be a real link (no JavaScript needed)"
 grep -q '<a href="/stories/archive-case-undated/">' "$UNDATED/page/2/index.html" \
-  || hs033_fail "the undated page must list the plain undated stories"
-grep -q 'Without a date' "$ARCHIVE_INDEX" \
-  || hs033_fail "the archive index must group the undated stories"
-grep -q '<a href="/archive/undated/">Undated stories</a><span class="archive-count">2 stories</span>' "$ARCHIVE_INDEX" \
-  || hs033_fail "the archive index must link the undated group with its story count"
-if grep -q 'Looking for another month?' "$UNDATED/index.html"; then
-  hs033_fail "the undated page must not offer month navigation as if it were a month"
+  || hs043_fail "the undated page must list the plain undated stories"
+grep -q 'Looking for dated stories? <a href="/stories/">Browse every story, newest first</a>' "$UNDATED/index.html" \
+  || hs043_fail "the undated page must point back at the newest-first story archive"
+# Only undated stories: the dated stories of the case (including march-a,
+# whose owning entry is dated even though an older entry repeated the slug)
+# stay out of the listing.
+if grep -qE 'archive-case-(march|january|2023)' "$UNDATED/index.html" "$UNDATED/page/2/index.html"; then
+  hs043_fail "a dated story must not appear on the undated page"
 fi
-[[ "$(site_story_pages "$ARCHIVE_OUT")" == "7" ]] || hs033_fail "the archive case must render its 7 unique story pages"
+[[ "$(site_story_pages "$ARCHIVE_OUT")" == "7" ]] || hs043_fail "the archive case must render its 7 unique story pages"
 
-# Month pages: newest first, pre-rendered pagination, pager without JS.
-MARCH="$ARCHIVE_OUT/archive/2024-03"
-grep -q '<h1 class="content-title" id="archive-month-heading">March 2024</h1>' "$MARCH/index.html" \
-  || hs033_fail "the month page needs its own H1"
-grep -q '<h2 class="story-title"><a href="/stories/archive-case-march-c/">' "$MARCH/index.html" \
-  || hs033_fail "the newest month story must lead page 1"
-grep -q 'Page 1 of 2' "$MARCH/index.html" || hs033_fail "the month page must count its pages"
-grep -q '<a class="pager-link" href="/archive/2024-03/page/2/" rel="next">Older stories</a>' "$MARCH/index.html" \
-  || hs033_fail "the pager must be a real link (no JavaScript needed)"
-grep -q '<h2 class="story-title"><a href="/stories/archive-case-march-b/">' "$MARCH/page/2/index.html" \
-  || hs033_fail "page 2 must carry the next story"
-grep -q 'Page 2 of 2' "$MARCH/page/2/index.html" || hs033_fail "page 2 must say which page it is"
-[[ -f "$MARCH/page/1/index.html" ]] && grep -q 'http-equiv="refresh"' "$MARCH/page/1/index.html" \
-  || hs033_fail "page/1/ must be a redirect to the month page, like /stories/"
-
-# Issue #345 ownership: march-a's later, older-dated entry owns the story
-# page, so the story sits under April 2023 (not March 2024) and the card
-# shows the owning entry's title.
-grep -q '<h2 class="story-title"><a href="/stories/archive-case-march-a/">' "$ARCHIVE_OUT/archive/2023-04/page/2/index.html" \
-  || hs033_fail "the owned slug must sit under its owning entry's month"
-grep -q 'March headline A, reprinted' "$ARCHIVE_OUT/archive/2023-04/page/2/index.html" \
-  || hs033_fail "the month page must show the owning entry's title"
-if grep -q 'archive-case-march-a' "$MARCH/index.html"; then
-  hs033_fail "the owned slug must not appear under the superseded month"
+# The navigation drops the retired archive: no /archive/ link anywhere on
+# the home page (masthead Explore menu and bottom bar sheet included).
+if grep -q 'href="/archive/"' "$ARCHIVE_OUT/index.html"; then
+  hs043_fail "the navigation must not link the retired date archive"
 fi
 
-# The search index: owning entries only, newest first, undated last, public
-# fields only (title, slug, month).
+# The search index is unchanged: owning entries only, newest first, undated
+# last, public fields only (title, slug, month — the month is display data
+# since issue #637, the index contract of issue #33 stays).
 SEARCH_INDEX="$ARCHIVE_OUT/search/index.json"
-[[ -f "$SEARCH_INDEX" ]] || hs033_fail "the search index must be published"
-[[ "$(jq -r '.count' "$SEARCH_INDEX")" == "7" ]] || hs033_fail "the search index must carry one entry per unique story"
+[[ -f "$SEARCH_INDEX" ]] || hs043_fail "the search index must be published"
+[[ "$(jq -r '.count' "$SEARCH_INDEX")" == "7" ]] || hs043_fail "the search index must carry one entry per unique story"
 ORDER=$(jq -r '.entries | map(.s) | join(" ")' "$SEARCH_INDEX")
 [[ "$ORDER" == "archive-case-march-c archive-case-march-b archive-case-january archive-case-2023 archive-case-march-a archive-case-flip archive-case-undated" ]] \
-  || hs033_fail "the search index must be newest first with undated stories last (got '$ORDER')"
+  || hs043_fail "the search index must be newest first with undated stories last (got '$ORDER')"
 [[ "$(jq -r '.entries[] | select(.s == "archive-case-march-a") | .t' "$SEARCH_INDEX")" == "Archive case: March headline A, reprinted" ]] \
-  || hs033_fail "the search index must carry the owning entry's title"
+  || hs043_fail "the search index must carry the owning entry's title"
 [[ "$(jq -r '[.entries[] | select(.m == "") | .s] | join(" ")' "$SEARCH_INDEX")" == "archive-case-flip archive-case-undated" ]] \
-  || hs033_fail "undated stories must stay searchable with an empty month"
+  || hs043_fail "undated stories must stay searchable with an empty month"
 FIELDS=$(jq -r '.entries[0] | keys_unsorted | join(",")' "$SEARCH_INDEX")
 # Issue #565 (HS-RD-08) adds the dialog chips: at (publication time),
 # lg (league, when the story has one) and src (publisher). Issue #567
@@ -3800,31 +3806,32 @@ FIELDS=$(jq -r '.entries[0] | keys_unsorted | join(",")' "$SEARCH_INDEX")
 # Public fields only; the HS-RD-08 block pins the full contract.
 [[ "$FIELDS" == "at,m,s,src,t" || "$FIELDS" == "at,lg,m,s,src,t" \
    || "$FIELDS" == "at,i,m,s,src,t" || "$FIELDS" == "at,i,lg,m,s,src,t" ]] \
-  || hs033_fail "the search index may carry public fields only (got '$FIELDS')"
-[[ "$(jq -r '.maxEntries' "$SEARCH_INDEX")" == "20000" ]] || hs033_fail "the search index must declare its cap"
+  || hs043_fail "the search index may carry public fields only (got '$FIELDS')"
+[[ "$(jq -r '.maxEntries' "$SEARCH_INDEX")" == "20000" ]] || hs043_fail "the search index must declare its cap"
 
 # The cap: maxEntries=1 publishes exactly one entry (newest first).
 SEARCH_CAP_OUT="$WORK_DIR/case-archive-search-cap"
 if ! HUGO_PARAMS_ARCHIVE_PAGESIZE=1 HUGO_PARAMS_SEARCH_MAXENTRIES=1 hugo -s "$ARCHIVE_WS" --destination "$SEARCH_CAP_OUT" >> "$LOG_FILE" 2>&1; then
-  hs033_fail "the archive snapshot must build with a search cap"
+  hs043_fail "the archive snapshot must build with a search cap"
 fi
 [[ "$(jq -r '.count' "$SEARCH_CAP_OUT/search/index.json")" == "1" ]] \
   && [[ "$(jq -r '.entries | length' "$SEARCH_CAP_OUT/search/index.json")" == "1" ]] \
-  || hs033_fail "maxEntries=1 must publish exactly one entry"
+  || hs043_fail "maxEntries=1 must publish exactly one entry"
 [[ "$(jq -r '.entries[0].s' "$SEARCH_CAP_OUT/search/index.json")" == "archive-case-march-c" ]] \
-  || hs033_fail "the capped index must keep the newest story"
+  || hs043_fail "the capped index must keep the newest story"
 
-# No feed for the archive or the search page: term/taxonomy outputs are
-# HTML only and /search/ has no HTML output at all.
-[[ ! -f "$ARCHIVE_OUT/archive/index.xml" ]] || hs033_fail "the archive index must not publish a feed"
-[[ ! -f "$ARCHIVE_OUT/archive/2024-03/index.xml" ]] || hs033_fail "month pages must not publish a feed"
-[[ ! -f "$ARCHIVE_OUT/search/index.html" ]] || hs033_fail "/search/ must not render an HTML page"
+# /search/ has no HTML output at all.
+[[ ! -f "$ARCHIVE_OUT/search/index.html" ]] || hs043_fail "/search/ must not render an HTML page"
 
-# The sitemap lists the archive pages and the search index.
-for entry in '/archive/' '/archive/2024-03/' '/archive/2023-04/' '/archive/undated/' '/search/index.json'; do
+# The sitemap lists the redirect stubs, the undated listing and the search
+# index — and none of the retired month pages.
+for entry in '/archive/' '/archive/undated/' '/stories/undated/' '/search/index.json'; do
   grep -q "<loc>https://huddlescope.github.io$entry</loc>" "$ARCHIVE_OUT/sitemap.xml" \
-    || hs033_fail "the sitemap must list $entry"
+    || hs043_fail "the sitemap must list $entry"
 done
+if grep -qE '<loc>https://huddlescope\.github\.io/archive/20' "$ARCHIVE_OUT/sitemap.xml"; then
+  hs043_fail "the sitemap must not list the retired month pages"
+fi
 
 # Progressive enhancement on /stories/: the form is rendered hidden, one
 # inline script reveals it without shifting the cards, and the behaviour
@@ -3832,80 +3839,86 @@ done
 # JavaScript the paginated archive is the complete experience.
 STORIES_PAGE="$ARCHIVE_OUT/stories/index.html"
 grep -q '<form class="site-search" data-site-search data-search-index="/search/index.json" data-stories-base="/stories/" role="search" aria-label="Search stories" hidden>' "$STORIES_PAGE" \
-  || hs033_fail "the story archive must render the hidden search form"
+  || hs043_fail "the story archive must render the hidden search form"
 grep -qF "<script>document.querySelector('form[data-site-search]').hidden = false;</script>" "$STORIES_PAGE" \
-  || hs033_fail "the search form reveal must be a one-line inline script"
+  || hs043_fail "the search form reveal must be a one-line inline script"
 JS_PATH=$(grep -o '/js/site-search[^"]*\.js' "$STORIES_PAGE" | head -1)
-[[ -n "$JS_PATH" ]] || hs033_fail "the story archive must load the search script"
-[[ -f "$ARCHIVE_OUT$JS_PATH" ]] || hs033_fail "the fingerprinted search script must be published"
+[[ -n "$JS_PATH" ]] || hs043_fail "the story archive must load the search script"
+[[ -f "$ARCHIVE_OUT$JS_PATH" ]] || hs043_fail "the fingerprinted search script must be published"
 grep -q '<script src="/js/site-search[^"]*" integrity="sha256-[^"]*" defer></script>' "$STORIES_PAGE" \
-  || hs033_fail "the search script must be fingerprinted and integrity-checked"
-grep -q 'Looking for a time period? <a href="/archive/">Browse the archives by month</a>' "$STORIES_PAGE" \
-  || hs033_fail "the story archive must link the date archive"
+  || hs043_fail "the search script must be fingerprinted and integrity-checked"
+grep -q 'Looking for a story with no publication date? <a href="/stories/undated/">Browse the undated stories</a>' "$STORIES_PAGE" \
+  || hs043_fail "the story archive must point at the undated stories"
 
 # Determinism: a second build of the same snapshot is byte-identical.
 ARCHIVE_OUT2="$WORK_DIR/case-archive-out-2"
 if ! HUGO_PARAMS_ARCHIVE_PAGESIZE=1 hugo -s "$ARCHIVE_WS" --destination "$ARCHIVE_OUT2" >> "$LOG_FILE" 2>&1; then
-  hs033_fail "the second archive build must succeed"
+  hs043_fail "the second archive build must succeed"
 fi
 if [[ "$(site_tree_digest "$ARCHIVE_OUT")" != "$(site_tree_digest "$ARCHIVE_OUT2")" ]]; then
-  hs033_fail "the archive and search output must be byte-identical across builds"
+  hs043_fail "the archive and search output must be byte-identical across builds"
 fi
 
-# The full sample: two dated months, the search form and a four-entry index
-# (two dated stories newest first, two undated last).
-MAIN_ARCHIVE="$WEB_DIR/public/archive"
-[[ -f "$MAIN_ARCHIVE/index.html" && -f "$MAIN_ARCHIVE/2024-03/index.html" && -f "$MAIN_ARCHIVE/2023-04/index.html" ]] \
-  || hs033_fail "the full sample must build its dated months"
-grep -q '<a href="/archive/">Archives</a>' "$WEB_DIR/public/index.html" \
-  || hs033_fail "the primary navigation must link the date archive"
+# The full sample: the redirect stubs replace the month directories, and the
+# search form and the four-entry index are unchanged (two dated stories
+# newest first, two undated last).
+[[ -f "$WEB_DIR/public/archive/index.html" && -f "$WEB_DIR/public/archive/undated/index.html" ]] \
+  || hs043_fail "the full sample must build its redirect stubs"
+[[ ! -d "$WEB_DIR/public/archive/2024-03" && ! -d "$WEB_DIR/public/archive/2023-04" ]] \
+  || hs043_fail "the full sample must not generate month pages"
+if grep -q '<a href="/archive/">' "$WEB_DIR/public/index.html"; then
+  hs043_fail "the primary navigation must not link the retired archive"
+fi
 MAIN_SEARCH=$(jq -r '.entries | map(.s + ":" + .m) | join(" ")' "$WEB_DIR/public/search/index.json")
 [[ "$MAIN_SEARCH" == "top-free-agents-2024:2024-03 2023-draft-mock:2023-04 preseason-week-1-overview: pro-bowl-2025-format:" ]] \
-  || hs033_fail "the full sample search index must be newest first with undated stories last (got '$MAIN_SEARCH')"
+  || hs043_fail "the full sample search index must be newest first with undated stories last (got '$MAIN_SEARCH')"
 grep -q 'form class="site-search"' "$WEB_DIR/public/stories/index.html" \
-  || hs033_fail "the full sample story archive must carry the search form"
+  || hs043_fail "the full sample story archive must carry the search form"
 
-# The empty snapshot: the archive explains itself instead of 404-ing.
-grep -q 'No dated stories yet.' "$EMPTY_WS/public/archive/index.html" \
-  || hs033_fail "the empty snapshot must render the archive empty state"
-grep -q '<a href="/stories/">Browse all stories</a>' "$EMPTY_WS/public/archive/index.html" \
-  || hs033_fail "the archive empty state must offer the story archive"
+# The empty snapshot: /archive/ keeps redirecting, and the undated listing
+# explains itself instead of 404-ing (the page is always published).
+grep -q '<meta http-equiv="refresh" content="0; url=/stories/">' "$EMPTY_WS/public/archive/index.html" \
+  || hs043_fail "the empty snapshot must keep the /archive/ redirect"
+grep -q 'No stories are missing a publication date.' "$EMPTY_WS/public/stories/undated/index.html" \
+  || hs043_fail "the empty snapshot must render the undated empty state"
 
-log "PASS: HS-033 date archive (months, pagination, ownership) and static search (index, cap, no-JS fallback)"
-
+log "PASS: HS-043 monthly date archive retired (redirects, /stories/undated/, search index intact)"
 # =============================================================================
-# Issue #573: a month of the date archive is resolved once per build
+# Issue #573, issue #637 (HS-043): the undated listing is resolved once per
+# build
 # =============================================================================
-# Hugo renders a list template once per paginator page, so the month's story
-# slugs must not be resolved inside layouts/archive/term.html: an n-story
-# month at pageSize P would then run n site.GetPage lookups on each of its
-# ceil(n/P) pages (n x ceil(n/P) instead of n), which is what made the date
-# archive quadratic in the size of its largest month — the same mistake the
-# note in partials/stories/archive-order.html records for /stories/
-# (issue #506). The term layout reads the month through partialCached keyed
-# by the month, so the lookups run once per month per build. These guards
-# fail if that resolution moves back into the per-page template.
-log "TEST: HS-573 date archive month resolution"
+# Hugo renders a list template once per paginator page, so the undated
+# stories' slugs must not be resolved inside layouts/undated.html: an
+# n-story listing at pageSize P would then run n site.GetPage lookups on
+# each of its ceil(n/P) pages (n x ceil(n/P) instead of n), the same
+# quadratic shape that made the retired month pages of the date archive
+# slow (issue #573) and that the note in partials/stories/archive-order.html
+# records for /stories/ (issue #506). The undated layout reads the slugs
+# through partialCached keyed by the page path, so the lookups run once per
+# build. These guards fail if that resolution moves back into the per-page
+# template.
+log "TEST: HS-573 undated listing resolution"
 hs573_fail() { log "FAIL: HS-573: $*"; exit 1; }
 
-if grep -rn 'site\.GetPage' "$SRC_WEB_DIR/layouts/archive/" >> "$LOG_FILE" 2>&1; then
-  hs573_fail "an archive layout resolves story pages inline: Hugo renders it once per paginator page, so a month would be scanned once per output page instead of once per build"
+if grep -rn 'site\.GetPage' "$SRC_WEB_DIR/layouts/undated.html" >> "$LOG_FILE" 2>&1; then
+  hs573_fail "the undated layout resolves story pages inline: Hugo renders it once per paginator page, so the listing would be scanned once per output page instead of once per build"
 fi
-[[ -f "$SRC_WEB_DIR/layouts/partials/archive/month-stories.html" ]] \
-  || hs573_fail "the cached month resolver partial is missing"
-grep -q 'partialCached "archive/month-stories.html" . .Params.month' "$SRC_WEB_DIR/layouts/archive/term.html" \
-  || hs573_fail "the month pages must read their stories through partialCached keyed by the month (a constant key would make every month share one list)"
+[[ -f "$SRC_WEB_DIR/layouts/partials/stories/undated-stories.html" ]] \
+  || hs573_fail "the cached undated resolver partial is missing"
+grep -q 'partialCached "stories/undated-stories.html" . .Path' "$SRC_WEB_DIR/layouts/undated.html" \
+  || hs573_fail "the undated page must read its stories through partialCached"
 # The resolver is only ever reached through the cache: an uncached partial
-# call runs the month's lookups again on every paginator page, which is the
+# call runs the lookups again on every paginator page, which is the
 # regression this guard exists to catch.
-if grep -rn 'partial "archive/month-stories.html"' "$SRC_WEB_DIR/layouts/" >> "$LOG_FILE" 2>&1; then
-  hs573_fail "the month resolver must be called through partialCached, never through a plain partial call"
+if grep -rn 'partial "stories/undated-stories.html"' "$SRC_WEB_DIR/layouts/" >> "$LOG_FILE" 2>&1; then
+  hs573_fail "the undated resolver must be called through partialCached, never through a plain partial call"
 fi
 
-# The cached list is the whole month, not a page of it: a month of 30 stories
-# at pageSize 7 renders 5 pages and every story lands on exactly one of them,
-# newest first. The HS-033 case has two and three stories per month, so this
-# is the shape that exercises a month spanning several pages.
+# The cached list is the whole listing, not a page of it: 30 undated stories
+# at pageSize 7 render 5 pages and every story lands on exactly one of them,
+# slug-sorted (they have no date to order by). The HS-043 case has two
+# undated stories, so this is the shape that exercises a listing spanning
+# several pages.
 ARCHIVE_BULK_WS="$WORK_DIR/case-archive-bulk"
 fixture_workspace "$ARCHIVE_BULK_WS" archive
 jq '
@@ -3919,39 +3932,35 @@ jq '
         teams: [],
         articles: [{ sourceId: "espn", sourceName: "ESPN",
                      url: ("https://espn.example.com/nfl/" + $s),
-                     title: ("ESPN coverage of " + $s),
-                     publishedAt: "2024-03-02T00:00:00Z" }],
-        source: "espn", pageKey: $s,
-        firstPublishedAt: "2024-03-01T00:00:00Z",
-        lastPublishedAt: "2024-03-02T00:00:00Z" })) as $bulk
+                     title: ("ESPN coverage of " + $s) }],
+        source: "espn", pageKey: $s })) as $bulk
   | .storyPages += $bulk
   | .stories += ($bulk | map({
       id: .storyId, title: .title, summary: .description,
-      firstPublishedAt: .firstPublishedAt, lastPublishedAt: .lastPublishedAt,
       score: 50, evidenceLevel: "reported", evidenceLevelCSS: "reported",
       publishers: [{ id: "espn-nfl", name: "ESPN", url: "https://espn.example.com/nfl/x" }],
       teams: [], storyPath: .canonical }))
 ' "$FIXTURES_DIR/cases/archive/homepage.json" > "$ARCHIVE_BULK_WS/data/homepage.json"
 ARCHIVE_BULK_OUT="$WORK_DIR/case-archive-bulk-out"
 if ! HUGO_PARAMS_ARCHIVE_PAGESIZE=7 hugo -s "$ARCHIVE_BULK_WS" --destination "$ARCHIVE_BULK_OUT" >> "$LOG_FILE" 2>&1; then
-  hs573_fail "the archive snapshot must build with a 30-story month"
+  hs573_fail "the archive snapshot must build with a 30-story undated listing"
 fi
-ARCHIVE_BULK_MONTH="$ARCHIVE_BULK_OUT/archive/2024-03"
+ARCHIVE_BULK_UNDATED="$ARCHIVE_BULK_OUT/stories/undated"
 # 30 stories at pageSize 7: page 1 plus page/2..page/5.
-# The month's stories are read back through the story identity every card
+# The listing's stories are read back through the story identity every card
 # carries (data-story, set from the projection's storyId by
 # content/stories/_content.gotmpl). Pinning the headline markup instead would
 # make this test fail on any card change: the headline target depends on the
 # publisher count (#560) and the card is shared with the homepage views
 # (#561), so a listing test must not depend on either.
 ARCHIVE_BULK_IDS=()
-for page_file in "$ARCHIVE_BULK_MONTH/index.html" "$ARCHIVE_BULK_MONTH"/page/{2..5}/index.html; do
-  [[ -f "$page_file" ]] || hs573_fail "a 30-story month at pageSize 7 must render page 1 and pages 2-5 (missing $page_file)"
+for page_file in "$ARCHIVE_BULK_UNDATED/index.html" "$ARCHIVE_BULK_UNDATED"/page/{2..5}/index.html; do
+  [[ -f "$page_file" ]] || hs573_fail "a 30-story listing at pageSize 7 must render page 1 and pages 2-5 (missing $page_file)"
   # A page without a single story is a failure to report, not a pipeline exit:
   # grep finds nothing, and under pipefail that would end the run with no
   # message at all.
   page_ids="$(grep -o 'data-story="[^"]*"' "$page_file" | sed 's/^data-story="//; s/"$//')" || page_ids=""
-  [[ -n "$page_ids" ]] || hs573_fail "a page of a 30-story month must list its stories (${page_file#"$ARCHIVE_BULK_OUT"})"
+  [[ -n "$page_ids" ]] || hs573_fail "a page of the undated listing must list its stories (${page_file#"$ARCHIVE_BULK_OUT"})"
   while IFS= read -r story_id; do
     if [[ -n "$story_id" ]]; then
       ARCHIVE_BULK_IDS+=("$story_id")
@@ -3960,21 +3969,16 @@ for page_file in "$ARCHIVE_BULK_MONTH/index.html" "$ARCHIVE_BULK_MONTH"/page/{2.
 done
 ARCHIVE_BULK_COUNT=${#ARCHIVE_BULK_IDS[@]}
 [[ "$ARCHIVE_BULK_COUNT" == "30" ]] \
-  || hs573_fail "a 30-story month must list all 30 stories across its pages (got $ARCHIVE_BULK_COUNT)"
+  || hs573_fail "the undated listing must carry all 30 stories across its pages (got $ARCHIVE_BULK_COUNT)"
 ARCHIVE_BULK_UNIQUE=$(printf '%s\n' "${ARCHIVE_BULK_IDS[@]}" | sort -u | wc -l | tr -d ' ')
 [[ "$ARCHIVE_BULK_UNIQUE" == "30" ]] \
-  || hs573_fail "every story of a month must land on exactly one of its pages (30 listed, $ARCHIVE_BULK_UNIQUE distinct)"
-[[ "${ARCHIVE_BULK_IDS[0]}" == "archive-case-march-c" ]] \
-  || hs573_fail "the cached month list must keep the projection order (newest first): ${ARCHIVE_BULK_IDS[0]}"
-# The cached list is the projection's order, not a re-sort: the fixture's own
-# stories (the newest of the month) come before the injected ones.
-[[ "${ARCHIVE_BULK_IDS[*]}" == "archive-case-march-c archive-case-march-b"* ]] \
-  || hs573_fail "the cached month list must keep the projection order (newest first): ${ARCHIVE_BULK_IDS[*]}"
-[[ ! -f "$ARCHIVE_BULK_MONTH/page/6/index.html" ]] \
-  || hs573_fail "a 30-story month at pageSize 7 must stop at page 5"
+  || hs573_fail "every undated story must land on exactly one of its pages (30 listed, $ARCHIVE_BULK_UNIQUE distinct)"
+[[ "${ARCHIVE_BULK_IDS[0]}" == "archive-case-bulk-0" ]] \
+  || hs573_fail "the undated listing must be slug-sorted: ${ARCHIVE_BULK_IDS[0]}"
+[[ ! -f "$ARCHIVE_BULK_UNDATED/page/6/index.html" ]] \
+  || hs573_fail "a 30-story listing at pageSize 7 must stop at page 5"
 
-log "PASS: HS-573 date archive (a month resolved once per build, complete across its pages)"
-
+log "PASS: HS-573 undated listing (resolved once per build, complete across its pages)"
 # =============================================================================
 # Issue #623 / HS-039: pagination depth cap on the per-entity listings
 # =============================================================================
@@ -3982,8 +3986,8 @@ log "PASS: HS-573 date archive (a month resolved once per build, complete across
 # paginator tree at [params.archive] maxPages so a listing can never grow an
 # unbounded /page/N/ subtree (#620's 203 MB of paginator pages). The
 # universal paths are never capped and stay the no-JavaScript route to the
-# complete archive: /stories/, the month pages (guarded by HS-573 above) and
-# /archive/undated/ (guarded by HS-033 above).
+# complete archive: /stories/, /stories/undated/ and the paginated listings
+# that stay uncapped.
 log "TEST: HS-039 pagination depth cap"
 hs039_fail() { log "FAIL: HS-039: $*"; exit 1; }
 
@@ -4033,7 +4037,7 @@ grep -q 'Page 1 of 2' "$TEAM_CAP/index.html" || hs039_fail "the capped team list
 [[ ! -f "$TEAM_CAP/page/3/index.html" ]] || hs039_fail "the capped team listing must not render pages past maxPages"
 grep -q '<span>15 stories</span>' "$TEAM_CAP/index.html" \
   || hs039_fail "the team header must still count every story of the team"
-grep -q 'This listing shows the newest 10 of 14 stories. <a href="/nfl/stories/">Browse all NFL stories</a> or <a href="/archive/">browse by month</a>.' "$TEAM_CAP/index.html" \
+grep -q 'This listing shows the newest 10 of 14 stories. <a href="/nfl/stories/">Browse all NFL stories</a> or <a href="/stories/">browse every story</a>.' "$TEAM_CAP/index.html" \
   || hs039_fail "the capped team listing must carry the no-JS cap note past the cap"
 
 # The league story archive is capped the same way: 16 NFL pages at pageSize 5
@@ -4045,13 +4049,16 @@ grep -q 'This listing shows the newest 10 of 16 stories.' "$LEAGUE_CAP/index.htm
   || hs039_fail "the capped league listing must carry the cap note"
 
 # The universal paths are never capped: 18 story pages at pageSize 5 render
-# all 4 pages of /stories/, the March 2024 month (all 18 stories) renders
-# all 4 of its pages, and neither page carries a cap note.
+# all 4 pages of /stories/, and neither page carries a cap note. Issue #637
+# (HS-043): the month pages are gone with the date archive; /stories/undated/
+# is the other universal path and shares the never-capped template pattern
+# (layouts/undated.html calls no cap partial).
 [[ -f "$CAP_OUT/stories/page/4/index.html" ]] || hs039_fail "/stories/ must stay uncapped: all pages must render"
 grep -q 'Page 1 of 4' "$CAP_OUT/stories/index.html" || hs039_fail "/stories/ must list every story"
-[[ -f "$CAP_OUT/archive/2024-03/page/4/index.html" ]] || hs039_fail "a month page must stay uncapped: all pages must render"
-grep -q 'Page 1 of 4' "$CAP_OUT/archive/2024-03/index.html" || hs039_fail "the month page must list every story of the month"
-for uncapped_page in "$CAP_OUT/stories/index.html" "$CAP_OUT/archive/2024-03/index.html" "$CAP_OUT/archive/2024-03/page/4/index.html"; do
+if grep -rn 'pagination/cap' "$SRC_WEB_DIR/layouts/undated.html" >> "$LOG_FILE" 2>&1; then
+  hs039_fail "/stories/undated/ must stay uncapped like /stories/"
+fi
+for uncapped_page in "$CAP_OUT/stories/index.html" "$CAP_OUT/stories/page/4/index.html"; do
   if grep -q 'This listing shows the newest' "$uncapped_page"; then
     hs039_fail "an uncapped path must not carry a cap note (${uncapped_page#"$CAP_OUT"})"
   fi
@@ -4067,7 +4074,7 @@ fi
 [[ -f "$CAP_OFF/nfl/teams/chiefs/page/3/index.html" ]] || hs039_fail "maxPages=0 must disable the team-listing cap"
 grep -q 'Page 1 of 3' "$CAP_OFF/nfl/teams/chiefs/index.html" || hs039_fail "the uncapped team listing must render every page"
 
-log "PASS: HS-039 pagination depth cap (team and league listings capped, /stories/ and months uncapped, cap note without JS)"
+log "PASS: HS-039 pagination depth cap (team and league listings capped, /stories/ uncapped, cap note without JS)"
 
 # =============================================================================
 # Issue #624 (HS-040): two-tier story rendering
@@ -4108,13 +4115,15 @@ for story in top-free-agents-2024 2023-draft-mock pro-bowl-2025-format preseason
   fi
 done
 
-# The dated stub: publication dates, the month archive link, the league chip
-# and the link to the publisher's original article.
+# The dated stub: publication dates, the league chip and the link to the
+# publisher's original article. Issue #637 (HS-043) retired the month link
+# the stub used to carry; the story archive is the way back in.
 DRAFT="$STUB_OUT/stories/2023-draft-mock/index.html"
 grep -q 'datetime="2023-04-20T10:00:00Z"' "$DRAFT" \
   || hs040_fail "the dated stub must show its first publication date"
-grep -q 'href="/archive/2023-04/"' "$DRAFT" \
-  || hs040_fail "the dated stub must link its month archive"
+if grep -q 'href="/archive/' "$DRAFT"; then
+  hs040_fail "the stub must not link the retired monthly date archive (issue #637)"
+fi
 grep -q 'href="/nfl/"' "$DRAFT" \
   || hs040_fail "the dated stub must carry its league chip"
 grep -q 'href="https://www.espn.com/nfl/draft-mock-2023"' "$DRAFT" \
@@ -4125,10 +4134,11 @@ grep -q 'href="https://www.espn.com/nfl/draft-mock-2023"' "$DRAFT" \
 grep -q 'href="/nfl/teams/chiefs/"' "$STUB_OUT/stories/top-free-agents-2024/index.html" \
   || hs040_fail "the stub must link its team page without JS"
 
-# The undated stub: the undated archive path (#623) and its source link.
+# The undated stub: the undated stories' page (issue #637; the /archive/
+# undated/ term it replaces) and its source link.
 UND="$STUB_OUT/stories/preseason-week-1-overview/index.html"
-grep -q 'href="/archive/undated/"' "$UND" \
-  || hs040_fail "the undated stub must link the undated archive"
+grep -q 'href="/stories/undated/"' "$UND" \
+  || hs040_fail "the undated stub must link the undated stories' page"
 grep -q 'href="https://www.espn.com/nfl/story/_/id/40000002"' "$UND" \
   || hs040_fail "the undated stub must link its original article"
 
@@ -4137,17 +4147,15 @@ grep -q 'http-equiv="refresh"' "$STUB_OUT/stories/2023-draft-mock-original/index
   || hs040_fail "the alias redirects must survive the stub tier"
 
 # No-JS reachability: server-rendered links open the stub pages from the
-# month archive, the story archive and the undated archive; the search index
+# story archive and the undated stories' page; the search index
 # (same projection) still names the stubs.
-grep -q 'href="/stories/2023-draft-mock/"' "$STUB_OUT/archive/2023-04/index.html" \
-  || hs040_fail "the month archive must link stub stories without JS"
 grep -q 'href="/stories/2023-draft-mock/"' "$STUB_OUT/stories/index.html" \
   || hs040_fail "the story archive must list stub stories without JS"
 # The undated stories are single-source legacy cards: they link their
-# publisher directly (RSS-441), so the archive carries the stub's story card
-# rather than a story-page link.
-grep -q 'data-story="preseason-week-1-overview"' "$STUB_OUT/archive/undated/index.html" \
-  || hs040_fail "the undated archive must carry undated stub stories"
+# publisher directly (RSS-441), so the undated listing carries the stub's
+# story card rather than a story-page link.
+grep -q 'data-story="preseason-week-1-overview"' "$STUB_OUT/stories/undated/index.html" \
+  || hs040_fail "the undated stories' page must carry undated stub stories"
 grep -q '"s":"2023-draft-mock"' "$STUB_OUT/search/index.json" \
   || hs040_fail "the search index must keep stub stories findable"
 

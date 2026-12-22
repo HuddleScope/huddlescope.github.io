@@ -2,6 +2,13 @@
 # ARCH-PERF: paired Hugo render benchmark for the date archive and the static
 # search (issue #573).
 #
+# Historical record (issue #637 / HS-043): the monthly date archive this
+# script measures was retired — /archive/ is now a redirect stub and no
+# month pages exist. On the current tree the `archive` and `neither`
+# variants render the redirect stubs (and the `strip` removals are no-ops)
+# and the month scales no longer change the rendered surface; the paired
+# comparisons only mean something against refs that predate the retirement.
+#
 # The archive and search rollout (#557) multiplied the Hugo render time of a
 # production-sized snapshot. This script reproduces that comparison locally and
 # keeps it reproducible: it renders one synthetic, production-sized projection

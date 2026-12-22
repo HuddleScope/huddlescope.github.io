@@ -20,17 +20,17 @@ hasCJKLanguage = false
 # dynamically, issues #264/#265). Term pages are created from the snapshot
 # indexes by content/<taxonomy>/_content.gotmpl.
 #
-# Issue #33 (HS-033): the date archive is a taxonomy too — one term per
-# publication month ("2026-12"), created by content/archive/_content.gotmpl
-# from the storyPages projection. The taxonomy gives the month pages their
-# /archive/<month>/ URLs, a pre-rendered pagination (/archive/<month>/page/N/)
-# and an index page at /archive/; the terms carry no story association
-# (the month pages list their stories through params, like the team pages).
+# Issue #637 (HS-043): the monthly date archive (issue #33 / HS-033) is
+# retired — with the 14-day content window it ever showed only the current
+# month, duplicating /stories/. No `month` taxonomy: /archive/ and
+# /archive/undated/ are static redirect stubs to /stories/ and
+# /stories/undated/ (content/archive/), and the stories without a
+# publication date live at /stories/undated/ (content/stories/
+# _content.gotmpl, layouts/undated.html).
 [taxonomies]
   team = "teams"
   person = "people"
   tag = "tags"
-  month = "archive"
 
 # Dates (issue #266): generated story pages carry firstPublished /
 # lastPublished / firstSeen instead of `date`. `date` (display and sorting)
@@ -118,7 +118,7 @@ hasCJKLanguage = false
   # canonical light stub (layouts/stories/story-stub.html): the same URL,
   # no site chrome, title, dates, league/team chips and the link to the
   # original article. Undated stories are stubs (they cannot claim the
-  # newest tier) and link to /archive/undated/. Set storiesTwoTier = false
+  # newest tier) and link to /stories/undated/. Set storiesTwoTier = false
   # to render every story page with the full layout (rollback switch).
   storiesTwoTier = true
   storiesFullTierDays = 5
@@ -167,10 +167,9 @@ hasCJKLanguage = false
       nfl-afc = "red"
       nfl-nfc = "blue"
 
-  # Story archive (/stories/, /stories/page/N/, /archive/<month>/): newest
+  # Story archive (/stories/, /stories/page/N/, /stories/undated/): newest
   # first, score breaks ties within the same day. Page size applies to every
-  # paginated archive listing, including the month pages of the date archive
-  # (issue #33).
+  # paginated archive listing.
   #
   # Issue #623 (HS-039): `maxPages` caps the pagination depth of the
   # per-entity listings — team pages, people/topic term pages and the
@@ -180,8 +179,9 @@ hasCJKLanguage = false
   # newest `maxPages × pageSize` stories and says so on the page. The
   # universal paths are never capped and keep the complete archive
   # reachable without JavaScript: /stories/ (the whole newest-first
-  # archive) and /archive/<month>/ (every dated story by month, plus
-  # /archive/undated/ for the stories without a publication date).
+  # archive) and /stories/undated/ (the stories without a publication
+  # date). Issue #637 (HS-043): the monthly pages of the date archive are
+  # gone with the `month` taxonomy.
   # 0 (or unset) disables the cap.
   [params.archive]
     pageSize = 24
@@ -194,7 +194,7 @@ hasCJKLanguage = false
   # 14-day window at ~14k stories the JSON grows to ~2 MB — trivial next to
   # the 203 MB of paginator pages the cap removes — and every story with a
   # page stays findable in the search dialog. Older stories stay reachable
-  # through the date archive, topic pages and the paginated story archive.
+  # through the topic pages and the paginated story archive.
   # The index is public data (title, slug, month); raising the cap grows the
   # JSON download roughly linearly (see docs/static-browsing.md).
   # Issue #565 (HS-RD-08) adds `maxTeams`: the global search dialog also
@@ -234,14 +234,9 @@ enableEmoji = false
     url = "/stories/"
     weight = 20
 
-  # Issue #33 (HS-033): browse the coverage by month, next to the
-  # newest-first story archive.
-  [[menu.main]]
-    identifier = "archive"
-    name = "Archives"
-    url = "/archive/"
-    weight = 22
-
+  # Issue #637 (HS-043): the "Archives" entry is gone with the monthly
+  # date archive; /stories/ carries the whole newest-first archive and
+  # /stories/undated/ the stories without a publication date.
   [[menu.main]]
     identifier = "teams"
     name = "Teams"

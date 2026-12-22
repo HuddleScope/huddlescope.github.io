@@ -1,0 +1,47 @@
+{{ define "main" }}
+  {{/* The undated stories (issue #637 / HS-043, taking over the
+       /archive/undated/ term of issue #623 / HS-039): the stories whose
+       owning projection entry carries no publication date. They sit
+       outside the newest-first order of /stories/ (no date to order by),
+       so they get their own server-rendered home here. The ordered slugs
+       come from the page's params (content/stories/_content.gotmpl,
+       slug-sorted for determinism) and are resolved to story pages once
+       per build by partials/stories/undated-stories.html, then paginated
+       with [params.archive] pageSize, like every other archive listing.
+       A slug whose story page is gone (a merged identity, issue #345) is
+       skipped, so the page can never link a missing story.
+
+       Like /stories/, this page is deliberately NEVER paginated-depth
+       capped ([params.archive] maxPages caps only the per-entity
+       listings): together with /stories/ it is the no-JavaScript path to
+       the complete archive. */}}
+  {{ $stories := partialCached "stories/undated-stories.html" . .Path }}
+  {{ $pageSize := 24 }}{{ with site.Params.archive }}{{ if isset . "pagesize" }}{{ $pageSize = int .pagesize }}{{ end }}{{ end }}
+  <section class="content-list" aria-labelledby="undated-heading">
+    <header class="page-header">
+      <h1 class="content-title" id="undated-heading">{{ .Title }}</h1>
+      {{ with .Description }}<p class="content-intro">{{ . }}</p>{{ end }}
+    </header>
+    {{ if $stories }}
+      {{ $pager := .Paginate $stories $pageSize }}
+      <div class="list-grid">
+        {{ range $pager.Pages }}
+          {{ partial "story.html" . }}
+        {{ end }}
+      </div>
+      {{ if gt $pager.TotalPages 1 }}
+      <nav class="pager" aria-label="{{ .Title }} pages">
+        {{ with $pager.Prev }}<a class="pager-link" href="{{ .URL }}" rel="prev">Newer stories</a>{{ end }}
+        <span class="pager-status">Page {{ $pager.PageNumber }} of {{ $pager.TotalPages }}</span>
+        {{ with $pager.Next }}<a class="pager-link" href="{{ .URL }}" rel="next">Older stories</a>{{ end }}
+      </nav>
+      {{ end }}
+      <p class="page-note">Looking for dated stories? <a href="{{ "stories/" | relURL }}">Browse every story, newest first</a>.</p>
+    {{ else }}
+    <div class="no-content">
+      <p>No stories are missing a publication date.</p>
+      <p><a href="{{ "stories/" | relURL }}">Browse all stories</a>.</p>
+    </div>
+    {{ end }}
+  </section>
+{{ end }}

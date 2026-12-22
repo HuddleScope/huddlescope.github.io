@@ -1,7 +1,10 @@
 # The archive and search render regression (issue #573)
 
 > **Measurement record.** Figures were measured for issue #573 and are not
-> updated automatically; re-measure before relying on them.
+> updated automatically; re-measure before relying on them. Issue #637
+> retired the monthly date archive the measurements below describe; the
+> render-regression guard survives on the `/stories/` and
+> `/stories/undated/` listings.
 
 The date archive and the client-side search (issue #33, shipped in #557)
 multiplied the Hugo render time of a production-sized snapshot: the site build
@@ -272,6 +275,12 @@ twelve-month spreads:
   removed loop used to emit.
 
 ## The regression check
+
+> Issue #637 retired the month pages this check guarded; the same
+> invariant now applies to the `/stories/undated/` listing (its HS-573
+> block resolves the undated slugs once per build through
+> `partials/stories/undated-stories.html`). The rules below describe the
+> month terms as they were.
 
 `scripts/site-test.sh` fails the build if the month is scanned once per
 output page again. The HS-573 block:

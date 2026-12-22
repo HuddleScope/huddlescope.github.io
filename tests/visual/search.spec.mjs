@@ -1,6 +1,7 @@
-// Story search and the date archive (issue #33 / HS-033) against the
+// Story search and the story archive (issue #33 / HS-033; issue #637 /
+// HS-043 retired the monthly date archive) against the
 // deterministic fixture build (scripts/visual-build.sh): the paginated
-// archive and /archive/ are the complete, no-JavaScript experience; the
+// archive is the complete, no-JavaScript experience; the
 // search form is a progressive enhancement that reads the precomputed
 // public index at /search/index.json. Layout and accessibility coverage of
 // both pages lives in visual.spec.mjs and a11y.spec.mjs through the PAGES
@@ -30,20 +31,20 @@ test.describe('without JavaScript', () => {
     await page.goto('/stories/');
     await expect(form(page)).toBeHidden();
     await expect(storyCards(page)).toHaveCount(10);
-    await expect(page.locator('.page-note a[href="/archive/"]')).toHaveText('Browse the archives by month');
+    await expect(page.locator('.page-note a[href="/stories/undated/"]')).toHaveText('Browse the undated stories');
   });
 
-  test('/archive/ groups the months and lists the stories without scripts', async ({ page }) => {
+  test('/archive/ redirects to the story archive and /stories/undated/ renders without scripts', async ({ page }) => {
+    // Issue #637 (HS-043): the retired date archive stays reachable
+    // through server-rendered redirect stubs — a meta refresh, no
+    // JavaScript involved.
     await page.goto('/archive/');
-    await expect(page.locator('.archive-year-title')).toHaveText(['2026']);
-    await expect(page.locator('.archive-months a[href="/archive/2026-11/"]')).toHaveText('November 2026');
-    await expect(page.locator('.archive-count')).toHaveText('10 stories');
+    await expect(page).toHaveURL(/\/stories\/$/);
 
-    await page.goto('/archive/2026-11/');
-    await expect(page.locator('h1')).toHaveText('November 2026');
-    await expect(storyCards(page)).toHaveCount(10);
-    // Newest first: the injury report (Nov 20) leads the month.
-    await expect(storyCards(page).first().locator('.story-title a')).toHaveText('Week 12 injury report: three starters limited, one added to taxi');
+    await page.goto('/archive/undated/');
+    await expect(page.locator('h1')).toHaveText('Undated stories');
+    // The fixture has no undated stories: the listing explains itself.
+    await expect(page.locator('.no-content')).toContainText('No stories are missing a publication date.');
   });
 });
 

@@ -1,0 +1,25 @@
+{{- /* The undated stories of the story archive, resolved once per build
+   (issue #637 / HS-043; the pattern is issue #573's, which this replaces
+   for the retired month pages).
+
+   Hugo executes a list template once per paginator page, so resolving the
+   slugs inline in layouts/undated.html would make the page quadratic in
+   the number of undated stories: n slugs at [params.archive] pageSize
+   renders ceil(n/pageSize) pages and every one of them repeated the
+   site.GetPage lookups (n x ceil(n/pageSize) instead of n). The undated
+   page carries its ordered slugs in params.stories (content/stories/
+   _content.gotmpl, slug-sorted — they have no date to order by); this
+   partial resolves them to story pages once and returns the ordered
+   list, and layouts/undated.html reads it through partialCached keyed by
+   the page path, so the lookups run once per build. Same pattern, same
+   reason as partials/stories/archive-order.html (issue #506).
+
+   A slug whose story page is gone (a merged identity, issue #345) is
+   skipped, so the page can never link a missing story. */ -}}
+{{- $stories := slice -}}
+{{- range .Params.stories -}}
+  {{- with site.GetPage (printf "/stories/%s" .) -}}
+    {{- $stories = $stories | append . -}}
+  {{- end -}}
+{{- end -}}
+{{- return $stories -}}

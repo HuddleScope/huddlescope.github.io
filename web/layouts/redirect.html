@@ -1,0 +1,49 @@
+<!doctype html>
+{{/*
+  Redirect stub (issue #637 / HS-043): the static pages that replace the
+  retired monthly date archive. /archive/ redirects to the story archive
+  (/stories/) and /archive/undated/ to the undated stories
+  (/stories/undated/), so the old links keep working without rendering a
+  month page. Same standalone ~1 KB pattern as the story stub
+  (partials/story-stub.html): no site chrome, no JavaScript — a canonical
+  link to the destination, a noindex robots tag and a meta refresh — and a
+  visible link for readers and crawlers that ignore the refresh. The
+  destination comes from the page's `redirect` front matter; the visible
+  link label from `redirectLabel`.
+*/}}
+{{- $dest := .Params.redirect | default "stories/" }}
+{{- $label := .Params.redirectLabel | default "the story archive" }}
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>{{ .Title }} — HuddleScope</title>
+{{- $desc := .Description | default (printf "%s moved; follow the link to continue." .Title) }}
+<meta name="description" content="{{ $desc }}">
+<meta property="og:site_name" content="HuddleScope">
+<meta property="og:title" content="{{ .Title }} — HuddleScope">
+<link rel="canonical" href="{{ $dest | absURL }}">
+<meta http-equiv="refresh" content="0; url={{ $dest | relURL }}">
+<style>
+:root{color-scheme:light dark}
+body{margin:0;font:16px/1.5 system-ui,sans-serif;background:#fff;color:#111}
+@media (prefers-color-scheme:dark){body{background:#111;color:#eee}}
+main{max-width:42rem;margin:0 auto;padding:1rem}
+h1{font-size:1.5rem;line-height:1.25;margin:.5rem 0}
+p{margin:.5rem 0}
+a{color:#0b57d0}
+@media (prefers-color-scheme:dark){a{color:#8ab4f8}}
+</style>
+</head>
+<body>
+{{/* role=main, not <main>: like the alias stubs, a redirect page carries
+     no content landmark (the breadcrumb/header checks of UX-09 skip pages
+     without <main>). */}}
+<div role="main">
+<h1>{{ .Title }}</h1>
+<p>{{ $desc }}</p>
+<p><a href="{{ $dest | relURL }}">Continue to {{ $label }} →</a></p>
+</div>
+</body>
+</html>

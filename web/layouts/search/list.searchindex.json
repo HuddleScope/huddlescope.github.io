@@ -6,8 +6,9 @@
        download stays bounded. Issue #623 (HS-039) raised the production
        cap to 20,000 so the index covers the whole content window: every
        story with a page stays findable in the search dialog. Older stories
-       stay reachable through the date archive (months and
-       /archive/undated/), the topic pages and the paginated story archive.
+       stay reachable through the topic pages and the paginated story
+       archive (issue #637 / HS-043 retired the monthly date archive the
+       index used to point at).
        The index is built at publication time from the same projection the
        pages come from, so it can never name a story the site does not
        publish. A slug the projection repeats is indexed from its owning
@@ -26,7 +27,8 @@
        bodies or publisher-internal state:
          t  story title (the searchable text)
          s  story slug (the story page lives at /stories/<s>/)
-         m  publication month, "YYYY-MM" ("" for undated stories)
+         m  publication month, "YYYY-MM" ("" for undated stories) — display
+            data only since the date archive was retired (issue #637)
          at last publication time, RFC3339 ("" when unknown; the age chip)
          lg first league short name ("" when the story has no league)
          src first publisher name ("" when unknown)

@@ -110,4 +110,32 @@
     }}
     {{ $.AddPage $page }}
   {{ end }}
+  {{- /* Issue #637 (HS-043): the undated stories take over the retired
+         /archive/undated/ term (issue #623 / HS-039) with a page of their
+         own, /stories/undated/ — the stories whose owning entry carries no
+         publication date, slug-sorted for determinism (they have no date
+         to order by). The page is always published, empty included, so the
+         /archive/undated/ redirect stub always resolves; layouts/undated.html
+         resolves the slugs once per build (partials/stories/
+         undated-stories.html). A snapshot whose story collection happens to
+         contain the slug "undated" keeps its own story page there instead
+         (the redirect still resolves), so the listing yields to it. */ -}}
+  {{- $undatedSlugs := slice }}
+  {{- $undatedTaken := false }}
+  {{- range $order }}
+    {{- $p := index $pages . }}
+    {{- if eq $p.slug "undated" }}{{ $undatedTaken = true }}{{ end }}
+    {{- if not $p.lastPublishedAt }}{{ $undatedSlugs = $undatedSlugs | append $p.slug }}{{ end }}
+  {{- end }}
+  {{- if not $undatedTaken }}
+    {{ $.AddPage (dict
+      "kind" "section"
+      "path" "undated"
+      "slug" "undated"
+      "title" "Undated stories"
+      "description" "No publication date is on record for these stories, so they sit outside the newest-first order of the story archive."
+      "layout" "undated"
+      "params" (dict "undatedListing" true "stories" (sort $undatedSlugs))
+    ) }}
+  {{- end }}
 {{ end }}

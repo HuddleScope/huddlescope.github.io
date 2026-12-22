@@ -1,11 +1,12 @@
-{{- /*
+  {{/*
   The pagination cap note (issue #623 / HS-039): rendered on a capped
   listing page when stories fall outside the cap, so a reader always has
   a server-rendered (no-JavaScript) way to reach the rest. Called with
   dict "total", "shown", "href" and "text" (the primary way past the
-  cap, e.g. the league's story archive); the month archive is always
-  offered as the second way.
+  cap, e.g. the league's story archive); the newest-first story archive
+  is always offered as the second way (issue #637 / HS-043 replaced the
+  month archive that used to sit here).
 */ -}}
 {{- with . }}
-<p class="page-note">This listing shows the newest {{ .shown }} of {{ .total }} stories. <a href="{{ .href }}">{{ .text }}</a> or <a href="{{ "archive/" | relURL }}">browse by month</a>.</p>
+<p class="page-note">This listing shows the newest {{ .shown }} of {{ .total }} stories. <a href="{{ .href }}">{{ .text }}</a> or <a href="{{ "stories/" | relURL }}">browse every story</a>.</p>
 {{- end }}
