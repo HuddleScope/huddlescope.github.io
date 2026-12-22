@@ -12,6 +12,23 @@
 // an article body. The /saved/ page resolves titles from the public
 // search index (/search/index.json), fetched on first use only.
 //
+// Issue #638 (HS-044): story images on the saved cards. The shared
+// search index stays image-free on purpose (the search dialog fetches it
+// on every page), so the page resolves each saved story's own shell
+// (/stories/<slug>/, the light stubs of issue #624) instead: at most one
+// fetch per saved ID, a bounded concurrency, resolved on first render and
+// cached for the rest of the page session, and the story-media figure the
+// shell already renders (partials/story-media.html) is read back into an
+// image projection through assets/js/story-cards.js. A shell that is
+// missing, expired or image-free (a light stub) keeps the text-only card;
+// the expired-stories reporting is unchanged. Decision recorded in
+// web/README-site.md: the alternative (a compact media map for the newest
+// N search-index entries) would tax every visitor of the site to solve a
+// problem only bookmarkers have.
+//
+// The reading history stays a count line (issue #638 note): if it ever
+// renders as cards, it resolves its images through this same shell path.
+//
 // Markup contract:
 //   button[data-bookmark]           the toggle; data-story-id the stable
 //                                   story ID. Rendered hidden until this
@@ -67,6 +84,10 @@
   // dropped on the next write anyway, so it is dropped on read instead.
   var MAX_SAVED = 100;
   var MAX_HISTORY = 200;
+
+  // Issue #638: the shell fetches stay bounded — this many in flight at
+  // once, at most one request per saved story ID per page session.
+  var SHELL_CONCURRENCY = 4;
 
   // ------------------------------------------------------------------
   // Pure helpers (the unit tests pin these).
@@ -178,6 +199,22 @@
   function storyUrl(base, slug) {
     var prefix = base == null || base === '' ? '/stories/' : String(base);
     return prefix + encodeURIComponent(slug || '') + '/';
+  }
+
+  // Issue #638: the saved stories whose shell has not been resolved yet
+  // (missing from the cache and not in flight), deduplicated by slug —
+  // the fetch queue's work list. Pure: the DOM pass pins the cache.
+  function pendingShells(items, resolved) {
+    var out = [];
+    for (var i = 0; i < (items || []).length; i++) {
+      var slug = items[i] && items[i].s;
+      if (!slug) continue;
+      // A cached null (the shell resolved without an eligible figure)
+      // counts as resolved: the key is present, the value is not.
+      if (resolved && Object.prototype.hasOwnProperty.call(resolved, slug)) continue;
+      if (out.indexOf(slug) === -1) out.push(slug);
+    }
+    return out;
   }
 
   // Relative age for the saved list's time chips ("2h ago"); blank when
@@ -400,6 +437,10 @@
       expired.hidden = result.expired === 0;
     }
     setBookmarkStates(doc, state.saved);
+    // Issue #638: resolve the story shells for the images after the
+    // cards are on the page; the fetches attach their figures as they
+    // land (bounded, one request per story, cached for the session).
+    if (cards) resolveShells(doc, state, result.items, base);
   }
 
   function fetchIndex(url, done) {
@@ -415,6 +456,100 @@
     }, function () {
       done(null);
     });
+  }
+
+  // ---- issue #638: the story shells behind the saved images --------
+
+  function storyCards() {
+    return typeof window !== 'undefined' && window.HSStoryCards ? window.HSStoryCards : null;
+  }
+
+  // Fetch one story shell and read its story-media figure back into an
+  // image projection (plus the caption's source nodes to clone per card),
+  // both through assets/js/story-cards.js. Null when the shell carries no
+  // eligible figure — the light stubs of issue #624 render none — or when
+  // the fetch or the parse fails: the card stays text-only, and the
+  // failure is never reported (an image is optional everywhere on the
+  // site, docs/image-policy.md).
+  function fetchShell(doc, url, done) {
+    var cards = storyCards();
+    if (!cards || typeof fetch !== 'function' || typeof DOMParser === 'undefined') {
+      done(null);
+      return;
+    }
+    fetch(url, { credentials: 'omit' }).then(function (response) {
+      if (!response.ok) throw new Error('status ' + response.status);
+      return response.text();
+    }).then(function (html) {
+      var parsed = new DOMParser().parseFromString(html, 'text/html');
+      var figure = parsed.querySelector('figure.story-media[data-story-media]');
+      var image = cards.mediaFromFigure(figure);
+      if (!image) {
+        done(null);
+        return;
+      }
+      done({ image: image, figcaption: figure.querySelector('figcaption') || null });
+    }, function () {
+      done(null);
+    });
+  }
+
+  // Attach a resolved figure to the cards still in the list for that
+  // story (a re-render replaced the nodes; a removed card is simply
+  // gone). The caption is cloned per card so repeated references never
+  // share one node.
+  function attachShell(doc, state, slug) {
+    var hit = state.shells[slug];
+    var cards = storyCards();
+    var list = doc.querySelector('[data-saved-list]');
+    if (!hit || !cards || !list) return;
+    var ids = state.shellIds[slug] || [];
+    var articles = list.querySelectorAll('article[data-story]');
+    for (var i = 0; i < articles.length; i++) {
+      if (ids.indexOf(articles[i].getAttribute('data-story')) === -1) continue;
+      cards.applyMedia(doc, articles[i], hit.image, cards.cloneCaption(doc, hit.figcaption));
+    }
+  }
+
+  // The work list and the bounded pump (SHELL_CONCURRENCY fetches in
+  // flight, one request per slug per page session: the shells cache is
+  // the fetch-on-first-use cache the issue asks for).
+  function resolveShells(doc, state, items, base) {
+    state.items = items || [];
+    if (!storyCards() || !doc.querySelector('[data-saved-list]')) return;
+    // A slug can name more than one saved story (rare); the cards carry
+    // the story ID, so remember which IDs to look for.
+    for (var j = 0; j < state.items.length; j++) {
+      var item = state.items[j];
+      if (!item.s || !item.i) continue;
+      var ids = state.shellIds[item.s] || (state.shellIds[item.s] = []);
+      if (ids.indexOf(item.i) === -1) ids.push(item.i);
+    }
+    var pending = pendingShells(items, state.shells);
+    for (var i = 0; i < pending.length; i++) {
+      var slug = pending[i];
+      if (state.shellInflight[slug] || state.shellQueue.indexOf(slug) !== -1) continue;
+      state.shellQueue.push(slug);
+    }
+    pumpShells(doc, state, base);
+  }
+
+  function pumpShells(doc, state, base) {
+    while (state.shellActive < SHELL_CONCURRENCY && state.shellQueue.length) {
+      var slug = state.shellQueue.shift();
+      if (Object.prototype.hasOwnProperty.call(state.shells, slug) || state.shellInflight[slug]) continue;
+      state.shellInflight[slug] = true;
+      state.shellActive += 1;
+      (function (s) {
+        fetchShell(doc, storyUrl(base, s), function (hit) {
+          state.shellActive -= 1;
+          delete state.shellInflight[s];
+          state.shells[s] = hit;
+          attachShell(doc, state, s);
+          pumpShells(doc, state, base);
+        });
+      })(slug);
+    }
   }
 
   function renderHistory(doc, state) {
@@ -466,7 +601,16 @@
       saved: parseStored(store.get('saved'), MAX_SAVED),
       history: parseStored(store.get('history'), MAX_HISTORY),
       index: null,
-      failed: false
+      failed: false,
+      // Issue #638: the shell cache (slug -> figure data, null when the
+      // shell carries no eligible image), the in-flight set, the queue
+      // and the last rendered items the late figures attach to.
+      shells: {},
+      shellInflight: {},
+      shellQueue: [],
+      shellActive: 0,
+      shellIds: {},
+      items: []
     };
 
     // Reading history starts on the story detail page: visiting it is
@@ -517,11 +661,13 @@
   return {
     MAX_SAVED: MAX_SAVED,
     MAX_HISTORY: MAX_HISTORY,
+    SHELL_CONCURRENCY: SHELL_CONCURRENCY,
     parseStored: parseStored,
     serialize: serialize,
     toggleId: toggleId,
     addToHistory: addToHistory,
     buildSavedList: buildSavedList,
+    pendingShells: pendingShells,
     storyUrl: storyUrl,
     ageLabel: ageLabel,
     countText: countText,

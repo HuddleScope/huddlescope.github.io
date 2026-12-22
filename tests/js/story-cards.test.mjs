@@ -139,3 +139,84 @@ test('storyMedia trims the credit fields and skips missing ones', () => {
   assert.equal(media.credit, '');
   assert.equal(media.articleUrl, '');
 });
+// ---------------------------------------------------------------------
+// Issue #638 (HS-044): the /saved/ page reads the story-media figure of
+// each saved story's own shell page back into an image projection, so
+// the shared search index stays image-free.
+// ---------------------------------------------------------------------
+
+test('the module exposes the issue #638 helpers', () => {
+  for (const fn of ['parseSrcset', 'mediaFromFigure', 'cloneCaption', 'applyMedia']) {
+    assert.equal(typeof sc[fn], 'function', fn);
+  }
+});
+
+test('parseSrcset reads "<url> <n>w" entries and skips the rest', () => {
+  assert.deepEqual(
+    sc.parseSrcset('/a.jpg 320w, /b.jpg 640w, /c.jpg 960w'),
+    [{ p: '/a.jpg', w: 320 }, { p: '/b.jpg', w: 640 }, { p: '/c.jpg', w: 960 }]
+  );
+  // Density descriptors, zero widths, empty gaps and junk never join.
+  assert.deepEqual(sc.parseSrcset('/a.jpg 1x, /b.jpg, , 0w /c.jpg, /d.jpg 0w'), []);
+  assert.deepEqual(sc.parseSrcset(''), []);
+  assert.deepEqual(sc.parseSrcset(null), []);
+  assert.deepEqual(sc.parseSrcset(undefined), []);
+});
+
+// A stand-in for a parsed shell figure: mediaFromFigure only touches
+// querySelector('img'), getAttribute and the class list.
+const stubFigure = (attrs, classes = []) => ({
+  querySelector: (sel) => (sel === 'img' ? { getAttribute: (k) => (k in attrs ? attrs[k] : null) } : null),
+  classList: { contains: (c) => classes.includes(c) },
+});
+
+test('mediaFromFigure reads a local shell figure into a local projection', () => {
+  const figure = stubFigure({
+    src: '/media/big.jpg',
+    srcset: '/media/small.jpg 320w, /media/big.jpg 960w',
+    width: '960',
+    height: '540',
+  });
+  assert.deepEqual(sc.mediaFromFigure(figure), {
+    d: 'local',
+    v: [{ p: '/media/small.jpg', w: 320, h: 180 }, { p: '/media/big.jpg', w: 960, h: 540 }],
+  });
+});
+
+test('mediaFromFigure maps the crop class and keeps the crop flag', () => {
+  const figure = stubFigure(
+    { src: '/media/a.jpg', srcset: '/media/a.jpg 320w', width: '320', height: '180' },
+    ['story-media', 'story-media-detail', 'story-media-crop']
+  );
+  assert.deepEqual(sc.mediaFromFigure(figure), {
+    d: 'local',
+    v: [{ p: '/media/a.jpg', w: 320, h: 180 }],
+    cr: true,
+  });
+});
+
+test('mediaFromFigure reads a remote shell figure with its pixel sizes', () => {
+  const figure = stubFigure({ src: 'https://photos.example.com/x.jpg', srcset: null, width: '1200', height: '800' });
+  assert.deepEqual(sc.mediaFromFigure(figure), { d: 'remote', u: 'https://photos.example.com/x.jpg', w: 1200, h: 800 });
+  // A non-https remote url is not eligible; a scheme-relative or plain
+  // path src without a srcset still projects as local.
+  assert.equal(sc.mediaFromFigure(stubFigure({ src: 'http://photos.example.com/x.jpg' })), null);
+  assert.deepEqual(
+    sc.mediaFromFigure(stubFigure({ src: '/media/a.jpg', srcset: '', width: '0', height: '0' })),
+    { d: 'local', v: [{ p: '/media/a.jpg', w: 0 }] }
+  );
+});
+
+test('mediaFromFigure adds the default src when the srcset lacks it', () => {
+  const figure = stubFigure({ src: '/media/a.jpg', srcset: '/media/b.jpg 640w', width: '320', height: '180' });
+  assert.deepEqual(sc.mediaFromFigure(figure), {
+    d: 'local',
+    v: [{ p: '/media/a.jpg', w: 320, h: 180 }, { p: '/media/b.jpg', w: 640, h: 360 }],
+  });
+});
+
+test('mediaFromFigure reads anything without a usable image as null', () => {
+  assert.equal(sc.mediaFromFigure(null), null);
+  assert.equal(sc.mediaFromFigure({}), null);
+  assert.equal(sc.mediaFromFigure(stubFigure({})), null); // no src at all
+});

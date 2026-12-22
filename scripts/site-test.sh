@@ -3241,6 +3241,73 @@ check_internal_links "$HS042_OUT"
 log "PASS: HS-042 following feed image projection"
 
 # =============================================================================
+# Issue #638 / HS-044: story images on the /saved/ page
+# =============================================================================
+# The saved listing shows the home-listing photographs WITHOUT growing the
+# shared search index: the global search dialog fetches /search/index.json
+# on every page, so its entries stay image-free, and assets/js/saved.js
+# resolves each saved story's own shell page (/stories/<slug>/) instead —
+# bounded, one request per saved ID per session — and assets/js/story-
+# cards.js reads the story-media figure the shell already renders back
+# into an image projection (docs/image-policy.md eligibility is the shell's
+# own decision; a light stub, issue #624, simply has no figure and the
+# card stays text-only). The decision (and the rejected alternative: a
+# compact media map for the newest N search-index entries) is recorded in
+# web/README-site.md. Browsers test the rendering (thumbnail markup, the
+# three view modes, the late attach, the failed-shell and failed-image
+# fallbacks) in tests/visual/saved.spec.mjs; here the index invariant and
+# the scripts the image path needs.
+hs044_fail() { log "FAIL: HS-044: $*"; exit 1; }
+log "TEST: HS-044 saved page images keep the search index image-free"
+HS044_WS="$WORK_DIR/case-hs044"
+fixture_workspace "$HS044_WS" following-images
+HS044_OUT="$WORK_DIR/case-hs044-out"
+if ! hugo -s "$HS044_WS" --destination "$HS044_OUT" >> "$LOG_FILE" 2>&1; then
+  hs044_fail "the following-images snapshot must build"
+fi
+HS044_INDEX="$HS044_OUT/search/index.json"
+[[ -f "$HS044_INDEX" ]] || hs044_fail "the site must publish /search/index.json"
+# The fixture's image-carrying stories are indexed exactly like every
+# other story: the pinned public fields only, never the image projection
+# or any image data (the HS-042 block pins "im" on the following index;
+# the shared index must never grow one).
+jq -e 'all(.entries[]; (keys - ["t","s","m","i","at","lg","src"]) | length == 0)' "$HS044_INDEX" > /dev/null \
+  || hs044_fail "search index entries must never carry image data (issue #638)"
+jq -e 'all(.entries[]; has("im") or has("img") or has("image") | not)' "$HS044_INDEX" > /dev/null \
+  || hs044_fail "search index entries must never carry image data (issue #638)"
+# Every story the saved page can resolve has its shell page to fetch: the
+# image-carrying fixture stories keep their canonical /stories/<slug>/ URLs
+# (stub or full tier — the client reads whatever figure the shell renders).
+for slug in top-free-agents-2024 pro-bowl-2025-format; do
+  [[ -f "$HS044_OUT/stories/$slug/index.html" ]] \
+    || hs044_fail "the story shell /stories/$slug/ must exist for the saved page to fetch"
+done
+# The saved page loads the fingerprinted scripts of the image path: the
+# card builder (the media step and the figure read-back) and the media
+# script (a failed remote photograph drops its figure and reflows the
+# card to text, exactly as everywhere else on the site).
+grep -q 'data-saved-page' "$HS044_OUT/saved/index.html" \
+  || hs044_fail "the saved page must render the saved page shell"
+grep -qE '<script src="/js/story-cards\.min\.[0-9a-f]+\.js" integrity="sha256-[^"]+" defer></script>' "$HS044_OUT/saved/index.html" \
+  || hs044_fail "the saved page must load the fingerprinted story-card builder"
+grep -qE '<script src="/js/media\.min\.[0-9a-f]+\.js" integrity="sha256-[^"]+" defer></script>' "$HS044_OUT/saved/index.html" \
+  || hs044_fail "the saved page must load the fingerprinted media script (issue #638)"
+# The shell fetch is a progressive enhancement only: without it, and
+# without DOMParser, the cards render text-only (the guards in
+# assets/js/saved.js); the scripts keep the injection and secret hygiene
+# of every client script.
+if grep -nE 'innerHTML|insertAdjacentHTML|document\.write|document\.cookie' "$SRC_WEB_DIR/assets/js/saved.js"; then
+  hs044_fail "the saved script must not use HTML injection or cookies"
+fi
+if grep -nE 'innerHTML|insertAdjacentHTML|document\.write|document\.cookie' "$SRC_WEB_DIR/assets/js/story-cards.js"; then
+  hs044_fail "the story-card builder must not use HTML injection or cookies"
+fi
+grep -q 'DOMParser' "$SRC_WEB_DIR/assets/js/saved.js" \
+  || hs044_fail "the saved script must parse the story shell with DOMParser (issue #638)"
+check_internal_links "$HS044_OUT"
+log "PASS: HS-044 saved page images keep the search index image-free"
+
+# =============================================================================
 # Issue #567 / HS-RD-10: Saved stories and local reading history
 # =============================================================================
 # The bookmark toggles (web/layouts/partials/bookmark-toggle.html) and the
