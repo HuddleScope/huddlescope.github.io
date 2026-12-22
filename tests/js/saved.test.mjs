@@ -165,3 +165,42 @@ test('initAll does nothing without the preference helper', () => {
   // instead of throwing (the script is safe to load anywhere).
   assert.equal(sw.initAll(null), null);
 });
+// ---------------------------------------------------------------------
+// Issue #638 (HS-044): story images on the saved cards. The page
+// resolves each saved story's own shell (/stories/<slug>/) instead of
+// growing the shared search index: at most one fetch per slug per page
+// session, bounded concurrency, cached for the session. The fetch and
+// the figure read-back live in the DOM pass (tests/visual/saved.spec.mjs
+// covers them); the work-list resolution is pure and pinned here.
+// ---------------------------------------------------------------------
+
+test('the module exposes the issue #638 helpers and the shell bound', () => {
+  assert.equal(sw.SHELL_CONCURRENCY, 4);
+  assert.equal(typeof sw.pendingShells, 'function');
+});
+
+test('pendingShells lists the slugs whose shell is not resolved yet', () => {
+  const items = [
+    { i: 's1', s: 'alpha-story' },
+    { i: 's2', s: 'beta-story' },
+    { i: 's3', s: 'alpha-story' }, // two saved stories can share a slug
+    { i: 's4', s: '' },            // no slug: nothing to resolve
+    { i: 's5' },                   // no slug field at all
+  ];
+  assert.deepEqual(sw.pendingShells(items, {}), ['alpha-story', 'beta-story']);
+});
+
+test('pendingShells skips cached slugs', () => {
+  const items = [{ i: 's1', s: 'alpha-story' }, { i: 's2', s: 'beta-story' }];
+  // alpha is cached — with a figure or resolved to null (the shell had
+  // no eligible image); both count as resolved and never fetch again.
+  assert.deepEqual(sw.pendingShells(items, { 'alpha-story': null }), ['beta-story']);
+  assert.deepEqual(sw.pendingShells(items, { 'alpha-story': {} }), ['beta-story']);
+  // Both cached: nothing left to do (an in-flight slug is filtered by
+  // the queue itself, not by the cache).
+  assert.deepEqual(sw.pendingShells(items, { 'alpha-story': null, 'beta-story': null }), []);
+  // A missing cache reads as "nothing resolved yet".
+  assert.deepEqual(sw.pendingShells(items), ['alpha-story', 'beta-story']);
+  assert.deepEqual(sw.pendingShells(null, {}), []);
+  assert.deepEqual(sw.pendingShells([], {}), []);
+});

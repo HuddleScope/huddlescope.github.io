@@ -7,7 +7,10 @@
 // article body). The /saved/ page renders its empty state server-side
 // and resolves the saved IDs against the public search index on first
 // use only; since issue #606 (HS-RD-17) it lists the saved stories as
-// story cards with the shared List/Grid/Compact selector. This spec
+// story cards with the shared List/Grid/Compact selector. Since issue
+// #638 (HS-044) the cards also carry the home-listing story images,
+// resolved from each saved story's own shell page (the shared search
+// index stays image-free). This spec
 // carries no screenshot baselines — layout and accessibility of every
 // page are covered through the PAGES entries of visual.spec.mjs and
 // a11y.spec.mjs.
@@ -307,5 +310,142 @@ test.describe('no account, no server writes', () => {
     expect(methods).not.toContain('POST');
     expect(methods).not.toContain('PUT');
     expect(methods).not.toContain('DELETE');
+  });
+});
+// ---------------------------------------------------------------------------
+// Issue #638 (HS-044): story images on the saved cards. The shared search
+// index stays image-free (the search dialog fetches it on every page), so
+// the page resolves each saved story's own shell (/stories/<slug>/, the
+// fixture stories render the full tier and carry their story-media figure)
+// and reads the already-rendered figure back into the card: the same
+// thumbnail markup partials/story-media.html gives the home listing. The
+// fixture pairs a story with a local image (visual-multi-source-trade)
+// with one without (visual-rookie-rush) and an ID the index no longer
+// knows (gone-story).
+// ---------------------------------------------------------------------------
+
+const CARDS = '[data-saved-list] article.story-card';
+const cardOf = (page, n) => page.locator(CARDS).nth(n);
+const mediaOf = (page, n) => cardOf(page, n).locator('figure.story-media[data-story-media]');
+
+test.describe('story images on the saved page (issue #638)', () => {
+  test('an eligible image renders the home-listing thumbnail; a story without one stays text only', async ({ page }) => {
+    await seedSaved(page, ['visual-multi-source-trade', 'visual-rookie-rush', 'gone-story']);
+    await page.goto('/saved/');
+
+    await expect(page.locator(CARDS)).toHaveCount(2, 'the expired ID is reported, not listed');
+    // The thumbnail attaches when the shell resolves: the local story's
+    // card gains the figure the home listing would give it ...
+    await expect(cardOf(page, 0)).toHaveAttribute('data-has-media', '', { timeout: 10000 });
+    const figure = mediaOf(page, 0);
+    await expect(figure).toBeVisible();
+    // The thumbnail markup mirrors partials/story-media.html: the smallest
+    // variant is the src, every variant rides the srcset, the pixel sizes
+    // reserve the layout space, the alt stays empty and the image is
+    // lazy-loaded.
+    const img = figure.locator('img');
+    await expect(img).toHaveAttribute('src', '/media/67ef76a85480dcef6c3b1424a245bcaa.jpg');
+    await expect(img).toHaveAttribute('srcset', '/media/67ef76a85480dcef6c3b1424a245bcaa.jpg 320w, /media/76e7f931e76444c1db700377f2ab53dd.jpg 640w, /media/d21c78efa0479000ed74d1147e59de22.jpg 960w');
+    await expect(img).toHaveAttribute('sizes', '(min-width: 40rem) 8rem, 6rem');
+    await expect(img).toHaveAttribute('width', '320');
+    await expect(img).toHaveAttribute('height', '180');
+    await expect(img).toHaveAttribute('alt', '');
+    await expect(img).toHaveAttribute('loading', 'lazy');
+    // The linked photo repeats the headline link, so it stays out of the
+    // tab order and the accessibility tree.
+    const photoLink = figure.locator('a.story-media-link');
+    await expect(photoLink).toHaveAttribute('href', '/stories/cowboys-acquire-pro-bowl-edge-rusher-in-deadline-trade-with-jaguars/');
+    await expect(photoLink).toHaveAttribute('tabindex', '-1');
+    await expect(photoLink).toHaveAttribute('aria-hidden', 'true');
+    await expect(photoLink).toHaveAttribute('aria-label', 'Cowboys acquire Pro Bowl edge rusher in deadline trade with Jaguars');
+    // The credit is the shell's own figcaption (cloned through the
+    // allowlist): the attribution links the article the image belongs to.
+    await expect(figure.locator('.story-media-credit')).toContainText('Photo: ESPN');
+    await expect(figure.locator('.story-media-credit')).toContainText('Staff photographer');
+    const creditLink = figure.locator('.story-media-credit a[href="https://www.espn.com/nfl/story/_/id/visual-1"]');
+    await expect(creditLink).toHaveCount(1);
+    await expect(creditLink).toHaveAttribute('rel', 'noopener nofollow');
+    // The story without a photograph keeps the text-only card: no figure,
+    // no data-has-media, no reserved space.
+    await expect(cardOf(page, 1)).not.toHaveAttribute('data-has-media');
+    await expect(cardOf(page, 1).locator('figure, img')).toHaveCount(0);
+    // The expiry reporting is unchanged by the image path.
+    await expect(page.locator('[data-saved-expired]')).toContainText('One saved story is no longer in recent coverage.');
+  });
+
+  test('List and Grid show the thumbnail beside the text, Compact hides it', async ({ page }) => {
+    await seedSaved(page, ['visual-multi-source-trade']);
+    await page.goto('/saved/');
+    await expect(cardOf(page, 0)).toHaveAttribute('data-has-media', '', { timeout: 10000 });
+    const selector = page.locator('[data-view-selector]');
+
+    await selector.locator('[data-view-mode-button="grid"]').click();
+    await expect(page.locator('body')).toHaveAttribute('data-view-mode', 'grid');
+    await expect(mediaOf(page, 0).locator('img')).toBeVisible();
+
+    await selector.locator('[data-view-mode-button="compact"]').click();
+    await expect(page.locator('body')).toHaveAttribute('data-view-mode', 'compact');
+    await expect(mediaOf(page, 0)).toBeHidden();
+    await expect(cardOf(page, 0).locator('.story-title a')).toBeVisible();
+
+    await selector.locator('[data-view-mode-button="list"]').click();
+    await expect(page.locator('body')).toHaveAttribute('data-view-mode', 'list');
+    await expect(mediaOf(page, 0).locator('img')).toBeVisible();
+  });
+
+  test('each saved story is fetched at most once per page session', async ({ page }) => {
+    const shells = [];
+    page.on('request', (request) => {
+      const url = new URL(request.url());
+      if (request.method() === 'GET' && url.pathname.startsWith('/stories/')) shells.push(url.pathname);
+    });
+    await seedSaved(page, ['visual-multi-source-trade', 'visual-rookie-rush']);
+    await page.goto('/saved/');
+    // Only the image-carrying story's shell fetch is observable here;
+    // both shells are fetched, exactly once each.
+    await expect(cardOf(page, 0)).toHaveAttribute('data-has-media', '', { timeout: 10000 });
+    expect(shells.filter((p) => p.includes('cowboys-acquire'))).toHaveLength(1);
+    expect(shells.filter((p) => p.includes('rookie-rusher'))).toHaveLength(1);
+    // A re-render (the removal path rebuilds the list) never refetches:
+    // the shells are cached for the page session.
+    await page.locator(CARDS).first().locator('button[data-bookmark]').click();
+    await expect(page.locator(CARDS)).toHaveCount(1);
+    await page.waitForTimeout(250);
+    expect(shells).toHaveLength(2);
+  });
+
+  test('a shell that fails to load keeps the text-only card', async ({ page }) => {
+    // The image-carrying story's shell is unreachable: the card stays
+    // text-only and the failure is never reported (an image is optional
+    // everywhere on the site).
+    await page.route('**/stories/cowboys-acquire-*/**', (route) => route.abort());
+    await seedSaved(page, ['visual-multi-source-trade', 'visual-rookie-rush']);
+    await page.goto('/saved/');
+    await expect(page.locator(CARDS)).toHaveCount(2);
+    await expect(page.locator(CARDS).first().locator('.story-title a')).toBeVisible();
+    await page.waitForTimeout(250);
+    await expect(cardOf(page, 0)).not.toHaveAttribute('data-has-media');
+    await expect(cardOf(page, 0).locator('figure, img')).toHaveCount(0);
+    await expect(page.locator('[data-saved-status]')).toBeEmpty();
+  });
+
+  test('a photograph that fails to load is removed and the card reflows to text only', async ({ page }) => {
+    // The site-served photograph is unreachable: media.js (loaded on
+    // every page) removes the figure and drops the card's data-has-media
+    // marker, so the text-only fallback is what stays. The image request
+    // proves the figure attached first (the removal is the fallback).
+    const mediaRequests = [];
+    page.on('request', (request) => {
+      if (new URL(request.url()).pathname.startsWith('/media/')) mediaRequests.push(request.url());
+    });
+    await page.route('**/media/**', (route) => route.abort());
+    await seedSaved(page, ['visual-multi-source-trade']);
+    await page.goto('/saved/');
+    await expect
+      .poll(() => mediaRequests.length, { message: 'the thumbnail must be attempted first' })
+      .toBeGreaterThan(0);
+    await expect(cardOf(page, 0)).not.toHaveAttribute('data-has-media');
+    await expect(cardOf(page, 0).locator('figure[data-story-media]')).toHaveCount(0);
+    await expect(cardOf(page, 0).locator('.story-title a')).toBeVisible();
   });
 });

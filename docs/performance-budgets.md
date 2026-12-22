@@ -117,7 +117,7 @@ The production number is in every `publish-site.yml` run log
 Per-page transfer budgets (bytes and requests on the initial mobile load,
 CLS) live in `tests/visual/budgets.json` and are enforced by
 `media.spec.mjs` on the visual fixture build in CI. Current caps: home
-299 kB, story pages 217 kB, directories and `/sources/` individually
+300 kB, story pages 218 kB, directories and `/sources/` individually
 capped — every raise is recorded with its measured evidence in the file's
 `$comment`. Details: [visual-testing.md](visual-testing.md#story-photographs-performance-and-accessibility-budgets).
 

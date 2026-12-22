@@ -456,18 +456,45 @@ device** — no account, no server writes, never an article body:
   (`search/index.json`, extended with the story ID field `i` for issue
   #567), fetched on first use only. Stories that left recent coverage
   are reported as a count, never silently dropped.
+- **Story images on the saved cards** (issue #638 / HS-044): the saved
+  cards render the home-listing thumbnail wherever the story has an
+  eligible image (`docs/image-policy.md`). The shared search index stays
+  **image-free on purpose**: the global search dialog fetches it on every
+  page, so growing it for a handful of bookmarks would tax every visitor
+  to solve a problem only bookmarkers have. Instead `assets/js/saved.js`
+  resolves each saved story's own shell page (`/stories/<slug>/`, the
+  light stubs of issue #624) — at most one fetch per saved ID per page
+  session, a bounded concurrency (4), fetched on first render and cached
+  — and `assets/js/story-cards.js` reads the `story-media` figure the
+  shell already renders back into an image projection
+  (`mediaFromFigure`), cloning the credit figcaption through a strict
+  allowlist (`cloneCaption`) so the attribution stays byte-faithful.
+  A shell that is missing, expired or figure-free (a light stub renders
+  no photograph) keeps the text-only card, and a failed remote image is
+  removed by `assets/js/media.js` like everywhere else. The alternative
+  (a compact `media` map emitted only for the newest N search-index
+  entries) was evaluated and rejected: even capped to the newest
+  entries, it re-introduces the per-visitor tax the shell fetch avoids,
+  and it would duplicate the build-time policy resolution the shell
+  already applied. The reading history stays a count line; if it ever
+  renders as cards, it resolves its images through this same shell path.
 - Masthead: **Saved** joins the server-rendered navigation (`hugo.toml`
   menu weight 27, the Explore disclosure is its narrow-screen home) plus
   a direct masthead action with the reserved count badge
   (`data-saved-count`, hidden at zero).
 - Tests: `tests/js/saved.test.mjs` (pure helpers: parsing and corrupt-
-  data migration, toggle, history bounds, expiry reporting, labels) and
-  `tests/visual/saved.spec.mjs` (toggles across layouts, sync across
-  repeated references, keyboard, reload persistence, read marks
-  without contrast loss, external click-through, expiry, corrupt data,
-  failed fetch, blocked storage, Clear, and **GET-only** network). The
-  HS-RD-10 block in `scripts/site-test.sh` pins the markup contract, the
-  story ID field in the search index and the script hygiene.
+  data migration, toggle, history bounds, expiry reporting, labels, the
+  issue #638 shell work list), `tests/js/story-cards.test.mjs` (the chip
+  resolution, the image-projection resolver and the issue #638 figure
+  read-back) and `tests/visual/saved.spec.mjs` (toggles across layouts,
+  sync across repeated references, keyboard, reload persistence, read
+  marks without contrast loss, external click-through, expiry, corrupt
+  data, failed fetch, blocked storage, Clear, **GET-only** network, and
+  the issue #638 images: thumbnail markup, the three view modes, the
+  once-per-story fetch bound, the failed-shell and failed-image
+  fallbacks). The HS-RD-10 and HS-044 blocks in `scripts/site-test.sh`
+  pin the markup contract, the story ID field in the search index, the
+  image-free search index invariant and the script hygiene.
 
 ### Mobile bottom bar and Load more (issue #568)
 
