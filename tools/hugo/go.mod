@@ -4,7 +4,7 @@ go 1.27.4
 
 tool github.com/gohugoio/hugo
 
-require github.com/gohugoio/hugo v0.173.0
+require github.com/gohugoio/hugo v0.173.1
 
 require (
 	cel.dev/expr v0.25.2 // indirect
@@ -63,7 +63,7 @@ require (
 	github.com/bep/lazycache v0.9.0 // indirect
 	github.com/bep/logg v0.4.0 // indirect
 	github.com/bep/mclib v1.20401.20400 // indirect
-	github.com/bep/myminify v0.3.0 // indirect
+	github.com/bep/myminify v0.3.1 // indirect
 	github.com/bep/overlayfs v0.11.0 // indirect
 	github.com/bep/simplecobra v0.7.0 // indirect
 	github.com/bep/textandbinarywriter v0.1.0 // indirect
