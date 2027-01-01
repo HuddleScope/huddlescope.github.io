@@ -530,28 +530,13 @@ func (s *MembershipStore) loadStories(ctx context.Context) ([]*storedStoryRow, e
 }
 
 // withCompetitions returns story_data with its "competitions" key set to m,
-// every other key kept byte for byte.
+// every other key kept byte for byte (shared domain write path, issue #667).
 func withCompetitions(data []byte, m *domain.CompetitionMembership) (string, error) {
-	obj := map[string]json.RawMessage{}
-	if len(data) > 0 {
-		if err := json.Unmarshal(data, &obj); err != nil {
-			return "", fmt.Errorf("decode story_data: %w", err)
-		}
-	}
-	if m == nil || m.IsZero() {
-		delete(obj, "competitions")
-	} else {
-		b, err := json.Marshal(m)
-		if err != nil {
-			return "", err
-		}
-		obj["competitions"] = b
-	}
-	b, err := json.Marshal(obj)
+	out, err := domain.SetCompetitionsInStoryData(data, m)
 	if err != nil {
 		return "", err
 	}
-	return string(b), nil
+	return string(out), nil
 }
 
 // PlanBackfill implements domain.MembershipStore. Order matters: feed
@@ -742,6 +727,47 @@ func (s *MembershipStore) PlanBackfill(ctx context.Context, legacyLeague string)
 		})
 	}
 	return plan, nil
+}
+
+// ListClassifiableStories implements domain.MembershipStore: every stored,
+// non-quarantined, readable story with the fields competition
+// reclassification needs (issue #667).
+func (s *MembershipStore) ListClassifiableStories(ctx context.Context) ([]domain.StoredClassifiableRecord, error) {
+	stories, err := s.loadStories(ctx)
+	if err != nil {
+		return nil, err
+	}
+	var out []domain.StoredClassifiableRecord
+	for _, r := range stories {
+		if r.quarantined || r.unreadable {
+			continue
+		}
+		url := r.story.URL
+		if strings.TrimSpace(url) == "" {
+			url = r.canonicalURL
+		}
+		title := r.story.Display()
+		if strings.TrimSpace(title) == "" {
+			title = r.story.DisplayTitle
+		}
+		var categories []string
+		if r.story.Admission != nil {
+			categories = r.story.Admission.Categories
+		}
+		out = append(out, domain.StoredClassifiableRecord{
+			StoryKey:   r.storyKey,
+			SourceID:   r.story.Source,
+			URL:        url,
+			Title:      title,
+			Summary:    r.story.Summary,
+			Categories: categories,
+			Status:     domain.MembershipStatus(r.status),
+			Membership: r.membership,
+			StoryData:  string(r.data),
+			URLKey:     r.urlKey,
+		})
+	}
+	return out, nil
 }
 
 func membershipPtrEqual(a, b *domain.CompetitionMembership) bool {

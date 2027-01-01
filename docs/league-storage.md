@@ -98,6 +98,36 @@ New writes carry memberships from the start:
 4. **Cutover.** Once `validate` passes, league-scoped reads (`ListScoped`) are complete. League-scoped exports (ML-08)
    and cross-competition clustering (ML-06) build on them.
 
+## Competition reclassification of stored memberships (issue #667)
+
+`huddlescope relevance reclassify` re-runs the NFL admission gate only; it
+never rewrites memberships. To repair the membership stored with stories that
+pre-date a classifier fix — for example college feed items stored as `nfl` by
+the bug fixed in #665 — use:
+
+```
+huddlescope storage memberships reclassify                    # dry run, lists every planned rematch
+huddlescope storage memberships reclassify \
+  --source official-baylor-bears \
+  --apply --ruleset <rulets-version> --backup-dir backups/memberships
+```
+
+The command re-runs the **current competition classifier** over every stored,
+assigned story (or the stories of `--source`), offline, from stored metadata
+only: title, summary, URL, source ID, stored feed categories and the source's
+configured leagues (the stored hints). Each story is planned as `keep`,
+`rematch` (membership rewritten: `story_data.competitions` and the league
+index), `review` (the current classifier withholds the stored text: the row is
+left untouched and reported, never hidden), `no_hints` (legacy row: untouched)
+or `unassigned`. It never quarantines.
+
+`--apply` requires `--ruleset` (the competition ruleset version the dry run was
+reviewed under) and `--backup-dir`; it holds the ingest lease, writes a verified
+backup of every affected row before any mutation, refuses to change more than
+`--max-changes` stories and writes in transactions of `--batch-size`. Rows
+changed since the plan are left alone. Undo a run with `storage memberships
+rollback --backup FILE`, the same path as the backfill above.
+
 ## Recovery
 
 - **Undo a backfill:** `huddlescope storage memberships rollback --backup backups/memberships/memberships-<UTC>.json`.

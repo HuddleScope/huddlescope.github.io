@@ -6,6 +6,17 @@ already stored stay in Turso, so they stay in every projection: homepage,
 latest, archive, team/person/tag pages, story pages, clusters and scores.
 `huddlescope relevance reclassify` removes them, under operator control.
 
+> **Scope note (issue #667):** this command re-runs the **NFL admission gate**
+> and team attribution. It never re-runs the multi-league competition
+> classifier and never rewrites stored memberships (`story_data.competitions`
+> and the league index). Repairing wrong memberships of already-stored stories
+> — for example college feed items stored as NFL by the bug fixed in #665 — is
+> the job of `huddlescope storage memberships reclassify`, documented in
+> [league-storage.md](league-storage.md). Running this command over a
+> multi-league catalogue quarantines every story the NFL gate rejects, which
+> includes legitimate college and CFL content: scope it with `--source` or do
+> not run it.
+
 ## What it does
 
 The command re-runs the **current** NFL admission gate and team attribution

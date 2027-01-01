@@ -14,6 +14,7 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"github.com/HuddleScope/huddlescope.github.io/internal/application"
 	"github.com/HuddleScope/huddlescope.github.io/internal/config"
 	"github.com/HuddleScope/huddlescope.github.io/internal/domain"
 )
@@ -85,6 +86,7 @@ assigned.`,
 	}
 	cmd.AddCommand(newMembershipsPlanCommand(d))
 	cmd.AddCommand(newMembershipsApplyCommand(d))
+	cmd.AddCommand(newMembershipsReclassifyCommand(d))
 	cmd.AddCommand(newMembershipsValidateCommand(d))
 	cmd.AddCommand(newMembershipsRollbackCommand(d))
 	cmd.AddCommand(newMembershipsReindexCommand(d))
@@ -364,6 +366,190 @@ func readMembershipBackup(path string) (membershipBackup, error) {
 		return b, fmt.Errorf("backup checksum mismatch: the file is corrupt or was edited")
 	}
 	return b, nil
+}
+
+func newMembershipsReclassifyCommand(d *Deps) *cobra.Command {
+	cmd := &cobra.Command{
+		Use:   "reclassify",
+		Short: "Re-run the competition classifier over stored memberships (issue #667)",
+		Long: `Competition reclassification of stored stories (issue #667 / HS-062).
+
+The command re-runs the current competition classifier over every stored,
+assigned story (or those of --source), offline, from stored metadata only:
+title, summary, URL, source ID, stored feed categories and the source's
+configured leagues (the stored hints). It never fetches articles and never
+quarantines: a story the current classifier withholds is reported as
+'review' and left exactly as it is.
+
+Each story is planned as:
+
+  keep      the stored membership is what the current classifier computes
+  rematch   the membership is rewritten (story_data.competitions and the
+            league index), e.g. an evidence-free college feed item stored
+            as NFL before the fix of issue #665
+  review    the current classifier withholds the stored text: untouched,
+            reported for review
+  no_hints  a legacy row without stored hints: untouched
+  unassigned  not an assigned membership row: untouched
+
+Without --apply this is a dry run and performs no writes. --apply requires
+--ruleset (the competition ruleset version the dry run was reviewed under)
+and --backup-dir. It holds the distributed ingest lease, writes a verified
+JSON backup of every affected row before any mutation, refuses to change
+more than --max-changes stories, and writes in transactions of
+--batch-size. Rows changed since the plan are left alone. Undo a run with:
+
+  huddlescope storage memberships rollback --backup FILE`,
+	}
+	cmd.Flags().Bool("apply", false, "Write the plan: rewrite the memberships of the rematch stories (requires --ruleset and --backup-dir)")
+	cmd.Flags().StringArray("source", nil, "Limit the run to this source ID (repeatable; default: every source)")
+	cmd.Flags().String("ruleset", "", "Expected competition ruleset version (required with --apply)")
+	cmd.Flags().String("backup-dir", "", "Directory for the pre-apply backup (required with --apply)")
+	cmd.Flags().Int("batch-size", defaultMembershipBatchSize, "Rows per transaction")
+	cmd.Flags().Int("max-changes", application.DefaultReclassifyMaxChanges, "Refuse an apply that would change more stories than this")
+	cmd.Flags().StringP("output", "o", "text", "Output format: text|json")
+	cmd.RunE = func(cmd *cobra.Command, _ []string) error {
+		output, err := checkOutputFlag(cmd)
+		if err != nil {
+			return err
+		}
+		sources, _ := cmd.Flags().GetStringArray("source")
+		ruleset, _ := cmd.Flags().GetString("ruleset")
+		backupDir, _ := cmd.Flags().GetString("backup-dir")
+		batchSize, _ := cmd.Flags().GetInt("batch-size")
+		maxChanges, _ := cmd.Flags().GetInt("max-changes")
+		apply, _ := cmd.Flags().GetBool("apply")
+		cmd.SilenceUsage = true
+		if batchSize <= 0 {
+			return NewExitError(2, fmt.Errorf("--batch-size must be > 0"))
+		}
+		if maxChanges <= 0 {
+			return NewExitError(2, fmt.Errorf("--max-changes must be > 0"))
+		}
+		if apply && strings.TrimSpace(ruleset) == "" {
+			return NewExitError(2, fmt.Errorf("--apply requires --ruleset"))
+		}
+		if apply && strings.TrimSpace(backupDir) == "" {
+			return NewExitError(2, fmt.Errorf("--apply requires --backup-dir"))
+		}
+		cfg, store, err := openMembershipStore(cmd, d)
+		if err != nil {
+			return err
+		}
+		defer func() { _ = store.Close() }()
+		classifier, err := cfg.CompetitionClassifier()
+		if err != nil {
+			return NewExitError(1, fmt.Errorf("build competition classifier: %w", err))
+		}
+		if apply && classifier.Version() != strings.TrimSpace(ruleset) {
+			return NewExitError(2, fmt.Errorf("--ruleset %s does not match the loaded competition ruleset %s; review a dry run under the loaded ruleset first", ruleset, classifier.Version()))
+		}
+		registry := cfg.SourceRegistry()
+		planner := domain.CompetitionReclassifyPlanner{
+			Classifier: classifier,
+			PolicyFor: func(sourceID string) (domain.AdmissionPolicy, bool) {
+				src, ok := registry.Get(sourceID)
+				if !ok {
+					return domain.AdmissionStrict, false
+				}
+				return src.EffectiveAdmission(), true
+			},
+		}
+		records, err := store.ListClassifiableStories(ctxOf(cmd))
+		if err != nil {
+			return NewExitError(1, err)
+		}
+		if len(sources) > 0 {
+			want := map[string]bool{}
+			for _, s := range sources {
+				want[strings.TrimSpace(s)] = true
+			}
+			var scoped []domain.StoredClassifiableRecord
+			for _, r := range records {
+				if want[r.SourceID] {
+					scoped = append(scoped, r)
+				}
+			}
+			records = scoped
+		}
+		plan := planner.Plan(records)
+		mode := "dry-run"
+		backup := ""
+		if apply {
+			if len(plan.Changes) > maxChanges {
+				return NewExitError(3, fmt.Errorf("the plan would rewrite %d stories, above --max-changes %d; review the dry run and raise the bound deliberately", len(plan.Changes), maxChanges))
+			}
+			ctx := ctxOf(cmd)
+			runID := "memberships-reclassify-" + d.Now().UTC().Format("20060102T150405Z")
+			release, checkpoint, err := acquireOperatorLease(ctx, d, cfg, "storage-"+runID)
+			if err != nil {
+				return err
+			}
+			defer release()
+			if len(plan.Changes) > 0 {
+				backup, err = writeMembershipBackup(backupDir, runID, d.Now().UTC().Format("2006-01-02T15:04:05Z"), domain.MembershipPlan{Changes: plan.Changes})
+				if err != nil {
+					return NewExitError(1, fmt.Errorf("pre-apply backup: %w (nothing was written)", err))
+				}
+				written, batches, err := store.ApplyBackfill(ctx, plan.Changes, batchSize, checkpoint)
+				if err != nil {
+					return NewExitError(1, fmt.Errorf("reclassify stopped after %d rows in %d batches: %w (re-run to resume; rollback with --backup %s)", written, batches, err, backup))
+				}
+				_, _ = fmt.Fprintf(cmd.ErrOrStderr(), "reclassify wrote %d rows in %d batches\n", written, batches)
+			}
+			mode = "apply"
+		}
+		return writeReclassifyPlan(cmd.OutOrStdout(), output, mode, plan, backup)
+	}
+	return cmd
+}
+
+// writeReclassifyPlan reports a competition reclassification plan as text or
+// JSON. The dry run lists every rematch and review item; nothing is written.
+func writeReclassifyPlan(w io.Writer, output, mode string, plan domain.CompetitionReclassifyPlan, backup string) error {
+	if output == "json" {
+		enc := json.NewEncoder(w)
+		enc.SetIndent("", "  ")
+		return enc.Encode(struct {
+			Mode           string                           `json:"mode"`
+			RunType        string                           `json:"runType"`
+			RulesetVersion string                           `json:"rulesetVersion"`
+			Backup         string                           `json:"backup,omitempty"`
+			Counts         map[string]int                   `json:"counts"`
+			Plan           domain.CompetitionReclassifyPlan `json:"plan"`
+		}{mode, "competition-reclassify", plan.RulesetVersion, backup, plan.Counts(), plan})
+	}
+	counts := plan.Counts()
+	_, _ = fmt.Fprintf(w, "competition reclassification (%s): ruleset %s, %d stories planned as rematch\n", mode, plan.RulesetVersion, len(plan.Changes))
+	actions := []string{domain.ReclassifyActionRematch, domain.ReclassifyActionReview, domain.ReclassifyActionKeep, domain.ReclassifyActionNoHints, domain.ReclassifyActionUnassigned}
+	for _, a := range actions {
+		if counts[a] > 0 {
+			_, _ = fmt.Fprintf(w, "  %-12s %d\n", a, counts[a])
+		}
+	}
+	if len(plan.Changes) > 0 {
+		_, _ = fmt.Fprintln(w, "\nrematch (stored primary -> new primary):")
+		for _, it := range plan.Items {
+			if it.Action != domain.ReclassifyActionRematch {
+				continue
+			}
+			before, after := "", ""
+			if it.Before != nil {
+				before = it.Before.Primary
+			}
+			if it.After != nil {
+				after = it.After.Primary
+			}
+			_, _ = fmt.Fprintf(w, "  %-32s %s -> %s  %s\n", it.SourceID, before, after, it.URL)
+		}
+	}
+	if backup != "" {
+		_, _ = fmt.Fprintf(w, "backup: %s\n", backup)
+	}
+	if mode == "dry-run" {
+		_, _ = fmt.Fprintln(w, "dry run: nothing was written")
+	}
+	return nil
 }
 
 func newMembershipsValidateCommand(d *Deps) *cobra.Command {
