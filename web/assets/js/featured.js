@@ -10,12 +10,23 @@
 // triggers a screen-reader announcement, and the timer never moves focus
 // or changes the layout.
 //
+// Issue #669 / HS-068: the rotator's frame is pinned to its tallest
+// slide — re-measured on every switch (and on resize and after the web
+// fonts land), so switching slides never shifts the ranked feed below.
+// The re-measure per switch is what makes the pin self-healing: late
+// layout changes — the save buttons story-cards.js reveals, images
+// decoding, fonts landing — can change any slide's height after this
+// script has initialised, and a pin measured once would be stale. Every
+// slide is server-rendered, so the measurement is one synchronous layout
+// flush; nothing paints in between. Without the script nothing is pinned
+// and the stacked fallback is untouched.
+//
 // Without this script every slide stays visible (stacked) and the controls
 // stay hidden — the server-rendered fallback. A single slide renders no
 // controls and no timer at all.
 //
 // UMD like the other site scripts: the pure helpers (ROTATION_MS,
-// wrapIndex, toggleState, startsPlaying) are exported for
+// wrapIndex, toggleState, startsPlaying, tallestOf) are exported for
 // tests/js/featured.test.mjs; the browser behaviour is covered by
 // tests/visual/featured.spec.mjs.
 (function (root, factory) {
@@ -57,6 +68,18 @@
     return !reducedMotion;
   }
 
+  // tallestOf: the tallest of the measured slide heights — the height the
+  // rotator's frame reserves (issue #669 / HS-068). An empty, missing or
+  // junk list reserves nothing.
+  function tallestOf(heights) {
+    var max = 0;
+    for (var i = 0; i < (heights || []).length; i++) {
+      var h = heights[i];
+      if (typeof h === "number" && isFinite(h) && h > max) max = h;
+    }
+    return max;
+  }
+
   function init(win) {
     var doc = win.document;
     var rootEl = doc.querySelector("[data-featured-rotator]");
@@ -67,6 +90,37 @@
     var position = controls && controls.querySelector("[data-featured-position]");
     // One slide: a static card, no controls, no timer (issue #562/#593).
     if (slides.length < 2 || !controls) return;
+
+    var slidesEl = rootEl.querySelector("[data-featured-slides]");
+
+    // Issue #669 / HS-068: the reserved frame. The frame keeps the feed
+    // below from shifting when a shorter or taller slide takes the stage.
+    // The pin is re-measured from scratch on every switch — late layout
+    // changes (the save buttons story-cards.js reveals, images decoding,
+    // fonts landing) can change any slide's height after init, and a
+    // pin measured once would be stale — plus on resize and after the
+    // web fonts land.
+
+    // The tallest natural slide height. The hidden slides are unhidden
+    // for the read — one synchronous layout flush, no paint in between —
+    // and the frame is cleared first so a stretched row cannot inflate
+    // the reading. The read is fractional on purpose: offsetHeight rounds
+    // to whole pixels, and rounding up would pin the frame a fraction of
+    // a pixel taller than the tallest slide, nudging everything below it.
+    var measure = function () {
+      var previous = slides.map(function (slide) { return slide.hidden; });
+      if (slidesEl) slidesEl.style.minHeight = "";
+      slides.forEach(function (slide) { slide.hidden = false; });
+      var heights = slides.map(function (slide) { return slide.getBoundingClientRect().height; });
+      slides.forEach(function (slide, i) { slide.hidden = previous[i]; });
+      return tallestOf(heights);
+    };
+
+    var setPin = function (height) {
+      if (slidesEl) slidesEl.style.minHeight = height > 0 ? height + "px" : "";
+    };
+
+    var remeasure = function () { setPin(measure()); };
 
     var current = 0;
     var timer = null;
@@ -86,6 +140,11 @@
       slides.forEach(function (slide, i) {
         slide.hidden = i !== current;
       });
+      // Re-measure on every switch (issue #669 / HS-068): the pin always
+      // equals the tallest slide's current natural height, so the frame
+      // never collapses to a stale value when a shorter slide takes the
+      // stage, and it absorbs any late layout change on the next switch.
+      remeasure();
       if (position) position.textContent = (current + 1) + " / " + slides.length;
     };
 
@@ -180,6 +239,22 @@
       else armTimer();
     });
 
+    // The frame follows the layout: a resize (the 720px stacking
+    // breakpoint, orientation changes, zoom) re-measures every slide,
+    // and the web fonts landing re-measures the text-driven heights
+    // (issue #669 / HS-068).
+    var resizeTimer = null;
+    win.addEventListener("resize", function () {
+      if (resizeTimer !== null) win.clearTimeout(resizeTimer);
+      resizeTimer = win.setTimeout(function () {
+        resizeTimer = null;
+        remeasure();
+      }, 150);
+    });
+    if (doc.fonts && doc.fonts.ready && typeof doc.fonts.ready.then === "function") {
+      doc.fonts.ready.then(function () { remeasure(); });
+    }
+
     // Offscreen (scrolled outside Top stories) suspends the rotation.
     if (typeof win.IntersectionObserver === "function") {
       var observer = new win.IntersectionObserver(function (entries) {
@@ -201,6 +276,7 @@
     wrapIndex: wrapIndex,
     toggleState: toggleState,
     startsPlaying: startsPlaying,
+    tallestOf: tallestOf,
     init: init,
   };
 });
