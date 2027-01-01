@@ -138,16 +138,32 @@ func Publish(ctx context.Context, reg Registry, path string, now time.Time, forc
 	}
 
 	// 5. Verify the upload before confirming delivery: read the manifest and
-	// the blob back and re-check the checksums.
-	stored, _, err := reg.GetManifest(ctx, wantDigest)
-	if err != nil {
+	// the blob back and re-check the checksums. A read that 404s right after
+	// a successful put is GHCR replica lag (issue #655), so the lookups retry
+	// with a bounded backoff before failing the run.
+	var stored []byte
+	if err := retryReadback(ctx, isRegistryNotFound, func() error {
+		b, _, gerr := reg.GetManifest(ctx, wantDigest)
+		if gerr != nil {
+			return gerr
+		}
+		stored = b
+		return nil
+	}); err != nil {
 		return nil, fmt.Errorf("snapshotregistry: verify manifest readback: %w", err)
 	}
 	if ManifestDigest(stored) != wantDigest {
 		return nil, errors.New("snapshotregistry: manifest readback digest mismatch")
 	}
-	blob, err := reg.GetBlob(ctx, layerDigest)
-	if err != nil {
+	var blob []byte
+	if err := retryReadback(ctx, isRegistryNotFound, func() error {
+		b, gerr := reg.GetBlob(ctx, layerDigest)
+		if gerr != nil {
+			return gerr
+		}
+		blob = b
+		return nil
+	}); err != nil {
 		return nil, fmt.Errorf("snapshotregistry: verify blob readback: %w", err)
 	}
 	blobSHA := sha256.Sum256(blob)
