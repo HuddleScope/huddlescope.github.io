@@ -78,7 +78,11 @@ The rules are applied in order, and the first match wins:
    names, and whose summary or URL confirms it, joins them; this covers draft, signing and transfer stories. Unsupported
    primary evidence withholds the other leagues (`conflicting_primary_topic`), and with no league left the entry is
    `ambiguous`. A dedicated feed's policy trust is overridden when the relevance league has no evidence of its own and another
-   active competition or grouping has primary evidence (`relevance_league_policy_overridden`, issue #315). Enabling a
+   active competition or grouping has primary evidence (`relevance_league_policy_overridden`, issue #315), or when the
+   source's configured leagues exclude the relevance league (issue #665): a college team feed is never trusted toward the
+   NFL on absence of evidence. When such a feed's hints resolve to exactly one active league, that league joins as
+   feed-scope evidence (`feed_scope_trusted`); hints resolving to no single active league (a grouping spanning FBS and
+   FCS, or several leagues) grant no trust. Enabling a
    competition releases its terms from the NFL ruleset, so without this rule "Heisman Trophy finalists announced" in an
    NFL section feed would pass the dedicated policy's negative check and be NFL news. The relevance league then falls
    back to its strict decision.
