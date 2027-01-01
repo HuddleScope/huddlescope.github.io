@@ -241,6 +241,22 @@ jobs:
           fi
           echo "Ingestion step completed (or skipped under lease)"
 
+      # Issue #657 (HS-052): every run records whether the backup ingestion
+      # actually did work, so the 12-min vs 20-min duration pattern measured
+      # in docs/publish-duration.md can be split per run from the job summary
+      # alone — no log or jobs-API archaeology. Written on every run: after a
+      # real ingest, or after a clean skip (fresh database).
+      - name: Record the backup-ingest verdict in the run summary
+        run: |
+          set -euo pipefail
+          SHOULD="${{ steps.decision.outputs.should_run }}"
+          REASON="${{ steps.decision.outputs.reason }}"
+          if [ "${{ steps.ingest.conclusion }}" = "success" ]; then
+            echo "- Backup ingest: **ran** (should_run=$SHOULD, reason=$REASON)" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "- Backup ingest: **skipped** — Turso fresh (should_run=$SHOULD, reason=$REASON)" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
       # Issue #454 / SNAP-05 + issue #457 / SNAP-08: the export commits the
       # generation and writes the v1 JSON snapshot artifact in the same pass.
       # Issue #262: invalid stories and failing story pages are quarantined
