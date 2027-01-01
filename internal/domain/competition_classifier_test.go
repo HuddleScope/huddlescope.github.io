@@ -22,7 +22,7 @@ const competitionGoldenFile = "testdata/competition/golden.yaml"
 
 // competitionGoldenVersion is the corpus version the test expects; bump it
 // with the corpus_version of the file on every case change.
-const competitionGoldenVersion = 7
+const competitionGoldenVersion = 8
 
 // competitionScenarios must each be covered by at least one golden case.
 var competitionScenarios = []string{

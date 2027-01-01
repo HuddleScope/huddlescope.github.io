@@ -32,7 +32,7 @@
 # case and none otherwise. Precision and recall per league are measured
 # against it and held to quality_budgets (TestCompetitionGolden_Quality).
 # A case whose division is unknowable (college_only) has no truth.
-corpus_version: 7
+corpus_version: 8
 ruleset_version: "5"
 catalog_digest: "d509e91a32849d4b"
 
@@ -774,6 +774,44 @@ cases:
     leagues: [nfl, cfl]
     primary: nfl
     reasons: [league_primary_evidence, multi_league, relevance_league_admitted]
+
+  # A college team feed is never trusted toward the NFL on absence of
+  # evidence (issue #665): its dedicated trust applies to the single active
+  # league it is configured for.
+  - id: fbs-team-dedicated-01
+    scenario: fbs_coaching
+    note: "Real headline (official-baylor-bears feed, 2027-01-01). Evidence-free entry of a dedicated FBS team feed: FBS news on the feed's scope."
+    title: Traylor Adds Zach Brown as Special Teams Coordinator
+    summary: The longtime Traylor assistant brings a proven track record of success to Waco
+    url: https://baylorbears.com/news/2027/1/1/football-traylor-adds-zach-brown-as-special-teams-coordinator
+    hints: [ncaa-fbs]
+    policy: team_dedicated
+    outcome: accepted
+    leagues: [ncaa-fbs]
+    primary: ncaa-fbs
+    reasons: [corroborated_league_evidence, feed_scope_trusted, relevance_league_policy_overridden]
+
+  - id: fbs-team-dedicated-02
+    scenario: fbs_coaching
+    note: "The negative-content check still applies on a dedicated college feed (issue #665): another sport is dropped, never admitted on the feed's scope."
+    title: Baylor basketball lands five-star commitment
+    hints: [ncaa-fbs]
+    policy: team_dedicated
+    outcome: unsupported
+    reasons: [explicit_unsupported_evidence, feed_scope_trusted, league_weak_evidence, relevance_league_policy_overridden, unsupported_primary_evidence]
+
+  - id: fcs-team-dedicated-01
+    scenario: fcs_school
+    note: "Real shape (official-south-dakota-coyotes feed): an evidence-free entry of a dedicated FCS team feed is FCS news, never NFL news."
+    title: Coyotes add new offensive line coach
+    summary: The veteran assistant joins the staff ahead of the fall semester
+    url: https://coyotes.com/news/2027/1/2/football-coyotes-add-new-offensive-line-coach
+    hints: [ncaa-fcs]
+    policy: team_dedicated
+    outcome: accepted
+    leagues: [ncaa-fcs]
+    primary: ncaa-fcs
+    reasons: [corroborated_league_evidence, feed_scope_trusted, league_weak_evidence, relevance_league_policy_overridden]
 
   # --- FCS (issue #316, ML-11) -------------------------------------------
   - id: fcs-playoffs-01

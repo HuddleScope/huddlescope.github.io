@@ -77,8 +77,14 @@ const (
 	ReasonCompetitionWithheld  = "competition_withheld"
 	// ReasonRelevancePolicyOverridden: a dedicated feed's trust admitted the
 	// relevance league without evidence of its own, but another active
-	// competition names the subject (issue #315).
+	// competition names the subject (issue #315), or the source's configured
+	// leagues exclude the relevance league (issue #665).
 	ReasonRelevancePolicyOverridden = "relevance_league_policy_overridden"
+	// ReasonFeedScopeTrusted: a dedicated feed configured for leagues that
+	// exclude the relevance league is trusted toward the single active
+	// league its hints resolve to (issue #665): an evidence-free entry of
+	// an FBS team feed is FBS news, never NFL news on absence of evidence.
+	ReasonFeedScopeTrusted = "feed_scope_trusted"
 )
 
 // CompetitionTermSet is the vocabulary of one competition of the registry
@@ -618,7 +624,14 @@ func (e leagueEvidence) any() bool { return e.primary || e.summary || e.section 
 //     other active leagues have primary evidence: accepted for all of them.
 //     Unsupported primary evidence withholds the other leagues
 //     (conflicting_primary_topic); with no league left the entry is
-//     ambiguous.
+//     ambiguous. A dedicated feed's policy trust is overridden when the
+//     relevance league has no evidence of its own and another active
+//     competition or grouping has primary evidence, or when the source's
+//     configured leagues exclude the relevance league (issue #665): a
+//     college team feed is never trusted toward the NFL on absence of
+//     evidence. When such a feed's hints resolve to exactly one active
+//     league, that league joins as feed-scope evidence
+//     (feed_scope_trusted).
 //  3. The relevance league is ambiguous: ambiguous.
 //  4. Unsupported primary evidence: unsupported.
 //  5. Secondary evidence of one active league, from the summary or from a
@@ -778,6 +791,24 @@ func (c *CompetitionClassifier) Classify(in CompetitionInput) CompetitionResult 
 	// does not withhold corroborated evidence of another league.
 	relGeneric := relAdmit == RelevanceAmbiguous && genericRelevanceAmbiguity(rel)
 
+	// Feed-scope trust (issue #665): a dedicated feed whose configured
+	// leagues exclude the relevance league is never trusted toward the
+	// relevance league on absence of evidence. When its hints resolve to
+	// exactly one active league, that league is the feed's scope and the
+	// entry carries it as evidence of its own; when they resolve to none
+	// (an inactive league, or a grouping spanning several), the trust is
+	// simply dropped and the normal evidence rules decide.
+	scopeTrust := false
+	feedScope := ""
+	if policy.Dedicated() && rel.Decision != RelevanceAcceptNFL && len(in.Hints) > 0 && !hintsInclude(in.Hints, c.relevanceLeague) {
+		scopeTrust = true
+		feedScope = c.feedScopeLeague(in.Hints)
+		if feedScope != "" {
+			found[c.vocabIndex(feedScope)].summary = true
+			note(ReasonFeedScopeTrusted, feedScope, "feed-scope", feedScope)
+		}
+	}
+
 	var primaryLeagues, secondaryLeagues, weakLeagues, headlineLeagues []string
 	var groupings []string
 	groupingWeak := map[string][]string{} // grouping -> active leagues with weak hints
@@ -820,7 +851,10 @@ func (c *CompetitionClassifier) Classify(in CompetitionInput) CompetitionResult 
 	// has no evidence of its own (only the policy admitted it) and another
 	// active competition or grouping has primary evidence, the entry is that
 	// competition's: the relevance league falls back to its strict decision.
-	if relAccepted && rel.Decision != RelevanceAcceptNFL && (len(primaryLeagues) > 0 || c.groupingPrimary(found)) {
+	// The trust is also overridden when the source's configured leagues
+	// exclude the relevance league (issue #665): a college team feed is
+	// never trusted toward the NFL on absence of evidence.
+	if relAccepted && rel.Decision != RelevanceAcceptNFL && (len(primaryLeagues) > 0 || c.groupingPrimary(found) || scopeTrust) {
 		relAccepted = false
 		delete(reasons, ReasonRelevanceAdmitted)
 		reasons[ReasonRelevancePolicyOverridden] = true
@@ -916,6 +950,52 @@ func (c *CompetitionClassifier) Classify(in CompetitionInput) CompetitionResult 
 	res.Reasons = sortedKeys(reasons)
 	res.Evidence = sortedKeys(evidence)
 	return res
+}
+
+// hintsInclude reports whether the source's hints name the competition.
+func hintsInclude(hints []string, id string) bool {
+	for _, h := range hints {
+		if h == id {
+			return true
+		}
+	}
+	return false
+}
+
+// feedScopeLeague returns the single active league the hints resolve to
+// (issue #665): an active league hint resolves to itself, a grouping hint
+// to its active leagues. More than one league, or none, resolves to "":
+// the feed's scope names no single competition and no trust is granted.
+func (c *CompetitionClassifier) feedScopeLeague(hints []string) string {
+	leagues := map[string]bool{}
+	for _, h := range hints {
+		i := c.vocabIndex(h)
+		if i < 0 {
+			continue
+		}
+		v := &c.vocabs[i]
+		if v.grouping {
+			if !v.active {
+				continue
+			}
+			for _, l := range v.leaves {
+				if j := c.vocabIndex(l); j >= 0 && c.vocabs[j].active {
+					leagues[l] = true
+				}
+			}
+			continue
+		}
+		if v.active {
+			leagues[v.id] = true
+		}
+	}
+	if len(leagues) != 1 {
+		return ""
+	}
+	for l := range leagues {
+		return l
+	}
+	return ""
 }
 
 // corroboratedGrouping returns the single league that grouping evidence
