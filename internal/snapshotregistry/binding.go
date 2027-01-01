@@ -236,12 +236,23 @@ func PutBinding(ctx context.Context, reg Registry, b DeployBinding, now time.Tim
 	if want := ManifestDigest(manifest); got != want {
 		return nil, fmt.Errorf("snapshotregistry: binding manifest tag %s stored digest %s, want %s", BindingRef, got, want)
 	}
-	stored, err := GetBinding(ctx, reg)
-	if err != nil {
+	// The readback verifies the write, but a replica that has not converged
+	// yet serves the tag's previous record (or nothing): mismatch and missing
+	// readbacks retry with a bounded backoff before failing the run
+	// (issue #655). The final error keeps the original wording.
+	var stored *DeployBinding
+	if err := retryReadback(ctx, isBindingReadbackRetryable, func() error {
+		s, gerr := GetBinding(ctx, reg)
+		if gerr != nil {
+			return gerr
+		}
+		if s == nil || *s != b {
+			return fmt.Errorf("%w: readback of the deploy binding does not match the written record", ErrInvalidBinding)
+		}
+		stored = s
+		return nil
+	}); err != nil {
 		return nil, err
-	}
-	if stored == nil || *stored != b {
-		return nil, fmt.Errorf("%w: readback of the deploy binding does not match the written record", ErrInvalidBinding)
 	}
 	return stored, nil
 }
