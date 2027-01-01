@@ -15,7 +15,7 @@ func BackupToFile(dbPath, backupPath string) error {
 	}
 
 	// Verify db is valid
-	srcDB, err := sql.Open("sqlite", dbPath)
+	srcDB, err := sql.Open("sqlite", localDSN(dbPath))
 	if err != nil {
 		return fmt.Errorf("open source db: %w", err)
 	}
@@ -24,6 +24,13 @@ func BackupToFile(dbPath, backupPath string) error {
 	var dummy int
 	if err := srcDB.QueryRow("SELECT 1").Scan(&dummy); err != nil {
 		return fmt.Errorf("validate source db: %w", err)
+	}
+
+	// The handle opens in WAL mode (issue #651): recent writes can sit in
+	// the un-checkpointed -wal sidecar, and the copy below reads the main
+	// file only. Force the sidecar into the main file first.
+	if _, err := srcDB.Exec("PRAGMA wal_checkpoint(TRUNCATE)"); err != nil {
+		return fmt.Errorf("checkpoint source db: %w", err)
 	}
 
 	// Copy the file (SQLite file copy provides a consistent snapshot if db is closed)
@@ -63,7 +70,7 @@ func RestoreFromFile(backupPath, dbPath string) error {
 	}
 
 	// Open and run migrations
-	db, err := sql.Open("sqlite", dbPath)
+	db, err := sql.Open("sqlite", localDSN(dbPath))
 	if err != nil {
 		return fmt.Errorf("open db: %w", err)
 	}
@@ -91,7 +98,7 @@ func Dump(dbPath string) (string, error) {
 		return "", fmt.Errorf("database file not found: %s", dbPath)
 	}
 
-	db, err := sql.Open("sqlite", dbPath)
+	db, err := sql.Open("sqlite", localDSN(dbPath))
 	if err != nil {
 		return "", fmt.Errorf("open db: %w", err)
 	}

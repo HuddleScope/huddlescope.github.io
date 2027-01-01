@@ -29,6 +29,7 @@ import (
 	"time"
 
 	"github.com/HuddleScope/huddlescope.github.io/internal/domain"
+	"github.com/HuddleScope/huddlescope.github.io/internal/sqlbusy"
 	"github.com/google/uuid"
 )
 
@@ -65,8 +66,24 @@ func scanStoredStory(sc interface{ Scan(...any) error }) (storedStory, error) {
 
 // Upsert is a database/sql compatible Upsert implementation: it resolves the
 // story's identity, merges it with the stored row and persists the
-// difference, all in one transaction.
+// difference, all in one transaction. Transient lock errors (SQLITE_BUSY
+// "database is locked" from a contended writer, local or via the Turso
+// gateway — issue #651) retry the whole transaction with backoff; the upsert
+// is idempotent, so a replay is safe.
 func Upsert(db *sql.DB, story domain.Story) (domain.UpsertStatus, error) {
+	var status domain.UpsertStatus
+	err := sqlbusy.Do(func() error {
+		var uerr error
+		status, uerr = upsertOnce(db, story)
+		return uerr
+	})
+	if err != nil {
+		return domain.UpsertUnchanged, err
+	}
+	return status, nil
+}
+
+func upsertOnce(db *sql.DB, story domain.Story) (domain.UpsertStatus, error) {
 	tx, err := db.Begin()
 	if err != nil {
 		return domain.UpsertUnchanged, fmt.Errorf("begin upsert: %w", err)
