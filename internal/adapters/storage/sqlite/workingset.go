@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/HuddleScope/huddlescope.github.io/internal/domain"
+	"github.com/HuddleScope/huddlescope.github.io/internal/sqlbusy"
 )
 
 // Bounded working-set load (issue #451 / SNAP-02).
@@ -31,7 +32,23 @@ const workingSetArticleChunk = 200
 // libsql); mode selects how the backend starts that transaction (issue
 // #480). The load runs SELECTs only and commits as soon as it finishes.
 // limits guards the expanded size; zero values use the defaults.
+//
+// A transient lock error on the read transaction — libSQL rolls an idle
+// stream's interactive transaction back and says "retry the transaction"
+// (issue #651) — retries the whole load; a read-only transaction is trivially
+// replay-safe, and guardrail (limit) errors are not busy errors and never
+// retry.
 func LoadWorkingSetDB(ctx context.Context, db *sql.DB, mode ReadTxMode, scope domain.StoryScope, asOf time.Time, limits domain.WorkingSetLimits) (*domain.WorkingSet, error) {
+	var ws *domain.WorkingSet
+	err := sqlbusy.Do(func() error {
+		var lerr error
+		ws, lerr = loadWorkingSetOnce(ctx, db, mode, scope, asOf, limits)
+		return lerr
+	})
+	return ws, err
+}
+
+func loadWorkingSetOnce(ctx context.Context, db *sql.DB, mode ReadTxMode, scope domain.StoryScope, asOf time.Time, limits domain.WorkingSetLimits) (*domain.WorkingSet, error) {
 	limits, err := limits.WithDefaults()
 	if err != nil {
 		return nil, err

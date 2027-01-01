@@ -314,6 +314,29 @@ not a manifest in Turso.
 | Demo-marker leak | Artifact validation, workflow grep, `verify-html` | Job fails, last-good preserved |
 | Corrupt binding record | Gate fails closed | Job fails, last-good preserved |
 | Binding put fails after deploy | Next run re-deploys and records | Site is live; binding catches up |
+| Transient DB lock (`database is locked`, libSQL idle-stream rollback) | `internal/sqlbusy` bounded retry with backoff (issue #651) | Retry usually succeeds; a persistent lock still fails the run |
+
+### Transient database locks (issue #651)
+
+Ingest and export write through the same database as other hosts (the
+30-minute publish runs, the hourly heartbeat check). Two contention errors
+were observed in production and are now retried automatically by
+`internal/sqlbusy` (six tries, 250 ms exponential backoff capped at 4 s):
+
+- `SQLite error: database is locked` — SQLITE_BUSY from a contended writer,
+  relayed by the Turso gateway (2026-12-30 backup ingest, story insert).
+- `interactive transaction was rolled back because the stream was idle for
+  too long; retry the transaction` — libSQL's explicitly retryable rollback
+  of a long-idle read transaction (2026-12-27 export, working-set load).
+
+Local SQLite handles additionally open with `busy_timeout(10000)` and WAL
+(`journal_mode`), so readers never block the ingest writer and contended
+writers wait instead of failing immediately; `BackupToFile` checkpoints the
+WAL sidecar before copying the main file. The retry wraps only idempotent
+operations: story upserts, source-health saves and working-set read
+transactions. A failed backup ingest still fails the whole run — the
+freshness pipeline is fail-closed by design, and a lock that survives six
+retries over ~8 seconds indicates a real problem, not contention.
 
 ### Concurrency
 

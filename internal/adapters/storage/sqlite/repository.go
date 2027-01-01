@@ -18,7 +18,7 @@ func NewRepository(dbPath string) (*Repository, error) {
 	if dbPath == "" {
 		dbPath = "file::memory:?cache=shared"
 	}
-	db, err := sql.Open("sqlite", dbPath)
+	db, err := sql.Open("sqlite", localDSN(dbPath))
 	if err != nil {
 		return nil, fmt.Errorf("open db: %w", err)
 	}

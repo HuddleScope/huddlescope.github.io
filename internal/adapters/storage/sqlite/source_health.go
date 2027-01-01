@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/HuddleScope/huddlescope.github.io/internal/domain"
+	"github.com/HuddleScope/huddlescope.github.io/internal/sqlbusy"
 )
 
 // Issue #27 (HS-027): the ingest-run repository also persists the per-source
@@ -78,8 +79,17 @@ func LoadSourceHealthDB(ctx context.Context, q storyQuerier) (map[string]domain.
 }
 
 // SaveSourceHealth implements domain.SourceHealthStore (upsert by source_id,
-// in one transaction).
+// in one transaction). Transient lock errors retry the whole save with
+// backoff (issue #651): INSERT OR REPLACE makes the replay idempotent, and
+// the ingest pipeline treats a health-persistence failure as a warning, so a
+// persistent lock must not turn into an endless stall.
 func (r *IngestRunRepository) SaveSourceHealth(ctx context.Context, states []domain.SourceHealthState) error {
+	return sqlbusy.Do(func() error {
+		return r.saveSourceHealthOnce(ctx, states)
+	})
+}
+
+func (r *IngestRunRepository) saveSourceHealthOnce(ctx context.Context, states []domain.SourceHealthState) error {
 	ctx, cancel := opCtx(ctx)
 	defer cancel()
 
