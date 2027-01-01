@@ -29,14 +29,18 @@ re-verified December 2026):
 Exceeding the published-size limit means the site may stop being served.
 The budgets below catch pathological growth (a committed media regression,
 an unbounded listing, a feed that grew past its cap) on the machine that
-caused it, not after deployment. Note that the production build is not far
-under the limit yet: it is measured at ~690 MB (see below) and issue #620
-tracks getting it back to real headroom. As an emergency lever (issue #622,
+caused it, not after deployment. The production build was measured at
+~690 MB before December and ~202 MiB after the shrink levers (see the
+2027-01-01 re-measurement below); issue #620 tracked getting it back to
+real headroom, which is now done. As an emergency lever (issue #622,
 HS-038) the publication supervisor exports a **7-day** routine content window
 (`HSC_CONTENT_RETENTION_DAYS: "7"`) instead of the 14-day default, cutting
 the story count and the build size while the structural work (#623, #624)
 lands; the window goes back to 14 days with measured evidence once the build
-is structurally smaller.
+is structurally smaller. Issue #653 supplied that evidence (see the
+2027-01-01 re-measurement below): the 14-day window fits with wide margin
+for the current league set; the flip remains a deliberate ops decision
+because peak-season story volume is several times the January rate.
 
 ## Static build size
 
@@ -48,7 +52,7 @@ outside the publication workflow.
 | Build | Budget | Env override | Enforced by | Baseline |
 | --- | --- | --- | --- | --- |
 | Fixture build (`scripts/site-test.sh`) | 10 MiB | `SITE_FIXTURE_MAX_BYTES` | `make site-test`, CI `site.yml` and the `cli` job | ~2.5 MB (88 files, Dec 2026) |
-| Production build (`publish-site.yml`) | 400 MiB | `SITE_PUBLISH_MAX_BYTES` | the "Verify static build size budget" step, before any Pages upload | 331,276,288 bytes measured 2026-12-21 (8,069 stories in the 7-day window, run 50840672063) |
+| Production build (`publish-site.yml`) | 400 MiB | `SITE_PUBLISH_MAX_BYTES` | the "Verify static build size budget" step, before any Pages upload | 212,314,086 bytes measured 2027-01-01 (7,604 story pages in the 7-day window, run 53146797245); previous baseline 331,276,288 bytes on 2026-12-21 (run 50840672063) |
 
 The production budget started at 64 MiB based on an **unmeasured estimate**
 ("~7k stories renders well under 10 MB") and blocked every publication run
@@ -90,6 +94,54 @@ the month pages entirely; `/stories/` and `/stories/undated/` are the
 remaining universal paths.) The bulk of the build
 is page **count**, not per-page weight: see the measured breakdown in
 [issue #620](https://github.com/HuddleScope/huddlescope.github.io/issues/620).
+
+### 2027-01-01 re-measurement: uncompressed size and the 14-day question (issue #653)
+
+The December validation used **compressed** artifact sizes (site-build
+56.9 MB, github-pages 21.3 MB). This re-measurement extracts the deployed
+artifact and measures what GitHub Pages actually serves.
+
+**Method.** `gh run download 53146797245 -n github-pages` (artifact
+18405205446, 21,328,436 bytes compressed — the first fully green publish
+run after the #650/#651/#655 fixes), extract, sum file bytes.
+
+**Uncompressed production size: 212,314,086 bytes (202.5 MiB), 12,651
+files.** Section breakdown (`du`, KiB): stories 125,340 (7,604 story pages
+= 91.1 MB — the newest 5 days render full at ~14.6 KB average, older days
+are ~2.1 KB two-tier stubs per #624 — plus 317 `/stories/` paginator pages
+= 21.3 MB), people 39,572, ncaa 21,112, nfl 20,888, tags 15,508, the
+remaining sections and root files ~8.8k. Against the limits:
+
+| Limit | Usage | Headroom |
+| --- | --- | --- |
+| 1 GiB Pages hard limit (1,073,741,824 B) | **19.8 %** | **80.2 %** (5.06×) |
+| 400 MiB CI gate (419,430,400 B) | 49.6 % | 50.4 % |
+
+**Retention actually in effect (work item 3): not 14 days.** Production
+exports the 7-day emergency window (`HSC_CONTENT_RETENTION_DAYS: "7"` in
+`publish-site.yml`, issue #622); the 14-day value is only the code default
+(#427). Page counts by published date confirm the 7-day window on the
+2027-01-01 build: zero story pages before 2026-12-25, then 451 / 861 /
+1,048 / 1,214 / 1,190 / 1,282 / 1,277 pages for 12-25 … 12-31 and 319
+partial for 01-01.
+
+**14-day projection (work item 2).** The extra 7 days land entirely beyond
+the 5-day full-render tier, so they add stub story pages (~2.1 KB each):
+≈7 × 1,150 stubs ≈ +17 MB of story pages, ≈+21 MB of `/stories/` paginator
+pages (317 → ~630 at ~67 KB), plus growth in the people/tags/league
+listings. Bounded estimate: **~260–330 MB**, i.e. ≤ ~31 % of the 1 GiB
+limit and under the 400 MiB gate in every variant of the estimate. Story
+count at 14 days (~16–18k stories at the January rate) also stays inside
+the 30,000-story working-set bound (#650).
+
+**Go/no-go: GO.** The 14-day window fits the current league set with a
+measured margin of roughly 3× under the 1 GiB limit and ≥ ~25 % under the
+400 MiB gate; no further shrink lever (#623/#624 already merged) is needed
+for headroom. Two caveats bound the statement: peak-season story volume is
+several times the January rate (re-measure at season peak before the flip,
+or raise `SITE_PUBLISH_MAX_BYTES` with evidence first), and every new league
+(#317) adds listing pages linearly. Flipping `HSC_CONTENT_RETENTION_DAYS`
+back to 14 remains a deliberate ops change with those numbers attached.
 
 The site-chrome lever is measured (issue #625 / HS-041): the shared
 partials render without indentation and the repeated inline SVG glyphs
