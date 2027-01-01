@@ -20,13 +20,31 @@ import (
 // full-table historical dump and never a per-item lookup.
 
 // Working-set capacity guardrails. These bound the expanded (in-memory)
-// working set, not the on-disk database size: the ~35 MB production database
-// at design time holds 14,124 story rows, of which 10,394 are inside the
-// 14-day window, and on-disk size is not a RAM estimate. Exceeding a bound
-// fails the load; it never silently drops stories.
+// working set, not the on-disk database size, and on-disk size is not a RAM
+// estimate. Exceeding a bound fails the load; it never silently drops
+// stories.
+//
+// Sizing history: at design time the ~35 MB production database held 14,124
+// story rows, of which 10,394 were inside the 14-day window. By 2026-12-31
+// multi-league coverage had grown the 14-day window to 21,332 stories, which
+// exceeded the old 20,000 bound and failed the daily Snapshot publish (issue
+// #650). The current bounds are sized against measured production volume:
+// the 2027-01-01 export (run 53129036803) serialized 7,629 window stories
+// into 6,916,128 bytes of stories.json (~0.9 KB/story), so the 14-day window
+// at ~21.3k stories carries ~19 MB of story payload alone; the byte budget
+// covers stories plus their linked articles and metadata with headroom.
+//
+// Both export paths (snapshot-publish.yml and the publish-site.yml backup
+// ingestion supervisor) build the same CLI and therefore share these
+// defaults; per-deployment tuning stays available through the
+// HSC_WORKING_SET_MAX_STORIES / HSC_WORKING_SET_MAX_BYTES environment
+// overrides (internal/config).
 const (
-	// DefaultWorkingSetMaxStories bounds the loaded story rows.
-	DefaultWorkingSetMaxStories = 20000
+	// DefaultWorkingSetMaxStories bounds the loaded story rows. 30,000
+	// leaves ~40% headroom over the 21,332-story 14-day window observed on
+	// 2026-12-31 for league growth; revisit with measured evidence if the
+	// window exceeds ~25,000 (issue #650).
+	DefaultWorkingSetMaxStories = 30000
 	// DefaultWorkingSetMaxArticles bounds the loaded linked articles.
 	DefaultWorkingSetMaxArticles = 50000
 	// DefaultWorkingSetMaxRules bounds the loaded correction rules.
@@ -34,8 +52,12 @@ const (
 	// DefaultWorkingSetMaxTombstones bounds the loaded quarantine keys.
 	DefaultWorkingSetMaxTombstones = 5000
 	// DefaultWorkingSetMaxBytes bounds the estimated expanded bytes of the
-	// whole working set.
-	DefaultWorkingSetMaxBytes = 32 << 20
+	// whole working set. Doubled from 32 MiB alongside the story bound to
+	// track the measured ~2x story growth: ~19 MB of story payload at
+	// 21.3k stories plus linked articles fits with headroom under 64 MiB
+	// (issue #650). Tune via HSC_WORKING_SET_MAX_BYTES if this bound trips
+	// before MaxStories does.
+	DefaultWorkingSetMaxBytes = 64 << 20
 )
 
 // WorkingSetLimits configures the guardrails. Zero values fall back to the
