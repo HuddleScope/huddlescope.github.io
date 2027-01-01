@@ -59,7 +59,16 @@ func leagueTestConfig(t *testing.T) config.Config {
 }
 
 func leagueTestRunner(cfg config.Config, repo domain.IngestRunRepository, calls map[string]int, errOut *bytes.Buffer) *Runner {
-	now := time.Date(2026, 11, 20, 12, 0, 0, 0, time.UTC)
+	return leagueTestRunnerAt(cfg, repo, calls, errOut, time.Date(2026, 11, 20, 12, 0, 0, 0, time.UTC))
+}
+
+// leagueTestRunnerAt builds a runner pinned to an explicit clock. Tests that
+// run RunIngestLeagues more than once against one ingest-run repository must
+// pass an ADVANCING clock: the repositories order runs by
+// max(StartedAt, FinishedAt), and a pinned clock ties every run, leaving
+// LastAttempt to resolve the tie by run-ID order (random UUIDs) — the same
+// hazard degradation_test.go documents for the budget-skip cycle.
+func leagueTestRunnerAt(cfg config.Config, repo domain.IngestRunRepository, calls map[string]int, errOut *bytes.Buffer, now time.Time) *Runner {
 	return NewRunner(
 		WithOutput(&bytes.Buffer{}),
 		WithErrorOutput(errOut),
@@ -84,8 +93,11 @@ func TestRunIngestLeagues_SelectiveRunIsNotAFullRefresh(t *testing.T) {
 	repo := storage.NewMemoryIngestRunRepository()
 	calls := map[string]int{}
 	errOut := &bytes.Buffer{}
+	// Advance the clock across the three runs so LastAttempt is deterministic
+	// (see leagueTestRunnerAt).
+	now := time.Date(2026, 11, 20, 12, 0, 0, 0, time.UTC)
 
-	res := leagueTestRunner(cfg, repo, calls, errOut).RunIngestLeagues(context.Background(), "primary", 75*time.Minute, true, []string{"cfl"})
+	res := leagueTestRunnerAt(cfg, repo, calls, errOut, now).RunIngestLeagues(context.Background(), "primary", 75*time.Minute, true, []string{"cfl"})
 	require.NoError(t, res.Error)
 	assert.Equal(t, map[string]int{"cfl-wire": 1, "both": 1}, calls, "only the CFL sources are polled, each once")
 	assert.Contains(t, errOut.String(), "Selective ingest: leagues cfl")
@@ -103,7 +115,8 @@ func TestRunIngestLeagues_SelectiveRunIsNotAFullRefresh(t *testing.T) {
 	assert.True(t, os.IsNotExist(statErr), "a selective run must not publish the site-wide heartbeat")
 
 	// The default (every active league) is a full run.
-	res = leagueTestRunner(cfg, repo, calls, errOut).RunIngestLeagues(context.Background(), "primary", 75*time.Minute, true, nil)
+	now = now.Add(time.Minute)
+	res = leagueTestRunnerAt(cfg, repo, calls, errOut, now).RunIngestLeagues(context.Background(), "primary", 75*time.Minute, true, nil)
 	require.NoError(t, res.Error)
 	assert.Equal(t, map[string]int{"cfl-wire": 2, "both": 2, "nfl-wire": 1}, calls)
 	full, ok, err := repo.LastSuccess(context.Background())
@@ -114,7 +127,8 @@ func TestRunIngestLeagues_SelectiveRunIsNotAFullRefresh(t *testing.T) {
 	assert.NoError(t, statErr, "a full run publishes the heartbeat")
 
 	// Naming every active league explicitly is a full run too.
-	res = leagueTestRunner(cfg, repo, calls, errOut).RunIngestLeagues(context.Background(), "primary", 75*time.Minute, true, []string{"nfl,cfl"})
+	now = now.Add(time.Minute)
+	res = leagueTestRunnerAt(cfg, repo, calls, errOut, now).RunIngestLeagues(context.Background(), "primary", 75*time.Minute, true, []string{"nfl,cfl"})
 	require.NoError(t, res.Error)
 	last, _, _ = repo.LastAttempt(context.Background())
 	assert.Empty(t, last.LeagueScope)
