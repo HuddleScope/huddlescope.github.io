@@ -9,7 +9,7 @@
     "home": {
       "path": "/",
       "withImages": {
-        "maxBytes": 302000,
+        "maxBytes": 303000,
         "maxRequests": 19,
         "maxImageRequests": 2,
         "maxImageBytes": 40000
@@ -85,7 +85,7 @@
       }
     },
     "league-fbs": {
-      "path": "/ncaa/fbs/",
+      "path": "/ncaa/fbs/ Issue #669 (HS-068): the rotator frame pin grows assets/js/featured.min.js, which loads on the homepage; measured on the same pinned fixture (scripts/visual-test.sh, arm64 container) on this branch: home 302,423 B (cap 302,000 → 303,000); request and image counts unchanged.",
       "withImages": {
         "maxBytes": 227000,
         "maxRequests": 15,

@@ -374,6 +374,82 @@ test('below 720px of content width the slide stacks photo over text', async ({ p
   expect(geo.sameColumn, 'the stacked slide is one column').toBe(true);
 });
 
+test('switching slides never shifts the content below the rotator', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+
+  // Issue #669 / HS-068: the frame must be pinned to the tallest slide —
+  // only meaningful when the fixture slides differ in height (a photo
+  // split slide, a text-only slide, titles from one to three lines). The
+  // measurement unhides every slide for the read and restores the hidden
+  // flags and the pinned frame exactly as they were.
+  const measureHeights = () => page.evaluate(() => {
+    const slides = [...document.querySelectorAll('[data-featured-slide]')];
+    const frameEl = document.querySelector('[data-featured-slides]');
+    const previous = slides.map((s) => s.hidden);
+    const previousMin = frameEl.style.minHeight;
+    frameEl.style.minHeight = '';
+    slides.forEach((s) => { s.hidden = false; });
+    const measured = slides.map((s) => s.getBoundingClientRect().height);
+    slides.forEach((s, i) => { s.hidden = previous[i]; });
+    frameEl.style.minHeight = previousMin;
+    return measured;
+  });
+
+  // The reserved frame and the content below it (the ranked feed).
+  const frame = () => page.evaluate(() => {
+    const root = document.querySelector('[data-featured-rotator]');
+    const ranked = document.querySelector('.ranked-stories');
+    return {
+      frame: document.querySelector('[data-featured-slides]').getBoundingClientRect().height,
+      rotatorBottom: root.getBoundingClientRect().bottom + window.scrollY,
+      rankedTop: ranked.getBoundingClientRect().top + window.scrollY,
+    };
+  });
+
+  const heights = await measureHeights();
+  const tallest = Math.max(...heights);
+  expect(tallest - Math.min(...heights), 'the fixture slides must differ in height').toBeGreaterThan(20);
+
+  const before = await frame();
+  expect(before.frame, 'the script pins the frame to the tallest slide').toBeGreaterThanOrEqual(tallest - 1);
+
+  // Cycle the whole deck forward and back across the wrap: the frame
+  // holds and the content below never moves. The mouse leaves the
+  // rotator after each click so the hover suspension does not hold the
+  // timer; every advance here is manual, and an automatic one has to
+  // hold the frame too (the loop cannot rule one out, which is fine —
+  // the assertions hold either way).
+  for (let i = 0; i < SLIDES * 2; i += 1) {
+    await page.click('[data-featured-next]');
+    await page.mouse.move(5, 5);
+    const now = await frame();
+    expect(Math.abs(now.frame - before.frame), `the frame holds on step ${i}`).toBeLessThan(1);
+    expect(Math.abs(now.rotatorBottom - before.rotatorBottom), `the rotator bottom holds on step ${i}`).toBeLessThan(1);
+    expect(Math.abs(now.rankedTop - before.rankedTop), `the ranked feed never moves on step ${i}`).toBeLessThan(1);
+  }
+  await page.click('[data-featured-prev]');
+  await page.mouse.move(5, 5);
+  const back = await frame();
+  expect(Math.abs(back.rankedTop - before.rankedTop), 'previous navigation also holds the feed').toBeLessThan(1);
+
+  // The same at the stacking width, where the debounced re-measure pins
+  // the frame to the tallest stacked slide: it follows the breakpoint,
+  // then holds while the slides cycle there.
+  await page.setViewportSize({ width: 800, height: 900 });
+  await page.waitForTimeout(400);
+  const stackedTallest = Math.max(...(await measureHeights()));
+  const stacked = await frame();
+  expect(stacked.frame, 'the re-measured frame covers the tallest stacked slide').toBeGreaterThanOrEqual(stackedTallest - 1);
+  for (let i = 0; i < SLIDES; i += 1) {
+    await page.click('[data-featured-next]');
+    await page.mouse.move(5, 5);
+    const now = await frame();
+    expect(Math.abs(now.frame - stacked.frame), `the frame holds stacked on step ${i}`).toBeLessThan(1);
+    expect(Math.abs(now.rankedTop - stacked.rankedTop), `the feed never moves stacked on step ${i}`).toBeLessThan(1);
+  }
+});
+
 test.describe('no JavaScript', () => {
   test.use({ javaScriptEnabled: false });
 
@@ -388,10 +464,14 @@ test.describe('no JavaScript', () => {
         visibleSlides: [...root.querySelectorAll('[data-featured-slide]')].filter((s) => s.offsetParent !== null).length,
         controlsShown: !!controls && !controls.hidden && controls.offsetParent !== null,
         position: root.querySelector('[data-featured-position]')?.textContent?.trim() ?? null,
+        // Issue #669 / HS-068: the frame pin is a script behaviour; the
+        // server-rendered page reserves nothing.
+        pinnedFrame: root.querySelector('[data-featured-slides]').style.minHeight,
       };
     });
     expect(state.visibleSlides, 'without the script every slide renders in order').toBe(SLIDES);
     expect(state.controlsShown, 'navigation without the script would be dead').toBe(false);
     expect(state.position, 'the static page still tells how many stories are up').toBe(`1 / ${SLIDES}`);
+    expect(state.pinnedFrame, 'without the script nothing is pinned').toBe('');
   });
 });

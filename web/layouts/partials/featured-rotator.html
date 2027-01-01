@@ -23,7 +23,10 @@
        make a screen reader re-announce. The lead image loads eagerly,
        every other slide's image is lazy. A story without an image it may
        show gets the text-only layout — story-media renders nothing, so no
-       empty frame is reserved. */ -}}
+       empty frame is reserved. The script also pins the slides frame to
+       the tallest slide's height, re-measured on every switch (issue
+       #669 / HS-068), so switching slides never shifts the ranked feed
+       below. */ -}}
 {{- $slides := .slides }}
 {{- $n := len $slides }}
 <section class="featured-story" data-featured-rotator aria-labelledby="home-heading">

@@ -173,6 +173,13 @@ label, a short excerpt, publisher attribution and one quiet relevance hint.
   the feed in rank order by itself.
 - Below 720 px of feed width the slide stacks photo over text; a story
   without an image it may shows renders no empty frame.
+- **A frame that never moves** (issue #669 / HS-068): the script pins the
+  slides frame to the tallest slide's height, re-measured on every switch
+  (and on resize and after the web fonts land), so switching slides never
+  shifts the ranked feed below — the re-measure per switch also absorbs
+  late layout changes such as the save buttons `story-cards.js` reveals.
+  Without JavaScript nothing is pinned and the stacked fallback is
+  untouched.
 
 ### Sidebar Trending and Latest tabs (issue #563)
 

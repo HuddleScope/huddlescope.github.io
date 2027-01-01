@@ -1,10 +1,11 @@
-// Unit tests of the featured-rotator helpers (issue #593 / HS-RD-15): the
-// pure pieces of web/assets/js/featured.js — the wrap-around slide index,
-// the Pause/Play control state and the reduced-motion start. Run with
+// Unit tests of the featured-rotator helpers (issues #593 / HS-RD-15 and
+// #669 / HS-068): the pure pieces of web/assets/js/featured.js — the
+// wrap-around slide index, the Pause/Play control state, the reduced-motion
+// start and the reserved-frame helpers. Run with
 // `node --test tests/js/*.test.mjs` (scripts/site-test.sh does). The
 // browser behaviour (the five-second timer, hover/offscreen/focus
-// suspension, the timer handover) is covered by tests/visual/
-// featured.spec.mjs.
+// suspension, the timer handover, the pinned frame) is covered by
+// tests/visual/featured.spec.mjs.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
@@ -50,3 +51,14 @@ test('reduced motion starts the page paused', () => {
   assert.equal(featured.startsPlaying(true), false);
   assert.equal(featured.startsPlaying(false), true);
 });
+
+test('tallestOf picks the tallest measured slide height', () => {
+  // Issue #669 / HS-068: the reserved frame is the tallest slide.
+  assert.equal(featured.tallestOf([320, 412, 288]), 412);
+  assert.equal(featured.tallestOf([412]), 412);
+  // An empty, missing or junk list reserves nothing.
+  assert.equal(featured.tallestOf([]), 0);
+  assert.equal(featured.tallestOf(null), 0);
+  assert.equal(featured.tallestOf([0, 'x', NaN, Infinity, 120]), 120);
+});
+
