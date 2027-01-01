@@ -1,0 +1,82 @@
+# Weekly per-league story freshness report (issue #652 / HS-047).
+#
+# A green deployment does not prove fresh content. This workflow runs
+# scripts/freshness-report.sh against production and the snapshot artifact of
+# the newest successful `Publish site` run, so the per-league "newest story"
+# timestamps and the served-generation identity are verified weekly without
+# manual digging (docs/league-freshness.md). Read-only: no Turso credentials,
+# no package pushes. Never blocks merges or deploys; only monitoring.
+
+name: Freshness report
+
+on:
+  schedule:
+    # Mondays 07:23 UTC: after the daily Snapshot publish (06:23 UTC) so the
+    # report reflects the newest committed state of the week's start.
+    - cron: '23 7 * * 1'
+  # Manual dispatch runs the exact same report on demand.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  report:
+    name: Per-league freshness report
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      # The snapshot artifact of the newest successful publication carries the
+      # per-league story timestamps. Actions artifacts are retained 7 days,
+      # which covers the weekly cadence; a missing artifact is a warning (the
+      # production comparison still runs), never a hard failure.
+      - name: Download the newest snapshot artifact
+        id: artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          RUN_ID=$(gh run list --workflow publish-site.yml --branch main \
+            --json databaseId,conclusion --jq '[.[] | select(.conclusion == "success")][0].databaseId')
+          if [ -z "$RUN_ID" ]; then
+            echo "::warning::No successful Publish site run found; skipping the artifact comparison"
+            echo "path=" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "Downloading the snapshot artifact of run $RUN_ID..."
+          mkdir -p dist/freshness
+          gh run download "$RUN_ID" -R "$GITHUB_REPOSITORY" \
+            --pattern 'snapshot.tar.gz' -D dist/freshness || {
+              echo "::warning::Run $RUN_ID has no downloadable snapshot artifact (expired?); skipping the artifact comparison"
+              echo "path=" >> "$GITHUB_OUTPUT"
+              exit 0
+            }
+          ARTIFACT=$(find dist/freshness -name 'snapshot.tar.gz' | head -1)
+          echo "path=$ARTIFACT" >> "$GITHUB_OUTPUT"
+
+      - name: Run the freshness report
+        run: |
+          set -euo pipefail
+          ARGS=(--url https://huddlescope.github.io --format markdown)
+          if [ -n "${{ steps.artifact.outputs.path }}" ]; then
+            ARGS+=(--artifact "${{ steps.artifact.outputs.path }}")
+          fi
+          bash scripts/freshness-report.sh "${ARGS[@]}" | tee dist/freshness-report.md
+          {
+            echo "### Per-league freshness report"
+            echo ""
+            cat dist/freshness-report.md
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload the report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: freshness-report-${{ github.run_id }}
+          path: dist/freshness-report.md
+          retention-days: 30
+          if-no-files-found: warn
