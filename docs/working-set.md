@@ -51,16 +51,25 @@ can never present as an empty catalogue or a stale cross-cycle set.
 ## Capacity guardrails
 
 Defaults (`domain.DefaultWorkingSet*`) bound the expanded working set, not
-the on-disk database size — the December 8 diagnostic found 10,394 of 14,124
-story rows inside the 14-day window, and on-disk size is not a RAM estimate:
+the on-disk database size, and on-disk size is not a RAM estimate. The
+December 8 diagnostic found 10,394 of 14,124 story rows inside the 14-day
+window; by 2026-12-31 multi-league coverage had grown the window to 21,332
+stories, exceeding the old 20,000 bound and failing the daily Snapshot
+publish (issue #650). The bounds below are sized against that measured
+volume:
 
 | Bound | Default |
 | --- | --- |
-| `MaxStories` | 20,000 |
+| `MaxStories` | 30,000 |
 | `MaxArticles` | 50,000 |
 | `MaxRules` | 2,000 |
 | `MaxTombstones` | 5,000 |
-| `MaxBytes` | 32 MiB (estimated) |
+| `MaxBytes` | 64 MiB (estimated) |
+
+The 2027-01-01 export (run 53129036803) serialized 7,629 window stories
+into ~6.9 MB of `stories.json` (~0.9 KB/story), so the 14-day window at
+~21.3k stories carries ~19 MB of story payload alone; 64 MiB covers stories
+plus linked articles with headroom.
 
 A zero bound takes the default; a negative bound is a configuration error.
 
