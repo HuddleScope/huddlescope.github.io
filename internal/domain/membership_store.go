@@ -208,6 +208,29 @@ func (v MembershipValidation) Problems() []string {
 	return out
 }
 
+// SetCompetitionsInStoryData returns data with its "competitions" key set to
+// m, every other key kept byte for byte. A nil or zero membership removes the
+// key. It is the shared write path of the membership backfill and the
+// competition reclassification (issue #667).
+func SetCompetitionsInStoryData(data []byte, m *CompetitionMembership) ([]byte, error) {
+	obj := map[string]json.RawMessage{}
+	if len(data) > 0 {
+		if err := json.Unmarshal(data, &obj); err != nil {
+			return nil, fmt.Errorf("decode story_data: %w", err)
+		}
+	}
+	if m == nil || m.IsZero() {
+		delete(obj, "competitions")
+	} else {
+		b, err := json.Marshal(m)
+		if err != nil {
+			return nil, err
+		}
+		obj["competitions"] = b
+	}
+	return json.Marshal(obj)
+}
+
 // MembershipRowState is a row's membership state: what the backfill writes
 // (Next) and what the rollback restores (Prev).
 type MembershipRowState struct {
@@ -240,6 +263,7 @@ const (
 	ReasonNoSourceStory    = "no_source_story"      // article without its entry
 	ReasonUnreadable       = "unreadable_record"    // story_data cannot be decoded
 	ReasonURLKeyOnly       = "url_key_only"         // only the url_key was missing
+	ReasonReclassified     = "reclassified"         // membership rewritten by competition reclassification (issue #667)
 )
 
 // MembershipPlan is the backfill plan (issue #307).
@@ -276,6 +300,10 @@ type MembershipStore interface {
 	Validate(ctx context.Context, known []string) (MembershipValidation, error)
 	// RebuildIndex recomputes the league index from the stored rows.
 	RebuildIndex(ctx context.Context) error
+	// ListClassifiableStories returns every stored, non-quarantined, readable
+	// story with the fields competition reclassification needs (issue #667):
+	// identity, stored metadata, membership status and stored membership.
+	ListClassifiableStories(ctx context.Context) ([]StoredClassifiableRecord, error)
 	Close() error
 }
 
