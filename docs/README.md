@@ -51,6 +51,7 @@ publishes it as an immutable JSON snapshot that Hugo renders.
 | [../schema/snapshot/v1/README.md](../schema/snapshot/v1/README.md) | The JSON Schema files of contract v1 |
 | [../web/README-data.md](../web/README-data.md) | The site data files Hugo renders and their guarantees |
 | [rss-publication.md](rss-publication.md) | The site's own RSS 2.0 feeds (RSS-OUT series) |
+| [publish-duration.md](publish-duration.md) | The 12-min vs 20-min `Publish site` duration pattern: measured correlation with backup-ingest activation, and the no-action verdict (HS-052) |
 
 How a snapshot reaches GitHub Pages (supervisor → publish → deploy) is in the
 runbook: [Publication architecture at a glance](ops-runbook.md#publication-architecture-at-a-glance).

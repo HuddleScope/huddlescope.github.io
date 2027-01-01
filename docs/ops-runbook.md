@@ -246,6 +246,12 @@ the trusted-event guard.
 `site.yml` is fixture-only verification (manual dispatch, no secrets, no
 Pages). CI runs the same fixture checks on every PR.
 
+**Run duration.** Successful runs alternate between ~12–13 min and ~20–22 min
+depending on whether the backup ingest did real work; every run's job summary
+now records `Backup ingest: ran/skipped` so the split is visible per run. The
+full two-week measurement and the no-action verdict are in
+[publish-duration.md](publish-duration.md).
+
 ### Pages configuration
 
 - Environment: `github-pages` (used by the `deploy` job)
