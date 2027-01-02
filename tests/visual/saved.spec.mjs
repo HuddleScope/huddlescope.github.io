@@ -277,6 +277,57 @@ test.describe('the /saved/ page', () => {
     await expect(badge(page)).toBeHidden();
   });
 
+  // Issue #671 (HS-070): the bounded local snapshot. Saving a story
+  // captures a strict text+figure projection of its shell; the copy
+  // outlives the coverage window, so the card still renders after the
+  // index entry and the shell are gone, and the badge stays honest.
+  test('a bookmarked story still renders from its copy after the window rolls', async ({ page }) => {
+    await page.goto('/');
+    await page.click('article[data-story="visual-injury-report"] ' + TOGGLE);
+    // The snapshot captures off the card's own shell fetch.
+    await page.waitForFunction(() => {
+      const raw = localStorage.getItem('huddlescope:saved-copies:v1');
+      return !!raw && raw.includes('visual-injury-report');
+    });
+    // The window rolls: the index entry and the shell both disappear.
+    await page.route('**/search/index.json', async (route) => {
+      const response = await route.fetch();
+      const body = await response.json();
+      body.entries = body.entries.filter((e) => e.i !== 'visual-injury-report');
+      await route.fulfill({ json: body });
+    });
+    await page.route(
+      (url) => url.pathname.startsWith('/stories/week-12-injury-report-'),
+      (route) => route.abort()
+    );
+    await page.goto('/saved/');
+    await expect(page.locator('[data-saved-list] article.story-card')).toHaveCount(1);
+    await expect(page.locator('[data-saved-list]')).toContainText('Week 12 injury report');
+    await expect(page.locator('[data-saved-expired]')).toBeHidden();
+    await page.goto('/');
+    await expect(badge(page)).toHaveText('1');
+  });
+
+  test('an oversized copy store evicts its oldest copies without losing the ID list', async ({ page }) => {
+    await page.goto('/');
+    await page.evaluate(() => {
+      const big = (id) => ({
+        i: id, s: id, u: '', t: 'Copy ' + id, lg: '', src: '', at: '',
+        sum: '', img: '', credit: '', body: 'x'.repeat(200000)
+      });
+      localStorage.setItem('huddlescope:saved-copies:v1', JSON.stringify([big('old-1'), big('old-2'), big('old-3')]));
+      localStorage.setItem('huddlescope:saved:v1', JSON.stringify(['old-3', 'visual-injury-report']));
+    });
+    await page.goto('/saved/');
+    // The oversized store re-evicts on read: old-1 and old-2 are gone,
+    // old-3 still renders from its copy, the index-resolvable story
+    // still renders, and nothing is reported expired.
+    await expect(page.locator('[data-saved-list] article.story-card')).toHaveCount(2);
+    await expect(page.locator('[data-saved-list]')).toContainText('Copy old-3');
+    await expect(page.locator('[data-saved-list]')).toContainText('Week 12 injury report');
+    await expect(page.locator('[data-saved-expired]')).toBeHidden();
+  });
+
   test('corrupt stored data migrates to the empty state', async ({ page }) => {
     await page.goto('/');
     await page.evaluate(() => localStorage.setItem('huddlescope:saved:v1', '{"not":"an array"}'));

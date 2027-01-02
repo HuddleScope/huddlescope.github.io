@@ -431,7 +431,7 @@ writes — and get one merged, newest-first feed across those teams:
 ### Saved stories and reading history (issue #567)
 
 A reader can bookmark stories and keep a reading history **on the
-device** — no account, no server writes, never an article body:
+device** — no account, no server writes:
 
 - **The toggle**: `partials/bookmark-toggle.html` renders the labeled
   save/unsaved button inside the story card slot
@@ -499,6 +499,25 @@ device** — no account, no server writes, never an article body:
   The page carries a standing note about the window next to the list, and
   the expired note grows a sentence pointing at the same fact. The
   expired report itself is unchanged: reported, never silently dropped.
+- **The bounded local snapshot** (issue #671 / HS-070): saving a story
+  captures a strict text+figure projection of its shell — headline,
+  excerpt, first-reported date, first publisher, league, the story-media
+  figure's image and credit, and a bounded body (the excerpt plus the
+  coverage list's publisher/headline/date text) — under
+  `huddlescope:saved-copies:v1`. This **reverses the earlier "never an
+  article body" decision** for the snapshot scope only: the copy is
+  strict text and figure fields of HuddleScope's own story page, never
+  publisher HTML, never sent anywhere (the GET-only discipline is
+  intact), capped at 64 KB of body per story and 500 KB in total with
+  oldest-first (LRU) eviction, and blocked or quota-exceeded storage
+  degrades to the ID-only behaviour with the existing session note.
+  `/saved/` renders copies first and falls back to the search index for
+  legacy ID-only saves; a story is reported expired only when neither
+  carries it. Saving on the story detail page reads the page already on
+  screen (zero fetches); saving from a card fetches its shell once;
+  the `/saved/` render captures copies for legacy saves off the shell
+  fetches the #638 image path already makes (still at most one fetch per
+  story per session).
 - Masthead: **Saved** joins the server-rendered navigation (`hugo.toml`
   menu weight 27, the Explore disclosure is its narrow-screen home) plus
   a direct masthead action with the reserved count badge

@@ -8,9 +8,9 @@
 // its server-rendered empty state. The stored values are STABLE IDs —
 // the snapshot story IDs the cards already carry in data-story — kept on
 // the device through the shared preference helper (assets/js/prefs.js,
-// scopes "saved" and "history"): no account, no server writes, and never
-// an article body. The /saved/ page resolves titles from the public
-// search index (/search/index.json), fetched on first use only.
+// scopes "saved" and "history"): no account, no server writes. The
+// /saved/ page resolves titles from the public search index
+// (/search/index.json), fetched on first use only.
 //
 // Issue #638 (HS-044): story images on the saved cards. The shared
 // search index stays image-free on purpose (the search dialog fetches it
@@ -36,6 +36,22 @@
 // of counting expired bookmarks. The /saved/ page also carries a
 // standing note about the window, and the expired note grows a sentence
 // pointing at the same fact.
+//
+// Issue #671 (HS-070): a bounded local copy of each bookmarked story.
+// A story leaves the coverage window and takes its search-index entry
+// with it, so a bookmark would outlive the only machine-readable trace
+// of the story it points at. Saving a story now captures a snapshot
+// projection of its shell — headline, excerpt, first-reported date,
+// first publisher, league, the story-media figure's image and credit,
+// and a bounded body (excerpt plus the coverage list's text) — under a
+// third prefs scope ("saved-copies"). This reverses the earlier "never
+// an article body" decision, recorded in web/README-site.md: the copy
+// is strict text and figure fields of HuddleScope's own page, never
+// publisher HTML, never sent anywhere, capped per story and in total
+// with oldest-first eviction, and blocked storage degrades to the
+// ID-only behaviour. /saved/ renders copies first and falls back to the
+// index for legacy saves; a story is expired only when neither carries
+// it.
 //
 // The reading history stays a count line (issue #638 note): if it ever
 // renders as cards, it resolves its images through this same shell path.
@@ -101,6 +117,14 @@
   // Issue #638: the shell fetches stay bounded — this many in flight at
   // once, at most one request per saved story ID per page session.
   var SHELL_CONCURRENCY = 4;
+
+  // Issue #671: the bounded local snapshot. A copy is a strict text and
+  // figure projection of the story shell — never publisher HTML. The
+  // body is capped per story, the whole store is capped in total, and
+  // the oldest copies are evicted first: the same bounded-list
+  // discipline as the ID lists above.
+  var COPY_BODY_MAX = 65536;
+  var COPY_TOTAL_MAX = 500000;
 
   // ------------------------------------------------------------------
   // Pure helpers (the unit tests pin these).
@@ -180,17 +204,32 @@
   //               stores them under the "saved-expired" scope so the
   //               masthead badge can subtract them on every page
   function buildSavedList(ids, index) {
+    return resolveSaved(ids, index, null);
+  }
+
+  // Issue #671 (HS-070): the /saved/ resolution order. A saved ID is
+  // rendered from its stored copy when there is one — the copy outlives
+  // the coverage window — otherwise from the search index (the legacy
+  // ID-only saves), and only when neither carries the story is it
+  // reported expired. The item shape is the same for both sources, so
+  // the card builder and the plain-list fallback stay untouched.
+  function resolveSaved(ids, index, copies) {
     var entries = (index && index.entries) || [];
     var byId = {};
     for (var i = 0; i < entries.length; i++) {
       var e = entries[i];
       if (e && typeof e.i === 'string' && e.i !== '' && !byId[e.i]) byId[e.i] = e;
     }
+    var byCopy = {};
+    for (i = 0; i < (copies || []).length; i++) {
+      var c = copies[i];
+      if (c && typeof c.i === 'string' && c.i !== '' && !byCopy[c.i]) byCopy[c.i] = c;
+    }
     var items = [];
     var expired = 0;
     var expiredIds = [];
     for (i = 0; i < (ids || []).length; i++) {
-      var hit = byId[ids[i]];
+      var hit = byCopy[ids[i]] || byId[ids[i]];
       if (hit) {
         // src rides along for the card's publisher attribution
         // (issue #606); the plain-list fallback ignores it.
@@ -206,6 +245,82 @@
       return a.at < b.at ? 1 : a.at > b.at ? -1 : (a.s || '') < (b.s || '') ? -1 : 1;
     });
     return { items: items, expired: expired, expiredIds: expiredIds };
+  }
+
+  // Issue #671: the stored copy list is validated on read, like the ID
+  // lists: corrupt entries drop, a hand-edited body is re-capped, and an
+  // oversized store evicts its oldest copies instead of failing.
+  function normalizeCopy(c) {
+    return {
+      i: c.i,
+      s: typeof c.s === 'string' ? c.s : '',
+      u: typeof c.u === 'string' ? c.u : '',
+      t: typeof c.t === 'string' ? c.t : '',
+      lg: typeof c.lg === 'string' ? c.lg : '',
+      src: typeof c.src === 'string' ? c.src : '',
+      at: typeof c.at === 'string' ? c.at : '',
+      sum: typeof c.sum === 'string' ? c.sum : '',
+      img: typeof c.img === 'string' ? c.img : '',
+      credit: typeof c.credit === 'string' ? c.credit : '',
+      body: typeof c.body === 'string' ? c.body.slice(0, COPY_BODY_MAX) : ''
+    };
+  }
+
+  function parseCopies(raw) {
+    var list = [];
+    if (typeof raw !== 'string' || raw === '') return list;
+    var parsed;
+    try {
+      parsed = JSON.parse(raw);
+    } catch (err) {
+      return list;
+    }
+    if (!Array.isArray(parsed)) return list;
+    for (var i = 0; i < parsed.length; i++) {
+      var c = parsed[i];
+      if (!c || typeof c !== 'object' || Array.isArray(c)) continue;
+      if (typeof c.i !== 'string' || c.i === '') continue;
+      list.push(normalizeCopy(c));
+    }
+    return evictCopies(list);
+  }
+
+  function serializeCopies(copies) {
+    try {
+      return JSON.stringify(copies || []);
+    } catch (err) {
+      return '[]';
+    }
+  }
+
+  function copySize(copy) {
+    try {
+      return JSON.stringify(copy).length;
+    } catch (err) {
+      return COPY_TOTAL_MAX;
+    }
+  }
+
+  // Oldest-first eviction (the array order is the LRU order: captures
+  // append, touches move to the end).
+  function evictCopies(copies) {
+    var total = 0;
+    for (var i = 0; i < copies.length; i++) total += copySize(copies[i]);
+    while (copies.length && total > COPY_TOTAL_MAX) {
+      total -= copySize(copies.shift());
+    }
+    return copies;
+  }
+
+  // LRU touch: a re-captured copy replaces its older entry and moves to
+  // the newest end of the store, so eviction always drops the oldest.
+  function touchCopy(copies, copy) {
+    var list = [];
+    for (var i = 0; i < (copies || []).length; i++) {
+      if (copies[i] && copies[i].i !== copy.i) list.push(copies[i]);
+    }
+    list.push(copy);
+    return evictCopies(list);
   }
 
   // Issue #670 (HS-069): the honest badge count — the saved stories the
@@ -237,6 +352,60 @@
   function storyUrl(base, slug) {
     var prefix = base == null || base === '' ? '/stories/' : String(base);
     return prefix + encodeURIComponent(slug || '') + '/';
+  }
+
+  // Issue #671: the snapshot projection of a story shell. Strict text
+  // and figure fields only — never publisher HTML, never the page's
+  // scripts: headline, excerpt, first-reported date, first publisher,
+  // league, the story-media figure's image and credit, and a bounded
+  // body (the excerpt plus the coverage list's publisher/headline/date
+  // text). Null when the page carries no headline (not a story shell,
+  // or a 404 stub).
+  function copyFromDoc(doc, id, slug, url) {
+    if (!doc || !doc.querySelector) return null;
+    // A story shell, and nothing else: the league pages, sections and
+    // 404s carry a headline too, and a copy of the wrong page is worse
+    // than no copy.
+    if (!doc.querySelector('[data-story-page], .story-detail')) return null;
+    var heading = doc.querySelector('.story-detail-header h1, h1.content-title');
+    if (!heading) return null;
+    function text(node) {
+      return node ? node.textContent.replace(/\s+/g, ' ').trim() : '';
+    }
+    function sans(clone, skip) {
+      var junk = clone.querySelectorAll(skip);
+      for (var i = 0; i < junk.length; i++) junk[i].parentNode.removeChild(junk[i]);
+      return text(clone);
+    }
+    var excerptNode = doc.querySelector('.story-excerpt');
+    var excerpt = excerptNode ? sans(excerptNode.cloneNode(true), '.story-excerpt-source') : '';
+    var bodyParts = [];
+    if (excerpt) bodyParts.push(excerpt);
+    var items = doc.querySelectorAll('.coverage-item');
+    for (var i = 0; i < items.length; i++) {
+      var head = items[i].querySelector('a.coverage-headline');
+      var headText = head ? sans(head.cloneNode(true), 'span[aria-hidden], span.visually-hidden') : '';
+      var line = text(items[i].querySelector('.coverage-publisher')) +
+        (headText ? ' — ' + headText : '') +
+        (text(items[i].querySelector('time.coverage-date')) ? ' ' + text(items[i].querySelector('time.coverage-date')) : '');
+      if (line.trim()) bodyParts.push(line.trim());
+    }
+    var meta = doc.querySelector('.story-detail-meta time[datetime]');
+    var figure = doc.querySelector('figure.story-media[data-story-media]');
+    var img = figure ? figure.querySelector('img') : null;
+    return {
+      i: id || '',
+      s: slug || '',
+      u: url || '',
+      t: text(heading),
+      lg: text(doc.querySelector('.league-label')),
+      src: text(doc.querySelector('.coverage-publisher')),
+      at: meta ? meta.getAttribute('datetime') || '' : '',
+      sum: excerpt,
+      img: img ? img.getAttribute('src') || '' : '',
+      credit: figure ? text(figure.querySelector('figcaption.story-media-credit')) : '',
+      body: bodyParts.join('\n').slice(0, COPY_BODY_MAX)
+    };
   }
 
   // Issue #638: the saved stories whose shell has not been resolved yet
@@ -437,7 +606,10 @@
       if (status) status.textContent = errorText();
       return;
     }
-    var result = buildSavedList(state.saved, state.index);
+    // Issue #671 (HS-070): copies first (they outlive the window), the
+    // index for legacy ID-only saves, expired only when neither carries
+    // the story.
+    var result = resolveSaved(state.saved, state.index, state.copies);
     // Issue #670 (HS-069): the expired set is recomputed from scratch on
     // every render — the saved IDs the index could not resolve — and
     // stored so the masthead badge can subtract it on every page.
@@ -539,11 +711,15 @@
       var parsed = new DOMParser().parseFromString(html, 'text/html');
       var figure = parsed.querySelector('figure.story-media[data-story-media]');
       var image = cards.mediaFromFigure(figure);
-      if (!image) {
-        done(null);
-        return;
-      }
-      done({ image: image, figcaption: figure.querySelector('figcaption') || null });
+      // The parsed shell rides along for the issue #671 snapshot
+      // capture: the image path's fetch is the one fetch, and the
+      // capture reads the copy fields off the same document. A shell
+      // without an eligible figure still carries the copy's text.
+      done({
+        image: image || null,
+        figcaption: figure ? figure.querySelector('figcaption') || null : null,
+        doc: parsed
+      });
     }, function () {
       done(null);
     });
@@ -557,7 +733,7 @@
     var hit = state.shells[slug];
     var cards = storyCards();
     var list = doc.querySelector('[data-saved-list]');
-    if (!hit || !cards || !list) return;
+    if (!hit || !hit.image || !cards || !list) return;
     var ids = state.shellIds[slug] || [];
     var articles = list.querySelectorAll('article[data-story]');
     for (var i = 0; i < articles.length; i++) {
@@ -601,10 +777,125 @@
           delete state.shellInflight[s];
           state.shells[s] = hit;
           attachShell(doc, state, s);
+          captureFromShell(state, s, hit && hit.doc, storyUrl(base, s));
           pumpShells(doc, state, base);
         });
       })(slug);
     }
+  }
+
+  // Issue #671: best-effort snapshot capture. The shell the image path
+  // already fetched is the copy's source: every saved ID on this slug
+  // without a stored copy gets one. A missing shell or a blocked store
+  // just leaves the ID-only behaviour in place — capture is never
+  // reported and never retried within the session.
+  function captureFromShell(state, slug, doc, url) {
+    if (!doc) return;
+    var store = prefs();
+    if (!store || !store.persistent) return;
+    var ids = state.shellIds[slug] || [];
+    var copies = state.copies;
+    var touched = false;
+    for (var i = 0; i < ids.length; i++) {
+      var have = false;
+      for (var j = 0; j < copies.length; j++) {
+        if (copies[j].i === ids[i]) {
+          have = true;
+          break;
+        }
+      }
+      if (have) continue;
+      var copy = copyFromDoc(doc, ids[i], slug, url);
+      if (!copy) continue;
+      copies = touchCopy(copies, copy);
+      touched = true;
+    }
+    if (touched) {
+      state.copies = copies;
+      store.set('saved-copies', serializeCopies(copies));
+    }
+  }
+
+  // Issue #671: capture the snapshot when a story is saved. On the story
+  // detail page the current document is the shell (zero fetches); on a
+  // card its link is, and the shell is fetched once, GET-only like the
+  // rest of this file. Blocked storage skips the fetch entirely: the
+  // session degrades to the ID-only behaviour instead of fetching for a
+  // store that cannot keep the copy.
+  function captureOnSave(doc, state, button, id) {
+    var store = prefs();
+    if (!store || !store.persistent) return;
+    if (button.closest('[data-story-page]')) {
+      var path = doc.location ? doc.location.pathname : '';
+      var slug = path.replace(/\/+$/, '').split('/').pop() || '';
+      saveCopy(state, copyFromDoc(doc, id, slug, doc.location ? doc.location.href : ''));
+      return;
+    }
+    // Cards carry the story ID, never the slug (the headline links the
+    // publisher, not the story page), so the slug is resolved through
+    // the public search index — the same source the /saved/ page uses,
+    // fetched at most once per page session and never cached on a
+    // failure — and then the shell. Best effort at every step: a missing
+    // index or shell just leaves the ID-only behaviour in place.
+    if (typeof fetch !== 'function' || typeof DOMParser === 'undefined') return;
+    var form = doc.querySelector('[data-search-index]');
+    var url = form ? form.getAttribute('data-search-index') || '' : '';
+    if (url === '') return;
+    var base = (form.getAttribute('data-stories-base') || '/stories/');
+    if (!state.indexFetch) {
+      state.indexFetch = new Promise(function (resolve) {
+        fetchIndex(url, function (index) {
+          resolve(index || null);
+        });
+      }).then(function (index) {
+        if (!index) state.indexFetch = null; // do not cache a failure
+        return index;
+      });
+    }
+    state.indexFetch.then(function (index) {
+      var slug = '';
+      var entries = (index && index.entries) || [];
+      for (var i = 0; i < entries.length; i++) {
+        if (entries[i] && entries[i].i === id) {
+          slug = entries[i].s || '';
+          break;
+        }
+      }
+      if (slug === '') return;
+      var shellUrl = storyUrl(base, slug);
+      fetch(shellUrl, { credentials: 'omit' }).then(function (response) {
+        if (!response.ok) throw new Error('status ' + response.status);
+        return response.text();
+      }).then(function (html) {
+        saveCopy(state, copyFromDoc(new DOMParser().parseFromString(html, 'text/html'), id, slug, shellUrl));
+      }, function () {
+        // Best effort: the copy is missing until the next /saved/ render.
+      });
+    }, function () {
+      // Best effort: the index is unavailable, no copy this time.
+    });
+  }
+
+  function saveCopy(state, copy) {
+    if (!copy || !copy.i) return;
+    var store = prefs();
+    if (!store || !store.persistent) return;
+    state.copies = touchCopy(state.copies, copy);
+    store.set('saved-copies', serializeCopies(state.copies));
+  }
+
+  // Removal deletes the copy with the ID: a copy without its bookmark is
+  // dead weight, and the LRU store must not keep evicting around it.
+  function dropCopy(state, id) {
+    var store = prefs();
+    if (!store || !store.persistent) return;
+    var copies = [];
+    for (var i = 0; i < state.copies.length; i++) {
+      if (state.copies[i].i !== id) copies.push(state.copies[i]);
+    }
+    if (copies.length === state.copies.length) return;
+    state.copies = copies;
+    store.set('saved-copies', serializeCopies(copies));
   }
 
   function renderHistory(doc, state) {
@@ -658,6 +949,9 @@
       // Issue #670 (HS-069): the saved IDs the last /saved/ render could
       // not resolve against the index (the honest-badge subtraction).
       expired: parseStored(store.get('saved-expired'), MAX_SAVED),
+      // Issue #671 (HS-070): the bounded local snapshot store, LRU
+      // ordered; validated and re-evicted on read like every other list.
+      copies: parseCopies(store.get('saved-copies')),
       index: null,
       failed: false,
       // Issue #638: the shell cache (slug -> figure data, null when the
@@ -665,6 +959,10 @@
       // and the last rendered items the late figures attach to.
       shells: {},
       shellInflight: {},
+      // Issue #671: the search index promise for capture-on-save (the
+      // slug behind a card's story ID); null means "not fetched (or a
+      // failure, which is never cached)".
+      indexFetch: null,
       shellQueue: [],
       shellActive: 0,
       shellIds: {},
@@ -704,6 +1002,13 @@
       var result = toggleId(state.saved, id, MAX_SAVED);
       state.saved = result.ids;
       store.set('saved', serialize(state.saved));
+      // Issue #671 (HS-070): saving captures the snapshot, removing
+      // deletes the copy with the ID.
+      if (result.saved) {
+        captureOnSave(doc, state, button, id);
+      } else {
+        dropCopy(state, id);
+      }
       setBookmarkStates(doc, state.saved);
       updateCount(doc, viewableCount(state.saved, state.expired));
       if (doc.querySelector('[data-saved-page]')) renderPage(doc, state);
@@ -725,6 +1030,10 @@
     toggleId: toggleId,
     addToHistory: addToHistory,
     buildSavedList: buildSavedList,
+    resolveSaved: resolveSaved,
+    parseCopies: parseCopies,
+    serializeCopies: serializeCopies,
+    touchCopy: touchCopy,
     viewableCount: viewableCount,
     pendingShells: pendingShells,
     storyUrl: storyUrl,
