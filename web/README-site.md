@@ -485,6 +485,20 @@ device** — no account, no server writes, never an article body:
   and it would duplicate the build-time policy resolution the shell
   already applied. The reading history stays a count line; if it ever
   renders as cards, it resolves its images through this same shell path.
+- **Honest counts and the coverage window** (issue #670 / HS-069): a
+  story leaves the coverage window (~7 days in production, #622 /
+  HS-038) together with its search-index entry, so a bookmark outlives
+  its story by exactly the window length. The `/saved/` render records
+  the saved IDs the index could not resolve under
+  `huddlescope:saved-expired:v1` — a replace-not-append set that
+  converges as the window rolls — and the masthead badge subtracts that
+  intersection on every page, so the badge agrees with what `/saved/`
+  renders instead of counting expired bookmarks. The badge can be
+  briefly stale between `/saved/` visits; that is accepted, and the
+  GET-only discipline is preserved (no index fetch just for a badge).
+  The page carries a standing note about the window next to the list, and
+  the expired note grows a sentence pointing at the same fact. The
+  expired report itself is unchanged: reported, never silently dropped.
 - Masthead: **Saved** joins the server-rendered navigation (`hugo.toml`
   menu weight 27, the Explore disclosure is its narrow-screen home) plus
   a direct masthead action with the reserved count badge

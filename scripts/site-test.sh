@@ -3393,6 +3393,17 @@ if grep -nE 'innerHTML|insertAdjacentHTML|document\.write|localStorage|sessionSt
 fi
 grep -q 'HSPrefs' "$SRC_WEB_DIR/assets/js/saved.js" \
   || rd10_fail "the saved script must store through the shared preference helper"
+# Issue #670 (HS-069): the saved page explains the coverage window next to
+# the list, and the script records the expired set the masthead badge
+# subtracts on every page (honest counts, no index fetch just for a badge).
+grep -q 'data-saved-window' "$RD10_OUT/saved/index.html" \
+  || rd10_fail "the saved page must carry the coverage-window note (issue #670)"
+grep -q 'HuddleScope keeps roughly the last 7 days of coverage' "$RD10_OUT/saved/index.html" \
+  || rd10_fail "the coverage-window note must name the window (issue #670)"
+grep -q "saved-expired" "$SRC_WEB_DIR/assets/js/saved.js" \
+  || rd10_fail "the saved script must record the expired set for the badge (issue #670)"
+grep -q 'viewableCount' "$SRC_WEB_DIR/assets/js/saved.js" \
+  || rd10_fail "the masthead badge must subtract the expired set (issue #670)"
 check_internal_links "$RD10_OUT"
 log "PASS: HS-RD-10 saved bookmarks and reading history"
 

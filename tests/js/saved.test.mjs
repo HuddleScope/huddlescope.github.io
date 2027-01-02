@@ -31,7 +31,7 @@ const INDEX = {
 test('the module exposes its bounds and helpers', () => {
   assert.equal(sw.MAX_SAVED, 100);
   assert.equal(sw.MAX_HISTORY, 200);
-  for (const fn of ['parseStored', 'serialize', 'toggleId', 'addToHistory', 'buildSavedList', 'storyUrl', 'initAll']) {
+  for (const fn of ['parseStored', 'serialize', 'toggleId', 'addToHistory', 'buildSavedList', 'viewableCount', 'storyUrl', 'initAll']) {
     assert.equal(typeof sw[fn], 'function', fn);
   }
 });
@@ -100,7 +100,24 @@ test('buildSavedList resolves titles newest first and reports expired IDs', () =
   const result = sw.buildSavedList(['s1', 's2', 'gone-1', 'gone-2'], INDEX);
   assert.deepEqual(result.items.map((it) => it.i), ['s2', 's1']);
   assert.equal(result.expired, 2);
+  // Issue #670 (HS-069): the same expired IDs ride along — the /saved/
+  // render stores them so the masthead badge can subtract them.
+  assert.deepEqual(result.expiredIds, ['gone-1', 'gone-2']);
   assert.equal(result.items[0].t, 'Headline chiefs-extension');
+});
+
+// Issue #670 (HS-069): the honest badge count. The expired set is the
+// saved-minus-index-resolvable set the last /saved/ render recorded; the
+// badge subtracts its intersection with the saved list on every page.
+test('viewableCount subtracts the recorded expired set', () => {
+  assert.equal(sw.viewableCount(['s1', 's2'], ['gone-1']), 2);
+  assert.equal(sw.viewableCount(['s1', 's2'], ['s1']), 1);
+  assert.equal(sw.viewableCount(['s1', 's2'], ['s1', 's2']), 0);
+  // Stale entries (unsaved since the last render) and junk are ignored.
+  assert.equal(sw.viewableCount(['s1'], ['stale', 42, null]), 1);
+  assert.equal(sw.viewableCount([], ['s1']), 0);
+  assert.equal(sw.viewableCount(null, null), 0);
+  assert.equal(sw.viewableCount(['s1'], undefined), 1);
 });
 
 test('buildSavedList sorts undated stories last with the slug as tiebreak', () => {
@@ -150,8 +167,15 @@ test('the status wording is pinned', () => {
   assert.equal(sw.countText(1), '1 story saved.');
   assert.equal(sw.countText(3), '3 stories saved.');
   assert.equal(sw.emptyText(), 'You have not saved any stories yet.');
-  assert.equal(sw.expiredText(1), 'One saved story is no longer in recent coverage.');
-  assert.equal(sw.expiredText(2), '2 saved stories are no longer in recent coverage.');
+  // Issue #670 (HS-069): the expired note names the coverage window.
+  assert.equal(
+    sw.expiredText(1),
+    'One saved story is no longer in recent coverage. HuddleScope keeps roughly the last 7 days of coverage, so a saved story leaves the list when its story does.'
+  );
+  assert.equal(
+    sw.expiredText(2),
+    '2 saved stories are no longer in recent coverage. HuddleScope keeps roughly the last 7 days of coverage, so a saved story leaves the list when its story does.'
+  );
   assert.equal(sw.historyText(0), 'No stories read on this device yet.');
   assert.equal(sw.historyText(1), '1 story read on this device.');
   assert.equal(sw.historyText(4), '4 stories read on this device.');
