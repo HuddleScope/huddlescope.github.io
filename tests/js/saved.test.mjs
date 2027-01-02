@@ -31,7 +31,7 @@ const INDEX = {
 test('the module exposes its bounds and helpers', () => {
   assert.equal(sw.MAX_SAVED, 100);
   assert.equal(sw.MAX_HISTORY, 200);
-  for (const fn of ['parseStored', 'serialize', 'toggleId', 'addToHistory', 'buildSavedList', 'viewableCount', 'storyUrl', 'initAll']) {
+  for (const fn of ['parseStored', 'serialize', 'toggleId', 'addToHistory', 'buildSavedList', 'resolveSaved', 'parseCopies', 'serializeCopies', 'touchCopy', 'viewableCount', 'storyUrl', 'initAll']) {
     assert.equal(typeof sw[fn], 'function', fn);
   }
 });
@@ -104,6 +104,94 @@ test('buildSavedList resolves titles newest first and reports expired IDs', () =
   // render stores them so the masthead badge can subtract them.
   assert.deepEqual(result.expiredIds, ['gone-1', 'gone-2']);
   assert.equal(result.items[0].t, 'Headline chiefs-extension');
+});
+
+// Issue #671 (HS-070): the bounded local snapshot. The copy store is a
+// JSON array in LRU order (oldest first), validated on read like the ID
+// lists: corrupt entries drop, a hand-edited body is re-capped, and an
+// oversized store evicts its oldest copies instead of failing.
+
+const copy = (id, bodyLen = 10) => ({
+  i: id, s: id + '-slug', u: '/stories/' + id + '-slug/', t: 'Title ' + id,
+  lg: 'NFL', src: 'ESPN', at: '2026-12-01T10:00:00Z', sum: 'Summary ' + id,
+  img: '', credit: '', body: 'x'.repeat(bodyLen),
+});
+
+test('parseCopies reads a stored copy list and migrates corrupt data', () => {
+  assert.deepEqual(sw.parseCopies(null), []);
+  assert.deepEqual(sw.parseCopies(''), []);
+  assert.deepEqual(sw.parseCopies('not json'), []);
+  assert.deepEqual(sw.parseCopies('{"a":1}'), []);
+  assert.deepEqual(sw.parseCopies(JSON.stringify([copy('a'), copy('b')])), [copy('a'), copy('b')]);
+  // Junk entries drop; missing fields normalize to empty strings.
+  const migrated = sw.parseCopies(JSON.stringify([null, 42, [], 'a', { i: 'ok', t: 5 }, copy('b')]));
+  assert.deepEqual(migrated.map((c) => c.i), ['ok', 'b']);
+  assert.equal(migrated[0].t, '');
+  assert.equal(migrated[0].body, '');
+});
+
+test('parseCopies re-caps a hand-edited body', () => {
+  const huge = sw.parseCopies(JSON.stringify([copy('a', 700000)]));
+  assert.equal(huge[0].body.length, 65536);
+});
+
+test('an oversized copy store evicts its oldest copies, never fails', () => {
+  // Ten ~64 KB copies exceed the 500 KB total: the oldest go first.
+  const ids = Array.from({ length: 10 }, (_, i) => 'copy-' + i);
+  const store = sw.parseCopies(JSON.stringify(ids.map((id) => copy(id, 65536))));
+  assert.ok(store.length < 10, 'the store stays bounded');
+  assert.equal(store[store.length - 1].i, 'copy-9');
+  assert.equal(store.some((c) => c.i === 'copy-0'), false);
+  // The ID list is untouched by eviction — it lives in its own scope.
+  assert.deepEqual(sw.parseStored(sw.serialize(ids)), ids);
+});
+
+test('touchCopy replaces an entry and moves it to the newest end', () => {
+  const touched = sw.touchCopy([copy('a'), copy('b')], copy('a', 20));
+  assert.deepEqual(touched.map((c) => c.i), ['b', 'a']);
+  assert.equal(touched[1].body.length, 20);
+  // Eviction still applies after a touch: nine ~64 KB copies exceed the
+  // 500 KB total, so the oldest go first and the fresh copy stays.
+  const big = Array.from({ length: 8 }, (_, i) => copy('b' + i, 65536));
+  const evicted = sw.touchCopy(big, copy('fresh', 65536));
+  assert.equal(evicted[evicted.length - 1].i, 'fresh');
+  assert.equal(evicted.length, 7);
+  assert.equal(evicted.some((c) => c.i === 'b0'), false);
+});
+
+test('serializeCopies round-trips through parseCopies', () => {
+  const list = [copy('a'), copy('b')];
+  assert.deepEqual(sw.parseCopies(sw.serializeCopies(list)), list);
+  assert.equal(sw.serializeCopies(null), '[]');
+});
+
+test('resolveSaved renders copies first and falls back to the index', () => {
+  const index = { entries: [{ i: 's1', s: 'index-slug', t: 'Index title', at: '2026-12-02T10:00:00Z', lg: 'NFL', src: 'ESPN' }] };
+  const copies = [copy('s1', 5)];
+  copies[0].t = 'Copy title';
+  copies[0].at = '2026-12-01T10:00:00Z';
+  const result = sw.resolveSaved(['s1'], index, copies);
+  assert.equal(result.items.length, 1);
+  assert.equal(result.items[0].t, 'Copy title');
+  assert.equal(result.expired, 0);
+  // A saved ID without a copy resolves from the index (legacy saves).
+  const legacy = sw.resolveSaved(['s1'], index, []);
+  assert.equal(legacy.items[0].t, 'Index title');
+  // Expired only when neither carries the story.
+  const gone = sw.resolveSaved(['s1', 'lost'], index, []);
+  assert.equal(gone.expired, 1);
+  assert.deepEqual(gone.expiredIds, ['lost']);
+  const copySavesIt = sw.resolveSaved(['lost'], index, [copy('lost')]);
+  assert.equal(copySavesIt.expired, 0);
+  assert.equal(copySavesIt.items[0].t, 'Title lost');
+});
+
+test('resolveSaved keeps the newest-first order across copies and index', () => {
+  const index = { entries: [{ i: 'newer', s: 'newer-slug', t: 'Newer', at: '2026-12-03T10:00:00Z', lg: '', src: '' }] };
+  const copies = [copy('older', 5)];
+  copies[0].at = '2026-12-01T10:00:00Z';
+  const result = sw.resolveSaved(['older', 'newer'], index, copies);
+  assert.deepEqual(result.items.map((it) => it.i), ['newer', 'older']);
 });
 
 // Issue #670 (HS-069): the honest badge count. The expired set is the

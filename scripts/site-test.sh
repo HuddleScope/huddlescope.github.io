@@ -3404,6 +3404,15 @@ grep -q "saved-expired" "$SRC_WEB_DIR/assets/js/saved.js" \
   || rd10_fail "the saved script must record the expired set for the badge (issue #670)"
 grep -q 'viewableCount' "$SRC_WEB_DIR/assets/js/saved.js" \
   || rd10_fail "the masthead badge must subtract the expired set (issue #670)"
+# Issue #671 (HS-070): the bounded local snapshot — a third prefs scope
+# holding a strict text+figure projection of each bookmarked story's
+# shell, capped per story and in total with oldest-first eviction.
+grep -q 'saved-copies' "$SRC_WEB_DIR/assets/js/saved.js" \
+  || rd10_fail "the saved script must store the bounded local snapshot (issue #671)"
+grep -q 'COPY_BODY_MAX' "$SRC_WEB_DIR/assets/js/saved.js" \
+  || rd10_fail "the snapshot body must be capped (issue #671)"
+grep -q 'huddlescope:saved-copies:v1' "$SRC_WEB_DIR/README-site.md" \
+  || rd10_fail "the saved-stories decision must record the snapshot scope (issue #671)"
 check_internal_links "$RD10_OUT"
 log "PASS: HS-RD-10 saved bookmarks and reading history"
 
