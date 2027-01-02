@@ -18,18 +18,25 @@ import (
 // documented precedence chain (flags > env > file > defaults) is honored without
 // changing the runner's call shape.
 //
+// The caller's Overrides form the BASE of the resolution: command-level
+// overrides that no flag controls survive (e.g. `games fetch`'s Offline, which
+// keeps the production storage/credential requirements from applying to the
+// read-only scoreboard fetch, issue #675). The flag-built overrides are applied
+// on top, so an explicitly-set flag still wins over the caller's value for the
+// fields it controls.
+//
 // Only flags the operator EXPLICITLY set (Changed) are applied as overrides, so
 // a flag left at its default never clobbers an env value. Persistent flags are
 // looked up on both the command's local set and its persistent set (the latter
 // holds them before cobra merges them during Execute).
 func loadConfigFromFlags(cmd *cobra.Command, d *Deps) types.LoadConfigFunc {
-	return func(path string, _ config.Overrides) (config.Config, error) {
+	return func(path string, o config.Overrides) (config.Config, error) {
 		cfgPath := ""
 		if f := lookupFlag(cmd, "config"); f != nil && f.Changed {
 			cfgPath = f.Value.String()
 		}
 
-		overrides := config.Overrides{}
+		overrides := o
 		if f := lookupFlag(cmd, "sources-file"); f != nil && f.Changed {
 			overrides.SourcesFile = f.Value.String()
 		}
