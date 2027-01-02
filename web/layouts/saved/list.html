@@ -35,6 +35,13 @@
         </div>
         <div class="story-grid saved-list" data-saved-list></div>
       </div>
+      {{/* Issue #670 (HS-069): the coverage-window note. Static and
+           server-rendered — no script needed to read it — because it
+           explains both the expired report and the empty state: the
+           coverage window (~7 days in production, #622 / HS-038) is
+           what retires a saved story, and the masthead badge counts
+           viewable stories only (assets/js/saved.js). */}}
+      <p class="page-note" data-saved-window>HuddleScope keeps roughly the last 7 days of coverage — a saved story stays viewable while its story is inside that window, so there is about a week to read what you bookmarked.</p>
       <p class="saved-expired" data-saved-expired hidden></p>
       <p class="saved-session" data-saved-session hidden>This browser cannot save preferences, so your saved stories last for this session only.</p>
       <noscript>

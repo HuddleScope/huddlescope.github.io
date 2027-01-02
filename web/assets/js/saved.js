@@ -26,6 +26,17 @@
 // N search-index entries) would tax every visitor of the site to solve a
 // problem only bookmarkers have.
 //
+// Issue #670 (HS-069): the masthead badge counts viewable stories only.
+// A story leaves the coverage window (~7 days in production, #622 /
+// HS-038) together with its search-index entry, so a bookmark outlives
+// its story: the /saved/ render records the saved IDs the index could
+// not resolve under the "saved-expired" scope (the replace-not-append
+// set converges as the window rolls) and every page subtracts that
+// intersection, so the badge agrees with what /saved/ renders instead
+// of counting expired bookmarks. The /saved/ page also carries a
+// standing note about the window, and the expired note grows a sentence
+// pointing at the same fact.
+//
 // The reading history stays a count line (issue #638 note): if it ever
 // renders as cards, it resolves its images through this same shell path.
 //
@@ -50,6 +61,8 @@
 //                                   grid when assets/js/story-cards.js
 //                                   loads with it, issue #606)
 //   [data-saved-expired]            the expired-stories note
+//   [data-saved-window]             the coverage-window note (static,
+//                                   server-rendered, issue #670)
 //   [data-history-count]            the reading-history count line
 //   [data-history-clear]            the clear-history button
 //
@@ -158,11 +171,14 @@
 
   // The saved stories against the public search index (entries carry the
   // story ID in "i", slug in "s"). Output:
-  //   items    the saved stories still in the index, newest first
-  //            (undated last, slug breaks ties)
-  //   expired  saved IDs the index no longer knows (dropped from recent
-  //            coverage): the page reports the count instead of dropping
-  //            them silently
+  //   items       the saved stories still in the index, newest first
+  //               (undated last, slug breaks ties)
+  //   expired     saved IDs the index no longer knows (dropped from recent
+  //               coverage): the page reports the count instead of dropping
+  //               them silently
+  //   expiredIds  the same expired IDs (issue #670): the /saved/ render
+  //               stores them under the "saved-expired" scope so the
+  //               masthead badge can subtract them on every page
   function buildSavedList(ids, index) {
     var entries = (index && index.entries) || [];
     var byId = {};
@@ -172,6 +188,7 @@
     }
     var items = [];
     var expired = 0;
+    var expiredIds = [];
     for (i = 0; i < (ids || []).length; i++) {
       var hit = byId[ids[i]];
       if (hit) {
@@ -180,6 +197,7 @@
         items.push({ i: ids[i], s: hit.s || '', t: hit.t || '', at: hit.at || '', lg: hit.lg || '', src: hit.src || '' });
       } else {
         expired += 1;
+        expiredIds.push(ids[i]);
       }
     }
     items.sort(function (a, b) {
@@ -187,7 +205,27 @@
       if (!b.at) return -1;
       return a.at < b.at ? 1 : a.at > b.at ? -1 : (a.s || '') < (b.s || '') ? -1 : 1;
     });
-    return { items: items, expired: expired };
+    return { items: items, expired: expired, expiredIds: expiredIds };
+  }
+
+  // Issue #670 (HS-069): the honest badge count — the saved stories the
+  // browser has not recorded as expired. The expired set is recomputed
+  // from scratch on every /saved/ render (saved minus index-resolvable),
+  // so subtracting its intersection keeps the masthead badge in step with
+  // the page on every other page, with no index fetch just for a badge.
+  // Junk in the expired list is ignored; the count never goes negative.
+  function viewableCount(saved, expired) {
+    // A null-prototype map: a hand-edited "__proto__" ID must stay an
+    // ordinary key, never the prototype.
+    var gone = Object.create(null);
+    for (var i = 0; i < (expired || []).length; i++) {
+      if (typeof expired[i] === 'string') gone[expired[i]] = true;
+    }
+    var n = 0;
+    for (i = 0; i < (saved || []).length; i++) {
+      if (!gone[saved[i]]) n += 1;
+    }
+    return n;
   }
 
   // The canonical story URL (issue #604 / HS-RD-15): base-path aware,
@@ -251,10 +289,14 @@
   function errorText() {
     return 'The saved stories could not be loaded. Check the connection and try again.';
   }
+  // Issue #670 (HS-069): the expired note grows a second sentence — the
+  // coverage window is the reason, and the /saved/ page carries the same
+  // fact as a standing note (data-saved-window).
   function expiredText(count) {
-    return count === 1
+    return (count === 1
       ? 'One saved story is no longer in recent coverage.'
-      : count + ' saved stories are no longer in recent coverage.';
+      : count + ' saved stories are no longer in recent coverage.') +
+      ' HuddleScope keeps roughly the last 7 days of coverage, so a saved story leaves the list when its story does.';
   }
   function historyText(n) {
     if (n === 0) return 'No stories read on this device yet.';
@@ -369,6 +411,12 @@
       if (status) status.textContent = '';
       if (expired) expired.hidden = true;
       if (empty) empty.hidden = false;
+      // Issue #670 (HS-069): nothing is saved, so nothing can be
+      // expired — the badge subtraction converges to the empty set here
+      // too, and a story saved again afterwards is counted at once.
+      state.expired = [];
+      var emptyStore = prefs();
+      if (emptyStore) emptyStore.set('saved-expired', serialize(state.expired));
       return;
     }
     if (empty) empty.hidden = true;
@@ -390,6 +438,13 @@
       return;
     }
     var result = buildSavedList(state.saved, state.index);
+    // Issue #670 (HS-069): the expired set is recomputed from scratch on
+    // every render — the saved IDs the index could not resolve — and
+    // stored so the masthead badge can subtract it on every page.
+    // A replace, not an append: the set converges as the window rolls.
+    state.expired = result.expiredIds;
+    var expiredStore = prefs();
+    if (expiredStore) expiredStore.set('saved-expired', serialize(state.expired));
     if (status) status.textContent = '';
     list.textContent = '';
     // The story base path comes from the /saved/ page itself, so the
@@ -600,6 +655,9 @@
     var state = {
       saved: parseStored(store.get('saved'), MAX_SAVED),
       history: parseStored(store.get('history'), MAX_HISTORY),
+      // Issue #670 (HS-069): the saved IDs the last /saved/ render could
+      // not resolve against the index (the honest-badge subtraction).
+      expired: parseStored(store.get('saved-expired'), MAX_SAVED),
       index: null,
       failed: false,
       // Issue #638: the shell cache (slug -> figure data, null when the
@@ -647,13 +705,13 @@
       state.saved = result.ids;
       store.set('saved', serialize(state.saved));
       setBookmarkStates(doc, state.saved);
-      updateCount(doc, state.saved.length);
+      updateCount(doc, viewableCount(state.saved, state.expired));
       if (doc.querySelector('[data-saved-page]')) renderPage(doc, state);
     });
 
     setBookmarkStates(doc, state.saved);
     applyReads(doc, state.history);
-    updateCount(doc, state.saved.length);
+    updateCount(doc, viewableCount(state.saved, state.expired));
     if (doc.querySelector('[data-saved-page]')) initSavedPage(doc, state);
     return state;
   }
@@ -667,6 +725,7 @@
     toggleId: toggleId,
     addToHistory: addToHistory,
     buildSavedList: buildSavedList,
+    viewableCount: viewableCount,
     pendingShells: pendingShells,
     storyUrl: storyUrl,
     ageLabel: ageLabel,

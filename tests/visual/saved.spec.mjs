@@ -192,6 +192,10 @@ test.describe('the /saved/ page', () => {
     await expect(page.locator('[data-saved-empty]')).toBeVisible();
     await expect(page.locator('[data-saved-list]')).toBeEmpty();
     await expect(badge(page)).toBeHidden();
+    // Issue #670 (HS-069): the coverage-window note is server-rendered
+    // and needs no script to read.
+    await expect(page.locator('[data-saved-window]')).toBeVisible();
+    await expect(page.locator('[data-saved-window]')).toContainText('roughly the last 7 days');
   });
 
   test('saved stories resolve against the index as story cards, newest first', async ({ page }) => {
@@ -254,6 +258,23 @@ test.describe('the /saved/ page', () => {
     await expect(page.locator('[data-saved-list] article.story-card')).toHaveCount(1);
     await expect(page.locator('[data-saved-expired]')).toBeVisible();
     await expect(page.locator('[data-saved-expired]')).toContainText('One saved story is no longer in recent coverage.');
+    // Issue #670 (HS-069): the note names the coverage window, the
+    // render records the expired set, and the masthead badge on every
+    // other page counts viewable stories only — here 1, not 2.
+    await expect(page.locator('[data-saved-expired]')).toContainText('roughly the last 7 days');
+    const expiredSet = await page.evaluate(() => localStorage.getItem('huddlescope:saved-expired:v1'));
+    expect(JSON.parse(expiredSet)).toEqual(['gone-story']);
+    await page.goto('/');
+    await expect(badge(page)).toHaveText('1');
+  });
+
+  test('the badge hides when every saved story left recent coverage', async ({ page }) => {
+    await seedSaved(page, ['gone-1', 'gone-2']);
+    await page.goto('/saved/');
+    await expect(page.locator('[data-saved-list]')).toBeEmpty();
+    await expect(page.locator('[data-saved-expired]')).toContainText('2 saved stories are no longer in recent coverage');
+    await page.goto('/');
+    await expect(badge(page)).toBeHidden();
   });
 
   test('corrupt stored data migrates to the empty state', async ({ page }) => {

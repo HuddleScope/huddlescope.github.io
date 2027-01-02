@@ -22,7 +22,7 @@
     "story-with-photo": {
       "path": "/stories/visual-multi-source-trade/",
       "withImages": {
-        "maxBytes": 220000,
+        "maxBytes": 221000,
         "maxRequests": 15,
         "maxImageRequests": 1,
         "maxImageBytes": 30000
@@ -35,7 +35,7 @@
     "story-text-only": {
       "path": "/stories/visual-long-headline/",
       "withImages": {
-        "maxBytes": 220000,
+        "maxBytes": 221000,
         "maxRequests": 15,
         "maxImageRequests": 0,
         "maxImageBytes": 0
@@ -74,7 +74,7 @@
     "league-teams": {
       "path": "/nfl/teams/",
       "withImages": {
-        "maxBytes": 251000,
+        "maxBytes": 252000,
         "maxRequests": 16,
         "maxImageRequests": 0,
         "maxImageBytes": 0
@@ -85,7 +85,7 @@
       }
     },
     "league-fbs": {
-      "path": "/ncaa/fbs/ Issue #669 (HS-068): the rotator frame pin grows assets/js/featured.min.js, which loads on the homepage; measured on the same pinned fixture (scripts/visual-test.sh, arm64 container) on this branch: home 302,423 B (cap 302,000 → 303,000); request and image counts unchanged.",
+      "path": "/ncaa/fbs/ Issue #669 (HS-068): the rotator frame pin grows assets/js/featured.min.js, which loads on the homepage; measured on the same pinned fixture (scripts/visual-test.sh, arm64 container) on this branch: home 302,423 B (cap 302,000 → 303,000); request and image counts unchanged. Issue #670 (HS-069): the honest-badge expired-set bookkeeping grows assets/js/saved.js, which loads on every page; measured on the same pinned fixture (scripts/visual-test.sh, arm64 container) on this branch: story pages 220,383 B (cap 220,000 → 221,000, both story entries), /nfl/teams/ 251,432 B (cap 251,000 → 252,000); home 302,932 B stays within the #669 cap; request and image counts unchanged.",
       "withImages": {
         "maxBytes": 227000,
         "maxRequests": 15,
